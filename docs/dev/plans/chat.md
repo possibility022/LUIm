@@ -40,14 +40,14 @@ Proposed:
 
 - A page "Chat" of the installer, with `LUIm.Installer:AddPage`. The player chooses whether Prat is set up for LUIm; nothing happens without
   that choice and "Install".
-- **Prat is there:** the installer makes a new profile "LUIm" in Prat (`Prat.db`, an AceDB) and switches this character to it. The profiles of
-  the player stay as they are, and choosing the old one in Prat brings everything back. In the new profile the box to type into and the
-  buttons beside the chat are off, because LUIm draws them; times, channel names, names of players, links and copying are on.
+- **Prat is there:** the installer copies the profile in use in Prat (`Prat.db`, an AceDB) to one whose name starts with "LUIm", for example
+  "LUIm Default", and switches this character to it. The profiles of the player stay as they are, and choosing the old one in Prat brings
+  everything back. Only in the copy the box to type into and the buttons beside the chat are turned off, because LUIm takes care of them; the
+  rest stays as the player had it. When the copy is there already, it is used again and not made anew.
 - **Prat is missing or turned off:** the page says what it adds and where to get it. LUIm cannot install addons, and works without it.
 - A `/reload` may be needed afterwards.
 
-To be confirmed by the owner: writing this profile is an exception from rule 3 in `AGENTS.md` (other addons' saved variables). Without it the
-page only explains what to change in Prat.
+The owner allowed this on 2026-12-22 and made it the rule for all addons: LUIm only ever works on such a copy, see rule 3 in `AGENTS.md`.
 
 ## Steps
 
@@ -65,8 +65,7 @@ page only explains what to change in Prat.
 - The game draws a background of its own behind each window (the owner has 16 %). Only one of the two may show, or the panel gets darker
   than 30 %. How to do that without changing the saved setting of the window has to be found out.
 - Two addons must not style the same thing. While Prat styles the box to type into or the buttons, LUIm leaves them alone and says so on its
-  settings page. The player turns the part off in Prat, or lets the
-  installer do it, see above.
+  settings page. The player turns the part off in Prat, or lets the installer do it, see above.
 - Place and size of the main window belong to the game's Edit Mode. LUIm follows the window and does not move it.
 - LUIm must not open the chat to type from its own code, see `wow-addon-development.md`.
 - The code of ElvUI is "all rights reserved" and Prat is under the GPL: read them, copy nothing.
