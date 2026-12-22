@@ -10,5 +10,5 @@
 - Unit frames in the look of LUI: player, target, focus, pet and their targets, party, raid, main tanks, bosses and arena, with cast
   bars, auras, class resources and icons. Textures, border, font, sizes, places, colors and texts can be changed, for each unit, and
   a preview shows all frames at once and lets you drag them.
-- Portraits, totems, PvP icon and time, happiness of pets, aggro border, alternative power, numbers of raid groups, narrow frames in
+- Debuffs of others can be dimmed. Portraits, totems, PvP icon and time, happiness of pets, aggro border, alternative power, numbers of raid groups, narrow frames in
   large raids, frames that fade outside of fights or are tied to each other.

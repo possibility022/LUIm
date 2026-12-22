@@ -68,14 +68,14 @@ classes, without Lua errors. **Nobody has tried it in the game yet.** To check t
 
 The owner wants all options LUI has, except combat feedback (numbers of hits and heals on the frames), which stays out. Those that
 were missing at first followed in `extras.lua`, `fading.lua` and `movers.lua`. To check in the game as well: totems and taking them
-away with the right button, happiness of a pet, portraits (also while fading), the aggro border, the game's cast bar in vehicles, a
+away with the right button, happiness of a pet, portraits (also while fading), dimmed debuffs of others, the aggro border, the game's cast bar in vehicles, a
 raid of more than 25, dragging frames.
 
-Waiting for a decision of the owner, by the rule about workarounds in `AGENTS.md`:
+Allowed by the owner on 2026-12-22, by the rule about workarounds in `AGENTS.md`:
 
 - `groups.lua` makes all group frames in advance, because restricted code does not work in Forever.
 - Auras are resized by scaling their container, because the buttons may not always be changed later.
-- Not built: dimming the debuffs of others, with two groups of auras and the filters `PLAYER` and `!PLAYER`.
+- Debuffs of others are dimmed as a second group of auras, with the filters `PLAYER` and `!PLAYER` of the game.
 
 Next: stage 4 or 5, to be agreed on.
 
