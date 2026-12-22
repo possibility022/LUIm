@@ -27,7 +27,7 @@ unit frames, protected frames or the TOC file.
 | `core/bridge.lua` | The only link between the toolkit in `ui/` and LUIm. |
 | `core/slash.lua`, `core/startup.lua` | `/luim`; what happens at `ADDON_LOADED` and `PLAYER_LOGIN`. |
 | `modules/unitframes/` | The unit frames, on oUF (`LUIm.oUF`). `unitframes.lua` has the list of the units and says what the other files are for. |
-| `modules/dock/` | The dock: a slim bar with the game's menu, a clock and switches. `dock.lua` draws and moves it, `menu.lua` has the menu, `features.lua` says what each switch does. The bar is not protected; the buttons that open windows are, in a frame of their own. |
+| `modules/dock/` | The dock: a slim bar with the game's menu, a clock, switches and progress bars. `dock.lua` draws and moves it, `menu.lua` has the menu, `features.lua` says what each switch does, `progress.lua` has the bars for experience, reputation and honor. The bar is not protected; the buttons that open windows are, in a frame of their own. |
 | `installer/` | The installer: `installer.lua` is the window, `pages.lua` its pages. Opens at the first login and with `/luim install`. |
 | `options/` | The settings window, one file per page. It is built when it is first opened. |
 | `ui/` | Self-contained UI toolkit, API in `ui/README.md`. **It must not know LUIm, Ace or LibStub** (a test checks this). `/luim ui` opens its gallery. |

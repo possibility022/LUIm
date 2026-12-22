@@ -36,7 +36,8 @@ local SWITCH_OFF = {0.576, 0.627, 0.675}
 ---@class LUImDock : LUImModule
 local Dock = LUIm:NewModule("Dock", {
 	title = L["Dock"], desc = L["A slim bar with the menu of the game, a clock, and switches for the chat, the damage meter and the group frames."],
-	defaults = {profile = {scale = 1, x = 0, y = -6, unlocked = false, hideGameMenu = true}},
+	defaults = {profile = {scale = 1, x = 0, y = -6, unlocked = false, hideGameMenu = true,
+		progressStyle = "below", hideGameBars = true}},
 	options = function(self) return self:CreateSections() end,
 })
 
@@ -57,9 +58,10 @@ local function CreateText(parent)
 end
 
 -- A font file that is missing is an error in some clients and a `false` in others.
-local function SetFont(text, size)
-	local ok, loaded = pcall(text.SetFont, text, LUIm:GetMedia("font", "LUIm Noto Sans"), size, "")
-	if not ok or loaded == false then text:SetFont(_G.STANDARD_TEXT_FONT, size, "") end
+local function SetFont(text, size, flags)
+	flags = flags or ""
+	local ok, loaded = pcall(text.SetFont, text, LUIm:GetMedia("font", "LUIm Noto Sans"), size, flags)
+	if not ok or loaded == false then text:SetFont(_G.STANDARD_TEXT_FONT, size, flags) end
 end
 
 -- Set a text in the font of LUIm and make it smaller, or cut it off, where it does not fit. Returns its width.
@@ -88,6 +90,7 @@ local function CreateSurface(bar)
 	local backdrop = LUIm:CreateBackdrop(bar, {padding = 5, edge = 5, inset = 5})
 	backdrop:SetFillColor(0.051, 0.067, 0.086, 0.92)
 	backdrop:SetBorderColor(0, 0, 0, 0.6)
+	bar.backdrop = backdrop
 	bar.outline = {}
 	for i = 1, 4 do
 		bar.outline[i] = bar:CreateTexture(nil, "BORDER")
@@ -113,6 +116,9 @@ local function ArrangeSurface(bar)
 	bar.light:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)
 	bar.light:SetPoint("BOTTOMRIGHT", bar, "TOPRIGHT", 0, -unit)
 end
+
+-- For progress.lua, which draws its bars the same way.
+Dock.SetFont, Dock.CreateSurface, Dock.ArrangeSurface = SetFont, CreateSurface, ArrangeSurface
 
 -- ####################################################################################################################
 -- ##### Cells ########################################################################################################
@@ -311,13 +317,13 @@ local function GetCursor()
 	return x / scale, y / scale
 end
 
--- x and y that keep the whole bar on the screen: of its top middle, from the one of the screen.
+-- x and y that keep the whole bar on the screen, with the progress bars below it: of its top middle, from the one of the screen.
 local function Clamp(x, y)
 	local frame = Dock.frame
 	local scale = frame:GetScale()
 	local width, height = frame:GetWidth() * scale, frame:GetHeight() * scale
 	local side = max(0, (UIParent:GetWidth() - width) / 2)
-	local lowest = min(0, height - UIParent:GetHeight())
+	local lowest = min(0, height + Dock:GetProgressDepth() * scale - UIParent:GetHeight())
 	return max(-side, min(side, x)), max(lowest, min(0, y))
 end
 
@@ -484,6 +490,7 @@ function Dock:Update()
 	self:UpdateClock()
 	self:Paint()
 	self:UpdateGameMenu()
+	self:UpdateProgress()
 end
 
 --- Colors and states; nothing moves and nothing here is protected.
@@ -542,6 +549,7 @@ end
 function Dock:OnColorsChanged()
 	self:Paint()
 	self:UpdateOverlay()
+	self:RefreshProgress()
 end
 
 function Dock:OnEnable()
@@ -568,6 +576,7 @@ function Dock:OnDisable()
 	self.frame:Hide()
 	ArrangeOutOfCombat(self)
 	self:UpdateGameMenu()
+	self:UpdateProgress()
 end
 
 function Dock:OnProfileChanged()
@@ -605,5 +614,6 @@ function Dock:CreateSections()
 				LUIm.callbacks:Fire("OptionsChanged")
 			end}}},
 		}},
+		self:CreateProgressSection(),
 	}
 end

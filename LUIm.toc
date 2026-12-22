@@ -45,6 +45,7 @@ modules\unitframes\options.lua
 modules\dock\dock.lua
 modules\dock\features.lua
 modules\dock\menu.lua
+modules\dock\progress.lua
 
 ### Installer ###
 installer\installer.lua

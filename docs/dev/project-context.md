@@ -137,10 +137,25 @@ To check in the game:
 - Group: party and raid frames, pressed in combat and outside of it. No "action blocked".
 - Clock: it shows what the minimap clock shows, with local and realm time, and changes with the minute.
 
-After the dock, wanted by the owner (2026-12-22): bars for experience and reputation in or below it. Draw it first. In LUI one bar shows
-at most two things and splits in halves, by priority: experience, reputation, honor (Forever); honor only on battlegrounds and in open
-PvP. So honor never shows while leveling with a watched faction. Proposed, not confirmed: split at the clock, honor before reputation
-on battlegrounds, and an option, off by default, to watch the faction that was gained last.
+The dock has bars for experience, reputation and honor (`progress.lua`, 2026-12-22). The owner wanted both drawn versions, to be
+chosen in the settings: "Below the dock" (the default), a strip with short text, and "In the dock", a thin line without text; also
+"Off". At most two things show, split under the clock: experience while it can be gained, then honor on battlegrounds, in open PvP
+or while the player watches it, then the watched reputation. The game's bars are hidden with a plain `Hide` of
+`StatusTrackingBarManager` outside of combat. The game only shows and hides what is inside that frame.
+The owner tried them in Forever and is content; which of the points below were checked is not known.
+
+Left out: the option to follow the reputation gained last. `FACTION_STANDING_CHANGED` gives a faction and its new standing, not
+whether it went up, and reading chat messages is not wanted. Proposed, for the owner to decide: follow the reputation that changed
+last, losses included.
+
+To check in the game:
+
+- Both styles at the UI scale in use: the text, the line below the switches, tooltips, the dock at the bottom of the screen.
+- Experience and rested experience while leveling, the last level, experience turned off.
+- Reputation after choosing and unchoosing a faction to watch; friendships, renown and paragon in Retail.
+- Honor: entering and leaving a battleground, open PvP, "show as experience bar" in the honor window.
+- The game's bars are gone, and back with the setting. No errors in Edit Mode or vehicles. Hiding them also hides the game's
+  bars for artifact, azerite and house favor; whether that is missed, and whether the action bars leave a gap.
 
 ## The look of LUI's bars
 

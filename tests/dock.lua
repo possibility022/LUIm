@@ -326,7 +326,7 @@ for _, forever in ipairs({false, true}) do
 	Check(Near(dock.frame:GetRight(), screen) and Near(dock.frame:GetTop(), height), "not out of the screen at the top right")
 	ui.cursor = {-9000, -9000}
 	ui.Update(0.01)
-	Check(Near(dock.frame:GetLeft(), 0) and Near(dock.frame:GetBottom(), 0), "nor at the bottom left")
+	Check(Near(dock.frame:GetLeft(), 0) and Near(dock.frame:GetBottom(), 13), "nor at the bottom left, with room for the progress bars below")
 	ui.Enter(chat)
 	Check(env.GameTooltip.shown, "a tooltip at the bottom of the screen")
 	ui.Leave(chat)
@@ -361,7 +361,7 @@ for _, forever in ipairs({false, true}) do
 	Check(Near(dock.frame:GetRight(), screen) and Near(dock.frame:GetTop(), height), "a saved place off the screen is brought back")
 	dock.db.profile.x, dock.db.profile.y, dock.db.profile.scale = 0, -height, 1.5
 	dock:Update()
-	Check(Near(dock.frame:GetBottom(), 0) and dock.frame:GetScale() == 1.5, "also scaled")
+	Check(Near(dock.frame:GetBottom(), 13) and dock.frame:GetScale() == 1.5, "also scaled") -- 13 units of the bar's scale
 	CheckGeometry(dock, entries, 3, "scaled")
 	dock:CreateSections()[2].rows[4].buttons[1].onClick()
 	Check(dock.db.profile.x == 0 and dock.db.profile.y == -6, "the place can be reset")
