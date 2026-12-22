@@ -7,6 +7,12 @@ local ipairs = ipairs
 
 local Media = LibStub("LibSharedMedia-3.0")
 
+-- Drawn by tools/textures.lua. Other addons can use them too.
+local FOLDER = "Interface\\AddOns\\" .. LUIm.name .. "\\media\\"
+Media:Register("border", "LUIm Glow", FOLDER .. "borders\\glow.tga")
+Media:Register("statusbar", "LUIm Gradient", FOLDER .. "statusbars\\gradient.tga")
+Media:Register("statusbar", "LUIm Smooth", FOLDER .. "statusbars\\smooth.tga")
+
 -- What an entry of a dropdown shows its medium with.
 local PREVIEW = {font = "font", statusbar = "texture", background = "texture"}
 
