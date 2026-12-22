@@ -29,6 +29,7 @@ unit frames, protected frames or the TOC file.
 | `libs/` | LibStub, CallbackHandler-1.0, AceDB-3.0, LibSharedMedia-3.0. **Not in git**: fetched by the packager (`.pkgmeta`) or `tools\libs.ps1`. |
 | `tests/` | Offline tests; `tests/fixtures/addon.lua` loads the whole addon in the order of the TOC. |
 | `tools/` | `libs.ps1`, `deploy.ps1`, `preview.ps1`. Paths of the computer are in `tools/local.psd1` (ignored by git). |
+| `reference/wtf/` | The owner's settings of the old LUI and other addons, from Forever (2026) and Retail 9.0 (2020). **Not in git** and may be missing. Read only; start with its `README.md`. |
 
 Modules go into `modules/<name>/`, listed in the TOC between the core and the settings window.
 

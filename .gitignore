@@ -1,6 +1,9 @@
 # Fetched by the packager or by tools/libs.ps1
 /libs/
 
+# The owner's game settings, for reading only. Never commit them: the repository is public.
+/reference/
+
 # Local files
 /tools/local.psd1
 /CLAUDE.local.md
