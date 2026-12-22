@@ -37,6 +37,9 @@ Not taken over: removing a friend with the middle button, which is too easy to d
 
 ## Steps
 
+Both cells are entries of the dock now, see `Dock:AddEntry` in `modules/dock/bars.lua`: with `place = "dock"` they stand at its right end and can be
+moved like the others, `enter` and `leave` open and close the list.
+
 1. **`modules/dock/people.lua`:** the two cells and the numbers. The guild cell is only there in a guild. Both sides of the dock are equally wide
    because the clock is in the middle, so the new cells may make the dock wider.
 2. **The list:** one window for both, with rows that are reused, as wide as it needs to be, on the side of the dock where there is room, and

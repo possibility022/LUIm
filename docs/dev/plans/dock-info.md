@@ -1,7 +1,9 @@
 # Plan: information in the dock and on bars of their own
 
-**Status (2026-12-22): planned, no code is written.** What it should do, the defaults and how the bars are
-arranged with the mouse were decided by the owner; the steps are proposed. Do not start before the owner says so.
+**Status (2026-12-22): steps 1 to 5 are written** (`info.lua`, `bars.lua`, `arrange.lua` and `options.lua` in `modules/dock/`), step 6 is open.
+What it should do, the defaults and how the bars are arranged with the mouse were decided by the owner, who then approved the steps. What has to be
+checked in the game is in [project-context.md](../project-context.md). Friends, guild and the buttons of addons are plans of their own. Left out for
+now: texts of other addons, money of other characters, and clicks that open a window of the game, because that would taint it.
 
 ## Goal
 
