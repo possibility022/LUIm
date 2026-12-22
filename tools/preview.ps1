@@ -1,10 +1,14 @@
-# Renders the addon from the working tree with wow-ui-sim, without the game. Paths come from tools\local.psd1.
-# Usage: .\tools\preview.ps1                        screenshot to SimRoot\shots
+# Renders the addon from the working tree with wow-ui-sim, without the game. On Linux: pwsh tools/preview.ps1
+# With SimRoot in tools/local.psd1 it runs the simulator installed there, on the data of the game. Otherwise it runs it in Docker
+# (tools/sim/Dockerfile, built at the first use): both clients, but without the textures and fonts of the game.
+# Usage: .\tools\preview.ps1                        screenshot to the folder shots
+#        .\tools\preview.ps1 -Client forever        the other client (Docker only; default: retail)
 #        .\tools\preview.ps1 -OutFile x.png -Width 2560 -Height 1440
 #        .\tools\preview.ps1 -ExecLua 'SlashCmdList.LUIM("")' (or -ExecLua '@C:\path\file.lua')
 #        .\tools\preview.ps1 -Errors                list unique Lua errors instead of a screenshot
 [CmdletBinding()]
 param(
+    [ValidateSet('retail', 'forever')][string]$Client,
     [string]$OutFile,
     [int]$Width = 1920,
     [int]$Height = 1080,
@@ -15,17 +19,34 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common.ps1')
-$config = Read-LocalConfig 'SimRoot', 'SimApp', 'WowInstall'
-$simRoot = $config.SimRoot
-$appDir = Join-Path $simRoot $config.SimApp
-$sim = Join-Path $appDir 'wow-sim.exe'
+$simVersion = '0.1.42' # release of github.com/Osso/wow-ui-sim for the Docker image
+$docker = -not (Read-LocalConfig).SimRoot
+if ($docker) {
+    if (-not (Get-Command docker -CommandType Application -ErrorAction SilentlyContinue)) {
+        throw 'Install Docker, or set SimRoot, SimApp and WowInstall in tools/local.psd1.'
+    }
+    if (-not $Client) { $Client = 'retail' }
+    $simRoot = Join-Path ([Environment]::GetFolderPath('LocalApplicationData', 'Create')) 'luim-sim'
+    $image = "luim-sim:$simVersion"
+} else {
+    if ($Client) { throw '-Client works with Docker only. The installed simulator is made for one client, see SimApp.' }
+    $config = Read-LocalConfig 'SimRoot', 'SimApp', 'WowInstall'
+    $simRoot = $config.SimRoot
+    $appDir = Join-Path $simRoot $config.SimApp
+    $sim = Join-Path $appDir 'wow-sim.exe'
+    if (-not (Test-Path -LiteralPath $sim)) { throw "Simulator not found: $sim" }
+}
 $shots = Join-Path $simRoot 'shots'
 $logs = Join-Path $simRoot 'logs'
 $sessionWtf = Join-Path $simRoot 'wtf-luim'
 # This is the only folder that gets wiped. Its name is fixed, so that a wrong path in local.psd1 cannot lead to another one.
 $addons = Join-Path $simRoot 'addons-luim'
 
-if (-not (Test-Path -LiteralPath $sim)) { throw "Simulator not found: $sim" }
+if ($docker -and -not (& docker image ls --quiet $image)) {
+    Write-Host "Building the image $image. This takes a few minutes, once."
+    & docker build --tag $image --build-arg "SIM_VERSION=$simVersion" (Join-Path $PSScriptRoot 'sim') | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw 'docker build failed' }
+}
 
 # --- Assemble the addons folder ---
 $files = Get-AddonFiles
@@ -40,6 +61,7 @@ Copy-Addon $files (Join-Path $addons $addonName)
 
 # --- Run ---
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
+if ($Client) { $stamp = "$Client-$stamp" }
 if (-not $OutFile) {
     $OutFile = if ($Errors) { Join-Path $shots "luim-errors-$stamp.json" } else { Join-Path $shots "luim-$stamp.png" }
 }
@@ -48,37 +70,57 @@ $OutFile = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPa
 $stdout = Join-Path $logs "luim-$stamp.out.log"
 $stderr = Join-Path $logs "luim-$stamp.err.log"
 
+# The simulator writes here; in the container only simRoot exists, as /sim.
+$png = Join-Path $shots "luim-$stamp.tmp.png"
+function ConvertTo-SimPath([string]$Path) {
+    if ($docker) { return '/sim' + $Path.Substring($simRoot.Length).Replace('\', '/') }
+    return $Path
+}
+
 # Never add --window-size: it is GUI only and pops a modal error dialog.
-$simArgs = @('--addons-path', $addons, '--session-wtf-path', $sessionWtf,
+$simArgs = @('--addons-path', (ConvertTo-SimPath $addons), '--session-wtf-path', (ConvertTo-SimPath $sessionWtf),
     '--no-saved-vars', '--allow-ui-version-mismatch', '--delay', '3000')
 if ($ExecLua) {
     # Passed as @file so that quotes and line breaks survive the command line.
+    $luaFile = Join-Path $logs "luim-$stamp.exec.lua"
     if ($ExecLua.StartsWith('@')) {
-        $luaFile = (Resolve-Path -LiteralPath $ExecLua.Substring(1)).ProviderPath
+        Copy-Item -LiteralPath $ExecLua.Substring(1) -Destination $luaFile
     } else {
-        $luaFile = Join-Path $logs "luim-$stamp.exec.lua"
         [System.IO.File]::WriteAllText($luaFile, $ExecLua) # no BOM
     }
-    $simArgs += '--exec-lua', "@$luaFile"
+    $simArgs += '--exec-lua', "@$(ConvertTo-SimPath $luaFile)"
 }
 if ($Errors) {
     $simArgs += 'lua-errors'
 } else {
-    $simArgs += 'screenshot', '--width', $Width, '--height', $Height, '--png', '-o', $OutFile
+    $simArgs += 'screenshot', '--width', $Width, '--height', $Height, '--png', '-o', (ConvertTo-SimPath $png)
+}
+if ($docker) {
+    $container = "luim-sim-$stamp"
+    $dockerArgs = @('run', '--rm', '--init', '--name', $container, '--network', 'none', '--volume', "${simRoot}:/sim",
+        '--env', 'WOW_SIM_LOAD_OUT_OF_DATE_ADDONS')
+    # On Linux the files would belong to root otherwise.
+    if ([System.IO.Path]::DirectorySeparatorChar -eq '/') { $dockerArgs += '--user', "$(& id -u):$(& id -g)" }
+    $simArgs = $dockerArgs + $image + "/opt/$Client/wow-sim" + $simArgs
+    $sim = 'docker'
+    $appDir = $simRoot
 }
 $argLine = ($simArgs | ForEach-Object { if ("$_" -match '\s') { "`"$_`"" } else { "$_" } }) -join ' '
 
-$started = Get-Date
 $oldInstall = $env:WOW_INSTALL_PATH
 $oldSound = $env:WOW_SIM_NO_SOUND
+$oldOutOfDate = $env:WOW_SIM_LOAD_OUT_OF_DATE_ADDONS
 $process = $null
 try {
-    $env:WOW_INSTALL_PATH = $config.WowInstall
+    if (-not $docker) { $env:WOW_INSTALL_PATH = $config.WowInstall }
     $env:WOW_SIM_NO_SOUND = '1'
+    # The simulator can be a patch behind the .toc. Like the game it would leave the addon out then.
+    $env:WOW_SIM_LOAD_OUT_OF_DATE_ADDONS = '1'
     $process = Start-Process -FilePath $sim -ArgumentList $argLine -WorkingDirectory $appDir -PassThru -NoNewWindow `
         -RedirectStandardOutput $stdout -RedirectStandardError $stderr
     $null = $process.Handle # without this PowerShell 5.1 loses the exit code
     if (-not $process.WaitForExit($TimeoutSec * 1000)) {
+        if ($docker) { & docker kill $container | Out-Null }
         Write-Host "Timeout after $TimeoutSec s. Logs: $stdout , $stderr"
         exit 1
     }
@@ -87,9 +129,17 @@ try {
     if ($process -and -not $process.HasExited) { $process.Kill(); $process.WaitForExit() }
     $env:WOW_INSTALL_PATH = $oldInstall
     $env:WOW_SIM_NO_SOUND = $oldSound
+    $env:WOW_SIM_LOAD_OUT_OF_DATE_ADDONS = $oldOutOfDate
 }
 
 Write-Host "Logs: $stdout , $stderr"
+
+# Without the addon there are no errors and a fine screenshot, so make sure that it was there: the simulator lists the loading time
+# of every addon. An installed simulator may be another version that does not, so there it is only a warning.
+if (-not (Select-String -LiteralPath $stdout, $stderr -Pattern "^\s+[\d.]+m?s\s+$addonName \(" -Quiet)) {
+    Write-Host "${addonName} does not seem to have been loaded, see the logs."
+    if ($docker) { exit 1 }
+}
 
 if ($Errors) {
     $text = [System.IO.File]::ReadAllText($stdout)
@@ -112,10 +162,11 @@ if ($Errors) {
     exit $exitCode
 }
 
-$png = Get-Item -LiteralPath $OutFile -ErrorAction SilentlyContinue
-if (-not $png -or $png.Length -eq 0 -or $png.LastWriteTime -lt $started.AddSeconds(-2)) {
+$result = Get-Item -LiteralPath $png -ErrorAction SilentlyContinue
+if (-not $result -or $result.Length -eq 0) {
     Write-Host "No screenshot was produced (exit $exitCode). Check the logs."
     exit 1
 }
+Move-Item -LiteralPath $png -Destination $OutFile -Force
 Write-Host "Output: $OutFile"
 exit $exitCode
