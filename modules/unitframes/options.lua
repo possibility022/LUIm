@@ -160,8 +160,8 @@ end
 -- ##### Units: Frame #################################################################################################
 -- ####################################################################################################################
 
-local BAR_COLORS = {{value = "class", text = L["Class or Reaction"]}, {value = "custom", text = L["Custom"]}}
-local HEALTH_COLORS = {BAR_COLORS[1], {value = "health", text = L["Health Left"]}, BAR_COLORS[2]}
+local BAR_COLORS = {{value = "class", text = L["Class"]}, {value = "custom", text = L["Custom"]}}
+local HEALTH_COLORS = {{value = "class", text = L["Class or Reaction"]}, {value = "health", text = L["Health Left"]}, BAR_COLORS[2]}
 local POWER_COLORS = {BAR_COLORS[1], {value = "power", text = L["Resource"]}, BAR_COLORS[2]}
 
 -- The screen and every single frame, without those that would close a circle.

@@ -163,6 +163,7 @@ return function(game)
 	env.UnitIsPlayer, env.UnitReaction, env.UnitEffectiveLevel = Ask("player", false), Ask("reaction"), Ask("level", 1)
 	env.UnitIsDead, env.UnitIsGhost = Ask("dead", false), Ask("ghost", false)
 	env.UnitIsConnected = function(unit) return not Ask("offline", false)(unit) end
+	env.UnitPowerType = function(unit) return 0, Ask("resource", "MANA")(unit) end
 	env.UnitClass = function(unit) return "Class", Ask("class", "WARRIOR")(unit) end
 	env.UnitHealth, env.UnitHealthMax, env.UnitPower, env.UnitPowerMax = Ask("health", 5000), Ask("maxHealth", 10000), Ask("power", 3), Ask("maxPower", 5)
 	env.UnitPowerPercent = function(unit)

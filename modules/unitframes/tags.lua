@@ -12,9 +12,9 @@ local Tags = LUIm.oUF.Tags
 
 local format, ipairs, issecretvalue = string.format, ipairs, issecretvalue
 local AbbreviateNumbers, UnitClass, UnitEffectiveLevel, UnitIsPlayer = AbbreviateNumbers, UnitClass, UnitEffectiveLevel, UnitIsPlayer
-local UnitHealth, UnitHealthMax, UnitHealthPercent, UnitReaction = UnitHealth, UnitHealthMax, UnitHealthPercent, UnitReaction
+local UnitHealth, UnitHealthMax, UnitHealthPercent = UnitHealth, UnitHealthMax, UnitHealthPercent
 local UnitIsConnected, UnitIsDead, UnitIsGhost = UnitIsConnected, UnitIsDead, UnitIsGhost
-local UnitPower, UnitPowerMax, UnitPowerPercent = UnitPower, UnitPowerMax, UnitPowerPercent
+local UnitPower, UnitPowerMax, UnitPowerPercent, UnitPowerType = UnitPower, UnitPowerMax, UnitPowerPercent, UnitPowerType
 
 local PERCENT = CurveConstants.ScaleTo100
 
@@ -66,22 +66,26 @@ end)
 
 local function Markup(r, g, b) return format("|cff%02x%02x%02x", r * 255, g * 255, b * 255) end
 
---- The color of a player's class, or of the reaction of anyone else.
+--- The color of the class. Everyone has one: most creatures are warriors.
 ---@return any color @ with GetRGB, or nil
 function UnitFrames.GetUnitColor(unit)
-	if UnitIsPlayer(unit) then
-		local _, class = UnitClass(unit)
-		-- A secret class cannot be looked up in our table. The game knows its own color for it.
-		if issecretvalue(class) then return C_ClassColor.GetClassColor(class) end
-		return LUIm.oUF.colors.class[class]
-	end
-	local reaction = UnitReaction(unit, "player")
-	return reaction and LUIm.oUF.colors.reaction[reaction]
+	local _, class = UnitClass(unit)
+	-- A secret class cannot be looked up in our table. The game knows its own color for it.
+	if issecretvalue(class) then return C_ClassColor.GetClassColor(class) end
+	return class and LUIm.oUF.colors.class[class]
 end
 
-Add("unitcolor", "UNIT_NAME_UPDATE UNIT_FACTION", function(unit)
-	local color = UnitFrames.GetUnitColor(unit)
-	return color and color:GenerateHexColorMarkup() or "|cffffffff"
+local function GetMarkup(color) return color and color:GenerateHexColorMarkup() or "|cffffffff" end
+
+Add("unitcolor", "UNIT_NAME_UPDATE", function(unit) return GetMarkup(UnitFrames.GetUnitColor(unit)) end)
+-- As in LUI, the name of a creature has the color of its resource.
+Add("namecolor", "UNIT_NAME_UPDATE UNIT_DISPLAYPOWER", function(unit)
+	if not UnitIsPlayer(unit) then
+		local _, resource = UnitPowerType(unit)
+		local color = not issecretvalue(resource) and resource and LUIm.oUF.colors.power[resource]
+		if color then return GetMarkup(color) end
+	end
+	return GetMarkup(UnitFrames.GetUnitColor(unit))
 end)
 
 Add("class", "UNIT_NAME_UPDATE", function(unit) return (UnitClass(unit)) end)
@@ -178,7 +182,7 @@ function UnitFrames:GetTagString(id, settings)
 	for _, item in ipairs(formats) do
 		if item.value == settings.format then tag = item.tag end
 	end
-	local color = COLOR_TAGS[settings.color] or ""
+	local color = id == "name" and settings.color == "class" and "[luim:namecolor]" or COLOR_TAGS[settings.color] or ""
 	local kind = settings.classification == "long" and "[ $>luim:longkind]" or settings.classification == "short" and "[luim:shortkind]" or ""
 	return (tag:gsub("{(%a+)}", {
 		color = color, ["end"] = color ~= "" and "|r" or "", level = (settings.levelColor and "[luim:level]" or "[level]") .. kind,

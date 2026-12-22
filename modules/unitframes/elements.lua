@@ -180,7 +180,7 @@ local function ApplyBars(frame, style)
 		ApplyBar(frame, power, settings.power, style.powerTexture, style)
 		power:SetPoint("TOPLEFT", frame, "TOPLEFT", settings.power.x, settings.power.y - settings.health.height - GAP)
 		power.colorPower, power.colorClass = settings.power.color == "power", settings.power.color == "class"
-		power:SetColorReaction(power.colorClass)
+		power.colorClassNPC = power.colorClass
 	end
 end
 
@@ -222,7 +222,7 @@ local function CreateTexts(frame)
 		SetFont(text, UnitFrames:GetStyle(frame.key), settings.size, nil, GetTextFont(id)) -- some are written before their settings are applied
 		text:SetWordWrap(false)
 		text:SetShadowColor(0, 0, 0, 1)
-		text:SetShadowOffset(1, -1)
+		text:SetShadowOffset(1.25, -1.25)
 		frame.texts[id] = text
 	end
 end
