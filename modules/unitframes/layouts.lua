@@ -38,7 +38,7 @@ UnitFrames.info.layouts = {
 				x = 235, y = -371, foot = NO_FOOT,
 				power = {y = NO_GAP},
 				texts = {
-					name = {relativePoint = "TOPLEFT", x = 0},
+					name = {relativePoint = "TOPLEFT", x = 0, y = 8}, -- above the crown of a leader
 					health = INSIDE,
 					percent = {y = 6},
 					power = {format = "short", point = "BOTTOMRIGHT", relativePoint = "BOTTOMRIGHT", x = 0, y = 0, whenEmpty = false},
@@ -47,9 +47,9 @@ UnitFrames.info.layouts = {
 				buffs = {point = "TOPLEFT", relativePoint = "BOTTOMLEFT", y = -6, growY = "DOWN"},
 				debuffs = {point = "TOPRIGHT", relativePoint = "BOTTOMRIGHT", y = -39, growY = "DOWN"},
 			},
-			targettarget = {x = 465, y = -315},
+			targettarget = {x = 465, y = -307}, -- raised as much as the name of the target
 			-- It was tied to the left edge of the screen, opposite of the target's target on the screen of that time.
-			focus = {x = -465, y = -315},
+			focus = {x = -465, y = -307},
 			pet = {point = "BOTTOM", x = -442, y = 1.5},
 			pettarget = {point = "BOTTOM", x = -442, y = 47},
 			raid = {enabled = false},

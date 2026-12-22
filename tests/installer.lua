@@ -65,6 +65,8 @@ for _, layout in ipairs(LUIm.layouts) do
 	end
 end
 
+Check(units.target.texts.name.y >= 8 and units.target.icons.leader.y <= 10, "the name of the target leaves room for the crown of a leader")
+Check(units.focus.y == units.targettarget.y and units.focus.x == -units.targettarget.x, "the focus is opposite of the target's target")
 Check(units.target.texts.name.format == "levelname", "the name of the target comes with its level")
 for _, id in ipairs({"health", "power", "percent"}) do
 	for _, key in ipairs({"format", "size", "outline", "color", "y", "whenEmpty", "whenFull"}) do
