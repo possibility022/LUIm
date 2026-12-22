@@ -28,11 +28,14 @@ function LUIm.KeepOnScreen(point, x, y, width, height)
 	return max(left, min(right, x)), max(bottom, min(top, y))
 end
 
-local function GetCursor()
+--- Where the mouse is, in units of UIParent from the bottom left.
+---@return number x, number y
+function LUIm.GetCursor()
 	local x, y = GetCursorPosition()
 	local scale = UIParent:GetEffectiveScale()
 	return x / scale, y / scale
 end
+local GetCursor = LUIm.GetCursor
 
 local function OnUpdate(mover)
 	if InCombatLockdown() then return mover:Hide() end

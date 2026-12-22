@@ -81,6 +81,7 @@ LUIm.ColorGroups = {
 		{"Good", L["Good"], 0, 1, 0},
 		{"Medium", L["Medium"], 1, 1, 0},
 		{"Bad", L["Bad"], 0.8, 0.3, 0.2},
+		{"Warning", L["Warning"], 1, 0.55, 0.1},
 		{"DiffSkull", L["Far above your level"], 0.69, 0.31, 0.31},
 		{"DiffHard", L["Above your level"], 0.71, 0.43, 0.27},
 		{"DiffEqual", L["Around your level"], 0.84, 0.75, 0.65},
