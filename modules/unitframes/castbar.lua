@@ -146,7 +146,8 @@ local function ApplyShield(shield, settings, style)
 end
 
 local function ApplyText(text, castbar, settings, style, id, point)
-	UnitFrames.SetFont(text, style, id == "name" and settings.size or settings.timeSize)
+	local isName = id == "name"
+	UnitFrames.SetFont(text, style, isName and settings.size or settings.timeSize, nil, isName and "font" or "numberFont")
 	text:ClearAllPoints()
 	text:SetPoint(point, castbar, point, settings[id .. "X"], settings[id .. "Y"])
 	local color = settings[id .. "Color"]

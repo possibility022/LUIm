@@ -15,7 +15,9 @@ read from, not a code base to continue.
 - **Unit frames:** built on oUF. The default look of LUI's bars must be kept, above all the border and the soft shadow.
 - **Textures:** LUIm draws its own (2026-12-22). They look like LUI's but no graphics file is copied, because the origin of LUI's
   files is not documented.
-- **Font of the unit frames:** Noto Sans SemiCondensed Bold as in LUI, taken from the Noto project (SIL Open Font License).
+- **Fonts of the unit frames:** numbers in Prototype, the font of LUI's unit frames (2026-12-22). It is free for personal use and may be
+  passed on together with its `Prototype.txt`. Names and other words in Noto Sans SemiCondensed Bold, taken from the Noto project (SIL
+  Open Font License).
 - **Settings:** drawn with the UI toolkit in `ui/`, taken over from LUI Exte.
 - **Colors:** different colors must be supported everywhere. LUI's class colors are the defaults.
 - **Artwork** (orb, top bar, corner pieces): to be renewed. More modern, but keeping the neon feeling.
@@ -45,7 +47,8 @@ The order is a proposal and can change. Agree on the scope with the owner before
 ## Status
 
 Stage 1 is written (2026-12-22): skeleton, profiles, module system, colors, settings window, tests and scripts. The offline
-tests, luacheck and the simulator pass, on Windows and Linux and in both clients. **Nobody has tried it in the game yet**, neither in Forever nor in Retail.
+tests, luacheck and the simulator pass, on Windows and Linux and in both clients. The owner first loaded it in Forever on 2026-12-22;
+in Retail nobody has tried it yet.
 
 To check in the client:
 
@@ -57,7 +60,8 @@ To check in the client:
 Stage 2 is written (2026-12-22): `core/style.lua` and the textures in `media/`. In the simulator the player frame looks like the one
 with LUI's textures, in both clients. In the game it has not been compared yet. 
 Stage 3 is written (2026-12-22): `modules/unitframes/`, with oUF 14.3.2, which supports both clients. All units of LUI are there. In the simulator every setting was changed on the real oUF, in both clients and with several
-classes, without Lua errors. **Nobody has tried it in the game yet.** To check there, in Forever first:
+classes, without Lua errors. In Forever the owner found that the player frame could not be clicked (2026-12-22); that is fixed and works
+there. The rest has not been confirmed. To check, in Forever first:
 
 - Player, target, focus, pet and their targets: values, casts, auras, right click, vehicles; `/reload` in combat.
 - Party and raid: frames appear and move while people join, also in combat. No "action blocked" message.

@@ -30,7 +30,7 @@ local defaults = UnitFrames.info.defaults.profile
 
 defaults.style = {
 	healthTexture = "LUIm Gradient", powerTexture = "LUIm Smooth", castbarTexture = "LUIm Gradient",
-	font = "LUIm Noto Sans", outline = "",
+	font = "LUIm Noto Sans", numberFont = "LUIm Prototype", outline = "",
 	border = "LUIm Glow", borderColor = Color(0, 0, 0), borderSize = 5, padding = 4, background = Color(0, 0, 0),
 	smooth = true, empty = 0.4, emptyAlpha = 1,
 }

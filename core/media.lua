@@ -11,6 +11,8 @@ local Media = LibStub("LibSharedMedia-3.0")
 local FOLDER = "Interface\\AddOns\\" .. LUIm.name .. "\\media\\"
 -- Noto Sans has no Asian letters. There the game's own font is used, which GetMedia falls back to.
 Media:Register("font", "LUIm Noto Sans", FOLDER .. "fonts\\NotoSans-SemiCondensedBold.ttf", Media.LOCALE_BIT_western + Media.LOCALE_BIT_ruRU)
+-- Free for personal use; Prototype.txt has to stay beside it. It has no Cyrillic letters either.
+Media:Register("font", "LUIm Prototype", FOLDER .. "fonts\\Prototype.ttf", Media.LOCALE_BIT_western)
 Media:Register("border", "LUIm Glow", FOLDER .. "borders\\glow.tga")
 Media:Register("statusbar", "LUIm Gradient", FOLDER .. "statusbars\\gradient.tga")
 Media:Register("statusbar", "LUIm Smooth", FOLDER .. "statusbars\\smooth.tga")

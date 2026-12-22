@@ -232,6 +232,10 @@ Check(Tags["luim:pvptimer"]("player") == "PvP", "none while it does not run")
 game.pvpTimer = 272000
 Check(Tags["luim:pvptimer"]("player") == "PvP 4:32", "then minutes and seconds: " .. Tags["luim:pvptimer"]("player"))
 Check(player.texts.pvp.frequentUpdates == 1 and player.texts.mana.parent.parent == player.AdditionalPower, "a text on a bar belongs to it")
+-- Numbers have a font of their own.
+local function HasFont(text, name) return text.font.file:find(name, 1, true) ~= nil end
+Check(HasFont(player.texts.health, "Prototype") and HasFont(player.texts.power, "Prototype") and HasFont(player.Castbar.Time, "Prototype"), "numbers are in Prototype")
+Check(HasFont(module.frames.target[1].texts.name, "NotoSans") and HasFont(player.Castbar.Text, "NotoSans"), "names are not")
 -- The arguments of these callbacks are the ones oUF uses, which differ from element to element.
 player.ClassPower:PostUpdate(3, 5, true, true)
 Check(player.texts.points:GetText() == "3", "the class resource as a number")

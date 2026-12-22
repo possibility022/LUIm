@@ -129,7 +129,11 @@ local function AddStyleSections(sections, find, key, disabled)
 		make.Slider(L["Distance"], "padding", 1, 20, {desc = L["How far the border reaches beyond the frame."]}),
 		make.Color(L["Background color"], "background", {hasAlpha = true}),
 	})
-	Section(L["Texts"], {make.Media(L["Font"], "font", "font"), make.Dropdown(L["Outline"], "outline", OUTLINES)})
+	Section(L["Texts"], {
+		make.Media(L["Font"], "font", "font"),
+		make.Media(L["Font of numbers"], "numberFont", "font", {desc = L["Health, power, times and the like. Names and other words have the font above."]}),
+		make.Dropdown(L["Outline"], "outline", OUTLINES),
+	})
 end
 
 function UnitFrames:CreateStyleSections()
