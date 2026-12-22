@@ -33,7 +33,7 @@ local function Navigation(window)
 	return table.concat(names, ",")
 end
 
--- ##### Without modules ##############################################################################################
+-- ##### Pages ########################################################################################################
 local game, LUIm, window = Open()
 local ui, Dialog, Menu = game.ui, LUIm.UI.Dialog, LUIm.UI.Menu
 local function Press(text)
@@ -52,13 +52,11 @@ local function Choose(name, value)
 	end
 	error("the menu has no entry " .. tostring(value), 2)
 end
-Check(Navigation(window) == "General,Colors,Modules,Profiles", "the pages: " .. Navigation(window))
+Check(Navigation(window) == "General,Colors,Modules,Profiles,Unit Frames", "the pages: " .. Navigation(window))
 for _, id in ipairs({"general", "colors", "modules", "profiles"}) do
 	Check(window:OpenPage(id) and window:GetPage() == id, "the page " .. id .. " opens")
 	Check(#ui.errors == 0, "without errors: " .. tostring(ui.errors[1]))
 end
-window:OpenPage("modules")
-Check(window.pages.view.blocks[1].entries[1].row.nameText:find("no modules yet"), "a text stands in for modules")
 
 -- ##### Accent #######################################################################################################
 window:OpenPage("general")
@@ -157,7 +155,7 @@ game, LUIm, window = Open(nil, function(addon)
 	Check(rich, "modules are made")
 end)
 ui = game.ui
-Check(Navigation(window) == "General,Colors,Modules,Profiles,Rich Module,Fixed Module,Wrong Module", "modules with options have a page: " .. Navigation(window))
+Check(Navigation(window) == "General,Colors,Modules,Profiles,Unit Frames,Rich Module,Fixed Module,Wrong Module", "modules with options have a page: " .. Navigation(window))
 window:OpenPage("modules")
 ui.Click(Row(window, "Plain Module").control.frame)
 Check(not LUIm:GetModule("Plain").enabled and LUIm:GetModule("Rich").enabled, "a module is turned off")

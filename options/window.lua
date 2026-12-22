@@ -33,6 +33,7 @@ local function Create()
 	Options.window = window
 	-- Rows ask for their values when they are shown, so only what is open now has to be told.
 	LUIm.RegisterCallback(Options, "ProfileChanged", function() window:RefreshPage() end)
+	LUIm.RegisterCallback(Options, "OptionsChanged", function() window:RefreshPage() end)
 end
 
 function Options:Toggle()
