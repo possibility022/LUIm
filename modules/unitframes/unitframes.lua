@@ -1,0 +1,236 @@
+--- Unit frames, built with oUF. This file has the list of the units and turns the frames on and off; the others:
+---   defaults.lua   the settings of every unit, in the look of LUI
+---   tags.lua       the texts
+---   elements.lua   what is on a frame: bars, texts, icons; castbar.lua and auras.lua the rest
+---   groups.lua     party, raid and main tanks
+---   preview.lua    shows all frames to set them up
+---   options.lua    the pages in the settings window
+
+-- ####################################################################################################################
+-- ##### Setup and Locals #############################################################################################
+-- ####################################################################################################################
+
+---@class LUIm
+local LUIm = select(2, ...)
+local L = LUIm.L
+local oUF = LUIm.oUF
+
+local ipairs, pairs = ipairs, pairs
+
+---@class LUImUnitFrames : LUImModule
+---@field unitInfo table<string, table> @ entries of UNITS by key
+local UnitFrames = LUIm:NewModule("UnitFrames", {
+	title = L["Unit Frames"], desc = L["Health, power, casts and auras of you, your target, your group and bosses."],
+	defaults = {profile = {}},
+	options = function(self) return self:CreateStyleSections() end,
+	pages = function(self) return self:CreateUnitPages() end,
+})
+
+-- ####################################################################################################################
+-- ##### Units ########################################################################################################
+-- ####################################################################################################################
+
+local function HasArena() return _G.CompactArenaFrame ~= nil end -- Forever has none
+
+--- key: the name in the settings. title. count: there are several, one below the other. unit: format of their unit tokens.
+--- parent: the frames are tied to those of another unit and need them. group: made by a header, see groups.lua.
+--- eventless: the game does not tell about changes, so there are no casts and no auras. available: function, if not everywhere.
+UnitFrames.units = {
+	{key = "player", title = L["Player"]},
+	{key = "target", title = L["Target"]},
+	{key = "targettarget", title = L["Target of Target"], eventless = true},
+	{key = "targettargettarget", title = L["Target of Target's Target"], eventless = true},
+	{key = "focus", title = L["Focus"]},
+	{key = "focustarget", title = L["Focus Target"], eventless = true},
+	{key = "pet", title = L["Pet"]},
+	{key = "pettarget", title = L["Pet Target"], eventless = true},
+	{key = "party", title = L["Party"], group = true},
+	{key = "partypet", title = L["Party Pets"], parent = "party", suffix = "pet"},
+	{key = "partytarget", title = L["Party Targets"], parent = "party", suffix = "target", eventless = true},
+	{key = "raid", title = L["Raid"], group = true},
+	{key = "maintank", title = L["Main Tanks"], group = true},
+	{key = "maintanktarget", title = L["Main Tank Targets"], parent = "maintank", suffix = "target", eventless = true},
+	{key = "boss", title = L["Bosses"], count = 5, unit = "boss%d"},
+	{key = "bosstarget", title = L["Boss Targets"], parent = "boss", count = 5, unit = "boss%dtarget", eventless = true},
+	{key = "arena", title = L["Arena Enemies"], count = 5, unit = "arena%d", available = HasArena},
+	{key = "arenapet", title = L["Arena Pets"], parent = "arena", count = 5, unit = "arenapet%d", available = HasArena},
+	{key = "arenatarget", title = L["Arena Targets"], parent = "arena", count = 5, unit = "arena%dtarget", eventless = true, available = HasArena},
+}
+
+UnitFrames.unitInfo = {}
+for _, info in ipairs(UnitFrames.units) do UnitFrames.unitInfo[info.key] = info end
+
+--- All frames of a unit that were made so far, by key.
+UnitFrames.frames = {}
+
+function UnitFrames:IsAvailable(key)
+	local available = self.unitInfo[key].available
+	return not available or available()
+end
+
+--- Whether the frames of a unit should be there.
+function UnitFrames:IsUnitWanted(key)
+	local parent = self.unitInfo[key].parent
+	return self.enabled and self.db.profile.units[key].enabled and self:IsAvailable(key) and (not parent or self:IsUnitWanted(parent))
+end
+
+-- ####################################################################################################################
+-- ##### Colors #######################################################################################################
+-- ####################################################################################################################
+
+local function Recolor(target, key)
+	if target then target:SetRGB(LUIm:GetColor(key)) end
+end
+
+-- oUF shares one table of colors among all frames. The colors in it stay and get new values, because the table has some of
+-- them under two keys.
+local function UpdateColors()
+	for _, group in ipairs(LUIm.ColorGroups) do
+		for _, color in ipairs(group.colors) do
+			local key = color[1]
+			if group.id == "classes" then
+				Recolor(oUF.colors.class[key], key)
+			elseif group.id == "resources" then
+				Recolor(oUF.colors.power[key], key)
+			end
+		end
+	end
+	for i = 1, 8 do Recolor(oUF.colors.reaction[i], "Standing" .. i) end
+end
+
+-- ####################################################################################################################
+-- ##### Frames #######################################################################################################
+-- ####################################################################################################################
+
+-- Called by oUF for every new frame, before and after it has turned on the elements.
+local function Style(frame, unit)
+	frame.key = unit:gsub("%d", "")
+	frame.settings = UnitFrames.db.profile.units[frame.key]
+	UnitFrames:CreateElements(frame)
+	local list = UnitFrames.frames[frame.key] or {}
+	UnitFrames.frames[frame.key] = list
+	list[#list + 1] = frame
+end
+
+oUF:RegisterStyle("LUIm", Style)
+oUF:RegisterInitCallback(function(frame) UnitFrames:ApplySettings(frame) end)
+
+local function SpawnUnit(info)
+	oUF:SetActiveStyle("LUIm")
+	if info.group then
+		UnitFrames:SpawnGroup(info.key)
+	elseif info.count then
+		for i = 1, info.count do oUF:Spawn(info.unit:format(i), "LUIm_" .. info.key .. i) end
+	elseif not info.suffix then
+		oUF:Spawn(info.key, "LUIm_" .. info.key)
+	end
+end
+
+-- The first frame of a stack is placed on the screen, the others below or above it.
+local function PlaceStack(frames, settings)
+	local up = settings.grow == "UP"
+	local from, to = up and "BOTTOM" or "TOP", up and "TOP" or "BOTTOM"
+	for i = 2, #frames do
+		frames[i]:ClearAllPoints()
+		frames[i]:SetPoint(from, frames[i - 1], to, 0, up and settings.spacing or -settings.spacing)
+	end
+end
+
+--- Put something where the settings say, on the screen or at another frame.
+function UnitFrames.Place(region, settings, relativeTo)
+	region:ClearAllPoints()
+	region:SetPoint(settings.point, relativeTo or UIParent, settings.relativePoint or settings.point, settings.x, settings.y)
+end
+local Place = UnitFrames.Place
+
+local function PlaceUnit(info)
+	local frames, settings = UnitFrames.frames[info.key], UnitFrames.db.profile.units[info.key]
+	if info.parent then
+		for i, frame in ipairs(frames) do Place(frame, settings, UnitFrames.frames[info.parent][i]) end
+	elseif info.group then
+		UnitFrames:PlaceGroup(info.key)
+	else
+		Place(frames[1], settings)
+		if info.count then PlaceStack(frames, settings) end
+	end
+end
+
+-- Frames show themselves while there is a unit for them. The ones of a group are shown by its header.
+local function SetUnitShown(info, shown)
+	if info.group then
+		UnitFrames:SetGroupShown(info.key, shown)
+		return
+	end
+	for _, frame in ipairs(UnitFrames.frames[info.key]) do
+		if shown then frame:Enable() else frame:Disable() end
+	end
+end
+
+-- Bring the frames of a unit in line with its settings, and make them when they are needed for the first time.
+local function UpdateUnit(info)
+	local key = info.key
+	local wanted = UnitFrames:IsUnitWanted(key)
+	if wanted and not UnitFrames.frames[key] then SpawnUnit(info) end
+	if not UnitFrames.frames[key] then return end
+	SetUnitShown(info, wanted)
+	if not wanted then return end
+	for _, frame in ipairs(UnitFrames.frames[key]) do UnitFrames:ApplySettings(frame) end
+	PlaceUnit(info)
+end
+
+-- ####################################################################################################################
+-- ##### Updates ######################################################################################################
+-- ####################################################################################################################
+
+local waiting, all = {}, false
+local scheduled = false -- for the next picture, or for the end of the fight
+
+local function UpdateWaiting()
+	scheduled = false
+	local units, everything = waiting, all
+	waiting, all = {}, false
+	-- A unit comes after its parent in the list. When that one is turned on or off, it has to follow.
+	for _, info in ipairs(UnitFrames.units) do
+		if everything or units[info.key] or units[info.parent] then
+			units[info.key] = true
+			LUIm.Call(UpdateUnit, info)
+		end
+	end
+	UnitFrames:RefreshPreview()
+end
+
+--- Apply the settings of a unit, or of all, before the next picture is drawn: a slider that is dragged changes them many times.
+--- The frames are protected, so in combat this waits for its end.
+---@param key string?
+function UnitFrames:Update(key)
+	if key then waiting[key] = true else all = true end
+	if scheduled then return end
+	scheduled = true
+	C_Timer.After(0, function() LUIm:RunOutOfCombat(UpdateWaiting) end)
+end
+
+function UnitFrames:OnEnable()
+	LUIm.RegisterCallback(self, "ColorsChanged", function()
+		UpdateColors()
+		self:Update()
+	end)
+	self:RegisterEvent("PLAYER_REGEN_DISABLED", "StopPreview") -- the last moment to change protected frames
+	self:RegisterEvent("GROUP_ROSTER_UPDATE", "StopPreview")
+	UpdateColors()
+	-- At once: after a reload in the middle of a fight, protected frames can only be made now.
+	all = true
+	LUIm:RunOutOfCombat(UpdateWaiting)
+end
+
+function UnitFrames:OnDisable()
+	self:StopPreview()
+	self:Update()
+	LUIm:Print(L["The unit frames of the game come back after /reload."])
+end
+
+function UnitFrames:OnProfileChanged()
+	for key, frames in pairs(self.frames) do
+		for _, frame in ipairs(frames) do frame.settings = self.db.profile.units[key] end
+	end
+	self:Update()
+end

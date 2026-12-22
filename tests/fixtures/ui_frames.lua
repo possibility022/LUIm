@@ -230,6 +230,13 @@ return function(options)
 
 	-- Status bars.
 	function Region:SetStatusBarTexture(texture) self.barTexture = texture end
+	function Region:GetStatusBarTexture()
+		self.barRegion = self.barRegion or self:CreateTexture(nil, "ARTWORK")
+		return self.barRegion
+	end
+	function Region:SetMinMaxValues(low, high) self.low, self.high = low, high end
+	function Region:SetValue(value) self.value = value end
+	function Region:SetColorReaction(on) self.colorReaction = on end -- added by oUF
 	function Region:SetStatusBarColor(r, g, b, a) self.barColor = {r, g, b, a or 1} end
 
 	-- Texts: every character is half as wide as the font is tall.
@@ -258,6 +265,8 @@ return function(options)
 	function Region:SetWordWrap(wrap) self.wrap = wrap end
 	function Region:SetMaxLines(lines) self.maxLines = lines end
 	function Region:SetNonSpaceWrap() end
+	function Region:SetShadowColor() end
+	function Region:SetShadowOffset() end
 	function Region:GetUnboundedStringWidth() return Length(self.text or "") * FontSize(self) / 2 end
 	function Region:GetStringWidth()
 		local natural = self:GetUnboundedStringWidth()
