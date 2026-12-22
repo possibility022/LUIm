@@ -1,7 +1,8 @@
 # Plan: the minimap
 
-**Status (2026-12-22): planned, no code is written.** The look was chosen by the owner, the steps are proposed. Do not start
-before the owner says so.
+**Status (2026-12-22): steps 1, 2, 3 and 5 are written** (`modules/minimap/`). Step 4 is a plan of its own,
+[addon-buttons.md](addon-buttons.md), step 6 is open. The look was chosen by the owner, who then approved the steps. What has to be checked
+in the game is in [project-context.md](../project-context.md).
 
 ## Goal
 
@@ -53,12 +54,22 @@ Not chosen: A, only the map, and B, a strip with the texts above the map.
 The game has no event for the coordinates, so they are read by a timer, although `AGENTS.md` does not allow polling: a few times a second, and
 only while the mouse is over the map. The timer stops when the mouse leaves.
 
+## How it is built
+
+- The map moves into a frame of LUIm, as in the old LUI, and `MinimapCluster` is hidden. With it go the clock, the calendar, the tracking
+  button, the menu for addons and, in Forever, the sign for day and night and the coordinates of the game. The way of the old LUI was
+  chosen because the cluster lays out its parts itself and Edit Mode scales the map inside of it.
+- Mail and crafting orders are at the bottom left, the difficulty at the top left, the button of the expansion at the top right. The game puts
+  them back now and then; hooks place them again and remember where the game wants them. Forever has no sign for the difficulty.
+- The tracking menu is the one of the game's button, opened under the mouse by an area that takes only right clicks.
+- Buttons of LibDBIcon are told to take their places again when the size changes. Nothing else of other addons is touched.
+
 ## Limits
 
 - LUIm does not set the global `GetMinimapShape`, with which addons ask for the shape of the map: `AGENTS.md` does not allow it, and with the
   buttons in the dock it is not needed. If the dock is off, they stand in a circle around the square map.
-- The old LUI takes the minimap out of the game's frame (`MinimapCluster`), which Edit Mode moves. Whether LUIm does the same or leaves it
-  in there has to be tried, with an eye on taint; ask the owner if only a workaround is left.
+- The game takes a ping only within the circle that fits into the square, not in its corners.
+- A map that another addon has moved already is left alone; LUIm says so in the chat.
 - `Minimap` must not be clicked by code of LUIm: a ping is protected. Left clicks go through to the game.
 - Size and place change only outside of combat.
 - In instances the game gives no coordinates; the text is empty then.

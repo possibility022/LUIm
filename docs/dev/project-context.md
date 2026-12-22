@@ -2,7 +2,7 @@
 
 Read this first when you take over work on LUIm. It holds the goal, the decisions made so far and what comes next.
 Technical rules are in `AGENTS.md`. Update this file when a decision is made or a stage is finished.
-Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md). Not started: [chat](plans/chat.md), [minimap](plans/minimap.md),
+Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plans/minimap.md). Not started: [chat](plans/chat.md),
 [buttons of addons](plans/addon-buttons.md), [threat meter](plans/threat.md), [tooltip](plans/tooltip.md),
 [damage meter](plans/damage-meter.md),
 [friends and guild](plans/friends-guild.md), [information in the dock](plans/dock-info.md),
@@ -113,7 +113,7 @@ The installer is written (2026-12-22). The owner installed "Compact" with it in 
 Health and power touch and share one shading, "LUIm Flat" and "LUIm Flat Lower", drawn for LUIm in place of "Armory" and about as dark as
 the "Flat" of SharedMedia, which the owner liked. The focus is placed from the middle of the screen, and the shards of warlocks stay above the frame.
 
-Stage 4 has started with the dock (2026-12-22): `modules/dock/`. Corner pieces and the frames of panels (behind chat, minimap and
+Stage 4 has started with the dock (2026-12-22): `modules/dock/`. The frames of panels (behind chat and
 meters) are still open. The switches are Chat, Damage and Group; the mock-up's Threat comes with the integration of a threat addon.
 Damage sets the CVar `damageMeterEnabled`, the switch of the game's own settings.
 
@@ -180,6 +180,28 @@ To check in the game, in Forever first:
 - The installer: both addons at once, then `/reload`; the old profiles are unchanged and bring everything back. A second time, with the
   copy there already. Pressed in combat. No "action blocked".
 - Which bars have to be moved, now that they are wider.
+
+The minimap (2026-12-22): `modules/minimap/`, a square map with neon corners in the accent, texts under the mouse and the tracking menu on right
+click, see [plans/minimap.md](plans/minimap.md). By default it is at the top right, in the layout "Compact" near the bottom right, where it was in the
+owner's old settings. `core/style.lua` has the neon lines for later panels too (`LUIm:CreateNeonCorners`, `LUIm:CreateNeonLine`, which nothing uses
+yet), and `core/mover.lua` the dragging that the dock and the minimap share. Checked offline and in the simulator for both clients only.
+
+For the owner to decide: whether the map draws its picture and signs for the new size at once is not known. If it does so only after a turn of
+the mouse wheel, a simple workaround would be to change the zoom by one step and back.
+
+To check in the game, in Forever first, with the minimap of the old LUI turned off:
+
+- Looks at the UI scale in use: corners, edge, shadow, texts, and whether the left corners touch the player's own buffs.
+- After the login and after a change of the size: do the picture, the arrow and the signs fit the map before the wheel is turned?
+- Pings with the left button, the zoom with the wheel, tooltips of the signs. No "action blocked", also in combat.
+- Right click: the tracking menu under the mouse, turning kinds of tracking on and off, and the menu follows.
+- Mail: the letter at the bottom left, also when new mail arrives in combat. The simulator does not draw it.
+- Buttons of addons: all there, on the edge of the map, left and right click. The eye of the group finder in a queue.
+- `/reload` in combat: the map of the game until the fight ends, then the one of LUIm.
+- Edit Mode: open, change something of the minimap, save. The key that hides the minimap. A rotating map stays square.
+- A dungeon: no coordinates, no errors. In Retail also the difficulty, crafting orders, the button of the expansion and a house.
+- Turned off: everything of the game is back, also after `/reload`.
+- The list of quests stays where it is; is the space above it right?
 
 ## The look of LUI's bars
 
