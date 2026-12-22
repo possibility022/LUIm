@@ -202,6 +202,7 @@ return function(options)
 		return false
 	end
 	function Region:EnableMouseWheel(enabled) self.wheel = enabled end
+	function Region:SetHyperlinksEnabled(enabled) self.hyperlinks = enabled end
 	function Region:SetPassThroughButtons(...)
 		assert(not ui.combat, "protected in combat")
 		self.passThrough = {...}
@@ -364,9 +365,9 @@ return function(options)
 	-- The screen is 768 units high at scale 1.
 	UIParent.rect = {0, 0, 768 / UIParent.scale * (options.width or 1920) / physicalHeight, 768 / UIParent.scale}
 	env.UIParent = UIParent
-	env.CreateFrame = function(kind, name, parent)
+	env.CreateFrame = function(kind, name, parent, template)
 		local frame = New(kind, parent)
-		frame.name = name
+		frame.name, frame.template = name, template
 		if name then env[name] = frame end
 		if parent then parent.children[#parent.children + 1] = frame end
 		frames[#frames + 1] = frame

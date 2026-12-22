@@ -3,10 +3,9 @@
 Read this first when you take over work on LUIm. It holds the goal, the decisions made so far and what comes next.
 Technical rules are in `AGENTS.md`. Update this file when a decision is made or a stage is finished.
 Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plans/minimap.md),
-[tooltip](plans/tooltip.md), [information in the dock](plans/dock-info.md). Not started: [chat](plans/chat.md),
+[tooltip](plans/tooltip.md), [information in the dock](plans/dock-info.md), [friends and guild](plans/friends-guild.md). Not started: [chat](plans/chat.md),
 [buttons of addons](plans/addon-buttons.md), [threat meter](plans/threat.md),
 [damage meter](plans/damage-meter.md),
-[friends and guild](plans/friends-guild.md),
   [places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md).
 Looked into and dropped: [scrolling combat text](plans/combat-text.md).
 
@@ -251,6 +250,28 @@ To check in the game, in Forever first, with the top bar of the old LUI turned o
 - Bars at another UI scale and on a small screen: sharp edges, nothing off the screen. Only under the mouse, without a background, with space between.
 - The second bar below the dock with and without the experience bar, and above it when the dock is at the bottom. Does it cover anything of the game?
 - A fight, `/reload` in a fight, another profile, the dock turned off: no "action blocked", and all bars go and come with it.
+
+Friends and guild in the dock (2026-12-22): two entries in `modules/dock/people.lua`, see [plans/friends-guild.md](plans/friends-guild.md). Each shows how
+many are online and opens a list under the mouse, or by a click: name, level, zone, note and rank, the guild sorted by rank, zone and name with the
+message of the day, the friends with those in other games below. `modules/dock/panel.lua` has what panels of the dock have in common, also for the
+buttons of addons. A click on a name whispers, with Alt it invites. Checked offline and in the simulator for both clients only.
+
+For the owner to decide:
+
+- The server is asked for the guild only at the login and when the list opens. If the number falls behind in between, LUIm could ask again whenever the
+  game says that the guild has changed (`GUILD_ROSTER_UPDATE` with `true`), still without a timer.
+- A click on a cell does not open the friends or the guild window, as with the other entries.
+
+To check in the game, in Forever first:
+
+- The numbers: right after the login, when somebody comes and goes without the list being opened, without a guild, after joining and leaving one.
+- The lists: a big guild (does it stutter when it opens?), nobody online, friends in other games and in the app, names of Battle.net friends, notes that are
+  cut off, the wheel, and whether the mouse reaches the list without it closing.
+- Whisper: a click on a name and on the other texts of a row, for the guild, a friend of the realm and one of Battle.net, in and out of a fight and in an
+  instance. Afterwards chat, Enter and `/r` have to work without "action blocked" (`/console taintLog 1`). A right click may open the game's menu.
+- Alt and a click invites, also when Alt is pressed before the list opens; then no whisper may open.
+- The message of the day in a raid fight or a dungeon with a timer: it may be missing or old, but there is no error.
+- The dock is wider by the two cells: does it still fit? Panels at another scale, with the dock at the bottom, and from a column at the edge.
 
 ## The look of LUI's bars
 

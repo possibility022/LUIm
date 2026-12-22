@@ -28,8 +28,9 @@ Found in the addons of the owner in Forever:
 
 ## Steps
 
-The button is an entry of the dock, see `Dock:AddEntry` in `modules/dock/bars.lua`: without `value` it is only an icon, and `enter` and `leave` are for
-the panel. Its file comes behind the one for friends and guild in the TOC.
+The button is an entry of the dock, see `Dock:AddEntry` in `modules/dock/bars.lua`: without `value` it is only an icon. The panel, its place, and how it
+opens and closes are there already: `Dock.CreatePanel` and `Dock:AddPanelEntry` in `modules/dock/panel.lua`, used by `people.lua`. Its file comes behind
+the one for friends and guild in the TOC.
 
 1. **Button in the dock:** a narrow cell with an icon. The panel opens below the bar, over the strip for experience, or above it when the
    dock is in the lower half of the screen. It stays on the screen, also with many buttons. When it opens by the mouse, it closes about 0.3 s after the mouse has left both.

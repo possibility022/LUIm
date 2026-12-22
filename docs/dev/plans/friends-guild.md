@@ -1,7 +1,9 @@
 # Plan: friends and guild in the dock
 
-**Status (2026-12-22): planned, no code is written.** The owner wants the two lists that the old LUI had on its top bar; they were very useful.
-The look was chosen by the owner, the steps are proposed. Do not start before the owner says so.
+**Status (2026-12-22): steps 1 to 5 are written** (`people.lua` and `panel.lua` in `modules/dock/`), step 6 is open. The owner wants the two lists that
+the old LUI had on its top bar; they were very useful. The look was chosen by the owner, who then approved the steps. What has to be checked in the
+game is in [project-context.md](../project-context.md). Different from the plan: a click on a cell does not open the window of the game, because that
+would taint it, and the whisper does not use `SetItemRef`, see the limits.
 
 ## Goal
 
@@ -55,6 +57,7 @@ moved like the others, `enter` and `leave` open and close the list.
   those of Battle.net turned off (`IsLegacyFriendSystemEnabled`, `IsBattleNetFriendsListEnabled`): ask before showing.
 - The message of the day can be secret or blocked in some fights. Check every value with `issecretvalue`; leave out what cannot be read.
 - The names of Battle.net friends may only be shown, never saved.
-- `ChatFrame_OpenChat` must not be called from code of an addon, see the notes on development. LUI whispers with `SetItemRef` and a player link;
-  to be tried in and out of combat.
+- `ChatFrame_OpenChat` must not be called from code of an addon, see the notes on development. LUI whispers with `SetItemRef` and a player link,
+  but called from an addon that runs the same code of the chat and taints it just as well. So the texts in the list are links to the player, on rows made
+  from Blizzard's `InlineHyperlinkFrameTemplate`: the click is answered by Blizzard's code alone. Only the texts react to it, not the space between them.
 - Start after the bars for experience in `modules/dock/` are committed.

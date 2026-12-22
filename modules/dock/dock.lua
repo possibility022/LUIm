@@ -39,6 +39,7 @@ local Dock = LUIm:NewModule("Dock", {
 	title = L["Dock"], desc = L["A slim bar with the menu of the game, a clock, and switches for the chat, the damage meter and the group frames."],
 	defaults = {profile = {scale = 1, x = 0, y = -6, unlocked = false, hideGameMenu = true,
 		progressStyle = "below", hideGameBars = true,
+		peopleByClick = false, peopleNotes = true, peopleRanks = true, peopleOthers = true,
 		arrangement = false}}, -- the entries and their bars once the player changed something, see bars.lua
 	options = function(self) return self:CreateSections() end,
 	pages = function(self) return self:CreatePages() end,
@@ -550,6 +551,7 @@ function Dock:OnEnable()
 	self:RegisterEvent("PLAYER_REGEN_DISABLED", "OnFight")
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", "UpdateOverlay")
 	self:RegisterEvent("CVAR_UPDATE", "OnCVarUpdate")
+	self:WatchPeople()
 	LUIm.RegisterCallback(self, "ColorsChanged", "OnColorsChanged")
 	LUIm.RegisterCallback(self, "ModulesChanged", "Update")
 	self.frame:Show()
@@ -608,5 +610,6 @@ function Dock:CreateSections()
 			end}}},
 		}},
 		self:CreateProgressSection(),
+		self:CreatePeopleSection(),
 	}
 end
