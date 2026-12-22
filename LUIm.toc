@@ -19,6 +19,7 @@ core\combat.lua
 core\database.lua
 core\colors.lua
 core\media.lua
+core\style.lua
 core\modules.lua
 core\bridge.lua
 core\slash.lua

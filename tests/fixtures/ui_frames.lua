@@ -212,7 +212,11 @@ return function(options)
 		self.regions[#self.regions + 1] = region
 		return region
 	end
-	function Region:CreateTexture(_, layer) return Child(self, "Texture", layer) end
+	function Region:CreateTexture(_, layer, _, subLevel)
+		local texture = Child(self, "Texture", layer)
+		texture.subLevel = subLevel
+		return texture
+	end
 	function Region:CreateFontString(_, layer) return Child(self, "FontString", layer) end
 	function Region:SetColorTexture(r, g, b, a) self.texture, self.color, self.gradient = nil, {r, g, b, a or 1}, nil end
 	function Region:SetTexture(texture) self.texture, self.gradient = texture, nil end
@@ -223,6 +227,10 @@ return function(options)
 	function Region:SetBlendMode(mode) self.blend = mode end
 	function Region:SetRotation(angle) self.rotation = angle end
 	function Region:SetDrawLayer(layer, sub) self.layer, self.subLevel = layer, sub end
+
+	-- Status bars.
+	function Region:SetStatusBarTexture(texture) self.barTexture = texture end
+	function Region:SetStatusBarColor(r, g, b, a) self.barColor = {r, g, b, a or 1} end
 
 	-- Texts: every character is half as wide as the font is tall.
 	local function FontSize(self) return self.font and self.font.size or 12 end

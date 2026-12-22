@@ -1,0 +1,144 @@
+--- The look all modules share: the soft shadow around a frame and the bars. It has the proportions of LUI and knows nothing about
+--- unit frames. Colors are given by the module.
+
+-- ####################################################################################################################
+-- ##### Setup and Locals #############################################################################################
+-- ####################################################################################################################
+
+---@class LUIm
+local LUIm = select(2, ...)
+
+local CreateFrame, ipairs, pairs, unpack = CreateFrame, ipairs, pairs, unpack
+
+-- ####################################################################################################################
+-- ##### Backdrop #####################################################################################################
+-- ####################################################################################################################
+
+-- A border file has eight tiles in a row, each `edge` wide on the screen: left, right, top, bottom and the four corners. One
+-- pixel is left out on every side of a tile, so that its neighbor does not shine through.
+local TILES, MARGIN_X, MARGIN_Y = 8, 1 / 128, 1 / 16
+
+-- Point of the frame, tile.
+local CORNERS = {{"TOPLEFT", 4}, {"TOPRIGHT", 5}, {"BOTTOMLEFT", 6}, {"BOTTOMRIGHT", 7}}
+-- Tile, the corners it is stretched between, and whether it lies on its side in the file.
+local EDGES = {
+	{0, "TOPLEFT", "BOTTOMLEFT", "BOTTOMLEFT", "TOPLEFT"},
+	{1, "TOPRIGHT", "BOTTOMRIGHT", "BOTTOMRIGHT", "TOPRIGHT"},
+	{2, "TOPLEFT", "TOPRIGHT", "TOPRIGHT", "TOPLEFT", true},
+	{3, "BOTTOMLEFT", "BOTTOMRIGHT", "BOTTOMRIGHT", "BOTTOMLEFT", true},
+}
+
+---@class LUImBackdrop : Frame
+---@field fill Texture
+---@field pieces Texture[] @ the corners, then the edges
+local Backdrop = {}
+
+--- Change the look. What is left out gets the value of LUI's unit frames.
+---@param style {border: string?, padding: number?, edge: number?, inset: number?}? @ border: name of a LibSharedMedia border; padding: how far it reaches beyond the owner; edge: thickness of the shadow; inset: where the fill starts, from the outside
+function Backdrop:SetStyle(style)
+	style = style or {}
+	local padding, edge, inset = style.padding or 4, style.edge or 5, style.inset or 3
+	local owner = self:GetParent()
+	self:ClearAllPoints()
+	self:SetPoint("TOPLEFT", owner, "TOPLEFT", -padding, padding)
+	self:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", padding, -padding)
+	self.fill:ClearAllPoints()
+	self.fill:SetPoint("TOPLEFT", self, "TOPLEFT", inset, -inset)
+	self.fill:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -inset, inset)
+	local file = LUIm:GetMedia("border", style.border or "LUIm Glow")
+	for _, piece in ipairs(self.pieces) do
+		piece:SetTexture(file)
+		piece:SetSize(edge, edge) -- the anchors of an edge overrule its length
+	end
+end
+
+function Backdrop:SetBorderColor(r, g, b, a)
+	for _, piece in ipairs(self.pieces) do piece:SetVertexColor(r, g, b, a or 1) end
+end
+
+--- The surface behind the content; with an alpha of 0 only the shadow is left.
+function Backdrop:SetFillColor(r, g, b, a)
+	self.fill:SetColorTexture(r, g, b, a or 1)
+end
+
+--- Lay a fill and a soft shadow behind a frame, black at first. Only anchors are used, no sizes are read: those can be secret.
+---@param owner Frame
+---@param style table? @ see Backdrop:SetStyle
+---@return LUImBackdrop
+function LUIm:CreateBackdrop(owner, style)
+	local backdrop = CreateFrame("Frame", nil, owner)
+	for name, method in pairs(Backdrop) do backdrop[name] = method end
+	backdrop:SetFrameLevel(owner:GetFrameLevel()) -- below the children of the owner
+	backdrop.fill = backdrop:CreateTexture(nil, "BACKGROUND")
+
+	local pieces, corners = {}, {}
+	for i, corner in ipairs(CORNERS) do
+		local point, tile = corner[1], corner[2]
+		local piece = backdrop:CreateTexture(nil, "BORDER")
+		piece:SetPoint(point, backdrop, point, 0, 0)
+		piece:SetTexCoord(tile / TILES + MARGIN_X, (tile + 1) / TILES - MARGIN_X, MARGIN_Y, 1 - MARGIN_Y)
+		pieces[i], corners[point] = piece, piece
+	end
+	for _, edge in ipairs(EDGES) do
+		local tile, from, fromPoint, to, toPoint, onSide = unpack(edge)
+		local piece = backdrop:CreateTexture(nil, "BORDER")
+		piece:SetPoint(from, corners[from], fromPoint, 0, 0)
+		piece:SetPoint(to, corners[to], toPoint, 0, 0)
+		local left, right = tile / TILES + MARGIN_X, (tile + 1) / TILES - MARGIN_X
+		if onSide then
+			piece:SetTexCoord(left, 1 - MARGIN_Y, right, 1 - MARGIN_Y, left, MARGIN_Y, right, MARGIN_Y)
+		else
+			piece:SetTexCoord(left, right, MARGIN_Y, 1 - MARGIN_Y)
+		end
+		pieces[#pieces + 1] = piece
+	end
+	backdrop.pieces = pieces
+
+	backdrop:SetStyle(style)
+	backdrop:SetFillColor(0, 0, 0)
+	backdrop:SetBorderColor(0, 0, 0)
+	return backdrop
+end
+
+-- ####################################################################################################################
+-- ##### Bars #########################################################################################################
+-- ####################################################################################################################
+
+-- The empty part of a bar has 0.4 times its color.
+local EMPTY = 0.4
+
+---@class LUImBar : StatusBar
+---@field empty Texture
+---@field shade Texture
+local Bar = {}
+
+---@param name string @ name of a LibSharedMedia status bar
+function Bar:SetBarTexture(name)
+	local file = LUIm:GetMedia("statusbar", name)
+	self:SetStatusBarTexture(file)
+	self.empty:SetTexture(file)
+end
+
+--- Color the bar and its empty part. The numbers are only passed on, so they may be secret.
+function Bar:SetBarColor(r, g, b)
+	self:SetStatusBarColor(r, g, b)
+	self.empty:SetVertexColor(r, g, b)
+end
+
+--- A status bar with a darker version of itself behind the empty part.
+---@param parent Frame
+---@param texture string? @ "LUIm Gradient" by default
+---@param name string? @ global name, has to start with LUIm
+---@return LUImBar
+function LUIm:CreateBar(parent, texture, name)
+	local bar = CreateFrame("StatusBar", name, parent)
+	for key, method in pairs(Bar) do bar[key] = method end
+	bar.empty = bar:CreateTexture(nil, "BACKGROUND", nil, 0)
+	bar.empty:SetAllPoints(bar)
+	-- Black on top does the multiplication, which Lua could not do with a secret color.
+	bar.shade = bar:CreateTexture(nil, "BACKGROUND", nil, 1)
+	bar.shade:SetAllPoints(bar)
+	bar.shade:SetColorTexture(0, 0, 0, 1 - EMPTY)
+	bar:SetBarTexture(texture or "LUIm Gradient")
+	return bar
+end
