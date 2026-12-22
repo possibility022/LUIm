@@ -3,8 +3,8 @@
 Read this first when you take over work on LUIm. It holds the goal, the decisions made so far and what comes next.
 Technical rules are in `AGENTS.md`. Update this file when a decision is made or a stage is finished.
 Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plans/minimap.md),
-[tooltip](plans/tooltip.md), [information in the dock](plans/dock-info.md), [friends and guild](plans/friends-guild.md). Not started: [chat](plans/chat.md),
-[buttons of addons](plans/addon-buttons.md), [threat meter](plans/threat.md),
+[tooltip](plans/tooltip.md), [information in the dock](plans/dock-info.md), [friends and guild](plans/friends-guild.md),
+[buttons of addons](plans/addon-buttons.md). Not started: [chat](plans/chat.md), [threat meter](plans/threat.md),
 [damage meter](plans/damage-meter.md),
   [places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md).
 Corrections that are open: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md).
@@ -273,6 +273,23 @@ To check in the game, in Forever first:
 - Alt and a click invites, also when Alt is pressed before the list opens; then no whisper may open.
 - The message of the day in a raid fight or a dungeon with a timer: it may be missing or old, but there is no error.
 - The dock is wider by the two cells: does it still fit? Panels at another scale, with the dock at the bottom, and from a column at the edge.
+
+Buttons of addons (2026-12-22): the last entry of the dock, `modules/dock/buttons.lua`, opens a panel with the buttons that addons put at the minimap, in
+two rows and in the look of the icons, see [plans/addon-buttons.md](plans/addon-buttons.md). `core/mapbuttons.lua` finds them, also for the minimap module,
+which takes them along when the size of the map changes. LUIm neither shows nor hides a button: what an addon or the player hid stays away. Checked offline and in
+the simulator, for Forever also with real copies of BugTabs, Kui Nameplates, DeathNote and Masque, for Retail with stand-ins only.
+
+To check in the game, in Forever first. Kui Nameplates, OpenMap and BugTabs have their button turned off in their settings; turn them on for this:
+
+- After the login no button is left at the minimap, except those that are protected. The panel opens under the mouse, and by a click with the option.
+- Left, right and middle click, tooltip and menu of every button. The menu of Spoken opens at its icon. The panel stays while a menu of the game is
+  open and closes after it. Nothing opens twice or in the wrong place.
+- The pictures: is each one recognizable, and is no round frame left? With BugTabs the red dot for new errors.
+- A button that is turned on, and one that is turned off, in the settings of its addon: right the next time the panel opens. Nothing changes its place at the map.
+- In a fight: opening, clicking, no "action blocked". `/reload` in a fight.
+- An addon taken out of the panel, the panel turned off, the dock turned off: the buttons are around the map and can be dragged. The same with the
+  minimap of LUIm on and off, in both orders.
+- The dock is wider by one more cell: does it still fit?
 
 ## The look of LUI's bars
 
