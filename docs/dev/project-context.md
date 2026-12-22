@@ -7,7 +7,7 @@ Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plan
 [buttons of addons](plans/addon-buttons.md). Not started: [chat](plans/chat.md), [threat meter](plans/threat.md),
 [damage meter](plans/damage-meter.md),
   [places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md).
-Corrections that are open: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md).
+Corrections that are open: [tooltip](plans/tooltip-fixes.md). Made, but not confirmed in the game: [dock](plans/dock-fixes.md).
 Looked into and dropped: [scrolling combat text](plans/combat-text.md).
 
 ## Goal
@@ -239,8 +239,12 @@ For the owner to decide: in the old LUI a click on some entries opened a window 
 so the entries do not do that; the menu of the dock has buttons for most. A protected button like those could lie above an entry, but then the bar of
 that entry could no longer change in a fight.
 
+In Forever the owner saw only the icons of most entries, without their values (2026-12-22). The likely cause is changed, see
+[plans/dock-fixes.md](plans/dock-fixes.md); whether that was it only the game can show.
+
 To check in the game, in Forever first, with the top bar of the old LUI turned off:
 
+- Every entry shows its value from the login on, also after `/reload`, after turning it off and on, and on another bar.
 - The settings of the dock from before are still there: place, scale, progress bars. The dock is wider now; does it still fit?
 - Each entry: the value, the tooltip, and that it follows. Bags with a bag for one kind of things only (in Retail the one for reagents), a repair, money
   that is earned and spent, instances after a boss, new mail and the mailbox, a currency that is chosen for the backpack.
