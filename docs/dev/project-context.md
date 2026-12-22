@@ -2,8 +2,9 @@
 
 Read this first when you take over work on LUIm. It holds the goal, the decisions made so far and what comes next.
 Technical rules are in `AGENTS.md`. Update this file when a decision is made or a stage is finished.
-Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plans/minimap.md). Not started: [chat](plans/chat.md),
-[buttons of addons](plans/addon-buttons.md), [threat meter](plans/threat.md), [tooltip](plans/tooltip.md),
+Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plans/minimap.md),
+[tooltip](plans/tooltip.md). Not started: [chat](plans/chat.md),
+[buttons of addons](plans/addon-buttons.md), [threat meter](plans/threat.md),
 [damage meter](plans/damage-meter.md),
 [friends and guild](plans/friends-guild.md), [information in the dock](plans/dock-info.md),
   [places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md).
@@ -183,8 +184,8 @@ To check in the game, in Forever first:
 
 The minimap (2026-12-22): `modules/minimap/`, a square map with neon corners in the accent, texts under the mouse and the tracking menu on right
 click, see [plans/minimap.md](plans/minimap.md). By default it is at the top right, in the layout "Compact" near the bottom right, where it was in the
-owner's old settings. `core/style.lua` has the neon lines for later panels too (`LUIm:CreateNeonCorners`, `LUIm:CreateNeonLine`, which nothing uses
-yet), and `core/mover.lua` the dragging that the dock and the minimap share. Checked offline and in the simulator for both clients only.
+owner's old settings. `core/style.lua` has the neon lines for later panels too (`LUIm:CreateNeonCorners`, `LUIm:CreateNeonLine`),
+and `core/mover.lua` the dragging that the dock, the minimap and the tooltip share. Checked offline and in the simulator for both clients only.
 
 For the owner to decide: whether the map draws its picture and signs for the new size at once is not known. If it does so only after a turn of
 the mouse wheel, a simple workaround would be to change the zoom by one step and back.
@@ -202,6 +203,30 @@ To check in the game, in Forever first, with the minimap of the old LUI turned o
 - A dungeon: no coordinates, no errors. In Retail also the difficulty, crafting orders, the button of the expansion and a house.
 - Turned off: everything of the game is back, also after `/reload`.
 - The list of quests stays where it is; is the space above it right?
+
+The tooltip (2026-12-22): `modules/tooltip/`, a black background with a neon line at the top for the tooltips of the game, and a head with fixed places
+for characters and creatures, see [plans/tooltip.md](plans/tooltip.md). Tooltips that the game puts at its default place hang from a corner that can be
+moved: right of the middle of the screen by default, in the layout "Compact" about where it was in the owner's old settings. A profile that is already
+installed gets the default until the layout is installed again. The race of a player and "Elite" or "Rare" stand at the right of the second row, because
+the line of the game that had them is left out. Titles of players are left out. Checked offline, with stand-ins for secret values, and in the simulator
+for both clients only. That one does not know the types of the lines, so level and class show twice there, and in Forever it ignores the space for the head.
+
+For the owner to decide: the guild stands in the head and once more below it, in the line of the game. The game does not mark that line, so it cannot be
+skipped by its kind. A simple workaround would be to skip a line whose text is the name of the guild, as long as neither of them is secret; in
+some fights it would then still show twice. The other way is to leave the guild out of the head.
+
+To check in the game, in Forever first, with the tooltip module of the old LUI turned off (LUIm prints a message when it is on):
+
+- Players, creatures, elites, corpses, pets, somebody with a target and without: everything always in the same place, and nothing of the
+  game shows through the last row of the head. Other lines begin right below it, and the width is 290.
+- Long names, and names with a surname. The size of the numbers at the UI scale in use.
+- In a fight and in a dungeon: the head is there, no Lua errors, also for enemies and on the frames of units. Health and target follow. Switching
+  the target while the mouse is on its frame.
+- Items with comparison, links in the chat, spells, quests with rewards, the world map, the friends list: the look, and no errors about secret values
+  or sizes. Do items keep the color of their quality?
+- The place: units, dragging it, a tall tooltip near the bottom of the screen, and whether the ones of action buttons may be there too.
+- "Hide units in combat", with a tooltip that is open when the fight begins. The scale. Turned off: the look and the place of the game are back.
+- With TellMeWhen, Auctionator and others that add lines.
 
 ## The look of LUI's bars
 
