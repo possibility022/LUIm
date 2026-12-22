@@ -5,6 +5,9 @@ description: Install the current LUIm working tree in the local game client for 
 
 # luim-deploy
 
+Only on the computer with the game, with its paths in `tools/local.psd1`. Elsewhere (a server, a container) say that it is not
+possible there and offer the preview of `luim-test` instead.
+
 1. Run `luim-test`. Do not deploy when anything fails.
 2. If the game is running and files were added or `LUIm.toc` changed, ask the user to close it first.
 3. `.\tools\deploy.ps1` from the repo root. `-WhatIf` shows what it would do. For every client in `tools\local.psd1` it backs up
