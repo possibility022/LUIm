@@ -1,7 +1,7 @@
 # Plan: information in the dock and on bars of their own
 
-**Status (2026-12-22): planned, no code is written.** What it should do and the defaults were decided by the owner; how the
-bars are arranged and the steps are proposed. Do not start before the owner says so.
+**Status (2026-12-22): planned, no code is written.** What it should do, the defaults and how the bars are
+arranged with the mouse were decided by the owner; the steps are proposed. Do not start before the owner says so.
 
 ## Goal
 
@@ -52,7 +52,9 @@ Looked up on 2026-12-22, from their pages on CurseForge and the code of ElvUI; i
   What is in a slot is chosen from a list.
 - **JulsanityUI DataBars:** for each bar a row or a column, automatic or fixed size, space between the entries.
 
-## Arranging (proposed)
+## Arranging
+
+The owner tried dragging, dividing and columns in a drawing in the chat and chose it on 2026-12-22. The settings of each bar are proposed.
 
 The best of these together: bars as free as in ElvUI, but arranged with the mouse instead of lists.
 

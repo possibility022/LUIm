@@ -5,7 +5,8 @@ Technical rules are in `AGENTS.md`. Update this file when a decision is made or 
 Plans for work that has not started are in `docs/dev/plans/`: [icons](plans/icons.md), [chat](plans/chat.md), [minimap](plans/minimap.md),
 [buttons of addons](plans/addon-buttons.md), [threat meter](plans/threat.md), [tooltip](plans/tooltip.md),
 [damage meter](plans/damage-meter.md),
-[friends and guild](plans/friends-guild.md), [information in the dock](plans/dock-info.md).
+[friends and guild](plans/friends-guild.md), [information in the dock](plans/dock-info.md),
+  [places of the action bars](plans/action-bars.md).
 Looked into and dropped: [scrolling combat text](plans/combat-text.md).
 
 ## Goal
