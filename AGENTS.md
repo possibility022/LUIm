@@ -21,14 +21,15 @@ unit frames, protected frames or the TOC file.
 | `core/database.lua` | AceDB database `LUImDB`, profile changes. |
 | `core/colors.lua` | Shared colors, accent. |
 | `core/media.lua` | Fonts and textures through LibSharedMedia. |
-| `core/style.lua` | The shared look: `LUIm:CreateBackdrop(owner)` (fill and soft shadow) and `LUIm:CreateBar(parent)`. |
+| `core/style.lua` | The shared look: `LUIm:CreateBackdrop(owner)` (fill and soft shadow), `LUIm:CreateIcon(owner)` with `LUIm:CreateIconEdge(owner)`, and `LUIm:CreateBar(parent)`. |
+| `core/masque.lua` | The look of the icons as a skin for the addon Masque. |
 | `core/modules.lua` | The module system. |
 | `core/layouts.lua` | The layouts to choose from in the installer, and how one is written to the profile. |
 | `core/bridge.lua` | The only link between the toolkit in `ui/` and LUIm. |
 | `core/slash.lua`, `core/startup.lua` | `/luim`; what happens at `ADDON_LOADED` and `PLAYER_LOGIN`. |
 | `modules/unitframes/` | The unit frames, on oUF (`LUIm.oUF`). `unitframes.lua` has the list of the units and says what the other files are for. |
 | `modules/dock/` | The dock: a slim bar with the game's menu, a clock, switches and progress bars. `dock.lua` draws and moves it, `menu.lua` has the menu, `features.lua` says what each switch does, `progress.lua` has the bars for experience, reputation and honor. The bar is not protected; the buttons that open windows are, in a frame of their own. |
-| `installer/` | The installer: `installer.lua` is the window, `pages.lua` its pages. Opens at the first login and with `/luim install`. |
+| `installer/` | The installer: `installer.lua` is the window, `pages.lua` its pages, `addons.lua` the page for other addons, `profiles.lua` copies the profile of another addon and switches to it. Opens at the first login and with `/luim install`. |
 | `options/` | The settings window, one file per page. It is built when it is first opened. |
 | `ui/` | Self-contained UI toolkit, API in `ui/README.md`. **It must not know LUIm, Ace or LibStub** (a test checks this). `/luim ui` opens its gallery. |
 | `libs/` | LibStub, CallbackHandler-1.0, AceDB-3.0, LibSharedMedia-3.0, oUF. **Not in git**: fetched by the packager or `tools/libs.ps1`, both from `.pkgmeta`. |
@@ -72,6 +73,8 @@ function module:OnProfileChanged() self:Update() end   -- still on, but every se
   module gets it, unless the defaults fit all layouts. The installer finds it, and the switch for the module, by itself. With
   `drawLayout = function(canvas, settings)` the module is also in the picture of a layout, see `modules/unitframes/layouts.lua`.
 - Something to install that is not a setting of a module gets a page: `LUIm.Installer:AddPage(page)`, see `installer/installer.lua`.
+- Another addon to set up is an entry in `ADDONS` in `installer/addons.lua`. Its settings are only changed through
+  `Installer.UseProfileCopy`, see `installer/profiles.lua`.
 - `enabled = false` in the table makes a module start turned off. The state is kept per profile.
 - Read `module.db.profile` when you need it. Never keep it in a local: it is another table after a change of the profile.
 - `set` functions of an options page also run while the module is off, so what they call has to cope with that.

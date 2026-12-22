@@ -1,14 +1,14 @@
 # Plan: one look for all icons
 
-**Status (2026-12-22): planned, no code is written.** The goal and the look were chosen by the owner, the steps are proposed. Do not
-start before the owner says so.
+**Status (2026-12-22): steps 1 to 4 are written, step 5 is open.** The goal and the look were chosen by the owner, who then approved the
+steps. What has to be checked in the game is in [project-context.md](../project-context.md).
 
 ## Goal
 
 Icons look the same everywhere: on the action bars (Bartender4), on the player's own buffs and debuffs, and on the debuffs of the
 target.
 
-## How it is now
+## How it was before
 
 | Icons | Drawn by | Look |
 |---|---|---|
@@ -60,6 +60,16 @@ Proposed, from the code of the versions the owner has in Forever:
 - An addon that is missing is only suggested.
 
 Where the bars stand is not part of this plan.
+
+As built:
+
+- `installer/profiles.lua` makes the copies, for the next plans too: `Installer.UseProfileCopy(variable, change)`. A copy that is there is used
+  again. LUIm remembers which copies it made, because the player can have a profile that starts with "LUIm" too. `installer/addons.lua` has the page; an addon is one entry of its table `ADDONS`.
+- The space of 5 goes to the action bars and the bars for the pet, stances and bags. Masque does not skin the game's menu and the
+  totems of Bartender4, so their space stays.
+- With LibDualSpec, which Bartender4 has, the copy is set for the current specialization only.
+- "Install" also replaces the settings of LUIm, so the page has a button that sets up only the other addons.
+- The skin is in `core/masque.lua`, its textures are drawn by `tools/textures.lua`. The active button has the accent.
 
 ## Limits
 

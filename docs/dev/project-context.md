@@ -2,7 +2,7 @@
 
 Read this first when you take over work on LUIm. It holds the goal, the decisions made so far and what comes next.
 Technical rules are in `AGENTS.md`. Update this file when a decision is made or a stage is finished.
-Plans for work that has not started are in `docs/dev/plans/`: [icons](plans/icons.md), [chat](plans/chat.md), [minimap](plans/minimap.md),
+Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md). Not started: [chat](plans/chat.md), [minimap](plans/minimap.md),
 [buttons of addons](plans/addon-buttons.md), [threat meter](plans/threat.md), [tooltip](plans/tooltip.md),
 [damage meter](plans/damage-meter.md),
 [friends and guild](plans/friends-guild.md), [information in the dock](plans/dock-info.md),
@@ -162,6 +162,24 @@ To check in the game:
 - Honor: entering and leaving a battleground, open PvP, "show as experience bar" in the honor window.
 - The game's bars are gone, and back with the setting. No errors in Edit Mode or vehicles. Hiding them also hides the game's
   bars for artifact, azerite and house favor; whether that is missed, and whether the action bars leave a gap.
+
+All icons have one look (2026-12-22), chosen by the owner: `LUIm:CreateIcon` in `core/style.lua` for auras, the icon of the cast bar and
+totems, and a skin "LUIm" for Masque (`core/masque.lua`) for the action bars of Bartender4 and, with BlizzBuffsFacade, the player's own buffs.
+Auras are 5 apart and show their kind by default, unlike LUI. The border settings of the cast bar no longer change its icon. The installer has a page
+that sets up Bartender4 and Masque on copies of their profiles. In the simulator for Forever this was tried with the real addons, in the one for Retail
+without them. Details in [plans/icons.md](plans/icons.md).
+
+To check in the game, in Forever first:
+
+- Side by side: action bars, own buffs and debuffs, auras of the target, cast bar, totems. Are 2 for the edge and 5 for the space right at
+  the UI scale in use, and is the edge above the shadow?
+- Kinds of auras: magic, curse, poison, disease and none, on the target and the party, also in combat. Own debuffs near the minimap in
+  combat, where the game can keep their kind secret.
+- Action buttons: active, pressed, under the mouse, out of range, cooldown, glow of a proc; another accent colors the active one. The icons of
+  the bags, which the game cuts with a mask of its own, and small ones like those of the pet.
+- The installer: both addons at once, then `/reload`; the old profiles are unchanged and bring everything back. A second time, with the
+  copy there already. Pressed in combat. No "action blocked".
+- Which bars have to be moved, now that they are wider.
 
 ## The look of LUI's bars
 
