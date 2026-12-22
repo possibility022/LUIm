@@ -1,0 +1,32 @@
+## Interface: 120107, 16001
+## Title: LUIm
+## Notes: A complete replacement for the user interface.
+## Version: 0.1.0
+## SavedVariables: LUImDB
+
+### Libraries ###
+libs\LibStub\LibStub.lua
+libs\CallbackHandler-1.0\CallbackHandler-1.0.xml
+libs\AceDB-3.0\AceDB-3.0.xml
+libs\LibSharedMedia-3.0\lib.xml
+
+### UI Toolkit ###
+ui\ui.xml
+
+### Core ###
+core\init.lua
+core\combat.lua
+core\database.lua
+core\colors.lua
+core\media.lua
+core\modules.lua
+core\bridge.lua
+core\slash.lua
+core\startup.lua
+
+### Settings Window ###
+options\window.lua
+options\general.lua
+options\colors.lua
+options\modules.lua
+options\profiles.lua

@@ -1,0 +1,43 @@
+--- The page "Modules" with a switch for every module, and the pages of the modules themselves.
+
+---@class LUIm
+local LUIm = select(2, ...)
+local L = LUIm.L
+
+local ipairs, type = ipairs, type
+
+local function CreateSwitch(module, name)
+	return {
+		kind = "toggle", name = name, desc = module.info.desc,
+		get = function() return module:IsWanted() end,
+		set = function(enabled) module:SetEnabled(enabled) end,
+	}
+end
+
+function LUIm.Options.CreateModulesPage()
+	return {
+		id = "modules", title = L["Modules"], desc = L["Turn the parts of LUIm on and off."],
+		sections = function()
+			local rows = {}
+			for i, module in ipairs(LUIm.modules) do rows[i] = CreateSwitch(module, module.info.title) end
+			if #rows == 0 then rows[1] = {kind = "text", text = L["There are no modules yet. They will be listed here as they are added."]} end
+			return {{rows = rows}}
+		end,
+	}
+end
+
+--- The page of a module that has options: its switch, then its own sections.
+---@param module LUImModule
+function LUIm.Options.CreateModulePage(module)
+	local info = module.info
+	return {
+		id = "module:" .. module.name, title = info.title, desc = info.desc,
+		sections = function()
+			local sections = {{rows = {CreateSwitch(module, L["Enabled"])}}}
+			local own = info.options
+			if type(own) == "function" then own = own(module) end
+			for _, section in ipairs(own) do sections[#sections + 1] = section end
+			return sections
+		end,
+	}
+end

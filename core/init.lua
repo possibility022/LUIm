@@ -1,0 +1,53 @@
+--- The addon's own table, which every file gets as its second argument, and what all other files build on.
+
+---@type string
+local addonName, LUIm = ...
+
+---@class LUIm
+---@field UI UIToolkit
+---@field db table @ the AceDB database, there from ADDON_LOADED on
+_G.LUIm = LUIm
+
+local geterrorhandler, pcall, print, select = geterrorhandler, pcall, print, select
+
+LUIm.name = addonName
+
+-- ####################################################################################################################
+-- ##### Client #######################################################################################################
+-- ####################################################################################################################
+
+local clientVersion = GetBuildInfo()
+-- By version: early Forever builds reported the project id of Retail.
+LUIm.IsForever = clientVersion ~= nil and clientVersion:match("^1%.60%.") ~= nil
+LUIm.IsRetail = _G.WOW_PROJECT_ID == _G.WOW_PROJECT_MAINLINE and not LUIm.IsForever
+
+LUIm.playerClass = select(2, UnitClass("player"))
+
+-- ####################################################################################################################
+-- ##### Texts ########################################################################################################
+-- ####################################################################################################################
+
+--- Texts for the player. The key is the English text; a translation is an entry in this table.
+LUIm.L = setmetatable({}, {__index = function(_, key) return key end})
+
+function LUIm:Print(text)
+	print("|cff00d1ffLUIm:|r " .. text)
+end
+
+-- ####################################################################################################################
+-- ##### Calls and Callbacks ##########################################################################################
+-- ####################################################################################################################
+
+--- Call a function. An error in it is reported and does not stop the caller.
+---@param func function
+---@return boolean ok
+function LUIm.Call(func, ...)
+	local ok, err = pcall(func, ...)
+	if not ok then geterrorhandler()(err) end
+	return ok
+end
+
+-- LUIm.RegisterCallback(owner, event, method or function), LUIm.UnregisterCallback(owner, event). Events:
+--   ColorsChanged    a color of the table or the accent is another one now
+--   ProfileChanged   another profile is in use, or the current one was replaced; modules are up to date already
+LUIm.callbacks = LibStub("CallbackHandler-1.0"):New(LUIm)
