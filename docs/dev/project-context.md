@@ -2,7 +2,7 @@
 
 Read this first when you take over work on LUIm. It holds the goal, the decisions made so far and what comes next.
 Technical rules are in `AGENTS.md`. Update this file when a decision is made or a stage is finished.
-Plans for work that has not started are in `docs/dev/plans/`: [icons](plans/icons.md), [chat](plans/chat.md).
+Plans for work that has not started are in `docs/dev/plans/`: [icons](plans/icons.md), [chat](plans/chat.md), [minimap](plans/minimap.md).
 
 ## Goal
 
