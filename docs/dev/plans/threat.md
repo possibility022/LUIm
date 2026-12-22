@@ -1,7 +1,7 @@
 # Plan: a switch for the threat meter in the dock
 
-**Status (2026-12-22): planned, no code is written.** The owner wants the switch, with Omen supported for certain, and only when such an
-addon is there. The rest is proposed. Do not start before the owner says so.
+**Status (2026-12-22): planned, no code is written.** The owner wants the switch, only when such an addon is there, and for now only for
+addons that run in both clients: **Omen 3 - Reforged** and **Forever Meter**. The rest is proposed. Do not start before the owner says so.
 
 ## Goal
 
@@ -27,9 +27,9 @@ The original Omen by Xinhuan has no version for today's clients. None of these a
 
 1. **`modules/dock/features.lua`:** a feature "threat" with a list of known addons. Each entry says how to find the window, whether it is shown,
    and how to show and hide it. `available()` is true when one of them is loaded; without one there is no switch.
-2. **First Omen 3 - Reforged and ForeverThreat**, then the others that have a way to do it. Use the addon's own function where there is one:
-   older versions of Omen have `Omen:Toggle(shown)` and the frame `OmenAnchor`. Whether Reforged kept them has to be read in its files.
-3. **Several at once:** the first of the list that is loaded, with a choice on the settings page of the dock.
+2. **Omen 3 - Reforged and Forever Meter**, no others for now. Use the addon's own function where there is one: older versions of Omen have
+   `Omen:Toggle(shown)` and the frame `OmenAnchor`. Whether Reforged kept them, and what Forever Meter has, must be read in their files first.
+3. **Both at once:** Omen, with a choice on the settings page of the dock.
 4. **The state follows the window**, also when the addon shows or hides it by itself, by its `OnShow` and `OnHide`.
 5. **Label and width:** four switches and the button for [addon buttons](addon-buttons.md) have to fit; the bar gets wider on both sides, because
    the clock stays in the middle.
@@ -40,5 +40,8 @@ The original Omen by Xinhuan has no version for today's clients. None of these a
 - LUIm does not measure threat. Against bosses the numbers can be secret, and how to deal with that is up to the addon.
 - An addon may remember that its window was hidden, as if the player had used its own button. LUIm changes nothing else in its settings.
 - An addon that shows its window only in a fight may show it again by itself. The switch then says so, but does not fight with it.
-- Forever Meter also shows damage. It belongs to the switch "Threat" only if the player chooses it.
+- Forever Meter has damage, healing and threat in one window, so the switch hides all of it. The switch "Damage" stays with the meter of the
+  game.
+- The addons that only run in Forever are left out for now, also ForeverThreat, the one with the most downloads. The list makes it easy to add
+  them later.
 - Start after the bars for experience in `modules/dock/` are committed.
