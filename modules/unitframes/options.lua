@@ -90,7 +90,7 @@ end
 
 local function CreatePreviewRow()
 	return {
-		kind = "toggle", name = L["Show all frames"], desc = L["Fills every frame with yourself, to set them up. Ends when a fight starts."],
+		kind = "toggle", name = L["Show all frames"], desc = L["Fills every frame with yourself, to set them up. Frames and cast bars can be dragged with the mouse then. Ends when a fight starts."],
 		disabled = function() return not UnitFrames.enabled end,
 		get = function() return UnitFrames.previewing end,
 		set = function(shown) if shown then UnitFrames:StartPreview() else UnitFrames:StopPreview() end end,
@@ -106,6 +106,7 @@ function UnitFrames:CreateStyleSections()
 			make.Media(L["Power texture"], "powerTexture", "statusbar"),
 			make.Media(L["Cast bar texture"], "castbarTexture", "statusbar"),
 			make.Toggle(L["Smooth bars"], "smooth", {desc = L["Bars glide to a new value instead of jumping."]}),
+			make.Slider(L["Brightness of the empty part"], "empty", 0, 1, {step = 0.05, percent = true}),
 		}},
 		{title = L["Border and background"], rows = {
 			make.Media(L["Border"], "border", "border"),
@@ -132,6 +133,58 @@ local BAR_COLORS = {{value = "class", text = L["Class or Reaction"]}, {value = "
 local HEALTH_COLORS = {BAR_COLORS[1], {value = "health", text = L["Health Left"]}, BAR_COLORS[2]}
 local POWER_COLORS = {BAR_COLORS[1], {value = "power", text = L["Resource"]}, BAR_COLORS[2]}
 
+-- The screen and every single frame, without those that would close a circle.
+local function CreateAnchorItems(key)
+	local units = UnitFrames.db.profile.units
+	local items = {{value = "", text = L["Screen"]}}
+	for _, info in ipairs(UnitFrames.units) do
+		if not info.parent and not info.group and not info.count and info.key ~= key then
+			local current, steps = info.key, 0
+			while current ~= "" and current ~= key and steps < #UnitFrames.units do
+				current, steps = units[current].anchor, steps + 1
+			end
+			if current == "" then items[#items + 1] = {value = info.key, text = info.title} end
+		end
+	end
+	return items
+end
+
+local PORTRAITS = {{value = "model", text = L["Moving Model"]}, {value = "picture", text = L["Picture"]}, {value = "class", text = L["Class Icon"]}}
+
+--- A section for a part of a unit that can be turned off: its switch and the rows that `create` adds.
+local function CreatePart(info, setting, title, note, create)
+	local make = Rows(function() return UnitFrames.db.profile.units[info.key][setting] end, info.key)
+	local rows = {make.Toggle(L["Enabled"], "enabled")}
+	create(make, function(row) rows[#rows + 1] = row end)
+	return {title = title, note = note, rows = make.Part(rows)}
+end
+
+-- Parts that only some units have.
+local function AddExtraSections(sections, info, defaults)
+	local function Add(setting, title, note, create)
+		if defaults[setting] then sections[#sections + 1] = CreatePart(info, setting, title, note, create) end
+	end
+	Add("altpower", L["Alternative power"], L["of some quests and bosses"], function(make, row) row(make.Slider(L["Height"], "height", 2, 40)) end)
+	Add("totems", L["Totems"], nil, function(make, row)
+		row(make.Slider(L["Size"], "size", 10, 60))
+		row(make.Slider(L["Spacing"], "spacing", 0, 30))
+	end)
+	Add("labels", L["Group numbers"], nil, function(make, row)
+		row(make.Slider(L["Size"], "size", 6, 30))
+		row(make.Color(L["Color"], "custom"))
+	end)
+	Add("portrait", L["Portrait"], nil, function(make, row)
+		row(make.Dropdown(L["Kind"], "kind", PORTRAITS))
+		row(make.Slider(L["Opacity"], "alpha", 0.05, 1, {step = 0.05, percent = true}))
+	end)
+	if not info.suffix then
+		Add("fading", L["Fade outside of fights"], nil, function(make, row)
+			row(make.Slider(L["Opacity"], "alpha", 0, 1, {step = 0.05, percent = true}))
+			row(make.Toggle(L["Not while there is a target"], "target"))
+		end)
+	end
+end
+
 local function CreateFrameSections(info)
 	local key = info.key
 	local function Unit() return UnitFrames.db.profile.units[key] end
@@ -147,13 +200,25 @@ local function CreateFrameSections(info)
 	if defaults.groupsPerRow then
 		general[#general + 1] = make.Slider(L["Groups per row"], "groupsPerRow", 1, 8)
 		general[#general + 1] = make.Slider(L["Space between groups"], "groupSpacing", 0, 50)
+		general[#general + 1] = make.Toggle(L["Narrow frames in large raids"], "compact", {desc = L["All eight groups share the space of one row. Changes after a fight."]})
+	end
+	if defaults.aggro ~= nil then
+		general[#general + 1] = make.Toggle(L["Aggro border"], "aggro", {desc = L["Colors the border while the unit is attacked, where the game lets addons know."]})
 	end
 	if defaults.fade then
 		general[#general + 1] = make.Slider(L["Opacity out of range"], "fade", 0.1, 1, {step = 0.05, percent = true})
 	end
 
 	local place = {make.Dropdown(info.parent and L["Own corner"] or L["Place on the screen"], "point", POINTS)}
-	if info.parent then place[2] = make.Dropdown(L["Corner of the other frame"], "relativePoint", POINTS) end
+	if info.parent then
+		place[2] = make.Dropdown(L["Corner of the other frame"], "relativePoint", POINTS)
+	else
+		table.insert(place, 1, make.Dropdown(L["Tied to"], "anchor", function() return CreateAnchorItems(key) end))
+		place[3] = make.Dropdown(L["Corner of the other frame"], "relativePoint", POINTS, {
+			disabled = function() return Unit().anchor == "" end,
+			get = function() return Unit().relativePoint or Unit().point end,
+		})
+	end
 	place[#place + 1] = make.Slider(L["Horizontal"], "x", -1500, 1500)
 	place[#place + 1] = make.Slider(L["Vertical"], "y", -1000, 1000)
 
@@ -178,6 +243,7 @@ local function CreateFrameSections(info)
 			mana.Toggle(L["Enabled"], "enabled"), mana.Slider(L["Height"], "height", 2, 40),
 		})}
 	end
+	AddExtraSections(sections, info, defaults)
 	sections[#sections + 1] = CreateResetSection(L["Reset This Unit"], format(L["Reset all settings of \"%s\" to their default values?"], info.title),
 		function() UnitFrames:Reset(key) end)
 	return sections
@@ -187,24 +253,36 @@ end
 -- ##### Units: Texts, Cast Bar, Auras, Icons #########################################################################
 -- ####################################################################################################################
 
-local TEXTS = {{"name", L["Name"]}, {"health", L["Health"]}, {"percent", L["Percent"]}, {"power", L["Power"]}}
+local TEXTS = {{"name", L["Name"]}, {"health", L["Health"]}, {"percent", L["Percent"]}, {"power", L["Power"]}, {"absorb", L["Shields"]},
+	{"points", L["Class resource"]}, {"mana", L["Second resource"]}, {"altpower", L["Alternative power"]}, {"pvp", L["PvP time"]}}
 local TEXT_COLORS = {BAR_COLORS[1], {value = "power", text = L["Resource"]}, BAR_COLORS[2]}
 
 local function CreateTextSections(info)
 	local sections = {}
-	for i, text in ipairs(TEXTS) do
+	for _, text in ipairs(TEXTS) do
 		local id = text[1]
-		local make = Rows(function() return UnitFrames.db.profile.units[info.key].texts[id] end, info.key)
-		local rule, color = make.ColorRule(L["Color"], TEXT_COLORS)
-		local rows = {
-			make.Toggle(L["Enabled"], "enabled"), make.Dropdown(L["Shows"], "format", UnitFrames.textFormats[id]),
-			make.Slider(L["Size"], "size", 6, 48),
-			make.Slider(L["Longest width"], "width", 0, 400, {desc = L["A longer text is cut off. 0 is no limit."]}), rule, color,
-			make.Dropdown(L["Own corner"], "point", POINTS), make.Dropdown(L["Corner of the frame"], "relativePoint", POINTS),
-			make.Slider(L["Horizontal"], "x", -300, 300), make.Slider(L["Vertical"], "y", -200, 200),
-		}
-		if id == "percent" then rows[#rows + 1] = make.Toggle(L["Also with full health"], "whenFull") end
-		sections[i] = {title = text[2], rows = make.Part(rows)}
+		if UnitFrames.info.defaults.profile.units[info.key].texts[id] then
+			local make = Rows(function() return UnitFrames.db.profile.units[info.key].texts[id] end, info.key)
+			local formats = UnitFrames.textFormats[id]
+			local rows = {make.Toggle(L["Enabled"], "enabled")}
+			local function Add(row) rows[#rows + 1] = row end
+			if formats and #formats > 1 then Add(make.Dropdown(L["Shows"], "format", formats)) end
+			Add(make.Slider(L["Size"], "size", 6, 48))
+			Add(make.Slider(L["Longest width"], "width", 0, 400, {desc = L["A longer text is cut off. 0 is no limit."]}))
+			if formats and formats[1].tag:find("{color}", 1, true) then
+				local rule, color = make.ColorRule(L["Color"], TEXT_COLORS)
+				Add(rule)
+				Add(color)
+			else
+				Add(make.Color(L["Color"], "custom"))
+			end
+			Add(make.Dropdown(L["Own corner"], "point", POINTS))
+			Add(make.Dropdown(L["Corner of the frame"], "relativePoint", POINTS))
+			Add(make.Slider(L["Horizontal"], "x", -300, 300))
+			Add(make.Slider(L["Vertical"], "y", -200, 200))
+			if id == "percent" then Add(make.Toggle(L["Also with full health"], "whenFull")) end
+			sections[#sections + 1] = {title = text[2], rows = make.Part(rows)}
+		end
 	end
 	return sections
 end
@@ -221,6 +299,9 @@ local function CreateCastbarSections(info)
 	if defaults.latency ~= nil then
 		rows[#rows + 1] = make.Toggle(L["Latency"], "latency", {desc = L["Marks the end of a cast, when the next one can already be started."]})
 	end
+	if defaults.vehicle ~= nil then
+		rows[#rows + 1] = make.Toggle(L["Game's cast bar in vehicles"], "vehicle", {desc = L["Leaves the cast bar to the game while the action bar of a vehicle or a quest is shown."]})
+	end
 	rows[#rows + 1] = make.Dropdown(L["Own corner"], "point", POINTS)
 	rows[#rows + 1] = make.Dropdown(defaults.screen and L["Place on the screen"] or L["Corner of the frame"], "relativePoint", POINTS)
 	rows[#rows + 1] = make.Slider(L["Horizontal"], "x", -1500, 1500)
@@ -235,7 +316,8 @@ local function CreateAuraSections(info)
 		if UnitFrames.info.defaults.profile.units[info.key][id] then
 			local make = Rows(function() return UnitFrames.db.profile.units[info.key][id] end, info.key)
 			sections[#sections + 1] = {title = kind[2], rows = make.Part({
-				make.Toggle(L["Enabled"], "enabled"), make.Toggle(L["Only my own"], "mine"), make.Slider(L["Size"], "size", 8, 60),
+				make.Toggle(L["Enabled"], "enabled"), make.Toggle(L["Only my own"], "mine"),
+				make.Toggle(L["Time left"], "time", {desc = L["Needs a /reload when the auras are shown already."]}), make.Slider(L["Size"], "size", 8, 60),
 				make.Slider(L["Number"], "count", 1, 40), make.Slider(L["Per row"], "perRow", 1, 40), make.Slider(L["Spacing"], "spacing", 0, 20),
 				make.Dropdown(L["Horizontal direction"], "growX", HORIZONTAL), make.Dropdown(L["Vertical direction"], "growY", VERTICAL),
 				make.Dropdown(L["Own corner"], "point", POINTS), make.Dropdown(L["Corner of the frame"], "relativePoint", POINTS),
@@ -248,13 +330,16 @@ end
 
 local ICONS = {
 	{"raid", L["Raid marker"]}, {"leader", L["Leader"]}, {"role", L["Role"]}, {"ready", L["Ready check"]}, {"resting", L["Resting"]}, {"combat", L["Combat"]},
+	{"pvp", L["PvP"]}, {"happiness", L["Happiness of the pet"]},
 }
 
 local function CreateIconSections(info)
 	local sections = {}
 	for _, icon in ipairs(ICONS) do
 		local id = icon[1]
-		if UnitFrames.info.defaults.profile.units[info.key].icons[id] then
+		-- Only hunters in Forever have pets with moods.
+		local possible = id ~= "happiness" or LUIm.IsForever and LUIm.playerClass == "HUNTER"
+		if possible and UnitFrames.info.defaults.profile.units[info.key].icons[id] then
 			local make = Rows(function() return UnitFrames.db.profile.units[info.key].icons[id] end, info.key)
 			sections[#sections + 1] = {title = icon[2], rows = make.Part({make.Toggle(L["Enabled"], "enabled"), make.Slider(L["Size"], "size", 6, 80)})}
 		end

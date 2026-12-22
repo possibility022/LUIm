@@ -2,8 +2,10 @@
 ---   defaults.lua   the settings of every unit, in the look of LUI
 ---   tags.lua       the texts
 ---   elements.lua   what is on a frame: bars, texts, icons; castbar.lua and auras.lua the rest
+---   extras.lua     portrait, totems, second bars, aggro
+---   fading.lua     frames that are less visible outside of fights
 ---   groups.lua     party, raid and main tanks
----   preview.lua    shows all frames to set them up
+---   preview.lua    shows all frames to set them up; movers.lua drags them around meanwhile
 ---   options.lua    the pages in the settings window
 
 -- ####################################################################################################################
@@ -50,6 +52,7 @@ UnitFrames.units = {
 	{key = "raid", title = L["Raid"], group = true},
 	{key = "maintank", title = L["Main Tanks"], group = true},
 	{key = "maintanktarget", title = L["Main Tank Targets"], parent = "maintank", suffix = "target", eventless = true},
+	{key = "maintanktargettarget", title = L["Main Tank Third Targets"], parent = "maintank", suffix = "targettarget", eventless = true},
 	{key = "boss", title = L["Bosses"], count = 5, unit = "boss%d"},
 	{key = "bosstarget", title = L["Boss Targets"], parent = "boss", count = 5, unit = "boss%dtarget", eventless = true},
 	{key = "arena", title = L["Arena Enemies"], count = 5, unit = "arena%d", available = HasArena},
@@ -106,6 +109,8 @@ end
 local function Style(frame, unit)
 	frame.key = unit:gsub("%d", "")
 	frame.settings = UnitFrames.db.profile.units[frame.key]
+	-- oUF looks after the targets of a group by itself, but not after their targets.
+	if UnitFrames.unitInfo[frame.key].suffix == "targettarget" then oUF:HandleEventlessUnit(frame) end
 	UnitFrames:CreateElements(frame)
 	local list = UnitFrames.frames[frame.key] or {}
 	UnitFrames.frames[frame.key] = list
@@ -139,18 +144,34 @@ end
 --- Put something where the settings say, on the screen or at another frame.
 function UnitFrames.Place(region, settings, relativeTo)
 	region:ClearAllPoints()
-	region:SetPoint(settings.point, relativeTo or UIParent, settings.relativePoint or settings.point, settings.x, settings.y)
+	-- On the screen a corner belongs to the same corner, unless both can be chosen.
+	local onScreen = not relativeTo and not settings.screen
+	region:SetPoint(settings.point, relativeTo or UIParent, not onScreen and settings.relativePoint or settings.point, settings.x, settings.y)
 end
 local Place = UnitFrames.Place
 
-local function PlaceUnit(info)
-	local frames, settings = UnitFrames.frames[info.key], UnitFrames.db.profile.units[info.key]
+--- The first frame of the unit this one is tied to, or nil for the screen. A circle of frames would be an error.
+function UnitFrames:GetAnchor(key)
+	local units = self.db.profile.units
+	local anchor = units[key].anchor
+	local seen, current = {[key] = true}, anchor
+	while current and current ~= "" do
+		if seen[current] or not units[current] then return end
+		seen[current] = true
+		current = units[current].anchor
+	end
+	return anchor ~= "" and self.frames[anchor] and self.frames[anchor][1] or nil
+end
+
+--- Put the frames of a unit where its settings say.
+function UnitFrames:PlaceUnit(info)
+	local frames, settings = self.frames[info.key], self.db.profile.units[info.key]
 	if info.parent then
 		for i, frame in ipairs(frames) do Place(frame, settings, UnitFrames.frames[info.parent][i]) end
 	elseif info.group then
 		UnitFrames:PlaceGroup(info.key)
 	else
-		Place(frames[1], settings)
+		Place(frames[1], settings, self:GetAnchor(info.key))
 		if info.count then PlaceStack(frames, settings) end
 	end
 end
@@ -175,7 +196,6 @@ local function UpdateUnit(info)
 	SetUnitShown(info, wanted)
 	if not wanted then return end
 	for _, frame in ipairs(UnitFrames.frames[key]) do UnitFrames:ApplySettings(frame) end
-	PlaceUnit(info)
 end
 
 -- ####################################################################################################################
@@ -195,6 +215,10 @@ local function UpdateWaiting()
 			units[info.key] = true
 			LUIm.Call(UpdateUnit, info)
 		end
+	end
+	-- Afterwards, because a frame can be tied to one that was only just made.
+	for _, info in ipairs(UnitFrames.units) do
+		if UnitFrames.frames[info.key] and UnitFrames:IsUnitWanted(info.key) then LUIm.Call(UnitFrames.PlaceUnit, UnitFrames, info) end
 	end
 	UnitFrames:RefreshPreview()
 end
@@ -220,8 +244,14 @@ function UnitFrames:OnEnable()
 		UpdateColors()
 		self:Update()
 	end)
-	self:RegisterEvent("PLAYER_REGEN_DISABLED", "StopPreview") -- the last moment to change protected frames
-	self:RegisterEvent("GROUP_ROSTER_UPDATE", "StopPreview")
+	self:RegisterEvent("PLAYER_REGEN_DISABLED", function()
+		self:StopPreview() -- the last moment to change protected frames
+		self:UpdateFading("fight")
+	end)
+	self:RegisterEvent("PLAYER_REGEN_ENABLED", function() self:UpdateFading("peace") end)
+	self:RegisterEvent("PLAYER_TARGET_CHANGED", function() self:UpdateFading() end)
+	self:RegisterEvent("GROUP_ROSTER_UPDATE", "OnRosterChanged")
+	for _, event in ipairs(self.vehicleEvents) do self:RegisterEvent(event, "UpdateVehicleCastbar") end
 	UpdateColors()
 	self:UpdateNow() -- after a reload in the middle of a fight, protected frames can only be made now
 end

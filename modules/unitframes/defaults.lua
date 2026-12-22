@@ -32,7 +32,7 @@ defaults.style = {
 	healthTexture = "LUIm Gradient", powerTexture = "LUIm Smooth", castbarTexture = "LUIm Gradient",
 	font = "LUIm Noto Sans", outline = "",
 	border = "LUIm Glow", borderColor = Color(0, 0, 0), borderSize = 5, padding = 4, background = Color(0, 0, 0),
-	smooth = true,
+	smooth = true, empty = 0.4,
 }
 
 -- ####################################################################################################################
@@ -41,10 +41,13 @@ defaults.style = {
 
 -- color: "class" (others than players by reaction), "custom", and "health" or "power" by value or resource.
 local TEXT = {enabled = false, format = "", size = 15, point = "CENTER", relativePoint = "CENTER", x = 0, y = 0, width = 0, color = "custom", custom = Color(1, 1, 1)}
-local AURAS = {enabled = false, size = 26, count = 8, perRow = 8, spacing = 2, mine = false, x = 0, y = 30}
+local AURAS = {enabled = false, size = 26, count = 8, perRow = 8, spacing = 2, mine = false, time = false, x = 0, y = 30}
 
 local BASE = {
 	enabled = true, width = 200, point = "CENTER", x = 0, y = 0,
+	-- The frame this one is tied to, by the key of its unit; empty for the screen.
+	anchor = "",
+	fading = {enabled = false, alpha = 0.35, target = false},
 	health = {height = 24, color = "custom", custom = Color(0.25, 0.25, 0.25), prediction = false},
 	power = {enabled = false, height = 10, color = "class", custom = Color(0.8, 0.8, 0.8)},
 	texts = {
@@ -61,12 +64,16 @@ local RIGHT_TEXT = {enabled = true, size = 14, point = "RIGHT", relativePoint = 
 
 -- Units with casts and auras.
 local FULL = Merge(BASE, {
+	aggro = false,
+	portrait = {enabled = false, kind = "model", alpha = 0.5},
+	texts = {absorb = Merge(TEXT, {format = "exact", size = 12, custom = Color(0.5, 1, 0.5)})},
 	castbar = {
 		enabled = true, width = 200, height = 26, point = "BOTTOM", relativePoint = "TOP", x = 0, y = 20, icon = true, time = true, size = 15,
 		color = "class", custom = Color(0.13, 0.59, 1),
 	},
 	buffs = Merge(AURAS, {point = "TOPLEFT", relativePoint = "TOPLEFT", growX = "RIGHT", growY = "UP"}),
 	debuffs = Merge(AURAS, {point = "TOPRIGHT", relativePoint = "TOPRIGHT", growX = "LEFT", growY = "UP", y = 60}),
+	icons = {pvp = {enabled = false, size = 30}},
 })
 
 -- Health above power, 250 x 43 in all.
@@ -98,11 +105,17 @@ units.player = Merge(MAIN, {
 		name = {enabled = false, format = "levelname", size = 24, point = "BOTTOMLEFT", relativePoint = "BOTTOMRIGHT", width = 0, color = "class"},
 		health = {point = "BOTTOMRIGHT", relativePoint = "BOTTOMRIGHT"},
 		power = {point = "BOTTOMRIGHT", relativePoint = "BOTTOMRIGHT"},
+		points = Merge(TEXT, {size = 10}), -- on the bars of the class resource, the mana and the alternative power
+		mana = Merge(TEXT, {enabled = true, format = "short", size = 12}),
+		altpower = Merge(TEXT, {format = "current", size = 10}),
+		pvp = Merge(TEXT, {enabled = true, format = "timer", size = 12, point = "TOPLEFT", relativePoint = "BOTTOMLEFT", y = -4, custom = Color(1, 0.1, 0.1)}),
 	},
 	icons = {resting = {enabled = true, size = 27}, combat = {enabled = false, size = 27}, ready = {enabled = true, size = 20}},
-	castbar = {latency = true},
+	castbar = {latency = true, vehicle = false},
 	classpower = {enabled = true, height = 8, spacing = 1},
 	mana = {enabled = true, height = 10}, -- of druids in a form and the like
+	altpower = {enabled = false, height = 10}, -- of some quests and bosses
+	totems = {enabled = true, size = 24, spacing = 3},
 	buffs = {point = "BOTTOMRIGHT", relativePoint = "BOTTOMLEFT", x = -9, y = 0, growX = "LEFT", growY = "DOWN"},
 	debuffs = {point = "BOTTOMLEFT", relativePoint = "TOPLEFT", x = 0, y = 20, growX = "RIGHT", growY = "UP", count = 16},
 })
@@ -129,7 +142,7 @@ units.focustarget = Merge(Merge(BASE, SECONDARY), {enabled = false, x = -465, y 
 units.pet = Merge(Merge(FULL, TWO_BARS), {
 	width = 130, y = -200, power = {color = "power"},
 	texts = {name = {size = 19, y = -22}, percent = {enabled = true, size = 16, y = 6}},
-	icons = {raid = {enabled = false}},
+	icons = {raid = {enabled = false}, happiness = {enabled = true, size = 20}},
 	castbar = {enabled = false, width = 130},
 })
 units.pettarget = Merge(SMALL, {y = -160})
@@ -152,7 +165,8 @@ units.partypet = Merge(SMALL, {health = {color = "class"}, point = "TOPLEFT", re
 units.partytarget = Merge(SMALL, {enabled = false, point = "TOPLEFT", relativePoint = "BOTTOMRIGHT", x = 8, y = -8})
 
 units.raid = Merge(BASE, {
-	width = 77, point = "BOTTOMRIGHT", x = -28, y = 40, spacing = 3, groupSpacing = 4, groupsPerRow = 5, fade = 0.5,
+	width = 77, point = "BOTTOMRIGHT", x = -28, y = 40, spacing = 3, groupSpacing = 4, groupsPerRow = 5, compact = true, fade = 0.5,
+	labels = {enabled = true, size = 12, custom = Color(1, 1, 1)},
 	health = {height = 26}, power = {enabled = true, height = 5},
 	texts = {name = {size = 12, width = 73, color = "class"}},
 	icons = {
@@ -166,6 +180,7 @@ units.raid = Merge(BASE, {
 
 units.maintank = Merge(SMALL, {enabled = false, point = "BOTTOMRIGHT", x = -10, y = 350, spacing = 6, grow = "DOWN", fade = 0.5})
 units.maintanktarget = Merge(SMALL, {point = "TOPRIGHT", relativePoint = "TOPLEFT", x = -8})
+units.maintanktargettarget = Merge(SMALL, {enabled = false, point = "TOPRIGHT", relativePoint = "TOPLEFT", x = -146})
 
 local LEFT_DEBUFFS = {point = "TOPRIGHT", relativePoint = "TOPLEFT", x = -9, y = 0, growX = "LEFT", growY = "DOWN", mine = true}
 units.boss = Merge(FULL, {

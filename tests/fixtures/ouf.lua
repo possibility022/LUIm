@@ -4,7 +4,7 @@
 --   header.attributes, header.visibility           oUF.objects, oUF.headers
 return function(game)
 	local env = game.env
-	local oUF = {objects = {}, headers = {}, colors = {class = {}, power = {}, reaction = {}, dispel = {}}, Tags = {Methods = {}, Events = {}}}
+	local oUF = {objects = {}, headers = {}, colors = {class = {}, power = {}, reaction = {}, dispel = {}, threat = {}}, Tags = {Methods = {}, Events = {}}}
 	local style, callbacks = nil, {}
 
 	local Color = {}
@@ -16,6 +16,7 @@ return function(game)
 	function oUF:CreateColor(r, g, b) return setmetatable({r = r, g = g, b = b}, Color) end
 	for _, class in ipairs({"MAGE", "WARRIOR"}) do oUF.colors.class[class] = oUF:CreateColor(1, 1, 1) end
 	for _, power in ipairs({"MANA", "RAGE"}) do oUF.colors.power[power] = oUF:CreateColor(1, 1, 1) end
+	for i = 1, 3 do oUF.colors.threat[i] = oUF:CreateColor(1, i / 4, 0) end
 	for i = 1, 8 do oUF.colors.reaction[i] = oUF:CreateColor(1, 1, 1) end
 
 	-- ##### Frames ####################################################################################################
@@ -69,7 +70,7 @@ return function(game)
 		for name, method in pairs(Methods) do frame[name] = method end
 		oUF.objects[#oUF.objects + 1] = frame
 		style(frame, unit)
-		for _, name in ipairs({"Health", "Power", "Castbar", "ClassPower", "Runes", "AdditionalPower", "Range"}) do
+		for _, name in ipairs({"Health", "Power", "Castbar", "ClassPower", "Runes", "AdditionalPower", "Range", "Totems", "AlternativePower", "ThreatIndicator"}) do
 			if frame[name] then frame:EnableElement(name) end
 		end
 		for _, func in ipairs(callbacks) do func(frame) end
@@ -77,6 +78,7 @@ return function(game)
 
 	function oUF:RegisterStyle(_, func) style = func end
 	function oUF:SetActiveStyle() end
+	function oUF:HandleEventlessUnit(frame) frame.polled = true end
 	function oUF:RegisterInitCallback(func) callbacks[#callbacks + 1] = func end
 	function oUF:Spawn(unit, name)
 		local frame = Protect(env.CreateFrame("Button", name, env.UIParent))
@@ -123,7 +125,7 @@ return function(game)
 	local createFrame = env.CreateFrame
 	env.CreateFrame = function(kind, name, parent, template)
 		local frame = createFrame(kind, name, parent)
-		return template == "SecureUnitButtonTemplate" and Protect(frame) or frame
+		return (template or ""):find("^Secure") and Protect(frame) or frame
 	end
 	env.RegisterAttributeDriver = function(frame, _, condition) frame.driver = condition end
 	env.UnregisterAttributeDriver = function(frame) frame.driver = nil end
@@ -131,11 +133,13 @@ return function(game)
 	env.C_CurveUtil = {CreateCurve = function() return {SetType = function() end, AddPoint = function() end} end}
 	env.CurveConstants = {ScaleTo100 = {}}
 	env.Enum = {
-		LuaCurveType = {Step = 1}, StatusBarInterpolation = {Immediate = 0, ExponentialEaseOut = 1}, PowerType = {ComboPoints = 4},
+		LuaCurveType = {Step = 1}, StatusBarInterpolation = {Immediate = 0, ExponentialEaseOut = 1}, PowerType = {ComboPoints = 4, Mana = 0, Alternate = 10},
 		CustomAuraButtonDispelTypeTextureStyle = {PreserveAsset = 1},
 	}
 	env.C_ClassColor = {GetClassColor = function() return oUF:CreateColor(0.5, 0.5, 0.5) end}
 	env.AbbreviateNumbers = function(value) return value == game.SECRET and value or ("%dK"):format(value / 1000) end
+	env.GameTooltip_SetDefaultAnchor = function(tooltip, owner) tooltip:SetOwner(owner) end
+	env.GameTooltip.SetUnit = function() return true end
 	env.CompactArenaFrame = not game.forever and {} or nil
 	env.STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
 	-- game.units[unit] = {player, class, reaction, level, dead, ghost, offline}
@@ -157,5 +161,12 @@ return function(game)
 		return curve == "curve" and oUF:CreateColor(1, 0.25, 0) or Ask("percent", 50)(unit)
 	end
 	env.GetComboPoints = function() return 2 end
+	env.UnitExists = function(unit) return game.units[unit] ~= nil end
+	env.UnitThreatSituation, env.UnitIsPVP, env.UnitGetTotalAbsorbs = Ask("threat"), Ask("pvp", false), Ask("absorb", 0)
+	env.GetPVPTimer = function() return game.pvpTimer or 301000 end
+	env.GetNumGroupMembers = function() return game.members or 0 end
+	env.C_StringUtil = {TruncateWhenZero = function(value) return value ~= 0 and value or "" end}
+	env.C_ActionBar = {HasVehicleActionBar = function() return game.vehicle == true end}
+	env.STANDARD_TOTEM_PRIORITIES, env.SHAMAN_TOTEM_PRIORITIES = {1, 2, 3, 4}, {2, 1, 3, 4}
 	return oUF
 end

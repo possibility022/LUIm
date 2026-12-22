@@ -265,6 +265,9 @@ return function(options)
 	function Region:SetWordWrap(wrap) self.wrap = wrap end
 	function Region:SetMaxLines(lines) self.maxLines = lines end
 	function Region:SetNonSpaceWrap() end
+	function Region:SetAlphaFromBoolean(value, yes, no) self.alpha = value and yes or no end
+	function Region:SetReverse() end
+	function Region:SetDrawEdge() end
 	function Region:SetShadowColor() end
 	function Region:SetShadowOffset() end
 	function Region:GetUnboundedStringWidth() return Length(self.text or "") * FontSize(self) / 2 end

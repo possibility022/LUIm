@@ -62,6 +62,7 @@ function UnitFrames:RefreshPreview()
 			for _, frame in ipairs(frames) do Borrow(frame) end
 		end
 	end
+	self:ShowMovers()
 end
 
 function UnitFrames:StartPreview()
@@ -77,6 +78,7 @@ end
 function UnitFrames:StopPreview()
 	if not self.previewing then return end
 	self.previewing = false
+	self:HideMovers()
 	for _, headers in pairs(self.headers) do
 		for _, header in ipairs(headers) do
 			self:FillHeader(header, false)

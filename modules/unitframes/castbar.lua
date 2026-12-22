@@ -88,6 +88,26 @@ end
 -- ##### Settings #####################################################################################################
 -- ####################################################################################################################
 
+-- When the action bar of a vehicle or a quest comes or goes.
+UnitFrames.vehicleEvents = {"UPDATE_OVERRIDE_ACTIONBAR", "UPDATE_VEHICLE_ACTIONBAR", "UPDATE_POSSESS_BAR"}
+
+function UnitFrames.HasSpecialActionBar()
+	for _, name in ipairs({"HasOverrideActionBar", "HasVehicleActionBar", "HasPossessBar"}) do
+		local func = C_ActionBar[name] or _G[name]
+		if func and func() then return true end
+	end
+	return false
+end
+
+--- Leave the cast bar to the game while the player is in a vehicle, if that is wanted.
+function UnitFrames:UpdateVehicleCastbar()
+	local frame = self.frames.player and self.frames.player[1]
+	local settings = self.db.profile.units.player.castbar
+	if not frame or self.previewing or not settings.enabled or not settings.vehicle then return end
+	-- oUF gives the game its cast bar back when the element is turned off.
+	self.SetElementEnabled(frame, "Castbar", not self.HasSpecialActionBar())
+end
+
 -- A cast that never ends, to see the bar while it is set up.
 local function ShowExample(castbar)
 	castbar:SetMinMaxValues(0, 1)
@@ -128,12 +148,12 @@ function UnitFrames:ApplyCastbar(frame, style)
 	end
 
 	-- While it is off, the game's own cast bar of the player comes back.
-	if settings.enabled and not self.previewing then
+	if settings.enabled and not self.previewing and not (settings.vehicle and self.HasSpecialActionBar()) then
 		if not frame:IsElementEnabled("Castbar") then castbar:Hide() end
 		frame:EnableElement("Castbar")
 	else
 		frame:DisableElement("Castbar")
 		castbar:Hide()
-		if settings.enabled then ShowExample(castbar) end
+		if settings.enabled and self.previewing then ShowExample(castbar) end
 	end
 end

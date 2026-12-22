@@ -36,6 +36,19 @@ Add("pp", POWER, function(unit) return AbbreviateNumbers(UnitPower(unit)) end)
 Add("maxpp", POWER, function(unit) return AbbreviateNumbers(UnitPowerMax(unit)) end)
 Add("perpp", POWER, function(unit) return format("%.0f%%", UnitPowerPercent(unit, nil, true, PERCENT)) end)
 
+Add("mana", POWER, function(unit) return AbbreviateNumbers(UnitPower(unit, Enum.PowerType.Mana)) end)
+Add("altpower", "UNIT_POWER_UPDATE UNIT_POWER_BAR_SHOW", function(unit) return UnitPower(unit, Enum.PowerType.Alternate) end)
+Add("absorb", "UNIT_ABSORB_AMOUNT_CHANGED", function(unit) return C_StringUtil.TruncateWhenZero(UnitGetTotalAbsorbs(unit)) end)
+
+-- Time until PvP is over. There are two numbers that mean that no time is running.
+Add("pvptimer", "", function(unit)
+	local flagged = UnitIsPVP(unit)
+	if issecretvalue(flagged) or not flagged then return end
+	local time = GetPVPTimer()
+	if issecretvalue(time) or time <= 0 or time > 300000 then return L["PvP"] end
+	return format("%s %d:%02d", L["PvP"], time / 60000, time / 1000 % 60)
+end)
+
 -- The percentage, or why there is none.
 Add("status", HEALTH .. " UNIT_CONNECTION", function(unit)
 	if not UnitIsConnected(unit) then return L["Offline"] end
@@ -105,6 +118,10 @@ UnitFrames.textFormats = {
 		{value = "missing", text = L["Missing Health"], tag = "{color}[-$>missinghp]"},
 	},
 	power = Numbers("{color}[curpp]", "{color}[luim:pp]", "[luim:maxpp]", "[luim:perpp]"),
+	absorb = {{value = "exact", text = L["Exact"], tag = "[luim:absorb]"}},
+	mana = {{value = "short", text = L["Short"], tag = "[luim:mana]"}, {value = "exact", text = L["Exact"], tag = "[curmana]"}},
+	altpower = {{value = "current", text = L["Exact"], tag = "[luim:altpower]"}},
+	pvp = {{value = "timer", text = L["Time Left"], tag = "[luim:pvptimer]"}},
 }
 -- "Percent" by itself has no number before it that brings the color.
 UnitFrames.textFormats.health[5].tag = "{color}[luim:perhp]"
@@ -112,9 +129,10 @@ UnitFrames.textFormats.power[5].tag = "{color}[luim:perpp]"
 
 local COLOR_TAGS = {class = "[luim:unitcolor]", power = "[powercolor]", custom = ""}
 
---- The tags for the settings of a text.
+--- The tags for the settings of a text; nil for one that is written by its bar.
 function UnitFrames:GetTagString(id, settings)
 	local formats = self.textFormats[id]
+	if not formats then return end
 	local tag = formats[1].tag
 	for _, item in ipairs(formats) do
 		if item.value == settings.format then tag = item.tag end

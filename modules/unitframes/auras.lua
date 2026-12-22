@@ -20,7 +20,7 @@ local KINDS = {{key = "buffs", filter = "HELPFUL"}, {key = "debuffs", filter = "
 -- ##### Buttons ######################################################################################################
 -- ####################################################################################################################
 
-local function CreateButton(_, _, button)
+local function CreateButton(container, _, button)
 	button:SetSize(SIZE, SIZE)
 	button:SetTooltipAnchorPoint("ANCHOR_BOTTOMRIGHT", 0, 0)
 
@@ -58,16 +58,26 @@ local function CreateButton(_, _, button)
 	count:SetShadowOffset(1, -1)
 	count:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, 1)
 	button:SetApplicationCount(count, {})
+
+	-- Only decided here: what a button shows can hardly be changed later. The option says that it needs a /reload.
+	if container.showTime then
+		local time = above:CreateFontString(nil, "OVERLAY")
+		UnitFrames.SetFont(time, UnitFrames.db.profile.style, 11)
+		time:SetShadowColor(0, 0, 0, 1)
+		time:SetShadowOffset(1, -1)
+		time:SetPoint("TOP", button, "TOP", 0, -1)
+		button:SetDurationText(time, {})
+	end
 end
 
 -- ####################################################################################################################
 -- ##### Containers ###################################################################################################
 -- ####################################################################################################################
 
-local function CreateContainer(frame, filter)
+local function CreateContainer(frame, filter, settings)
 	local container = frame:CreateAurasElement({initialAnchor = "TOPLEFT"})
 	container:SetFrameLevel(frame:GetFrameLevel() + 9)
-	container.CreateButton = CreateButton
+	container.CreateButton, container.showTime = CreateButton, settings.time
 	container.group = container:AddGroup(filter, {maxFrameCount = 0, layout = {elementWidth = SIZE, elementHeight = SIZE}})
 	return container
 end
@@ -98,7 +108,7 @@ function UnitFrames:ApplyAuras(frame)
 		local container = frame[kind.key]
 		-- Containers are only made for those who want them: a raid would have dozens.
 		if settings and settings.enabled and not container then
-			container = CreateContainer(frame, kind.filter)
+			container = CreateContainer(frame, kind.filter, settings)
 			frame[kind.key] = container
 			frame:EnableElement("Auras")
 			container:SetEnabled(true)
