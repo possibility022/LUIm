@@ -72,7 +72,7 @@ local FULL = Merge(BASE, {
 		color = "class", custom = Color(0.13, 0.59, 1),
 	},
 	buffs = Merge(AURAS, {point = "TOPLEFT", relativePoint = "TOPLEFT", growX = "RIGHT", growY = "UP"}),
-	debuffs = Merge(AURAS, {point = "TOPRIGHT", relativePoint = "TOPRIGHT", growX = "LEFT", growY = "UP", y = 60}),
+	debuffs = Merge(AURAS, {point = "TOPRIGHT", relativePoint = "TOPRIGHT", growX = "LEFT", growY = "UP", y = 60, dim = false, dimGray = true, dimBrightness = 0.5}),
 	icons = {pvp = {enabled = false, size = 30}},
 })
 
@@ -130,13 +130,13 @@ units.target = Merge(MAIN, {
 	},
 	castbar = {y = 205},
 	buffs = {enabled = true, count = 32},
-	debuffs = {enabled = true, count = 32},
+	debuffs = {enabled = true, count = 32, dim = true},
 })
 
 local SECONDARY = {width = 200, health = {color = "class"}, texts = {name = LEFT_TEXT, percent = RIGHT_TEXT}}
 units.targettarget = Merge(Merge(BASE, SECONDARY), {x = 435, y = -250})
 units.targettargettarget = Merge(Merge(BASE, SECONDARY), {enabled = false, x = 465, y = -285})
-units.focus = Merge(Merge(FULL, SECONDARY), {x = -435, y = -250})
+units.focus = Merge(Merge(FULL, SECONDARY), {x = -435, y = -250, debuffs = {dim = true}})
 units.focustarget = Merge(Merge(BASE, SECONDARY), {enabled = false, x = -465, y = -285})
 
 units.pet = Merge(Merge(FULL, TWO_BARS), {

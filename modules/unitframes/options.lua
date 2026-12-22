@@ -314,15 +314,27 @@ local function CreateAuraSections(info)
 	for _, kind in ipairs({{"buffs", L["Buffs"]}, {"debuffs", L["Debuffs"]}}) do
 		local id = kind[1]
 		if UnitFrames.info.defaults.profile.units[info.key][id] then
-			local make = Rows(function() return UnitFrames.db.profile.units[info.key][id] end, info.key)
-			sections[#sections + 1] = {title = kind[2], rows = make.Part({
+			local function Find() return UnitFrames.db.profile.units[info.key][id] end
+			local make = Rows(Find, info.key)
+			local rows = {
 				make.Toggle(L["Enabled"], "enabled"), make.Toggle(L["Only my own"], "mine"),
 				make.Toggle(L["Time left"], "time", {desc = L["Needs a /reload when the auras are shown already."]}), make.Slider(L["Size"], "size", 8, 60),
 				make.Slider(L["Number"], "count", 1, 40), make.Slider(L["Per row"], "perRow", 1, 40), make.Slider(L["Spacing"], "spacing", 0, 20),
 				make.Dropdown(L["Horizontal direction"], "growX", HORIZONTAL), make.Dropdown(L["Vertical direction"], "growY", VERTICAL),
 				make.Dropdown(L["Own corner"], "point", POINTS), make.Dropdown(L["Corner of the frame"], "relativePoint", POINTS),
 				make.Slider(L["Horizontal"], "x", -300, 300), make.Slider(L["Vertical"], "y", -300, 300),
-			})}
+			}
+			if UnitFrames.info.defaults.profile.units[info.key][id].dim ~= nil then
+				local function NotDimmed() return Find().mine or not Find().dim end
+				local reload = L["Needs a /reload when the auras are shown already."]
+				table.insert(rows, 3, make.Toggle(L["Dim those of others"], "dim", {
+					desc = L["Your own come first, then the darker ones of others. The number counts for each of them."],
+					disabled = function() return Find().mine end,
+				}))
+				table.insert(rows, 4, make.Toggle(L["Dimmed icons are gray"], "dimGray", {desc = reload, disabled = NotDimmed}))
+				table.insert(rows, 5, make.Slider(L["Brightness of dimmed icons"], "dimBrightness", 0.1, 1, {step = 0.05, percent = true, desc = reload, disabled = NotDimmed}))
+			end
+			sections[#sections + 1] = {title = kind[2], rows = make.Part(rows)}
 		end
 	end
 	return sections

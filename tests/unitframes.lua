@@ -65,10 +65,17 @@ Check(player.Health.HealingAll and player.Health.DamageAbsorb and player.element
 units.player.health.prediction = false
 Update("player")
 Check(player.Health.HealingAll == nil and player.elements.Health, "and taken away")
-local calls = module.frames.target[1].debuffs.calls
+local debuffs = module.frames.target[1].debuffs
+local own, others = debuffs.groups[1], debuffs.groups[2]
+Check(own.calls.SetAuraGroupFilterString == "HARMFUL|PLAYER" and others.filter == "HARMFUL|!PLAYER" and others.options.dimmed and others.calls.SetAuraGroupEnabled, "debuffs of others are apart")
+units.target.debuffs.dim = false
+Update("target")
+Check(own.calls.SetAuraGroupFilterString == "HARMFUL" and not others.calls.SetAuraGroupEnabled, "unless that is turned off")
+units.target.debuffs.dim = true
+Check(#module.frames.party[1].debuffs.groups == 1, "the group is only made where it is wanted")
 units.target.debuffs.size, units.target.debuffs.mine, units.target.debuffs.count = 52, true, 3
 Update("target")
-Check(calls.SetAuraGroupFilterString[2] == "HARMFUL|PLAYER" and calls.SetAuraGroupMaxFrameCount[2] == 3, "auras can be filtered")
+Check(own.calls.SetAuraGroupFilterString == "HARMFUL|PLAYER" and own.calls.SetAuraGroupMaxFrameCount == 3 and not others.calls.SetAuraGroupEnabled, "auras can be filtered")
 Check(module.frames.target[1].debuffs:GetScale() == 2, "and get larger with their container")
 units.target.enabled = false
 Update("target")

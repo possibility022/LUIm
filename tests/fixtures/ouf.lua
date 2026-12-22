@@ -57,10 +57,16 @@ return function(game)
 	function Methods:CreateAurasElement()
 		local container = env.CreateFrame("AuraContainer", nil, self)
 		container.calls = {}
-		function container:AddGroup(filter, options) self.filter, self.options = filter, options return "Group1" end
+		container.groups = {}
+		function container:AddGroup(filter, options)
+			self.groups[#self.groups + 1] = {filter = filter, options = options, calls = {}}
+			return #self.groups
+		end
 		for _, name in ipairs({"SetAuraGroupEnabled", "SetFlowLayoutAnchorPoint", "SetFlowLayoutGrowthDirection", "SetFlowLayoutMaximumLineSize",
 			"SetAuraGroupLayout", "SetAuraGroupMaxFrameCount", "SetAuraGroupFilterString"}) do
-			container[name] = function(self, ...) self.calls[name] = {...} end
+			container[name] = function(self, group, ...)
+				if name:find("Group") then self.groups[group].calls[name] = ... else self.calls[name] = {group, ...} end
+			end
 		end
 		return container
 	end

@@ -20,7 +20,7 @@ local KINDS = {{key = "buffs", filter = "HELPFUL"}, {key = "debuffs", filter = "
 -- ##### Buttons ######################################################################################################
 -- ####################################################################################################################
 
-local function CreateButton(container, _, button)
+local function CreateButton(container, options, button)
 	button:SetSize(SIZE, SIZE)
 	button:SetTooltipAnchorPoint("ANCHOR_BOTTOMRIGHT", 0, 0)
 
@@ -39,6 +39,10 @@ local function CreateButton(container, _, button)
 	icon:SetPoint("TOPLEFT", button, "TOPLEFT", 1, -1)
 	icon:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, 1)
 	icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	if options.dimmed then
+		icon:SetDesaturated(container.dimGray)
+		icon:SetVertexColor(container.dimBrightness, container.dimBrightness, container.dimBrightness)
+	end
 	button:SetIcon(icon)
 
 	local cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
@@ -59,7 +63,8 @@ local function CreateButton(container, _, button)
 	count:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, 1)
 	button:SetApplicationCount(count, {})
 
-	-- Only decided here: what a button shows can hardly be changed later. The option says that it needs a /reload.
+	-- Only decided here, like the look of dimmed icons: what a button shows can hardly be changed later. The options say that this
+	-- needs a /reload.
 	if container.showTime then
 		local time = above:CreateFontString(nil, "OVERLAY")
 		UnitFrames.SetFont(time, UnitFrames.db.profile.style, 11)
@@ -78,8 +83,23 @@ local function CreateContainer(frame, filter, settings)
 	local container = frame:CreateAurasElement({initialAnchor = "TOPLEFT"})
 	container:SetFrameLevel(frame:GetFrameLevel() + 9)
 	container.CreateButton, container.showTime = CreateButton, settings.time
+	container.dimGray, container.dimBrightness = settings.dimGray, settings.dimBrightness
 	container.group = container:AddGroup(filter, {maxFrameCount = 0, layout = {elementWidth = SIZE, elementHeight = SIZE}})
 	return container
+end
+
+-- Addons cannot find out whose aura it is. The game can sort them, so the ones of others are a group with buttons of its own, which
+-- follows after the ones of the player.
+local function ApplyOthers(container, filter, settings, layout)
+	local wanted = settings.dim and not settings.mine or false
+	if wanted and not container.others then
+		container.others = container:AddGroup(filter .. "|!PLAYER", {maxFrameCount = 0, layout = {elementWidth = SIZE, elementHeight = SIZE}, dimmed = true})
+	end
+	if not container.others then return false end
+	container:SetAuraGroupEnabled(container.others, wanted)
+	container:SetAuraGroupLayout(container.others, layout)
+	container:SetAuraGroupMaxFrameCount(container.others, settings.count)
+	return wanted
 end
 
 local function ApplyContainer(frame, container, filter, settings)
@@ -97,9 +117,13 @@ local function ApplyContainer(frame, container, filter, settings)
 	container:SetFlowLayoutGrowthDirection(settings.growX == "LEFT" and -1 or 1, settings.growY == "UP" and 1 or -1)
 	-- Half a unit more, so that rounding does not break the line one button too early.
 	container:SetFlowLayoutMaximumLineSize(perRow * SIZE + (perRow - 1) * spacing + 0.5)
-	container:SetAuraGroupLayout(container.group, {elementWidth = SIZE, elementHeight = SIZE, elementSpacing = spacing, lineSpacing = spacing})
+	local layout = {
+		elementWidth = SIZE, elementHeight = SIZE, elementSpacing = spacing, lineSpacing = spacing, groupSpacing = spacing, groupLineSpacing = spacing,
+	}
+	container:SetAuraGroupLayout(container.group, layout)
 	container:SetAuraGroupMaxFrameCount(container.group, settings.count)
-	container:SetAuraGroupFilterString(container.group, settings.mine and filter .. "|PLAYER" or filter)
+	local apart = ApplyOthers(container, filter, settings, layout)
+	container:SetAuraGroupFilterString(container.group, (settings.mine or apart) and filter .. "|PLAYER" or filter)
 end
 
 function UnitFrames:ApplyAuras(frame)

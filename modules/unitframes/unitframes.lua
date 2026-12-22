@@ -52,7 +52,7 @@ UnitFrames.units = {
 	{key = "raid", title = L["Raid"], group = true},
 	{key = "maintank", title = L["Main Tanks"], group = true},
 	{key = "maintanktarget", title = L["Main Tank Targets"], parent = "maintank", suffix = "target", eventless = true},
-	{key = "maintanktargettarget", title = L["Main Tank Third Targets"], parent = "maintank", suffix = "targettarget", eventless = true},
+	{key = "maintanktargettarget", title = L["Tanks: Third Targets"], parent = "maintank", suffix = "targettarget", eventless = true},
 	{key = "boss", title = L["Bosses"], count = 5, unit = "boss%d"},
 	{key = "bosstarget", title = L["Boss Targets"], parent = "boss", count = 5, unit = "boss%dtarget", eventless = true},
 	{key = "arena", title = L["Arena Enemies"], count = 5, unit = "arena%d", available = HasArena},
