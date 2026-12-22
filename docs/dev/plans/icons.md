@@ -41,13 +41,31 @@ Not chosen: A, an edge of 1 px with a larger shadow, and C, a glow in the color 
    `kind = true` (now off), without which the edge has no color. Eight icons of 26 are then 243 wide and still fit the frame of 250.
 3. **Skin for Masque:** LUIm adds a skin "LUIm" with Masque's `AddSkin`, only when Masque is there. It covers Bartender4, and the
    player's buffs with BlizzBuffsFacade.
-4. **In the game:** compare all of them side by side in Forever, also in combat. Retail when it can be tested.
+4. **Page of the installer** for Bartender4 and Masque, see below.
+5. **In the game:** compare all of them side by side in Forever, also in combat. Retail when it can be tested.
+
+## The installer
+
+Decided by the owner on 2026-12-22: the installer sets up Bartender4 and Masque, each on a copy of the profile in use with a name that starts with
+`LUIm`, as with Prat in [chat.md](chat.md) and by rule 3 in `AGENTS.md`. It happens only when the player chooses it.
+
+Proposed, from the code of the versions the owner has in Forever:
+
+- **Masque** (`MasqueDB`, an AceDB): in the copy the groups of Bartender4 and of the player's buffs get the skin "LUIm". Other groups, such as those
+  of the bags, stay as they are. A group can have settings of its own instead of those above it (`Inherit`), so each one is set.
+- **Bartender4** (`Bartender4DB`, an AceDB): in the copy the space between the buttons (`padding`) becomes 5. The owner has 0 on most bars, so
+  every bar gets wider or higher: twelve buttons by about 55. The installer says so; the places of the bars stay as they are and may
+  need to be moved by hand.
+- Out of combat only, because the action bars are protected. Choosing the old profile in both addons brings everything back.
+- An addon that is missing is only suggested.
+
+Where the bars stand is not part of this plan.
 
 ## Limits
 
-- The player chooses the skin in Masque, for Bartender4 and for the buffs. LUIm does not write to the settings of other addons.
-- The space between action buttons is a setting of Bartender4 (padding), and the one between the buffs near the minimap belongs to
-  the game. The owner sets them; a skin cannot.
+- Without the installer the player chooses the skin in Masque and the space in Bartender4. LUIm writes to the settings of other addons only as
+  described above.
+- The space between the buffs near the minimap belongs to the game. A skin cannot change it.
 - Aura buttons may not always be changed after they are made, and their container is scaled, so an edge or a shadow scales with it. A
   change of the look may need a `/reload`.
 - In combat the kind of a debuff can be secret. BlizzBuffsFacade then keeps the color of the game's own border, so debuffs near the
