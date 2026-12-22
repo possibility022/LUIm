@@ -104,7 +104,7 @@ end
 -- ##### Bars #########################################################################################################
 -- ####################################################################################################################
 
--- The empty part of a bar has 0.4 times its color.
+-- The empty part of a bar has 0.4 times its color, unless the module wants something else.
 local EMPTY = 0.4
 
 ---@class LUImBar : StatusBar
@@ -125,6 +125,12 @@ function Bar:SetBarColor(r, g, b)
 	self.empty:SetVertexColor(r, g, b)
 end
 
+--- How bright the empty part is: 0 is black, 1 like the bar.
+---@param brightness number
+function Bar:SetEmptyBrightness(brightness)
+	self.shade:SetColorTexture(0, 0, 0, 1 - brightness)
+end
+
 --- A status bar with a darker version of itself behind the empty part.
 ---@param parent Frame
 ---@param texture string? @ "LUIm Gradient" by default
@@ -138,7 +144,7 @@ function LUIm:CreateBar(parent, texture, name)
 	-- Black on top does the multiplication, which Lua could not do with a secret color.
 	bar.shade = bar:CreateTexture(nil, "BACKGROUND", nil, 1)
 	bar.shade:SetAllPoints(bar)
-	bar.shade:SetColorTexture(0, 0, 0, 1 - EMPTY)
+	bar:SetEmptyBrightness(EMPTY)
 	bar:SetBarTexture(texture or "LUIm Gradient")
 	return bar
 end
