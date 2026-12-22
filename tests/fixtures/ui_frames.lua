@@ -112,6 +112,8 @@ return function(options)
 		for i = #self.points, 1, -1 do if self.points[i][1] == point then table.remove(self.points, i) end end
 		self.points[#self.points + 1] = {point, to, toPoint, x or 0, y or 0}
 	end
+	function Region:GetNumPoints() return #self.points end
+	function Region:GetPoint(index) return unpack(self.points[index or 1]) end
 	function Region:SetAllPoints(to)
 		to = to or self.parent
 		self.points = {{"TOPLEFT", to, "TOPLEFT", 0, 0}, {"BOTTOMRIGHT", to, "BOTTOMRIGHT", 0, 0}}
@@ -200,6 +202,13 @@ return function(options)
 		return false
 	end
 	function Region:EnableMouseWheel(enabled) self.wheel = enabled end
+	function Region:SetPassThroughButtons(...)
+		assert(not ui.combat, "protected in combat")
+		self.passThrough = {...}
+	end
+	function Region:IsProtected() return self.protected == true end
+	function Region:SetMouseClickEnabled(enabled) self.mouseClick = enabled end
+	function Region:SetMouseMotionEnabled(enabled) self.mouseMotion = enabled end
 	for _, name in ipairs({"EnableMouse", "SetMovable", "SetClampedToScreen", "SetToplevel", "Raise", "RegisterForDrag",
 		"RegisterForClicks", "SetMotionScriptsWhileDisabled", "SetUserPlaced", "SetHitRectInsets", "SetClipsChildren", "SetPropagateMouseClicks"}) do
 		Region[name] = function() end
@@ -260,6 +269,7 @@ return function(options)
 		self.text = text
 		if changed and self.kind == "EditBox" then self:TextChanged(false) end
 	end
+	function Region:SetFormattedText(format, ...) self:SetText(format:format(...)) end
 	function Region:GetText() return self.text or (self.kind == "EditBox" and "" or nil) end
 	function Region:SetTextColor(...) self.textColor = {...} end
 	function Region:SetJustifyH(value) self.justify = value end
@@ -393,6 +403,17 @@ return function(options)
 			function timer:Cancel() self.cancelled = true end
 			timers[#timers + 1] = {delay, function() if not timer.cancelled then callback(timer) end end}
 			return timer
+		end,
+		NewTicker = function(delay, callback)
+			local ticker = {}
+			function ticker:Cancel() self.cancelled = true end
+			local function Tick()
+				if ticker.cancelled then return end
+				callback(ticker)
+				timers[#timers + 1] = {delay, Tick}
+			end
+			timers[#timers + 1] = {delay, Tick}
+			return ticker
 		end,
 	}
 	env.GameTooltip = {

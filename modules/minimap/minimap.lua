@@ -1,0 +1,231 @@
+--- The minimap: the map of the game as a square, with a black edge, the soft shadow and neon corners. This file has the look, the
+--- place and the settings; game.lua takes the map out of the frame of the game and gives it back, texts.lua writes on it.
+---
+--- The map keeps everything the game does with it: pings, blips, tooltips and the zoom with the mouse wheel. Size and place change
+--- only outside of combat.
+
+-- ####################################################################################################################
+-- ##### Setup and Locals #############################################################################################
+-- ####################################################################################################################
+
+---@class LUIm
+local LUIm = select(2, ...)
+local L = LUIm.L
+local UI = LUIm.UI
+
+local C_Timer, CreateFrame, floor, max, min = C_Timer, CreateFrame, math.floor, math.max, math.min
+
+local CORNERS = 6 -- how far the neon corners are outside of the map
+local LEVEL = 5 -- leaves room below the map for its shadow
+
+---@class LUImMinimap : LUImModule
+---@field frame Frame @ where the map is; the map itself is a child of it while the module is on
+---@field art Frame @ all that is drawn around the map
+local Map = LUIm:NewModule("Minimap", {
+	title = L["Minimap"], desc = L["A square minimap with neon corners. A right click opens the tracking menu."],
+	defaults = {profile = {size = 250, point = "TOPRIGHT", x = -8, y = -8, unlocked = false,
+		corners = true, zone = true, coordinates = true, fontSize = 12}},
+	options = function(self) return self:CreateSections() end,
+	layouts = {
+		-- Near the lower right corner, where it was in the settings of LUI on both clients.
+		compact = {point = "BOTTOMRIGHT", x = -35, y = 48},
+	},
+	drawLayout = function(canvas, settings)
+		local scale = canvas.scale
+		local size = settings.size * scale
+		local map = canvas:Box(2, 0.17, 0.24, 0.2)
+		map:SetSize(size, size)
+		map:SetPoint(settings.point, canvas, settings.point, settings.x * scale, settings.y * scale)
+		local edge = canvas:Box(1, 0, 0, 0)
+		edge:SetPoint("TOPLEFT", map, "TOPLEFT", -1, 1)
+		edge:SetPoint("BOTTOMRIGHT", map, "BOTTOMRIGHT", 1, -1)
+		if not settings.corners then return end
+		-- Too small for lines beside the edge: the edge itself has colored corners.
+		local r, g, b = LUIm:GetAccent()
+		for _, point in ipairs({"TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT"}) do
+			local corner = canvas:Box(1, r, g, b)
+			corner:SetSize(size / 4, size / 4)
+			corner:SetPoint(point, map, point, point:find("LEFT") and -1.5 or 1.5, point:find("TOP") and 1.5 or -1.5)
+		end
+	end,
+})
+
+-- ####################################################################################################################
+-- ##### Look #########################################################################################################
+-- ####################################################################################################################
+
+local function CreateMap(self)
+	local frame = CreateFrame("Frame", "LUImMinimap", UIParent)
+	frame:SetFrameStrata("LOW") -- as the map of the game
+	frame:SetFrameLevel(LEVEL)
+	frame:Hide()
+	self.frame = frame
+	-- It belongs to the map, so that it goes when the game hides that. Map:Take puts it below the map.
+	local art = CreateFrame("Frame", nil, _G.Minimap)
+	art:Hide()
+	art:SetAllPoints(frame)
+	art:SetFrameStrata("LOW")
+	art.shadow = LUIm:CreateBackdrop(art)
+	art.shadow:SetFillColor(0, 0, 0, 0) -- in some places the game draws its map in a lower strata, which a fill would cover
+	art.edge = UI:CreateEdge(art, "ARTWORK")
+	art.corners = LUIm:CreateNeonCorners(art, CORNERS)
+	self.art = art
+end
+
+--- Colors, and which parts are shown. Nothing here is protected.
+function Map:Paint()
+	local corners = self.art.corners
+	corners:SetShown(self.db.profile.corners)
+	corners:SetColor(LUIm:GetAccent())
+end
+
+-- ####################################################################################################################
+-- ##### Place ########################################################################################################
+-- ####################################################################################################################
+
+-- How far something may be moved along one side of the screen, when it is tied to its start, its end or its middle.
+local function GetRange(room, atStart, atEnd)
+	room = max(0, room)
+	if atStart then return 0, room end
+	if atEnd then return -room, 0 end
+	return -room / 2, room / 2
+end
+
+-- x and y that keep the map on the screen.
+local function Clamp(x, y)
+	local settings = Map.db.profile
+	local point, size = settings.point, settings.size
+	local left, right = GetRange(UIParent:GetWidth() - size, point:find("LEFT"), point:find("RIGHT"))
+	local bottom, top = GetRange(UIParent:GetHeight() - size, point:find("BOTTOM"), point:find("TOP"))
+	return max(left, min(right, x)), max(bottom, min(top, y))
+end
+
+local function GetPlace()
+	local settings = Map.db.profile
+	return Clamp(settings.x, settings.y)
+end
+
+--- Put the map where the settings say, but never off the screen. What is saved stays.
+function Map:Place()
+	local point = self.db.profile.point
+	self.frame:ClearAllPoints()
+	self.frame:SetPoint(point, UIParent, point, GetPlace())
+end
+
+local function Move(x, y)
+	local settings = Map.db.profile
+	x, y = Clamp(x, y)
+	x, y = floor(x + 0.5), floor(y + 0.5)
+	if x == settings.x and y == settings.y then return end
+	settings.x, settings.y = x, y
+	Map:Place()
+end
+
+--- Show the cover the map is dragged with while it is unlocked, and not in combat.
+function Map:UpdateMover(event)
+	local unlocked = self.taken and self.db.profile.unlocked or false
+	if unlocked and not self.mover then self.mover = LUIm:CreateMover(self.frame, GetPlace, Move) end
+	if self.mover then self.mover:Update(unlocked, event) end
+end
+
+-- Runs outside of combat only, where the module may be off again by now.
+local function Arrange()
+	local self = Map
+	self.waiting = nil
+	if not self.enabled then
+		if self.taken then self:GiveBack() end
+		return
+	end
+	if not self.taken and not self:Take() then return end
+	local size = self.db.profile.size
+	self.frame:SetSize(size, size)
+	self:Place()
+	self:ResizeMap(size)
+	UI:PaintEdge(self.art.edge, {Color = {0, 0, 0}, Size = 1, Outset = 1})
+	self:ArrangeTexts()
+	self:Paint()
+	self:UpdateMover()
+end
+
+--- Bring everything up to date, after the fight if there is one.
+function Map:Update()
+	if self.waiting then return end
+	self.waiting = true
+	LUIm:RunOutOfCombat(Arrange)
+end
+
+-- ####################################################################################################################
+-- ##### Module #######################################################################################################
+-- ####################################################################################################################
+
+function Map:OnColorsChanged()
+	if not self.taken then return end
+	self:Paint()
+	self:UpdateMover()
+end
+
+function Map:OnEnable()
+	if not self:HasMap() then return end
+	if not self.frame then CreateMap(self) end
+	self:RegisterEvent("UI_SCALE_CHANGED", "Update")
+	self:RegisterEvent("DISPLAY_SIZE_CHANGED", "Update")
+	self:RegisterEvent("PLAYER_REGEN_DISABLED", "UpdateMover")
+	self:RegisterEvent("PLAYER_REGEN_ENABLED", "UpdateMover")
+	self:RegisterEvent("ADDON_LOADED", "OnAddonLoaded")
+	self:RegisterEvent("MINIMAP_UPDATE_TRACKING", "RefreshTrackingMenu")
+	self:RegisterZoneEvents()
+	LUIm.RegisterCallback(self, "ColorsChanged", "OnColorsChanged")
+	-- Not during a login: other addons that change the map have done so then, and it can be seen that it is not free.
+	C_Timer.After(0, function() self:Update() end)
+end
+
+function Map:OnDisable()
+	if self.frame then self:Update() end
+end
+
+function Map:OnProfileChanged()
+	if self.frame then self:Update() end
+end
+
+-- ####################################################################################################################
+-- ##### Settings #####################################################################################################
+-- ####################################################################################################################
+
+function Map:CreateSections()
+	local function Get(key) return function() return self.db.profile[key] end end
+	local function Set(key)
+		return function(value)
+			self.db.profile[key] = value
+			if self.enabled and self.frame then self:Update() end
+		end
+	end
+	local function NoTexts() return not (self.db.profile.zone or self.db.profile.coordinates) end
+	return {
+		{title = L["Look"], rows = {
+			{kind = "slider", name = L["Size"], min = 120, max = 400, step = 1, get = Get("size"), set = Set("size")},
+			{kind = "toggle", name = L["Neon corners"], desc = L["Lines in the accent color around the corners of the map."],
+				get = Get("corners"), set = Set("corners")},
+		}},
+		{title = L["Texts"], note = L["They are shown while the mouse is over the map."], rows = {
+			{kind = "toggle", name = L["Name of the zone"], get = Get("zone"), set = Set("zone")},
+			{kind = "toggle", name = L["Coordinates"], desc = L["The game gives none in dungeons, raids and battlegrounds."],
+				get = Get("coordinates"), set = Set("coordinates")},
+			{kind = "slider", name = L["Font size"], min = 8, max = 24, step = 1, get = Get("fontSize"), set = Set("fontSize"), disabled = NoTexts},
+		}},
+		{title = L["Position"], rows = {
+			{kind = "toggle", name = L["Lock position"], desc = L["Unlocked, the map can be dragged anywhere with the mouse, outside of combat."],
+				get = function() return not self.db.profile.unlocked end,
+				set = function(value) return Set("unlocked")(not value) end},
+			{kind = "slider", name = L["Horizontal"], min = -2500, max = 2500, step = 1, get = Get("x"), set = Set("x")},
+			{kind = "slider", name = L["Vertical"], min = -1500, max = 1500, step = 1, get = Get("y"), set = Set("y")},
+			{kind = "buttons", buttons = {{text = L["Reset Position"], onClick = function()
+				-- The place in the layout that was installed, or else the default.
+				local place = LUIm:GetLayoutSettings(self, LUIm.db.profile.layout or "")
+				local settings = self.db.profile
+				settings.point, settings.x, settings.y = place.point, place.x, place.y
+				if self.enabled and self.frame then self:Update() end
+				LUIm.callbacks:Fire("OptionsChanged")
+			end}}},
+		}},
+	}
+end

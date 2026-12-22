@@ -1,0 +1,341 @@
+-- Run from the repository root with Lua 5.1: the minimap.
+local passed = 0
+local function Check(value, why) assert(value, why); passed = passed + 1 end
+local Load = dofile("tests/fixtures/addon.lua")
+
+local function Near(a, b) return math.abs(a - b) < 0.001 end
+local function Is(region, left, bottom, width, height)
+	return Near(region:GetLeft(), left) and Near(region:GetBottom(), bottom) and Near(region:GetWidth(), width) and Near(region:GetHeight(), height)
+end
+
+-- The minimap of the game, as far as the module touches it. It complains like the client about changes in combat.
+local function Client(game, options)
+	local env, ui = game.env, game.ui
+	local client = {clicks = 0, menus = {}, position = {0.4567, 0.1234}, zone = "Goldshire"}
+	env.hooksecurefunc = function(object, name, hook)
+		if type(object) == "string" then object, name, hook = env, object, name end
+		local original = object[name]
+		object[name] = function(...)
+			original(...)
+			hook(...)
+		end
+	end
+	local function Frame(kind, name, parent, width, height, point, to, toPoint, x, y)
+		local frame = env.CreateFrame(kind, name, parent)
+		frame:SetSize(width, height)
+		frame:SetPoint(point, to or parent, toPoint or point, x or 0, y or 0)
+		return frame
+	end
+	local cluster = Frame("Frame", "MinimapCluster", env.UIParent, 235, 256, "TOPRIGHT")
+	cluster:SetFrameStrata("LOW")
+	cluster.MinimapContainer = Frame("Frame", nil, cluster, 215, 226, "TOP", cluster, "TOP", 10, -30)
+	local map = Frame("Minimap", "Minimap", cluster.MinimapContainer, 198, 198, "CENTER")
+	function map:SetMaskTexture(mask) self.mask = mask end
+	map.mask = "round"
+	for _, name in ipairs({"SetParent", "SetSize", "SetPoint", "ClearAllPoints"}) do
+		local original = map[name]
+		map[name] = function(...)
+			assert(not ui.combat, "the map was changed in combat: " .. name)
+			return original(...)
+		end
+	end
+	map:SetScript("OnMouseUp", function() client.clicks = client.clicks + 1 end)
+	map:SetScript("OnEnter", function() map.ZoomIn:Show() map.ZoomOut:Show() end)
+	map:SetScript("OnLeave", function() map.ZoomIn:Hide() map.ZoomOut:Hide() end)
+	map.ZoomHitArea = Frame("Frame", nil, map, 40, 40, "BOTTOMRIGHT")
+	map.ZoomIn = Frame("Button", nil, map, 17, 17, "CENTER", map, "CENTER", 88, -68)
+	map.ZoomOut = Frame("Button", nil, map, 17, 17, "CENTER", map, "CENTER", 68, -88)
+	map.ZoomIn:Hide()
+	map.ZoomOut:Hide()
+	local backdrop = Frame("Frame", "MinimapBackdrop", map, 215, 226, "CENTER")
+	env.MinimapCompassTexture = backdrop:CreateTexture()
+
+	local indicator = Frame("Frame", nil, cluster, 32, 24, "TOPLEFT")
+	cluster.IndicatorFrame = indicator
+	indicator.MailFrame = Frame("Frame", nil, indicator, 32, 24, "TOPLEFT")
+	local mail = indicator.MailFrame
+	mail.MailIcon = mail:CreateTexture()
+	mail:SetScript("OnHide", function() mail.MailIcon:Hide() end)
+	env.HasNewMail = function() return client.mail ~= false end
+	-- As in the game, this one leaves the other anchors.
+	env.MiniMapIndicatorFrame_UpdatePosition = function() indicator:SetPoint("TOPRIGHT", cluster, "TOPRIGHT", -5, -1) end
+	cluster.SetHeaderUnderneath = function(_, underneath)
+		indicator:ClearAllPoints()
+		indicator:SetPoint(underneath and "BOTTOMLEFT" or "TOPLEFT", cluster, underneath and "BOTTOMLEFT" or "TOPLEFT", 0, 0)
+	end
+
+	local expansion = Frame("Button", "ExpansionLandingPageMinimapButton", backdrop, 53, 53, "TOPLEFT", backdrop, "TOPLEFT", -3, -150)
+	expansion.UpdateIcon = function(self)
+		self:ClearAllPoints()
+		self:SetPoint("TOPLEFT", backdrop, "TOPLEFT", 8, -156)
+	end
+
+	cluster.Tracking = Frame("Frame", nil, cluster, 17, 17, "TOPLEFT")
+	cluster.Tracking.Button = Frame("Button", nil, cluster.Tracking, 17, 17, "TOPLEFT")
+	cluster.Tracking.Button.menuGenerator = function() end
+	env.MenuUtil = {CreateContextMenu = function(owner, generator)
+		local menu = {owner = owner, generator = generator, built = 1}
+		function menu:SetClosedCallback(callback) self.Close = callback end
+		function menu:ReinitializeAll() self.built = self.built + 1 end
+		client.menus[#client.menus + 1] = menu
+		return menu
+	end}
+
+	if options.forever then
+		env.C_Texture = {GetAtlasInfo = function(name) return name == "ui-hud-minimap-frame-generic-mask" and {} or nil end}
+		cluster.UpdateMinimapConfig = function() map:SetMaskTexture("ui-hud-minimap-frame-generic-mask") end
+	else
+		cluster.InstanceDifficulty = Frame("Frame", nil, cluster, 38, 46, "TOPRIGHT")
+	end
+	env.GetMinimapZoneText = function() return client.zone end
+	env.C_Map = {
+		GetBestMapForUnit = function() return client.position and 37 or nil end,
+		GetPlayerMapPosition = function()
+			client.asked = (client.asked or 0) + 1
+			return {GetXY = function() return client.position[1], client.position[2] end}
+		end,
+	}
+	return client
+end
+
+local function Start(options)
+	options = options or {}
+	local game = Load({files = false, forever = options.forever, savedVariables = options.savedVariables})
+	local client = Client(game, options)
+	if options.before then options.before(game, client) end
+	game.LoadAddon()
+	game.Login()
+	game.ui.Update(0)
+	return game, game.LUIm:GetModule("Minimap"), client
+end
+
+-- Everything about the frames of the game that has to be the same after the module was on and off.
+local function Snapshot(env)
+	local cluster, map = env.MinimapCluster, env.Minimap
+	local list = {}
+	for _, frame in ipairs({cluster, map, map.ZoomIn, map.ZoomOut, map.ZoomHitArea, cluster.IndicatorFrame, env.ExpansionLandingPageMinimapButton,
+		cluster.InstanceDifficulty}) do
+		local parts = {tostring(frame.parent), tostring(frame.shown), frame.scale, frame.level, frame:GetFrameStrata(), frame.width, frame.height}
+		for _, point in ipairs(frame.points) do
+			parts[#parts + 1] = point[1] .. tostring(point[2]) .. point[3] .. point[4] .. "," .. point[5]
+		end
+		list[#list + 1] = table.concat(parts, " ")
+	end
+	list[#list + 1] = env.MinimapCompassTexture.alpha
+	return table.concat(list, "\n")
+end
+
+for _, forever in ipairs({false, true}) do
+	local before
+	local game, module, client = Start({forever = forever, before = function(game) before = Snapshot(game.env) end})
+	local ui, env, LUIm = game.ui, game.env, game.LUIm
+	local map, cluster = env.Minimap, env.MinimapCluster
+	local width, height = env.UIParent:GetWidth(), env.UIParent:GetHeight()
+
+	-- ##### The Map ##################################################################################################
+	Check(Is(map, width - 258, height - 258, 250, 250), "the map has its size and place")
+	Check(map.mask == "Interface\\Buttons\\WHITE8X8" and env.GetMinimapShape == nil, "it is square, and nobody else is told")
+	Check(not cluster:IsShown() and map:IsVisible(), "the rest of the game's minimap is hidden")
+	Check(env.MinimapCompassTexture.alpha == 0, "without the ring")
+	ui.Enter(map)
+	Check(not map.ZoomIn:IsVisible(), "the buttons of the zoom stay away")
+	ui.Leave(map)
+	Check(module.art:GetFrameLevel() < map:GetFrameLevel() and module.art.shadow:GetFrameLevel() < map:GetFrameLevel()
+		and module.art.corners:GetFrameLevel() < map:GetFrameLevel(), "what is drawn around it lies below")
+	Check(client.clicks == 0, "the map was never clicked")
+
+	-- ##### Neon #####################################################################################################
+	local corners = module.art.corners
+	Check(corners:IsShown() and #corners.pieces == 4, "four corners")
+	-- 6 outside of the map, and 8 more for the glow.
+	Check(Is(corners.pieces[1], width - 258 - 14, height - 8 + 14 - 64, 64, 64), "at the top left")
+	Check(Is(corners.pieces[4], width - 8 + 14 - 64, height - 258 - 14, 64, 64), "at the bottom right")
+	LUIm:SetAccentCustom(true)
+	LUIm:SetAccentColor(1, 0.5, 0)
+	ui.Update(0)
+	local r, g, b = LUIm:GetAccent()
+	Check(corners.pieces[1].color[1] == r and corners.pieces[4].color[2] == g and corners.pieces[2].color[3] == b, "they follow the accent")
+
+	-- ##### Signs ####################################################################################################
+	local indicator, mail = cluster.IndicatorFrame, cluster.IndicatorFrame.MailFrame
+	Check(indicator:IsVisible() and Near(indicator:GetLeft(), map:GetLeft() + 4) and Near(indicator:GetBottom(), map:GetBottom() + 4), "mail at the bottom left")
+	Check(mail.MailIcon:IsShown(), "with its letter")
+	map:Hide()
+	map:Show()
+	Check(mail.MailIcon:IsShown(), "also after the map was hidden")
+	local expansion = env.ExpansionLandingPageMinimapButton
+	Check(Near(expansion:GetRight() * expansion:GetEffectiveScale(), map:GetRight() * map:GetEffectiveScale()), "the button of the expansion at the top right")
+	if not forever then
+		Check(Near(cluster.InstanceDifficulty:GetLeft(), map:GetLeft() + 4) and cluster.InstanceDifficulty:IsVisible(), "the difficulty at the top left")
+	end
+	local function OnMap(sign) return #sign.points == 1 and sign.points[1][2] == map end
+	ui.combat = true
+	cluster:SetHeaderUnderneath(false)
+	expansion:UpdateIcon()
+	Check(OnMap(indicator) and OnMap(expansion), "when the game puts them elsewhere they return, also in combat")
+	env.MiniMapIndicatorFrame_UpdatePosition()
+	Check(OnMap(indicator), "also when it only adds an anchor")
+	indicator.protected = true
+	cluster:SetHeaderUnderneath(false)
+	cluster:SetHeaderUnderneath(false)
+	Check(not OnMap(indicator), "one that is protected has to wait")
+	game.EndCombat()
+	indicator.protected = nil
+	Check(OnMap(indicator), "for the end of the fight")
+	expansion:ClearAllPoints()
+	expansion:SetPoint("TOPLEFT", env.MinimapBackdrop, "TOPLEFT", -3, -150)
+	env.MiniMapIndicatorFrame_UpdatePosition()
+	cluster:SetHeaderUnderneath(false)
+	if forever then
+		cluster:UpdateMinimapConfig()
+		Check(map.mask == "Interface\\Buttons\\WHITE8X8", "the map stays square when the game changes its shape")
+	end
+	env.HybridMinimap = env.CreateFrame("Frame", "HybridMinimap", map)
+	env.HybridMinimap:SetAllPoints(map)
+	env.HybridMinimap.CircleMask = env.HybridMinimap:CreateTexture()
+	ui.Fire("ADDON_LOADED", "Blizzard_HybridMinimap")
+	Check(env.HybridMinimap.CircleMask.texture == "Interface\\Buttons\\WHITE8X8", "so does the map for some places indoors")
+
+	-- ##### Tracking #################################################################################################
+	local area = module.trackingArea
+	Check(area.passThrough[1] == "LeftButton" and #area.passThrough == 4 and area.mouseMotion == false and not area.wheel, "only right clicks are taken")
+	Check(area:GetFrameLevel() > map:GetFrameLevel() and area:GetFrameLevel() < indicator:GetFrameLevel(), "between the map and the signs")
+	ui.Run(area, "OnClick", "RightButton")
+	Check(#client.menus == 1 and client.menus[1].generator == cluster.Tracking.Button.menuGenerator, "the menu of the game opens")
+	ui.Fire("MINIMAP_UPDATE_TRACKING")
+	ui.Update(0)
+	Check(client.menus[1].built == 2, "it is renewed after a change")
+	client.menus[1].Close()
+	ui.Fire("MINIMAP_UPDATE_TRACKING")
+	ui.Update(0)
+	Check(client.menus[1].built == 2 and client.clicks == 0, "but not once it is closed")
+
+	-- ##### Texts ####################################################################################################
+	local texts = module.texts
+	client.asked = 0
+	ui.Update(1)
+	Check(not texts:IsShown() and client.asked == 0, "no texts without the mouse")
+	ui.Enter(map)
+	Check(texts:IsVisible() and texts.zone:GetText() == "Goldshire" and texts.coordinates:GetText() == "45.7, 12.3", "both appear: " .. texts.coordinates:GetText())
+	client.position, client.zone = {0.5, 0.5}, "Elwynn Forest"
+	ui.Fire("ZONE_CHANGED")
+	ui.Update(1)
+	Check(texts.zone:GetText() == "Elwynn Forest" and texts.coordinates:GetText() == "50.0, 50.0", "and stay up to date")
+	client.position = nil
+	ui.Update(1)
+	Check(texts.coordinates:GetText() == "", "nothing in an instance")
+	client.position = {game.SECRET, game.SECRET}
+	ui.Update(1)
+	Check(texts.coordinates:GetText() == "", "nor when they are secret")
+	client.position = {0.5, 0.5}
+	ui.Leave(map)
+	local asked = client.asked
+	ui.Update(1)
+	ui.Update(1)
+	Check(not texts:IsShown() and client.asked == asked and not texts.ticker, "without the mouse nothing runs")
+	ui.Enter(map)
+	map:Hide()
+	Check(not texts:IsShown() and not texts.ticker, "also when the map disappears under it")
+	map:Show()
+	Check(not texts:IsShown(), "then they do not come back alone")
+
+	-- ##### Settings #################################################################################################
+	local rows = {}
+	for _, section in ipairs(module:CreateSections()) do
+		for _, row in ipairs(section.rows) do rows[row.name or "buttons"] = row end
+	end
+	rows["Size"].set(300)
+	Check(Is(map, width - 308, height - 308, 300, 300), "another size")
+	rows["Neon corners"].set(false)
+	Check(not corners:IsShown() and module.art:IsShown(), "without corners")
+	rows["Coordinates"].set(false)
+	asked = client.asked
+	ui.Enter(map)
+	Check(texts.zone:IsVisible() and not texts.coordinates:IsShown() and client.asked == asked, "coordinates that are off are not read")
+	ui.Leave(map)
+	rows["Horizontal"].set(500)
+	Check(Near(map:GetRight(), width) and module.db.profile.x == 500, "it stays on the screen")
+	rows["buttons"].buttons[1].onClick()
+	Check(module.db.profile.x == -8 and Near(map:GetRight(), width - 8), "back to its place")
+
+	rows["Lock position"].set(false)
+	local mover = module.mover
+	Check(mover:IsVisible() and Is(mover, map:GetLeft(), map:GetBottom(), 300, 300), "unlocked it can be dragged")
+	ui.cursor = {100, 100}
+	ui.Run(mover, "OnDragStart")
+	ui.cursor = {100 - 50 * env.UIParent:GetEffectiveScale(), 100}
+	ui.Update(0)
+	Check(module.db.profile.x == -58 and Near(map:GetRight(), width - 58), "it follows the mouse")
+	ui.Fire("PLAYER_REGEN_DISABLED")
+	ui.combat = true
+	Check(not mover:IsShown() and not mover:GetScript("OnUpdate"), "a fight ends that")
+	rows["Size"].set(200)
+	rows["Lock position"].set(true)
+	Check(map:GetWidth() == 300, "in combat nothing changes")
+	game.EndCombat()
+	Check(map:GetWidth() == 200 and not mover:IsShown(), "but after it")
+
+	-- ##### Off and On ###############################################################################################
+	ui.combat = true
+	module:SetEnabled(false)
+	Check(map.parent == module.frame, "turned off in combat it waits")
+	game.EndCombat()
+	Check(Snapshot(env) == before, "turned off, everything of the game is as it was:\n" .. Snapshot(env) .. "\n\n" .. before)
+	Check(map.mask == (forever and "ui-hud-minimap-frame-generic-mask" or "Textures\\MinimapMask"), "and the map is round")
+	Check(env.HybridMinimap.CircleMask.texture ~= "Interface\\Buttons\\WHITE8X8", "also the one for indoors")
+	Check(not module.art:IsVisible() and not area:IsShown() and not module.frame:IsShown() and mail.MailIcon:IsShown(), "nothing of LUIm is left")
+	ui.Enter(map)
+	Check(not texts:IsShown() and map.ZoomIn:IsVisible(), "the mouse finds the map of the game")
+	ui.Leave(map)
+	cluster:SetHeaderUnderneath(false)
+	Check(indicator.points[1][2] == cluster, "the game places its signs itself")
+	rows["Size"].set(260)
+	Check(map:GetWidth() == 198, "settings wait for the module")
+	module:SetEnabled(true)
+	ui.Update(0)
+	Check(map:GetWidth() == 260 and not cluster:IsShown() and module.art:IsVisible(), "and on again")
+	cluster:SetHeaderUnderneath(true)
+	env.MiniMapIndicatorFrame_UpdatePosition()
+	Check(OnMap(indicator), "another setting in Edit Mode does not move the signs")
+	module:SetEnabled(false)
+	Check(#indicator.points == 2 and indicator.points[1][1] == "TOPRIGHT" and indicator.points[2][1] == "BOTTOMLEFT" and indicator.points[2][2] == cluster,
+		"but counts when the module is turned off")
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+end
+
+-- ##### Special Cases ################################################################################################
+-- A reload in combat.
+local game, module = Start({before = function(game) game.ui.combat = true end})
+Check(game.env.MinimapCluster:IsShown() and not module.taken, "in combat the map of the game stays")
+game.EndCombat()
+Check(module.taken and not game.env.MinimapCluster:IsShown() and #game.ui.errors == 0, "until the fight is over: " .. tostring(game.ui.errors[1]))
+
+-- Another addon was faster.
+game, module = Start({before = function(game) game.env.Minimap:SetParent(game.env.UIParent) end})
+Check(not module.taken and game.env.MinimapCluster:IsShown() and #game.printed > 0, "the map of another addon is left alone")
+module:SetEnabled(false)
+Check(game.env.Minimap.parent == game.env.UIParent and #game.ui.errors == 0, "also when the module is turned off")
+
+-- Turned off before the login was over.
+game, module = Start({savedVariables = {profileKeys = {["Player - Realm"] = "Default"}, profiles = {Default = {modules = {Minimap = false}}}}})
+Check(not module.enabled and not module.frame and game.env.MinimapCluster:IsShown(), "a module that is off makes nothing")
+
+-- Buttons that use LibDBIcon move with the edge of the map.
+local radius
+game = Start({before = function(game)
+	local env = game.env
+	env.LibDBIconTest = function(LibStub)
+		local icons = LibStub:NewLibrary("LibDBIcon-1.0", 1)
+		icons.radius = 5
+		function icons.SetButtonRadius(_, value) radius = {value, env.Minimap:GetWidth()} end
+	end
+end})
+game.env.LibDBIconTest(game.env.LibStub)
+module = game.LUIm:GetModule("Minimap")
+module.db.profile.size = 220
+module:Update()
+Check(radius and radius[1] == 5 and radius[2] == 220, "the buttons of addons are placed again")
+module:SetEnabled(false)
+Check(radius[2] == 198 and #game.ui.errors == 0, "and once more for the map of the game: " .. tostring(game.ui.errors[1]))
+
+print("Minimap checks passed: " .. passed)
