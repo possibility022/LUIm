@@ -40,6 +40,7 @@ local Dock = LUIm:NewModule("Dock", {
 	defaults = {profile = {scale = 1, x = 0, y = -6, unlocked = false, hideGameMenu = true,
 		progressStyle = "below", hideGameBars = true,
 		peopleByClick = false, peopleNotes = true, peopleRanks = true, peopleOthers = true,
+		buttonsByClick = false, buttonsOut = {}, -- buttons of addons that stay at the minimap, see buttons.lua
 		arrangement = false}}, -- the entries and their bars once the player changed something, see bars.lua
 	options = function(self) return self:CreateSections() end,
 	pages = function(self) return self:CreatePages() end,
@@ -611,5 +612,6 @@ function Dock:CreateSections()
 		}},
 		self:CreateProgressSection(),
 		self:CreatePeopleSection(),
+		self:CreateButtonsSection(),
 	}
 end

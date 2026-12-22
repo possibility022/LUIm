@@ -1,6 +1,6 @@
---- Panels that open from an entry of the dock or of another bar: the lists of friends and of the guild in people.lua. Here is what they have in
---- common: the look of the tooltip, the place beside the bar, and when they open and close. What is in one is drawn by its entry. Only one is
---- open at a time. Nothing here is protected, so it works in a fight too.
+--- Panels that open from an entry of the dock or of another bar: the lists of friends and of the guild in people.lua, and the buttons of addons in
+--- buttons.lua. Here is what they have in common: the look of the tooltip, the place beside the bar, and when they open and close. What is in one
+--- is drawn by its entry. Only one is open at a time. Nothing here is protected, so it works in a fight too.
 
 -- ####################################################################################################################
 -- ##### Setup and Locals #############################################################################################
@@ -110,6 +110,13 @@ function Panel:CloseSoon()
 	self.timer = C_Timer.NewTimer(DELAY, self.closeUnlessUsed)
 end
 
+-- The menus of the game close as soon as what they belong to is hidden, so a panel has to wait for one that was opened in it.
+local function IsMenuOpen()
+	local menu = _G.Menu
+	local manager = menu and menu.GetManager and menu.GetManager()
+	return manager ~= nil and manager:IsAnyMenuOpen()
+end
+
 --- A panel in the look of the tooltip, still empty and closed.
 ---@param name string @ of the frame
 ---@return LUImDockPanel
@@ -128,7 +135,8 @@ function Dock.CreatePanel(name)
 	panel.neon:SetPoint("TOPRIGHT", panel, "TOPRIGHT", 0, 0)
 	panel.closeUnlessUsed = function()
 		panel.timer = nil
-		if panel.cell and not panel.cell:IsMouseOver() and not panel:IsMouseOver() then panel:Close() end
+		if not panel.cell or panel.cell:IsMouseOver() or panel:IsMouseOver() then return end
+		if IsMenuOpen() then panel:CloseSoon() else panel:Close() end
 	end
 	panel:SetScript("OnLeave", panel.CloseSoon)
 	return panel
