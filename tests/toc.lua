@@ -13,14 +13,14 @@ end
 -- Names as they are on the disk: Windows finds a file whatever its case, the package is made on Linux.
 local onDisk = {}
 local windows = package.config:sub(1, 1) == "\\"
-local listing = assert(io.popen(windows and "dir /s /b /a-d core modules options ui libs 2>nul" or "find core modules options ui libs -type f 2>/dev/null"))
+local listing = assert(io.popen(windows and "dir /s /b /a-d core installer modules options ui libs 2>nul" or "find core installer modules options ui libs -type f 2>/dev/null"))
 for line in listing:lines() do
 	local path = line:gsub("\r", ""):gsub("\\", "/")
 	if windows then
 		-- dir prints whole paths; the folder is the last one of these names that the file is found under.
 		for start in path:gmatch("()/%w") do
 			local rest = path:sub(start + 1)
-			if rest:find("^core/") or rest:find("^modules/") or rest:find("^options/") or rest:find("^ui/") or rest:find("^libs/") then onDisk[rest] = true end
+			if rest:find("^core/") or rest:find("^installer/") or rest:find("^modules/") or rest:find("^options/") or rest:find("^ui/") or rest:find("^libs/") then onDisk[rest] = true end
 		end
 	else
 		onDisk[path] = true

@@ -43,7 +43,7 @@ ui.Update(1)
 Check(LUIm.UI.Gallery.window:IsShown(), "/luim ui opens the gallery")
 Check(#game.printed == 0, "nothing was printed so far")
 Slash("nonsense")
-Check(#game.printed == 3 and game.printed[2]:find("/luim", 1, true), "an unknown word prints a short help")
+Check(#game.printed == 4 and game.printed[2]:find("/luim", 1, true), "an unknown word prints a short help")
 
 -- ##### Bridge #######################################################################################################
 local r, g, b = LUIm.UI:Color("Accent")

@@ -2,6 +2,7 @@
 
 ## 0.1.0 (unreleased)
 
+- Installer with two layouts to choose from, LUI and Compact. It opens at the first login and with `/luim install`.
 - Settings window, opened with `/luim`.
 - Profiles that can be created, copied, reset and deleted.
 - Shared colors for classes, resources, reactions and factions, all of them adjustable.

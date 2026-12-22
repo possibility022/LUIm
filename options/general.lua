@@ -24,6 +24,12 @@ function LUIm.Options.CreateGeneralPage()
 					set = function(r, g, b) LUIm:SetAccentColor(r, g, b) end,
 				},
 			}},
+			{title = L["Installer"], rows = {
+				{kind = "buttons", buttons = {{text = L["Open the Installer"], tooltip = L["Choose a layout and the modules again."], onClick = function()
+					LUIm.Options.window:Hide()
+					LUIm.Installer:Show()
+				end}}},
+			}},
 		},
 	}
 end

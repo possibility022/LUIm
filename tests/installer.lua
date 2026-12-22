@@ -1,0 +1,160 @@
+-- Run from the repository root with Lua 5.1: the installer and its layouts.
+local passed = 0
+local function Check(value, why) assert(value, why); passed = passed + 1 end
+local Addon = dofile("tests/fixtures/addon.lua")
+
+local function Start(options, prepare)
+	local game = Addon(options)
+	if prepare then prepare(game.LUIm) end
+	game.Login()
+	game.ui.Fire("PLAYER_ENTERING_WORLD")
+	game.ui.Update(1)
+	game.ui.Update(1)
+	return game, game.LUIm, game.LUIm.Installer, game.LUIm:GetModule("UnitFrames")
+end
+local function Button(buttons, text)
+	for _, button in ipairs(buttons) do
+		if button.frame:IsShown() and button.label:GetText() == text then return button.frame end
+	end
+	error("there is no button " .. text, 2)
+end
+local function Cards(installer)
+	local _, object = next(installer.window.pages.view.customs)
+	return object.cards
+end
+local function Press(game, side, text)
+	game.ui.Click(Button(game.LUIm.Installer.window["footer" .. side], text))
+	game.ui.Update(1)
+end
+
+-- ##### The first time ###############################################################################################
+local game, LUIm, installer, unitframes = Start()
+Check(#game.ui.errors == 0, "it opens without errors: " .. tostring(game.ui.errors[1]))
+Check(installer.window:IsShown(), "it comes at the first login")
+Check(#Cards(installer) == 2 and Cards(installer)[1].layout.id == "lui", "with two layouts, LUI first")
+Check(Cards(installer)[1].canvas.used > 10 and Cards(installer)[2].canvas.used > 10, "and a picture of each")
+Check(unitframes.db.profile.units.player.x == -200, "nothing changes before something is installed")
+
+game.ui.Click(Cards(installer)[2].frame)
+Check(unitframes.db.profile.units.player.x == -200, "also not by a choice")
+Press(game, "Right", "Install")
+local units = unitframes.db.profile.units
+Check(not installer.window:IsShown() and LUIm.db.profile.layout == "compact", "without settings nothing is asked")
+Check(units.player.x == -230 and units.player.foot == -2 and not units.raid.enabled, "the module has its part of the layout")
+Check(units.player.width == 250 and units.target.debuffs.enabled, "the rest are the defaults")
+Check(not LUIm.db.profile.accent.custom, "also of the shared settings")
+for key, unit in pairs(unitframes.info.defaults.profile.units) do
+	for _, bar in ipairs({"health", "power"}) do
+		Check(units[key][bar].color == unit[bar].color, "the layout keeps the colors of LUI: " .. key .. " " .. bar)
+	end
+end
+local player = unitframes.frames.player[1]
+Check(player.settings == units.player and player:GetHeight() == 40, "the frames follow at once")
+for _, key in ipairs({"player", "target"}) do
+	local frame = unitframes.frames[key][1]
+	Check(frame.Health:GetBottom() == frame.Power:GetTop() and frame.Power.barTexture:find("flatlower"), "health and power are one piece: " .. key)
+end
+Check(player.Castbar:GetBottom() >= player:GetTop(), "the cast bar stays clear of the frame")
+Check(player.Health:GetHeight() == 30 and player.Power:GetHeight() == 10, "the bars of the player are as high as the ones of the target")
+Check(player.Health.barTexture:find("flat") and player.Castbar.barTexture:find("flat"), "with their texture")
+for _, layout in ipairs(LUIm.layouts) do
+	local settings = LUIm:GetLayoutSettings(unitframes, layout.id).units
+	Check(settings.target.texts.name.outline == "OUTLINE", "so does the name of the target: " .. layout.id)
+	for _, key in ipairs({"player", "target"}) do
+		Check(settings[key].texts.health.outline == "OUTLINE" and settings[key].texts.power.outline == "OUTLINE", "the numbers have an outline: " .. layout.id .. " " .. key)
+	end
+end
+
+Check(units.target.texts.name.format == "levelname", "the name of the target comes with its level")
+for _, id in ipairs({"health", "power", "percent"}) do
+	for _, key in ipairs({"format", "size", "outline", "color", "y", "whenEmpty", "whenFull"}) do
+		Check(units.player.texts[id][key] == units.target.texts[id][key], "player and target show their numbers alike: " .. id .. " " .. key)
+	end
+end
+
+-- ##### Again ########################################################################################################
+game.env.SlashCmdList.LUIM("install")
+game.ui.Update(1)
+units.player.width = 300
+game.ui.Click(Cards(installer)[1].frame)
+Press(game, "Right", "Install")
+Check(units.player.width == 300 and LUIm.UI.Dialog:IsShown(), "settings are not replaced without a question")
+game.ui.Click(Button(LUIm.UI.Dialog.buttons, "Install"))
+game.ui.Update(1)
+units = unitframes.db.profile.units
+Check(units.player.width == 250 and units.player.x == -200 and units.raid.enabled and LUIm.db.profile.layout == "lui", "then the other layout leaves nothing behind")
+Check(units.player.foot == 1, "in any module")
+LUIm.layouts[2].profile = {accent = {custom = true, b = 0.5}}
+LUIm:SetLayout("compact")
+Check(LUIm.db.profile.accent.custom and LUIm.db.profile.accent.b == 0.5, "a layout can also change the shared settings")
+
+-- ##### Not now ######################################################################################################
+game, LUIm, installer = Start()
+Press(game, "Left", "Not Now")
+Check(not installer.window:IsShown() and LUIm.db.profile.installed and not LUIm.db.profile.layout, "it can be left out")
+game, LUIm, installer = Start()
+installer.window:Hide()
+Check(not LUIm.db.profile.installed and not LUIm.isNew, "to be closed, also by the game, is no answer")
+game, LUIm, installer = Start({savedVariables = {profileKeys = {}, profiles = {Default = {installed = true}}}})
+Check(not installer.window and not LUIm.isNew, "and does not come again")
+game, LUIm, installer = Start({savedVariables = {profileKeys = {}, profiles = {Default = {}}}})
+Press(game, "Right", "Install")
+Check(LUIm.UI.Dialog:IsShown(), "settings from before the installer count as settings")
+
+-- ##### Modules and pages of others ##################################################################################
+local order = {}
+local other
+game, LUIm, installer, unitframes = Start(nil, function(addon)
+	other = addon:NewModule("Other", {title = "Other", defaults = {profile = {size = 1, list = {a = 1, b = 2}}}, layouts = {compact = {size = 2, list = {b = 3}}}})
+	function other:OnEnable() order[#order + 1] = "enabled " .. self.db.profile.size end
+	function other:OnProfileChanged() order[#order + 1] = "changed " .. self.db.profile.size end
+	addon.Installer:AddPage({id = "broken", title = "Broken", sections = {}, install = function() error("broken") end})
+	addon.Installer:AddPage({id = "more", title = "More", sections = {}, install = function() order[#order + 1] = "page " .. other.db.profile.size end})
+end)
+game.ui.Click(Cards(installer)[2].frame)
+installer.window:OpenPage("modules")
+local rows = installer.window.pages.view.blocks[1].entries
+Check(#rows == 2, "every module can be chosen")
+rows[1].row.spec.set(false)
+Check(unitframes.enabled, "which also waits")
+Press(game, "Right", "Install")
+Check(table.concat(order, ", ") == "enabled 1, page 2, changed 2", "the pages come first, then the modules hear of it once: " .. table.concat(order, ", "))
+Check(other.db.profile.list.a == 1 and other.db.profile.list.b == 3, "a layout changes only what it names")
+Check(not unitframes.enabled and LUIm.db.profile.modules.UnitFrames == false and other.enabled, "a module that was not wanted is off")
+Check(#game.ui.errors == 1 and LUIm.db.profile.installed, "an error on a page does not stop the others")
+
+-- ##### Every layout #################################################################################################
+-- A key with a mistake in it would do nothing, and nobody would notice.
+local function Compare(changes, defaults, path)
+	for key, value in pairs(changes) do
+		local default = defaults[key]
+		Check(type(value) == type(default), path .. "." .. key .. " is a setting")
+		if type(value) == "table" then Compare(value, default, path .. "." .. key) end
+	end
+end
+for _, forever in ipairs({false, true}) do
+	game, LUIm, installer = Start({forever = forever})
+	for _, module in ipairs(LUIm.modules) do
+		for id, changes in pairs(module.info.layouts or {}) do
+			Check(LUIm:GetLayout(id), module.name .. " knows a layout that is not there: " .. id)
+			Compare(changes, module.info.defaults.profile, id)
+		end
+	end
+	for _, layout in ipairs(LUIm.layouts) do
+		if layout.profile then Compare(layout.profile, LUIm.defaults.profile, layout.id) end
+		LUIm:SetLayout(layout.id)
+		LUIm:ApplyProfile()
+		game.ui.Update(1)
+		Check(#game.ui.errors == 0, layout.id .. " works: " .. tostring(game.ui.errors[1]))
+	end
+end
+Check(not pcall(LUIm.SetLayout, LUIm, "nothing"), "a layout that is not there is refused")
+game.ui.combat = true
+LUIm:SetLayout("lui")
+LUIm:ApplyProfile()
+game.ui.Update(1)
+game.EndCombat()
+game.ui.Update(1)
+Check(#game.ui.errors == 0 and LUIm:GetModule("UnitFrames").frames.player[1]:GetHeight() == 43, "in combat the frames wait for its end: " .. tostring(game.ui.errors[1]))
+
+print("Installer checks passed: " .. passed)
