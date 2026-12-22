@@ -32,6 +32,13 @@ Check(module.frames.target[1].buffs and not player.buffs, "aura containers are o
 local forever = select(4, Start({forever = true}))
 Check(not forever.frames.arena and forever.frames.party and forever.frames.boss, "there is no arena in Forever")
 
+-- An error in the settings of a frame must not cost its unit, which clicks need.
+local broken = Addon()
+broken.LUIm:GetModule("UnitFrames").ApplyFading = function() error("broken") end
+broken.Login()
+local brokenPlayer = broken.LUIm:GetModule("UnitFrames").frames.player[1]
+Check(#broken.ui.errors > 0 and brokenPlayer.attributes.unit == "player" and brokenPlayer.watched, "a frame with an error can still be clicked")
+
 -- ##### Settings #####################################################################################################
 units.player.width, units.player.power.enabled = 300, false
 Update("player")
@@ -46,6 +53,7 @@ for _, frame in ipairs({player, module.frames.raid[40], module.frames.boss[5]}) 
 	Check(frame.Health.barTexture:find("smooth"), "the style is the one of all frames: " .. frame.key)
 	Check(frame.backdrop.pieces[1].color[1] == 1, "with its border: " .. frame.key)
 end
+Check(module.frames.target[1].Power.colorClass and module.frames.target[1].Power.colorClassNPC, "power in the color of the class, also of creatures")
 units.player.health.color = "class"
 units.player.power.color = "custom"
 Update("player")
@@ -118,14 +126,20 @@ end
 for id, formats in pairs(module.textFormats) do
 	for _, item in ipairs(formats) do
 		local tag = module:GetTagString(id, {format = item.value, color = "class"})
-		Check((tag:find("[luim:unitcolor]", 1, true) or not item.tag:find("{color}", 1, true)) and not tag:find("{"), id .. " can have a color: " .. tag)
+		Check((tag:find("[luim:" .. (id == "name" and "name" or "unit") .. "color]", 1, true) or not item.tag:find("{color}", 1, true)) and not tag:find("{"), id .. " can have a color: " .. tag)
 		for name in tag:gmatch("%[(luim:%a+)%]") do Check(Tags[name] and oUF.Tags.Events[name], "there is a tag " .. name) end
 	end
 end
 game.units.enemy = {class = "WARRIOR", reaction = 2, level = 62, health = 1234000, percent = 12.34}
 Check(Tags["luim:hp"]("enemy") == "1234K" and Tags["luim:status"]("enemy") == "12.3%", "numbers")
-local r, g = LUIm:GetColor("Standing2")
-Check(Tags["luim:unitcolor"]("enemy") == ("|cff%02x%02x00"):format(r * 255, g * 255), "others have the color of their reaction")
+local function Hex(key) local r, g, b = LUIm:GetColor(key) return ("|cff%02x%02x%02x"):format(r * 255, g * 255, b * 255) end
+Check(Tags["luim:unitcolor"]("enemy") == Hex("WARRIOR"), "creatures have the color of their class, as in LUI")
+Check(Tags["luim:namecolor"]("enemy") == Hex("MANA"), "and their name the one of their resource")
+game.units.enemy.resource = "RAGE"
+Check(Tags["luim:namecolor"]("enemy") == Hex("RAGE"), "whatever it is")
+game.units.enemy.resource = game.SECRET
+Check(Tags["luim:namecolor"]("enemy") == Hex("WARRIOR"), "unless it is a secret")
+Check(Tags["luim:namecolor"]("player") == Hex("MAGE"), "the name of a player has the one of the class")
 Check(Tags["luim:unitcolor"]("player") == "|cff1e93e2", "players the one of their class: " .. Tags["luim:unitcolor"]("player"))
 Check(Tags["luim:level"]("enemy"):find("62|r"), "the level has the color of the difficulty")
 game.units.enemy.level = -1
@@ -225,8 +239,26 @@ Check(Tags["luim:pvptimer"]("player") == "PvP", "none while it does not run")
 game.pvpTimer = 272000
 Check(Tags["luim:pvptimer"]("player") == "PvP 4:32", "then minutes and seconds: " .. Tags["luim:pvptimer"]("player"))
 Check(player.texts.pvp.frequentUpdates == 1 and player.texts.mana.parent.parent == player.AdditionalPower, "a text on a bar belongs to it")
-player.ClassPower:PostUpdate(3, 5, true)
+-- Numbers have a font of their own.
+local function HasFont(text, name) return text.font.file:find(name, 1, true) ~= nil end
+Check(HasFont(player.texts.health, "Prototype") and HasFont(player.texts.power, "Prototype") and HasFont(player.Castbar.Time, "Prototype"), "numbers are in Prototype")
+Check(HasFont(module.frames.target[1].texts.name, "Prototype") and HasFont(player.Castbar.Text, "Prototype"), "names too")
+module.db.profile.style.font = "LUIm Noto Sans"
+module:UpdateNow()
+Check(HasFont(player.Castbar.Text, "NotoSans") and HasFont(player.Castbar.Time, "Prototype"), "but they have a font of their own to choose")
+module.db.profile.style.font = "LUIm Prototype"
+module:UpdateNow()
+-- The arguments of these callbacks are the ones oUF uses, which differ from element to element.
+player.ClassPower:PostUpdate(3, 5, true, true)
 Check(player.texts.points:GetText() == "3", "the class resource as a number")
+player.ClassPower:PostUpdate(3, 6, false, true)
+Check(player.classPoints.count == 6, "another maximum arranges the points again")
+player.ClassPower:PostUpdate(3, 5, false, true)
+units.player.texts.mana.whenFull = false
+player.AdditionalPower:PostUpdate(game.SECRET, game.SECRET)
+Check(player.texts.mana.alpha == 50, "the text of the mana asks for the player, also when the mana is secret")
+player.AdditionalPower:PostUpdateColor(oUF:CreateColor(0.1, 0.2, 0.3))
+Check(player.AdditionalPower.empty.color[2] == 0.2, "the empty part of the mana gets its color")
 module.db.profile.style.empty = 1
 Update()
 Check(player.Health.shade.color[4] == 0, "the empty part can be as bright as the bar")
@@ -370,7 +402,7 @@ player.Castbar:PostCastStart("player", 1, false)
 Check(player.Castbar.alpha == 1, "the others are there")
 game.units.enemy = {level = 62, classification = "elite", race = "Orc", creature = "Humanoid"}
 Check(module:GetTagString("name", units.boss.texts.name) == "[name]", "a plain name")
-Check(module:GetTagString("name", {format = "levelname", color = "class", classification = "long", levelColor = true}) == "[luim:level][ $>luim:longkind] [luim:unitcolor][name]", "a name with everything")
+Check(module:GetTagString("name", {format = "levelname", color = "class", classification = "long", levelColor = true}) == "[luim:level][ $>luim:longkind] [luim:namecolor][name]", "a name with everything")
 Check(Tags["luim:longkind"]("enemy") == "Elite" and Tags["luim:shortkind"]("enemy") == "+" and Tags["luim:race"]("enemy") == "Humanoid", "the kind of a unit")
 
 -- ##### Dragging #####################################################################################################

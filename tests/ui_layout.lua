@@ -64,6 +64,17 @@ page:SetSections({{rows = {strongText}}})
 local strongColor = table.concat(RowOf(strongText).label.textColor, ",")
 page:SetSections({{rows = {plainText}}})
 Check(table.concat(RowOf(plainText).label.textColor, ",") ~= strongColor, "a text has the font it asks for, also in a row used before")
+-- The client works out sizes when somebody asks for one, and calls OnSizeChanged in the middle of that.
+local pageScroll, late = page.scroll.frame, Row("toggle", "Late", true, {hidden = function() return true end})
+local getHeight = pageScroll.GetHeight
+page.layoutWidth = nil
+function pageScroll:GetHeight()
+	self.GetHeight = getHeight
+	ui.Run(page.frame, "OnSizeChanged")
+	return getHeight(self)
+end
+page:SetSections({{title = "Late", rows = {late, plainText}}})
+Check(#ui.errors == 0 and page.titles[1]:GetText() == "LATE" and not RowOf(late), "a size that arrives while the page changes is no error: " .. tostring(ui.errors[1]))
 UI:ShowTooltip(host, "Title", function() return "asked" end)
 Check(env.GameTooltip.lines[2] == "asked", "the text of a tooltip may be a function")
 UI:HideTooltip(host)

@@ -87,8 +87,8 @@ return function(game)
 	function oUF:RegisterInitCallback(func) callbacks[#callbacks + 1] = func end
 	function oUF:Spawn(unit, name)
 		local frame = Protect(env.CreateFrame("Button", name, env.UIParent))
-		frame.attributes.unit = unit
 		Init(frame, unit)
+		frame.attributes.unit = unit -- last, as in the real one: an error before this leaves a frame that cannot be clicked
 		return frame
 	end
 
@@ -163,9 +163,13 @@ return function(game)
 	env.UnitIsPlayer, env.UnitReaction, env.UnitEffectiveLevel = Ask("player", false), Ask("reaction"), Ask("level", 1)
 	env.UnitIsDead, env.UnitIsGhost = Ask("dead", false), Ask("ghost", false)
 	env.UnitIsConnected = function(unit) return not Ask("offline", false)(unit) end
+	env.UnitPowerType = function(unit) return 0, Ask("resource", "MANA")(unit) end
 	env.UnitClass = function(unit) return "Class", Ask("class", "WARRIOR")(unit) end
 	env.UnitHealth, env.UnitHealthMax, env.UnitPower, env.UnitPowerMax = Ask("health", 5000), Ask("maxHealth", 10000), Ask("power", 3), Ask("maxPower", 5)
-	env.UnitPowerPercent = Ask("percent", 50)
+	env.UnitPowerPercent = function(unit)
+		assert(type(unit) == "string", "the game takes no secret as a unit")
+		return Ask("percent", 50)(unit)
+	end
 	env.UnitHealthPercent = function(unit, _, curve)
 		return curve == colorCurve and oUF:CreateColor(1, 0.25, 0) or Ask("percent", 50)(unit)
 	end

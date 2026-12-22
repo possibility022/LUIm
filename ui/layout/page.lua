@@ -102,9 +102,10 @@ function Page:SetSections(sections)
 		blocks[i] = block
 	end
 	self.blocks = blocks
-	self.busy = false
+	-- Scrolling asks for sizes, and the client may answer with OnSizeChanged. The page cannot be laid out before CheckHidden.
 	self.scroll:ScrollTo(0)
 	self:CheckHidden()
+	self.busy = false
 	self:Layout()
 end
 

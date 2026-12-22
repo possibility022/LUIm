@@ -22,6 +22,7 @@ core\colors.lua
 core\media.lua
 core\style.lua
 core\modules.lua
+core\layouts.lua
 core\bridge.lua
 core\slash.lua
 core\startup.lua
@@ -29,6 +30,7 @@ core\startup.lua
 ### Modules ###
 modules\unitframes\unitframes.lua
 modules\unitframes\defaults.lua
+modules\unitframes\layouts.lua
 modules\unitframes\tags.lua
 modules\unitframes\elements.lua
 modules\unitframes\castbar.lua
@@ -40,6 +42,10 @@ modules\unitframes\groups.lua
 modules\unitframes\preview.lua
 modules\unitframes\movers.lua
 modules\unitframes\options.lua
+
+### Installer ###
+installer\installer.lua
+installer\pages.lua
 
 ### Settings Window ###
 options\window.lua

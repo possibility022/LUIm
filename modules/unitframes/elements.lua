@@ -58,10 +58,11 @@ local function UpdatePowerTexts(power, unit)
 	end
 end
 
-local function UpdateManaText(mana, unit)
+-- Unlike the one of the power, this callback of oUF gets no unit: it is always the player.
+local function UpdateManaText(mana)
 	local frame = mana.__owner
 	local always = frame.settings.texts.mana.whenFull
-	frame.texts.mana:SetAlpha(always and 1 or UnitPowerPercent(unit, Enum.PowerType.Mana, true, GetCurve(true, false)))
+	frame.texts.mana:SetAlpha(always and 1 or UnitPowerPercent("player", Enum.PowerType.Mana, true, GetCurve(true, false)))
 end
 
 -- oUF colors the bar, this its empty part.
@@ -179,7 +180,7 @@ local function ApplyBars(frame, style)
 		ApplyBar(frame, power, settings.power, style.powerTexture, style)
 		power:SetPoint("TOPLEFT", frame, "TOPLEFT", settings.power.x, settings.power.y - settings.health.height - GAP)
 		power.colorPower, power.colorClass = settings.power.color == "power", settings.power.color == "class"
-		power:SetColorReaction(power.colorClass)
+		power.colorClassNPC = power.colorClass
 	end
 end
 
@@ -198,24 +199,30 @@ end
 -- ####################################################################################################################
 
 -- A font file that is missing is an error in some clients and a `false` in others. It must not cost the whole frame.
-local function SetFont(text, style, size, outline)
+---@param font string? @ which font of the style: "font" (without it) or "numberFont"
+local function SetFont(text, style, size, outline, font)
 	if not outline or outline == "shared" then outline = style.outline end
-	local ok, loaded = pcall(text.SetFont, text, LUIm:GetMedia("font", style.font), size, outline)
+	local ok, loaded = pcall(text.SetFont, text, LUIm:GetMedia("font", style[font or "font"]), size, outline)
 	if not ok or loaded == false then
 		text:SetFont(_G.STANDARD_TEXT_FONT, size, outline)
 	end
 end
 UnitFrames.SetFont = SetFont
 
+-- The texts that are words. All others are numbers.
+local WORDS = {name = true, group = true}
+
+local function GetTextFont(id) return WORDS[id] and "font" or "numberFont" end
+
 local function CreateTexts(frame)
 	frame.texts = {}
 	for id, settings in pairs(frame.settings.texts) do
 		-- Texts on a bar of their own disappear with it.
 		local text = (frame.textParents[id] or frame.overlay):CreateFontString(nil, "OVERLAY")
-		SetFont(text, UnitFrames:GetStyle(frame.key), settings.size) -- some are written before their settings are applied
+		SetFont(text, UnitFrames:GetStyle(frame.key), settings.size, nil, GetTextFont(id)) -- some are written before their settings are applied
 		text:SetWordWrap(false)
 		text:SetShadowColor(0, 0, 0, 1)
-		text:SetShadowOffset(1, -1)
+		text:SetShadowOffset(1.25, -1.25)
 		frame.texts[id] = text
 	end
 end
@@ -225,7 +232,7 @@ local function ApplyTexts(frame, style)
 		local settings = frame.settings.texts[id]
 		text:SetShown(settings.enabled)
 		if settings.enabled then
-			SetFont(text, style, settings.size, settings.outline)
+			SetFont(text, style, settings.size, settings.outline, GetTextFont(id))
 			UnitFrames.Place(text, settings, frame.textParents[id] or frame)
 			-- A frame can be narrower than its settings say, see GetWidth.
 			local width = frame.key == "raid" and settings.width > 0 and math.min(settings.width, UnitFrames:GetWidth("raid") - 4) or settings.width
@@ -332,7 +339,7 @@ local function CreateClassPower(frame)
 		-- Not every class has points, and some only in one specialization.
 		holder:Hide()
 		function points:PostVisibility(visible) self.holder:SetShown(visible) end
-		function points:PostUpdate(current, maximum, changed)
+		function points:PostUpdate(current, maximum, _, changed)
 			if changed and maximum then ArrangePoints(self, maximum) end
 			self.frame.texts.points:SetText(current and format("%d", current) or "")
 		end
@@ -349,7 +356,7 @@ local function CreateClassPower(frame)
 	mana.backdrop = LUIm:CreateBackdrop(mana)
 	mana.colorPower = true
 	mana:Hide() -- oUF shows it to those who have one
-	mana.PostUpdateColor = ColorEmpty
+	function mana:PostUpdateColor(color) ColorEmpty(self, nil, color) end
 	frame.AdditionalPower = mana
 	frame.textParents.mana = UnitFrames.CreateTextLayer(mana)
 end

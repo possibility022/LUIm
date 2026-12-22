@@ -6,6 +6,7 @@
 #        .\tools\preview.ps1 -OutFile x.png -Width 2560 -Height 1440
 #        .\tools\preview.ps1 -ExecLua 'SlashCmdList.LUIM("")' (or -ExecLua '@C:\path\file.lua')
 #        .\tools\preview.ps1 -Class rogue           play another class
+#        .\tools\preview.ps1 -Installer             with the installer, which is closed otherwise
 #        .\tools\preview.ps1 -Errors                list unique Lua errors instead of a screenshot
 [CmdletBinding()]
 param(
@@ -16,6 +17,7 @@ param(
     [string]$ExecLua,
     [string]$Class,
     [switch]$Errors,
+    [switch]$Installer,
     [int]$TimeoutSec = 180
 )
 
@@ -83,6 +85,11 @@ function ConvertTo-SimPath([string]$Path) {
 $simArgs = @('--addons-path', (ConvertTo-SimPath $addons), '--session-wtf-path', (ConvertTo-SimPath $sessionWtf),
     '--no-saved-vars', '--allow-ui-version-mismatch', '--delay', '3000')
 if ($Class) { $simArgs += '--class', $Class }
+# There are no saved settings, so the installer opens and would cover everything.
+$close = 'if LUIm.Installer.window then LUIm.Installer.window.frame:Hide() end '
+if (-not $ExecLua -and -not $Installer) { $ExecLua = $close }
+elseif (-not $Installer -and $ExecLua.StartsWith('@')) { $ExecLua = $close + [System.IO.File]::ReadAllText($ExecLua.Substring(1)) }
+elseif (-not $Installer) { $ExecLua = $close + $ExecLua }
 if ($ExecLua) {
     # Passed as @file so that quotes and line breaks survive the command line.
     $luaFile = Join-Path $logs "luim-$stamp.exec.lua"

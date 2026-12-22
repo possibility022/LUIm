@@ -30,7 +30,7 @@ local defaults = UnitFrames.info.defaults.profile
 
 defaults.style = {
 	healthTexture = "LUIm Gradient", powerTexture = "LUIm Smooth", castbarTexture = "LUIm Gradient",
-	font = "LUIm Noto Sans", outline = "",
+	font = "LUIm Prototype", numberFont = "LUIm Prototype", outline = "",
 	border = "LUIm Glow", borderColor = Color(0, 0, 0), borderSize = 5, padding = 4, background = Color(0, 0, 0),
 	smooth = true, empty = 0.4, emptyAlpha = 1,
 }
@@ -39,7 +39,7 @@ defaults.style = {
 -- ##### Shared by All Units ##########################################################################################
 -- ####################################################################################################################
 
--- outline: "shared" is the one of the style. color: "class" (others than players by reaction), "custom", and "health" or "power" by value or resource.
+-- outline: "shared" is the one of the style. color: "class" (health of others than players by reaction, their names by resource), "custom", and "health" or "power" by value or resource.
 local TEXT = {enabled = false, format = "", size = 15, point = "CENTER", relativePoint = "CENTER", x = 0, y = 0, width = 0, outline = "shared", color = "custom", custom = Color(1, 1, 1)}
 local AURAS = {
 	enabled = false, size = 26, count = 8, perRow = 8, spacing = 2, mine = false, x = 0, y = 30,
@@ -111,9 +111,10 @@ defaults.units = units
 local MAIN = Merge(Merge(FULL, TWO_BARS), {
 	width = 250, y = -200,
 	texts = {
-		health = {enabled = true, size = 28, x = 0, y = -31},
+		-- The outline is not a default of LUI, but the owner wants the numbers and the name of the target to have it.
+		health = {enabled = true, size = 28, x = 0, y = -31, outline = "OUTLINE"},
 		percent = {enabled = true, size = 16, y = 6},
-		power = {enabled = true, size = 21, x = 0, y = -52, color = "class"},
+		power = {enabled = true, size = 21, x = 0, y = -52, color = "class", outline = "OUTLINE"},
 	},
 	icons = {raid = {y = 10}, leader = LEADER, role = ROLE},
 	castbar = {screen = true, width = 360, height = 33, x = 13, y = 155, point = "BOTTOM", relativePoint = "BOTTOM"},
@@ -144,7 +145,7 @@ units.player = Merge(MAIN, {
 units.target = Merge(MAIN, {
 	x = 200,
 	texts = {
-		name = {format = "levelname", size = 25, point = "BOTTOMLEFT", relativePoint = "BOTTOMRIGHT", x = 5, width = 0, color = "class", classification = "long"},
+		name = {format = "levelname", size = 25, point = "BOTTOMLEFT", relativePoint = "BOTTOMRIGHT", x = 5, width = 0, color = "class", classification = "long", outline = "OUTLINE"},
 		health = {point = "BOTTOMLEFT", relativePoint = "BOTTOMLEFT"},
 		percent = {y = 0},
 		power = {point = "BOTTOMLEFT", relativePoint = "BOTTOMLEFT", y = -51},

@@ -119,7 +119,8 @@ local function Style(frame, unit)
 end
 
 oUF:RegisterStyle("LUIm", Style)
-oUF:RegisterInitCallback(function(frame) UnitFrames:ApplySettings(frame) end)
+-- oUF gives a frame its unit only after this. An error that got through would leave a frame that is visible but cannot be clicked.
+oUF:RegisterInitCallback(function(frame) LUIm.Call(UnitFrames.ApplySettings, UnitFrames, frame) end)
 
 local function SpawnUnit(info)
 	oUF:SetActiveStyle("LUIm")

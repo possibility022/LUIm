@@ -23,18 +23,20 @@ unit frames, protected frames or the TOC file.
 | `core/media.lua` | Fonts and textures through LibSharedMedia. |
 | `core/style.lua` | The shared look: `LUIm:CreateBackdrop(owner)` (fill and soft shadow) and `LUIm:CreateBar(parent)`. |
 | `core/modules.lua` | The module system. |
+| `core/layouts.lua` | The layouts to choose from in the installer, and how one is written to the profile. |
 | `core/bridge.lua` | The only link between the toolkit in `ui/` and LUIm. |
 | `core/slash.lua`, `core/startup.lua` | `/luim`; what happens at `ADDON_LOADED` and `PLAYER_LOGIN`. |
 | `modules/unitframes/` | The unit frames, on oUF (`LUIm.oUF`). `unitframes.lua` has the list of the units and says what the other files are for. |
+| `installer/` | The installer: `installer.lua` is the window, `pages.lua` its pages. Opens at the first login and with `/luim install`. |
 | `options/` | The settings window, one file per page. It is built when it is first opened. |
 | `ui/` | Self-contained UI toolkit, API in `ui/README.md`. **It must not know LUIm, Ace or LibStub** (a test checks this). `/luim ui` opens its gallery. |
 | `libs/` | LibStub, CallbackHandler-1.0, AceDB-3.0, LibSharedMedia-3.0, oUF. **Not in git**: fetched by the packager or `tools/libs.ps1`, both from `.pkgmeta`. |
-| `media/` | Noto Sans (SIL Open Font License) and textures, drawn by `luajit tools/textures.lua`: change the formula there, not the files. Nothing is copied from LUI. |
+| `media/` | Noto Sans (SIL Open Font License), Prototype (free for personal use, only together with `Prototype.txt`) and textures, drawn by `luajit tools/textures.lua`: change the formula there, not the files. Nothing is copied from LUI. |
 | `tests/` | Offline tests; `tests/fixtures/addon.lua` loads the whole addon in the order of the TOC, with `ouf.lua` in place of the real oUF. |
 | `tools/` | `libs.ps1`, `deploy.ps1`, `preview.ps1`, for Windows and Linux. `sim/Dockerfile` is the simulator for the preview. Paths of the computer are in `tools/local.psd1` (ignored by git, optional except for `deploy.ps1`). |
 | `reference/wtf/` | The owner's settings of the old LUI and other addons, from Forever (2026) and Retail 9.0 (2020). **Not in git** and may be missing. Read only; start with its `README.md`. |
 
-Modules go into `modules/<name>/`, listed in the TOC between the core and the settings window.
+Modules go into `modules/<name>/`, listed in the TOC between the core and the installer.
 
 ## Module pattern
 
@@ -65,6 +67,10 @@ function module:OnProfileChanged() self:Update() end   -- still on, but every se
 ```
 
 - `pages = function(self)` in the table returns more pages below the one of the module, see `modules/unitframes/options.lua`.
+- `layouts = {compact = {size = 180}}` in the table is what a layout of the installer changes on the defaults of the module. Every new
+  module gets it, unless the defaults fit all layouts. The installer finds it, and the switch for the module, by itself. With
+  `drawLayout = function(canvas, settings)` the module is also in the picture of a layout, see `modules/unitframes/layouts.lua`.
+- Something to install that is not a setting of a module gets a page: `LUIm.Installer:AddPage(page)`, see `installer/installer.lua`.
 - `enabled = false` in the table makes a module start turned off. The state is kept per profile.
 - Read `module.db.profile` when you need it. Never keep it in a local: it is another table after a change of the profile.
 - `set` functions of an options page also run while the module is off, so what they call has to cope with that.

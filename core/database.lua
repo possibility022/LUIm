@@ -10,6 +10,7 @@ LUIm.defaults = {profile = {}}
 
 --- Read the saved settings. All characters share the profile "Default" until the player chooses another.
 function LUIm:OpenDatabase()
+	self.isNew = _G.LUImDB == nil -- nobody has made any settings yet
 	self.db = LibStub("AceDB-3.0"):New("LUImDB", self.defaults, true)
 	for _, event in ipairs({"OnProfileChanged", "OnProfileCopied", "OnProfileReset"}) do
 		self.db.RegisterCallback(self, event, "ApplyProfile")

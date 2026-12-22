@@ -10,6 +10,7 @@ frame:SetScript("OnEvent", function(self, event, name)
 	if event == "PLAYER_LOGIN" then
 		self:UnregisterEvent(event)
 		LUIm:StartModules()
+		LUIm.Call(LUIm.Installer.Start, LUIm.Installer)
 	elseif name == addonName then
 		self:UnregisterEvent(event)
 		LUIm:OpenDatabase()

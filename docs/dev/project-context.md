@@ -15,14 +15,22 @@ read from, not a code base to continue.
 - **Unit frames:** built on oUF. The default look of LUI's bars must be kept, above all the border and the soft shadow.
 - **Textures:** LUIm draws its own (2026-12-22). They look like LUI's but no graphics file is copied, because the origin of LUI's
   files is not documented.
-- **Font of the unit frames:** Noto Sans SemiCondensed Bold as in LUI, taken from the Noto project (SIL Open Font License).
+- **Fonts of the unit frames:** Prototype, the font of LUI's unit frames, for numbers and for names (2026-12-22). It is free for personal use
+  and may be passed on together with its `Prototype.txt`. It has no Cyrillic and few Polish letters. The rest of LUIm, and who chooses it for the names, has
+  Noto Sans SemiCondensed Bold, taken from the Noto project (SIL Open Font License).
+- **Outlines:** health, power and the name of the target have a thin one in all layouts (2026-12-22), which LUI does not have by default.
+- **Colors of creatures:** as in LUI (2026-12-22). The name has the color of the resource; power, its number and the cast bar the one of the
+  class, which is the warrior for most. Only health in the color of the class goes by reaction.
 - **Settings:** drawn with the UI toolkit in `ui/`, taken over from LUI Exte.
 - **Colors:** different colors must be supported everywhere. LUI's class colors are the defaults.
 - **Artwork** (orb, top bar, corner pieces): to be renewed. More modern, but keeping the neon feeling.
 - **Smoothness:** the interface has to feel fluid. Leave out needless animations and keep the CPU cost low.
 - **Modules:** each one is worked on separately. For every LUI module the owner decides whether it is dropped or reworked.
 - **Nameplates:** an ordinary module. What it will be is decided later; do not design it in advance.
-- **Installer and integrations** with other addons (such as Bartender4) are wanted, but come later.
+- **Installer:** made before the other modules (2026-12-22), so that each of them adds its part. It offers two layouts: the defaults of LUI
+  first, then "Compact", which has the places, sizes and flat bars of the owner's LUI on Retail 9.0. Its colors are the defaults of LUI: the
+  owner wants it so, although the saved `MainConfigV4` colors health by class and power by type.
+- **Integrations** with other addons (such as Bartender4) are wanted, but come later.
 
 ## Proposed, not confirmed by the owner
 
@@ -38,14 +46,15 @@ read from, not a code base to continue.
 3. **Unit frames:** oUF is embedded here. Player and target first, then the rest.
 4. **New artwork.**
 5. **Remaining modules**, nameplates among them, one at a time.
-6. **Installer and integrations.**
+6. **Integrations** with other addons, as pages of the installer.
 
 The order is a proposal and can change. Agree on the scope with the owner before starting a stage.
 
 ## Status
 
 Stage 1 is written (2026-12-22): skeleton, profiles, module system, colors, settings window, tests and scripts. The offline
-tests, luacheck and the simulator pass, on Windows and Linux and in both clients. **Nobody has tried it in the game yet**, neither in Forever nor in Retail.
+tests, luacheck and the simulator pass, on Windows and Linux and in both clients. The owner first loaded it in Forever on 2026-12-22;
+in Retail nobody has tried it yet.
 
 To check in the client:
 
@@ -57,7 +66,8 @@ To check in the client:
 Stage 2 is written (2026-12-22): `core/style.lua` and the textures in `media/`. In the simulator the player frame looks like the one
 with LUI's textures, in both clients. In the game it has not been compared yet. 
 Stage 3 is written (2026-12-22): `modules/unitframes/`, with oUF 14.3.2, which supports both clients. All units of LUI are there. In the simulator every setting was changed on the real oUF, in both clients and with several
-classes, without Lua errors. **Nobody has tried it in the game yet.** To check there, in Forever first:
+classes, without Lua errors. In Forever the owner found that the player frame could not be clicked (2026-12-22); that is fixed and works
+there. The rest has not been confirmed. To check, in Forever first:
 
 - Player, target, focus, pet and their targets: values, casts, auras, right click, vehicles; `/reload` in combat.
 - Party and raid: frames appear and move while people join, also in combat. No "action blocked" message.
@@ -85,6 +95,16 @@ off the screen), and a raid of up to 25 shows its real groups instead of filling
 LUI sets textures, fonts and borders for every single bar and text; LUIm has one shared style and, where wanted, an own one per unit.
 Not taken over: the full time of a cast ("1.5 / 3.0"), shield icons beside the cast bar, separate textures for the empty part of bars.
 LUI has two palettes for resources. LUIm uses the paler colors of its unit frames for mana, focus and energy (decision of the owner).
+
+The installer is written (2026-12-22). The owner installed "Compact" with it in Forever and adjusted the look there. Not tried yet:
+
+- Retail, and `/luim install` in combat.
+- Whether it comes back by itself after it was closed, and stays away after "Not Now".
+- "Compact" puts frames 371 units below the middle. On a screen with a UI scale near 1 that is below its edge.
+
+"Compact" on purpose differs from the old settings. The bars of the player are as high as the ones of the target (30 and 10, not 20 and 20).
+Health and power touch and share one shading, "LUIm Flat" and "LUIm Flat Lower", drawn for LUIm in place of "Armory" and about as dark as
+the "Flat" of SharedMedia, which the owner liked. The focus is placed from the middle of the screen, and the shards of warlocks stay above the frame.
 
 Next: stage 4 or 5, to be agreed on.
 
