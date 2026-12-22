@@ -131,6 +131,14 @@ function Bar:SetEmptyBrightness(brightness)
 	self.shade:SetColorTexture(0, 0, 0, 1 - brightness)
 end
 
+--- Let the full part be the darker one instead of the empty one.
+---@param inverted boolean
+function Bar:SetInverted(inverted)
+	self.shade:ClearAllPoints()
+	self.shade:SetAllPoints(inverted and self:GetStatusBarTexture() or self)
+	self.shade:SetDrawLayer(inverted and "ARTWORK" or "BACKGROUND", 1)
+end
+
 --- A status bar with a darker version of itself behind the empty part.
 ---@param parent Frame
 ---@param texture string? @ "LUIm Gradient" by default
