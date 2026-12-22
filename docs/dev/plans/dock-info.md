@@ -1,7 +1,7 @@
-# Plan: information in the dock and on a second bar
+# Plan: information in the dock and on bars of their own
 
-**Status (2026-12-22): planned, no code is written.** What it should do was decided by the owner, the defaults and the steps are proposed. Do not
-start before the owner says so.
+**Status (2026-12-22): planned, no code is written.** What it should do and the defaults were decided by the owner; how the
+bars are arranged and the steps are proposed. Do not start before the owner says so.
 
 ## Goal
 
@@ -9,6 +9,7 @@ Everything the top bar of the old LUI showed is there again, and as much as poss
 
 - Every entry can be turned on or off.
 - Entries can be moved to a **second bar**, which the player can drag to another place.
+- The dock can be **divided**: some entries go to the left edge of the screen, for example, and stand there in a column.
 - All of it is set in the settings of LUIm.
 
 ## The entries
@@ -16,7 +17,7 @@ Everything the top bar of the old LUI showed is there again, and as much as poss
 From `modules/infotext/` of the old LUI; for reading only. "Used" is from the saved settings of the owner in Forever; an entry that was not turned
 off counts as used.
 
-| Entry | Shows | Used | Default place (proposed) |
+| Entry | Shows | Used | Default place |
 |---|---|---|---|
 | Friends, guild | numbers and lists | yes | dock, [chosen](friends-guild.md) |
 | Clock | time | yes | dock, always in the middle |
@@ -30,28 +31,51 @@ off counts as used.
 | Memory | memory of the addons | yes | off |
 | Currencies, talents and loot, equipment set | | mostly off | off |
 
+The owner accepted these places on 2026-12-22.
+
 The old LUI also showed texts of other addons (Questie, Prat, XLoot). They come last, see the [buttons of addons](addon-buttons.md). Money of other
 characters needs saved data of its own and comes later.
 
 ## The look (proposed)
 
 - Each entry is a narrow cell with an icon and a value in the accent, like friends and guild. Low durability is orange.
-- The second bar has the surface of the dock and is only there when it has entries. It is as wide as they need, and starts below the dock and
+- Every bar has the surface of the dock, is as large as its entries need, and is gone when it has none. By default there is one, below the dock and
   its bars for experience.
 
-## Settings
+## How others do it
 
-- For each entry: off, dock or second bar; and its order.
-- For the second bar: size, lock, and a button that puts it back.
+Looked up on 2026-12-22, from their pages on CurseForge and the code of ElvUI; ideas only.
+
+- **Bazooka, Arcana (once ChocolateBar), Titan Panel:** whole bars at the top or bottom. In Bazooka a bar can also be free, and things are
+  moved with the mouse.
+- **ElvUI and DTBars2:** any number of panels, each with a fixed number of slots, in a row or in a column; ElvUI can show a panel only under the mouse.
+  What is in a slot is chosen from a list.
+- **JulsanityUI DataBars:** for each bar a row or a column, automatic or fixed size, space between the entries.
+
+## Arranging (proposed)
+
+The best of these together: bars as free as in ElvUI, but arranged with the mouse instead of lists.
+
+- **"Arrange" in the settings**, like the unlocking of the dock now. Everything that can be moved is lit up; clicks do nothing else meanwhile.
+- **Drag an entry** to another place on its bar, or to another bar. **Drop it on a free place** and it becomes a new bar. Dropping entries on each other
+  joins them again. This is how the dock is divided.
+- **Drag a bar** by its handle. Near an edge of the screen it snaps to it. At the left or right edge it becomes a column, elsewhere a row.
+- **For each bar in the settings:** row, column or automatic; size; space between the entries; background; always visible or only under the mouse;
+  lock; remove, which puts its entries back into the dock.
+- **"Reset"** brings the default arrangement back. Every entry can be placed from the settings page as well, without the mouse.
+- The menu of the game, the clock and the switches stay in the dock at first. The switches could be moved as one block later. The menu
+  has protected buttons that cannot move in combat; it comes last, if at all.
 
 ## Steps
 
 1. **`modules/dock/info.lua`:** a list of entries with `id`, icon, `available()`, value, tooltip, click and events, like the switches in
    `features.lua`. An entry that is off registers no events. Friends and guild use the same list.
-2. **The second bar:** take the dragging of the dock and use it for both. Neither bar is protected, but moving is only for outside of combat.
-3. **Settings** in the page of the dock.
-4. **The rest of the entries**, one after the other; talents, loot and sets only where the client has them.
-5. **In the game**, both clients: each entry, many entries at once, dragging, a small screen, a fight, `/reload`.
+2. **`modules/dock/bars.lua`:** the bars from the saved arrangement: a list of bars with place, direction and the `id`s of their entries. The dock is the
+   first one. An `id` that the client does not know is kept, but not shown.
+3. **Arranging with the mouse**, from the dragging of the dock. Outside of combat; a fight ends it.
+4. **Settings** in the page of the dock.
+5. **The rest of the entries**, one after the other; talents, loot and sets only where the client has them.
+6. **In the game**, both clients: each entry, many bars, all edges, a small screen, another UI scale, a fight, `/reload`.
 
 ## Limits
 
