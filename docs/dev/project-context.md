@@ -67,7 +67,7 @@ classes, without Lua errors. **Nobody has tried it in the game yet.** To check t
 - Side by side with LUI Exte's look (only one of the two unit frame modules can be on).
 
 The owner wants all options LUI has, except combat feedback (numbers of hits and heals on the frames), which stays out. Those that
-were missing at first followed in `extras.lua`, `fading.lua` and `movers.lua`. To check in the game as well: totems and taking them
+were missing at first followed in `extras.lua`, `fading.lua`, `lines.lua` and `movers.lua`. To check in the game as well: totems and taking them
 away with the right button, happiness of a pet, portraits (also while fading), dimmed debuffs of others, the aggro border, the game's cast bar in vehicles, a
 raid of more than 25, dragging frames.
 
@@ -76,6 +76,15 @@ Allowed by the owner on 2026-12-22, by the rule about workarounds in `AGENTS.md`
 - `groups.lua` makes all group frames in advance, because restricted code does not work in Forever.
 - Auras are resized by scaling their container, because the buttons may not always be changed later.
 - Debuffs of others are dimmed as a second group of auras, with the filters `PLAYER` and `!PLAYER` of the game.
+
+Compared with LUI Exte on 2026-12-22: LUI ran in the simulator, and the places and sizes of its frames, bars, cast bars, texts and
+icons were compared with LUIm's by script. What is on by default is the same to within a pixel. `tests/unitframes.lua` keeps the
+numbers. On purpose different: cast bars and debuffs of the party do not overlap, debuffs of bosses are on the left (in LUI they are
+off the screen), and a raid of up to 25 shows its real groups instead of filling up columns.
+
+LUI sets textures, fonts and borders for every single bar and text; LUIm has one shared style and, where wanted, an own one per unit.
+Not taken over: the full time of a cast ("1.5 / 3.0"), shield icons beside the cast bar, separate textures for the empty part of bars.
+LUI's unit frames have paler colors for mana, focus and energy than its shared palette, which LUIm uses.
 
 Next: stage 4 or 5, to be agreed on.
 
