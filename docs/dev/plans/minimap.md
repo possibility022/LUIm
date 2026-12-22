@@ -62,7 +62,7 @@ only while the mouse is over the map. The timer stops when the mouse leaves.
 - Mail and crafting orders are at the bottom left, the difficulty at the top left, the button of the expansion at the top right. The game puts
   them back now and then; hooks place them again and remember where the game wants them. Forever has no sign for the difficulty.
 - The tracking menu is the one of the game's button, opened under the mouse by an area that takes only right clicks.
-- Buttons of LibDBIcon are told to take their places again when the size changes. Nothing else of other addons is touched.
+- Buttons of addons keep their distance to the edge when the size changes, see `core/mapbuttons.lua`. Nothing else of other addons is touched here.
 
 ## Limits
 

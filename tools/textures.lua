@@ -154,6 +154,7 @@ WriteIcon("menu", {{5, 6, 19, 6}, {5, 12, 19, 12}, {5, 18, 19, 18}})
 
 -- The entries with information.
 WriteIcon("friends", {Arc(9, 8, 3.6, 3.6, 0, 360), Arc(9, 20, 6.5, 6.5, 180, 360), Arc(15.5, 8, 3.6, 3.6, -80, 80), Arc(15, 20, 7, 6.5, 285, 360)})
+WriteIcon("addons", {Dot(5, 8, 2.4), Dot(12, 8, 2.4), Dot(19, 8, 2.4), Dot(5, 16, 2.4), Dot(12, 16, 2.4), Dot(19, 16, 2.4)})
 WriteIcon("durability", {{12, 3, 19.5, 5.5, 19.5, 12, 17, 17, 12, 21, 7, 17, 4.5, 12, 4.5, 5.5, 12, 3, round = true}})
 WriteIcon("gold", {Arc(12, 12, 8.5, 8.5, 0, 360), {12, 8, 12, 16, half = 1.3}})
 WriteIcon("performance", {{2, 13, 7, 13, 10, 5, 14, 19, 17, 13, 22, 13, round = true}})

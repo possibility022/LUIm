@@ -201,12 +201,6 @@ local attic -- a hidden frame for the buttons of the zoom, which the game shows 
 local clusterShown
 local width, height -- of the map in the frame of the game
 
--- Buttons of addons that use the library LibDBIcon stand around the map at a distance they took from its size. This makes them do it again.
-local function PlaceAddonButtons()
-	local icons = LibStub("LibDBIcon-1.0", true)
-	if icons and type(icons.SetButtonRadius) == "function" and icons.radius then LUIm.Call(icons.SetButtonRadius, icons, icons.radius) end
-end
-
 --- Move the map of the game into the frame of LUIm. Only outside of combat.
 ---@return boolean taken @ false when another addon has the map
 function Map:Take()
@@ -263,15 +257,6 @@ function Map:Take()
 	return true
 end
 
---- The size of the map, in units of the screen.
----@param size number
-function Map:ResizeMap(size)
-	local map = _G.Minimap
-	local same = map:GetWidth() == size
-	map:SetSize(size, size)
-	if not same then PlaceAddonButtons() end
-end
-
 --- Bring the map of the game back as it was. Only outside of combat.
 function Map:GiveBack()
 	local cluster = _G.MinimapCluster
@@ -282,13 +267,12 @@ function Map:GiveBack()
 	self.art:Hide()
 	if clusterShown then cluster:Show() end
 	RestoreAll()
-	_G.Minimap:SetSize(width, height)
+	LUIm.ResizeMap(width, height)
 	self.frame:Hide()
 	ShowMail()
 	SetCompassShown(true)
 	SetMask()
 	SetHybridMask()
-	PlaceAddonButtons()
 end
 
 -- ####################################################################################################################
