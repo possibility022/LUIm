@@ -1,4 +1,4 @@
---- The look all modules share: the soft shadow around a frame and the bars. It has the proportions of LUI and knows nothing about
+--- The look all modules share: the soft shadow around a frame, icons and the bars. It has the proportions of LUI and knows nothing about
 --- unit frames. Colors are given by the module.
 
 -- ####################################################################################################################
@@ -98,6 +98,38 @@ function LUIm:CreateBackdrop(owner, style)
 	backdrop:SetFillColor(0, 0, 0)
 	backdrop:SetBorderColor(0, 0, 0)
 	return backdrop
+end
+
+-- ####################################################################################################################
+-- ##### Icons ########################################################################################################
+-- ####################################################################################################################
+
+-- An icon has an edge of 2 in its frame. Around the frame follow a black line of 1 and a small shadow, which ends 3 outside.
+-- core/masque.lua gives the action buttons the same look.
+local ICON_EDGE, ICON_CROP = 2, 0.08
+local ICON_BACKDROP = {padding = 3, edge = 4, inset = 2}
+
+--- Give a frame the look of an icon. The edge is black, which is the fill of the backdrop.
+---@param owner Frame
+---@return Texture icon @ the picture, still empty
+---@return LUImBackdrop backdrop
+function LUIm:CreateIcon(owner)
+	local backdrop = self:CreateBackdrop(owner, ICON_BACKDROP)
+	local icon = owner:CreateTexture(nil, "ARTWORK")
+	icon:SetPoint("TOPLEFT", owner, "TOPLEFT", ICON_EDGE, -ICON_EDGE)
+	icon:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", -ICON_EDGE, ICON_EDGE)
+	icon:SetTexCoord(ICON_CROP, 1 - ICON_CROP, ICON_CROP, 1 - ICON_CROP)
+	return icon, backdrop
+end
+
+--- The colored edge of an icon, for the ones that need it. It is white: color it with SetVertexColor, or let the game do it.
+---@param owner Frame @ one that LUIm:CreateIcon was called for
+---@return Texture
+function LUIm:CreateIconEdge(owner)
+	local edge = owner:CreateTexture(nil, "BORDER", nil, 1) -- above the shadow, which reaches a little into the frame
+	edge:SetAllPoints(owner)
+	edge:SetColorTexture(1, 1, 1)
+	return edge
 end
 
 -- ####################################################################################################################

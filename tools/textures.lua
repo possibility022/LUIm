@@ -46,6 +46,35 @@ WriteBorder("media/borders/glow.tga", 1.15)
 -- The light around what is active: it falls off faster, like the one of a neon tube.
 WriteBorder("media/borders/neon.tga", 2.2)
 
+-- The edges of icons for the skin of Masque, in the measures of LUIm:CreateIcon: an edge of 2, around it a line of 1 and the shadow.
+-- A skin is stretched to the button, so there is one for action buttons and one for auras. "iconframe" is the black part and
+-- reaches beyond the button; "iconedge" is what gets a color and ends with it.
+local EDGE, LINE, REACH = 2, 1, 3
+local function WriteIconFrame(name, button, pixels)
+	-- How much of a pixel lies between two borders, both measured outwards from the border of the button.
+	local function Cover(depth, from, to, pixel)
+		return max(0, min(1, (depth - from) / pixel + 0.5)) * max(0, min(1, (to - depth) / pixel + 0.5))
+	end
+	local function WritePart(part, size, alpha)
+		local pixel = size / pixels
+		Write("media/borders/" .. part .. name .. ".tga", pixels, pixels, function(x, y)
+			local dx = math.abs((x + 0.5) * pixel - size / 2) - button / 2
+			local dy = math.abs((y + 0.5) * pixel - size / 2) - button / 2
+			return 1, alpha(dx, dy, pixel)
+		end)
+	end
+	WritePart("iconedge", button, function(dx, dy, pixel) return Cover(max(dx, dy), -EDGE, pixel, pixel) end)
+	WritePart("iconframe", button + 2 * REACH, function(dx, dy, pixel)
+		-- The shadow is the one of glow.tga, 4 thick, of which 1 lies below the edge.
+		local thick = REACH + 1
+		local x, y = max(0, dx + 1), max(0, dy + 1)
+		local shadow = max(0, 1 - sqrt(x * x + y * y) / thick) ^ 1.15
+		return max(Cover(max(dx, dy), -EDGE, LINE, pixel), max(dx, dy) > -1 and shadow or 0)
+	end)
+end
+WriteIconFrame("action", 45, 128)
+WriteIconFrame("aura", 30, 64)
+
 -- The icons of the dock: white strokes on a grid of 24, smoothed at their edges. A line is a list of corners. It is as wide as 2 of
 -- the grid, or twice `half`, and has square ends, so that corners are full; with `round` they are round, for curves and dots.
 local ICON, GRID = 32, 24

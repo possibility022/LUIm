@@ -1,0 +1,292 @@
+-- Run from the repository root with Lua 5.1: what LUIm does with other addons, namely the skin for Masque and the page of the
+-- installer. The other addons are small stand-ins, but their settings are kept by the real AceDB.
+local passed = 0
+local function Check(value, why) assert(value, why); passed = passed + 1 end
+local Addon = dofile("tests/fixtures/addon.lua")
+
+local function Copy(source)
+	if type(source) ~= "table" then return source end
+	local copy = {}
+	for key, value in pairs(source) do copy[key] = Copy(value) end
+	return copy
+end
+-- An empty table counts as nothing: AceDB sometimes leaves one behind where all settings were the defaults, whenever a profile is changed.
+local function Same(a, b)
+	if a == nil and type(b) == "table" then a = {} elseif b == nil and type(a) == "table" then b = {} end
+	if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+	for key, value in pairs(a) do if not Same(value, b[key]) then return false end end
+	for key, value in pairs(b) do if a[key] == nil and not Same(nil, value) then return false end end
+	return true
+end
+
+-- ##### Stand-ins ####################################################################################################
+local function LoadLibrary(env, path)
+	local chunk = assert(loadfile(path))
+	setfenv(chunk, env)
+	chunk()
+end
+
+local function AddMasque(game, saved)
+	local env = game.env
+	local masque = env.LibStub:NewLibrary("Masque", 1)
+	masque.skins, masque.groups, masque.reskinned = {["Blizzard Classic"] = {}}, {}, {}
+	function masque:AddSkin(id, skin) self.skins[id] = skin end
+	function masque:GetSkin(id) return self.skins[id] end
+	function masque:GetGroupByID(id) return self.groups[id] or error("no such group") end
+	for _, id in ipairs({"Bartender4", "Bartender4_1", "Blizzard Buffs_Buffs"}) do
+		masque.groups[id] = {ReSkin = function() masque.reskinned[id] = (masque.reskinned[id] or 0) + 1 end}
+	end
+	env.MasqueDB = saved
+	masque.db = env.LibStub("AceDB-3.0"):New("MasqueDB", {profile = {Groups = {["*"] = {SkinID = "Default", Inherit = true, Disabled = false, Colors = {}}}}}, true)
+	return masque
+end
+
+local function AddBartender(game, saved)
+	local env = game.env
+	local bar = {padding = 2, position = {scale = 1}}
+	local bartender = {updates = 0, news = 0}
+	env.Bartender4DB, env.Bartender4 = saved, bartender
+	bartender.db = env.LibStub("AceDB-3.0"):New("Bartender4DB", {profile = {outofrange = "button"}})
+	bartender.db:RegisterNamespace("ActionBars", {profile = {actionbars = {["**"] = bar, [2] = {enabled = false}}}})
+	for _, name in ipairs({"PetBar", "StanceBar", "BagBar", "MicroMenu"}) do bartender.db:RegisterNamespace(name, {profile = bar}) end
+	function bartender:GetModule() return {LIST_ACTIONBARS = {1, 2, 3}} end
+	function bartender:UpdateModuleConfigs()
+		assert(not game.ui.combat, "action bars are protected in combat")
+		self.updates = self.updates + 1
+		self.seen = self.db:GetNamespace("ActionBars").profile.actionbars[1].padding
+	end
+	bartender.db.RegisterCallback(bartender, "OnNewProfile", function() bartender.news = bartender.news + 1 end)
+	bartender.db.RegisterCallback(bartender, "OnProfileChanged", "UpdateModuleConfigs")
+	return bartender
+end
+
+local BARTENDER = {
+	profileKeys = {["Player - Realm"] = "Mine", ["Other - Realm"] = "Theirs"},
+	profiles = {Mine = {outofrange = "hotkey"}, Theirs = {outofrange = "none"}},
+	namespaces = {
+		ActionBars = {profiles = {
+			Mine = {actionbars = {[1] = {padding = 0, position = {scale = 0.8, x = 5}, states = {stance = {MAGE = {a = 7}}}}}},
+			Theirs = {actionbars = {[1] = {padding = 1}}},
+		}},
+		PetBar = {profiles = {Mine = {padding = 0}}},
+		MicroMenu = {profiles = {Mine = {padding = 3}}},
+		NotLoaded = {profiles = {Mine = {list = {1, 2}}}},
+	},
+}
+local MASQUE = {
+	profileKeys = {["Player - Realm"] = "Default"},
+	profiles = {Default = {Groups = {
+		Bartender4 = {SkinID = "Dream", Inherit = false},
+		Bartender4_1 = {SkinID = "Darion", Inherit = false, Upgraded = true, Colors = {Normal = {1, 0, 0, 1}}},
+		["Blizzard Buffs_Buffs"] = {SkinID = "Dream", Inherit = false, Disabled = true},
+		BetterBags = {SkinID = "Dream", Inherit = false},
+		Bartender4000 = {SkinID = "Dream", Inherit = false},
+	}}},
+}
+
+local function Start(options)
+	options = options or {}
+	local game = Addon({files = false, forever = options.forever, savedVariables = {profileKeys = {}, profiles = {Default = {installed = true}}}})
+	for _, path in ipairs({"libs/LibStub/LibStub.lua", "libs/CallbackHandler-1.0/CallbackHandler-1.0.lua", "libs/AceDB-3.0/AceDB-3.0.lua"}) do LoadLibrary(game.env, path) end
+	local loaded = {}
+	game.env.C_AddOns.IsAddOnLoaded = function(name) return loaded[name] == true end
+	if options.masque ~= false then game.masque = AddMasque(game, Copy(options.masque or MASQUE)) end
+	game.env.LUImDB.global = options.global
+	if options.bartender ~= false then game.bartender = AddBartender(game, Copy(options.bartender or BARTENDER)) end
+	loaded.BlizzBuffsFacade = options.buffs ~= false
+	game.LoadAddon()
+	game.Login()
+	Check(#game.ui.errors == 0, "LUIm starts beside them: " .. tostring(game.ui.errors[1]))
+	local installer = game.LUIm.Installer
+	installer:Show()
+	installer.window:OpenPage("addons")
+	game.ui.Update(1)
+	function game.Blocks() return installer.window.pages.view.blocks end
+	function game.Row(i, k) return game.Blocks()[i].entries[k].row end
+	function game.Choose(i, wanted) game.Row(i, 3).spec.set(wanted ~= false) end
+	function game.SetUp()
+		game.Row(3, 1).spec.buttons[1].onClick()
+		game.ui.Update(1)
+		Check(#game.ui.errors == 0, "without errors: " .. tostring(game.ui.errors[1]))
+	end
+	return game, game.LUIm, installer
+end
+
+-- What the addons would save when the player logs out, which is without the defaults.
+local function Save(game)
+	game.ui.Fire("PLAYER_LOGOUT")
+	return game.env.Bartender4DB, game.env.MasqueDB
+end
+
+-- ##### Skin #########################################################################################################
+local game, LUIm, installer = Start()
+local skin = game.masque.skins.LUIm
+Check(skin and skin.Template == "Blizzard Classic", "Masque gets a skin")
+for _, name in ipairs({"Icon", "Normal", "Checked", "Border", "DebuffBorder", "EnchantBorder", "IconBorder", "Cooldown", "Highlight", "Pushed", "Flash"}) do
+	for _, layer in ipairs({skin[name], skin[name].Aura}) do
+		Check(layer.Width > 25 and layer.Width == layer.Height, name .. " has a size, also for auras")
+		if layer.Texture then
+			local file = io.open(((layer.Texture:gsub("^Interface\\AddOns\\LUIm\\", "")):gsub("\\", "/")) .. ".tga", "rb")
+			Check(file, name .. " leads to a file: " .. layer.Texture)
+			local width = layer == skin[name] and 128 or 64
+			Check(#file:read("*a") == 18 + width * width * 4, name .. " is complete")
+			file:close()
+		end
+	end
+end
+Check(math.abs(skin.Icon.Width * 45 / 36 - 42) < 0.001 and math.abs(skin.Icon.Aura.Width * 30 / 36 - 27) < 0.001, "the picture reaches 0.5 below the edge of 2, on both sizes of buttons")
+local r, g, b = LUIm:GetAccent()
+Check(skin.Checked.Color[1] == r and skin.Checked.Color[2] == g and skin.Checked.Aura.Color[3] == b, "the active button has the accent")
+Check(not next(game.masque.reskinned), "nothing is drawn again that has another skin")
+
+-- ##### Nothing without a choice #####################################################################################
+game, LUIm, installer = Start()
+Check(game.Row(3, 1).spec.buttons[1].disabled(), "there is nothing to set up at first")
+installer:Install()
+Check(game.bartender.db:GetCurrentProfile() == "Mine" and game.masque.db:GetCurrentProfile() == "Default", "to install LUIm changes no other addon")
+local bars, skins = Save(game)
+Check(Same(bars.profiles, BARTENDER.profiles) and Same(skins, MASQUE), "nor its settings")
+
+-- ##### Copies #######################################################################################################
+game, LUIm, installer = Start()
+Check(game.Row(1, 2).label:GetText():find("LUIm Mine", 1, true), "the page says how the copy is called")
+game.Choose(1)
+Check(not game.Row(3, 1).spec.buttons[1].disabled(), "but after a choice")
+game.Choose(2)
+game.SetUp()
+Check(LUIm.db.profile.layout == false, "the layout stays as it is with the button of the page")
+Check(game.bartender.db:GetCurrentProfile() == "LUIm Mine" and game.masque.db:GetCurrentProfile() == "LUIm Default", "both use a copy now")
+Check(game.bartender.updates == 1 and game.bartender.seen == 5 and game.bartender.news == 0, "which is complete when the addon sees it, once")
+local actionbars = game.bartender.db:GetNamespace("ActionBars").profile.actionbars
+Check(actionbars[1].padding == 5 and actionbars[2].padding == 5 and actionbars[3].padding == 5, "all bars have the space")
+Check(actionbars[1].position.scale == 0.8 and actionbars[1].position.x == 5 and actionbars[1].states.stance.MAGE.a == 7, "and keep everything else")
+Check(actionbars[2].enabled == false and actionbars[3].position.scale == 1, "also what is a default")
+Check(game.bartender.db:GetNamespace("PetBar").profile.padding == 5 and game.bartender.db:GetNamespace("StanceBar").profile.padding == 5, "the bars for pets and stances too")
+Check(game.bartender.db:GetNamespace("MicroMenu").profile.padding == 3 and game.bartender.db.profile.outofrange == "hotkey", "but not the menu")
+local groups = game.masque.db.profile.Groups
+for _, id in ipairs({"Bartender4", "Bartender4_1", "Blizzard Buffs", "Blizzard Buffs_Buffs"}) do
+	Check(groups[id].SkinID == "LUIm" and groups[id].Inherit == false and groups[id].Disabled == false and not next(groups[id].Colors), id .. " has the skin")
+end
+Check(groups.Bartender4_1.Upgraded and groups.BetterBags.SkinID == "Dream" and groups.Bartender4000.SkinID == "Dream", "the groups of others keep theirs")
+Check(game.printed[#game.printed]:find("\"Default\" is unchanged", 1, true), "the player hears of it: " .. game.printed[#game.printed])
+Check(not game.Row(1, 3).spec.get(), "what is done is not chosen any more")
+
+-- In the copy a nested table must not be the one of the original.
+actionbars[1].position.x, actionbars[1].states.stance.MAGE.a = 99, 99
+LUIm:SetAccentCustom(true)
+LUIm:SetAccentColor(0.25, 0.5, 0.75)
+LUIm:SetAccentColor(0.5, 0.5, 0.75)
+game.ui.Update(1)
+Check(game.masque.skins.LUIm.Checked.Color[1] == 0.5 and game.masque.reskinned.Bartender4_1 == 1, "another accent is drawn, once")
+Check(#game.ui.errors == 0, "settings without a group do no harm: " .. tostring(game.ui.errors[1]))
+bars, skins = Save(game)
+Check(Same(bars.profiles.Mine, BARTENDER.profiles.Mine) and Same(bars.profiles.Theirs, BARTENDER.profiles.Theirs), "the profiles of the player are unchanged")
+for name, namespace in pairs(BARTENDER.namespaces) do
+	for profile, settings in pairs(namespace.profiles) do Check(Same(bars.namespaces[name].profiles[profile], settings), "in all parts: " .. name .. " " .. profile) end
+end
+Check(Same(skins.profiles.Default, MASQUE.profiles.Default), "in Masque too")
+Check(bars.profileKeys["Player - Realm"] == "LUIm Mine" and bars.profileKeys["Other - Realm"] == "Theirs", "other characters keep their profile")
+Check(Same(bars.namespaces.NotLoaded.profiles["LUIm Mine"], {list = {1, 2}}), "parts that are not loaded are copied too")
+
+-- ##### Again ########################################################################################################
+-- The player went back to the old profile and changed it.
+bars.namespaces.ActionBars.profiles["LUIm Mine"].actionbars[1].padding = nil
+bars.profileKeys["Player - Realm"], skins.profileKeys["Player - Realm"] = "Mine", "Default"
+bars.profiles.Mine.outofrange = "changed"
+local before = Copy(bars)
+game, LUIm, installer = Start({bartender = bars, masque = skins, global = game.env.LUImDB.global})
+Check(game.Row(1, 2).label:GetText():find("there already", 1, true), "the page says that there is a copy")
+game.Choose(1)
+game.SetUp()
+actionbars = game.bartender.db:GetNamespace("ActionBars").profile.actionbars
+Check(game.bartender.db:GetCurrentProfile() == "LUIm Mine" and game.bartender.db.profile.outofrange == "hotkey", "the copy is used again")
+Check(actionbars[1].position.x == 99 and actionbars[1].padding == 5, "with what was changed in it, and the space")
+Check(game.masque.db:GetCurrentProfile() == "Default", "what was not chosen stays")
+local updates = game.bartender.updates
+actionbars[2].padding = 0
+Check(game.Row(1, 2).label:GetText():find("in use", 1, true), "the page says that it is in use")
+game.Choose(1)
+game.SetUp()
+Check(game.bartender.db:GetCurrentProfile() == "LUIm Mine" and actionbars[2].padding == 5 and game.bartender.updates == updates + 1, "a copy is not copied again")
+Check(not bars.profiles["LUIm LUIm Mine"], "under no other name either")
+bars = Save(game)
+Check(Same(bars.profiles.Mine, before.profiles.Mine) and Same(bars.namespaces.ActionBars.profiles.Mine, before.namespaces.ActionBars.profiles.Mine), "the profile of the player is still unchanged")
+
+-- ##### Names ########################################################################################################
+local long = ("\195\179"):rep(50)
+game, LUIm, installer = Start({masque = {profileKeys = {["Player - Realm"] = long}, profiles = {[long] = {}}}})
+local name = installer.GetCopyName("MasqueDB")
+Check(name == "LUIm " .. ("\195\179"):rep(41), "a long name is cut between two letters")
+game.Choose(2)
+game.SetUp()
+Check(game.masque.db:GetCurrentProfile() == name and game.masque.db.profile.Groups.Bartender4_3.SkinID == "Default", "and works")
+Check(game.masque.db.profile.Groups.Bartender4.SkinID == "LUIm", "without any settings from before too")
+
+-- Another long name with the same beginning does not get the settings of the first one.
+game.masque.db:SetProfile(long:sub(1, -3) .. "x")
+Check(installer.GetCopyName("MasqueDB") == name .. " 2" and not select(2, installer.GetCopyName("MasqueDB")), "names that are the same after the cut get a number")
+
+-- The player can have profiles with such names too. They are not LUIm's.
+game, LUIm, installer = Start({
+	bartender = {profileKeys = {["Player - Realm"] = "LUIm"}, profiles = {LUIm = {outofrange = "none"}}, namespaces = {PetBar = {profiles = {LUIm = {padding = 1}}}}},
+	masque = {profileKeys = {["Player - Realm"] = "Default"}, profiles = {Default = {}, ["LUIm Default"] = {Groups = {Bartender4 = {SkinID = "Dream", Inherit = false}}}}},
+})
+game.Choose(1)
+game.Choose(2)
+game.SetUp()
+Check(game.bartender.db:GetCurrentProfile() == "LUIm 2" and game.masque.db:GetCurrentProfile() == "LUIm Default 2", "a profile of the player is not taken for a copy")
+bars, skins = Save(game)
+Check(Same(bars.namespaces.PetBar.profiles.LUIm, {padding = 1}) and Same(bars.profiles.LUIm, {outofrange = "none"}), "when it is in use")
+Check(Same(skins.profiles["LUIm Default"], {Groups = {Bartender4 = {SkinID = "Dream", Inherit = false}}}), "or only has the name of one")
+
+-- ##### Masque Turned Off ############################################################################################
+game = Start({masque = {profileKeys = {["Player - Realm"] = "Default"}, profiles = {Default = {Groups = {
+	Masque = {Disabled = true, SkinID = "Dream"}, Bartender4 = {Disabled = true}, BetterBags = {SkinID = "Dream", Inherit = false},
+}}}}})
+game.Choose(2)
+game.SetUp()
+groups = game.masque.db.profile.Groups
+Check(not groups.Masque.Disabled and not groups.Bartender4.Disabled and groups.Masque.SkinID == "Dream", "the skin shows although all of Masque was off")
+Check(groups.BetterBags.Disabled, "and the other groups stay off")
+
+-- ##### Specializations ##############################################################################################
+game, LUIm, installer = Start()
+local db, wanted = game.bartender.db, nil
+function db:IsDualSpecEnabled() return true end
+function db:SetDualSpecProfile(profile) wanted = profile self:SetProfile(profile) end
+game.Choose(1)
+game.SetUp()
+Check(wanted == "LUIm Mine", "a profile that belongs to a specialization is changed there")
+
+-- ##### Missing ######################################################################################################
+game, LUIm, installer = Start({masque = false, buffs = false})
+Check(game.Row(2, 3).spec.disabled() and not game.Row(1, 3).spec.disabled(), "a missing addon cannot be chosen")
+Check(game.Row(2, 2).label:GetText():find("not installed", 1, true) and game.Row(2, 1).label:GetText():find("Blizz Buffs", 1, true), "but is suggested")
+game.Choose(1)
+game.Choose(2)
+game.SetUp()
+Check(game.bartender.db:GetCurrentProfile() == "LUIm Mine" and game.env.MasqueDB == nil, "the other one is set up without it")
+game = Start({masque = false, bartender = false})
+installer = game.LUIm.Installer
+game.Choose(1)
+installer:Install()
+Check(#game.ui.errors == 0 and game.env.Bartender4DB == nil, "nothing happens when both are missing")
+game.env.MasqueDB = {}
+Check(installer.FindDatabase("MasqueDB") == nil, "settings of an addon that is off are not touched")
+
+-- ##### Combat #######################################################################################################
+game, LUIm, installer = Start()
+game.Choose(1)
+game.Choose(2)
+game.ui.combat = true
+installer:Install()
+Check(game.bartender.db:GetCurrentProfile() == "Mine" and game.masque.db:GetCurrentProfile() == "Default" and not game.env.Bartender4DB.profiles["LUIm Mine"], "nothing happens in combat")
+Check(#game.ui.errors == 0 and table.concat(game.printed):find("after the fight", 1, true), "which is said: " .. tostring(game.ui.errors[1]))
+game.EndCombat()
+Check(game.bartender.db:GetCurrentProfile() == "LUIm Mine" and game.masque.db:GetCurrentProfile() == "LUIm Default" and #game.ui.errors == 0, "but after it")
+
+-- An error while the copy is changed leaves the addon with the profile of the player.
+game, LUIm, installer = Start()
+Check(not pcall(installer.UseProfileCopy, "MasqueDB", function() error("broken") end) and game.masque.db:GetCurrentProfile() == "Default", "an error does not switch the profile")
+
+print("Addon checks passed: " .. passed)

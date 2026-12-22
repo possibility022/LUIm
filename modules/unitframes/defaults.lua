@@ -42,8 +42,8 @@ defaults.style = {
 -- outline: "shared" is the one of the style. color: "class" (health of others than players by reaction, their names by resource), "custom", and "health" or "power" by value or resource.
 local TEXT = {enabled = false, format = "", size = 15, point = "CENTER", relativePoint = "CENTER", x = 0, y = 0, width = 0, outline = "shared", color = "custom", custom = Color(1, 1, 1)}
 local AURAS = {
-	enabled = false, size = 26, count = 8, perRow = 8, spacing = 2, mine = false, x = 0, y = 30,
-	time = false, timeSize = 12, spiral = true, reverse = true, kind = false,
+	enabled = false, size = 26, count = 8, perRow = 8, spacing = 5, mine = false, x = 0, y = 30,
+	time = false, timeSize = 12, spiral = true, reverse = true, kind = true,
 }
 -- An icon stands with one of its corners at the same corner of the frame.
 local function Icon(enabled, size, point, x, y) return {enabled = enabled, size = size, point = point, x = x, y = y} end
@@ -137,7 +137,7 @@ units.player = Merge(MAIN, {
 	classpower = {enabled = true, height = 8, width = 0, spacing = 1, x = 0, y = 0.5},
 	mana = {enabled = true, height = 10, inside = true}, -- of druids in a form and the like
 	altpower = {enabled = false, height = 10}, -- of some quests and bosses
-	totems = {enabled = true, size = 24, spacing = 3},
+	totems = {enabled = true, size = 24, spacing = 5},
 	buffs = {point = "BOTTOMRIGHT", relativePoint = "BOTTOMLEFT", x = -9, y = 0, growX = "LEFT", growY = "DOWN"},
 	debuffs = {point = "BOTTOMLEFT", relativePoint = "TOPLEFT", x = 0, y = 20, growX = "RIGHT", growY = "UP", count = 16},
 })

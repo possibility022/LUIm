@@ -67,11 +67,8 @@ function UnitFrames:CreateCastbar(frame)
 	castbar.Shield = shield
 
 	local icon = CreateFrame("Frame", nil, castbar)
-	icon.backdrop = LUIm:CreateBackdrop(icon, {edge = 4})
 	castbar.iconHolder = icon
-	castbar.Icon = icon:CreateTexture(nil, "ARTWORK")
-	castbar.Icon:SetAllPoints(icon)
-	castbar.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	castbar.Icon = LUIm:CreateIcon(icon)
 
 	castbar.Text = castbar:CreateFontString(nil, "OVERLAY")
 	castbar.Text:SetJustifyH("LEFT")
@@ -163,10 +160,8 @@ function UnitFrames:ApplyCastbar(frame, style)
 	castbar.empty:SetTexture(LUIm:GetMedia("statusbar", style.powerTexture))
 	local background, border = settings.background, settings.border
 	castbar.empty:SetVertexColor(background.r, background.g, background.b, background.a)
-	for _, backdrop in ipairs({castbar.backdrop, castbar.iconHolder.backdrop}) do
-		backdrop:SetStyle({border = style.border, edge = settings.borderSize})
-		backdrop:SetBorderColor(border.r, border.g, border.b, border.a)
-	end
+	castbar.backdrop:SetStyle({border = style.border, edge = settings.borderSize})
+	castbar.backdrop:SetBorderColor(border.r, border.g, border.b, border.a)
 	ApplyShield(castbar.Shield, settings, style)
 
 	castbar.iconHolder:SetShown(settings.icon)
