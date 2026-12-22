@@ -14,6 +14,7 @@ Media:Register("font", "LUIm Noto Sans", FOLDER .. "fonts\\NotoSans-SemiCondense
 -- Free for personal use; Prototype.txt has to stay beside it. It has no Cyrillic letters either.
 Media:Register("font", "LUIm Prototype", FOLDER .. "fonts\\Prototype.ttf", Media.LOCALE_BIT_western)
 Media:Register("border", "LUIm Glow", FOLDER .. "borders\\glow.tga")
+Media:Register("border", "LUIm Neon", FOLDER .. "borders\\neon.tga") -- a glow, to be colored
 Media:Register("statusbar", "LUIm Flat", FOLDER .. "statusbars\\flat.tga")
 Media:Register("statusbar", "LUIm Flat Lower", FOLDER .. "statusbars\\flatlower.tga") -- goes on where the one above ends
 Media:Register("statusbar", "LUIm Gradient", FOLDER .. "statusbars\\gradient.tga")

@@ -42,6 +42,10 @@ modules\unitframes\groups.lua
 modules\unitframes\preview.lua
 modules\unitframes\movers.lua
 modules\unitframes\options.lua
+modules\dock\dock.lua
+modules\dock\features.lua
+modules\dock\menu.lua
+modules\dock\progress.lua
 
 ### Installer ###
 installer\installer.lua

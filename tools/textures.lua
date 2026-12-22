@@ -27,19 +27,86 @@ end
 -- and the corners top left, top right, bottom left, bottom right. The tiles of top and bottom lie on their side: their left
 -- is the top of the edge.
 local TILE = 16
-local function Shadow(depth) -- 0 outside, 1 at the frame
-	return max(0, min(1, depth)) ^ 1.15
+local function WriteBorder(path, falloff)
+	local function Shadow(depth) -- 0 outside, 1 at the frame
+		return max(0, min(1, depth)) ^ falloff
+	end
+	Write(path, TILE * 8, TILE, function(column, y)
+		local tile = floor(column / TILE)
+		local u, v = (column % TILE + 0.5) / TILE, (y + 0.5) / TILE
+		if tile == 0 or tile == 2 then return 1, Shadow(u) end
+		if tile == 1 or tile == 3 then return 1, Shadow(1 - u) end
+		-- Corners are round: what counts is the distance to the corner of the frame.
+		local dx = (tile == 4 or tile == 6) and 1 - u or u
+		local dy = (tile == 4 or tile == 5) and 1 - v or v
+		return 1, Shadow(1 - sqrt(dx * dx + dy * dy))
+	end)
 end
-Write("media/borders/glow.tga", TILE * 8, TILE, function(column, y)
-	local tile = floor(column / TILE)
-	local u, v = (column % TILE + 0.5) / TILE, (y + 0.5) / TILE
-	if tile == 0 or tile == 2 then return 1, Shadow(u) end
-	if tile == 1 or tile == 3 then return 1, Shadow(1 - u) end
-	-- Corners are round: what counts is the distance to the corner of the frame.
-	local dx = (tile == 4 or tile == 6) and 1 - u or u
-	local dy = (tile == 4 or tile == 5) and 1 - v or v
-	return 1, Shadow(1 - sqrt(dx * dx + dy * dy))
-end)
+WriteBorder("media/borders/glow.tga", 1.15)
+-- The light around what is active: it falls off faster, like the one of a neon tube.
+WriteBorder("media/borders/neon.tga", 2.2)
+
+-- The icons of the dock: white strokes on a grid of 24, smoothed at their edges. A line is a list of corners. It is as wide as 2 of
+-- the grid, or twice `half`, and has square ends, so that corners are full; with `round` they are round, for curves and dots.
+local ICON, GRID = 32, 24
+local function WriteIcon(name, lines)
+	Write("media/icons/" .. name .. ".tga", ICON, ICON, function(x, y)
+		local u, v = (x + 0.5) * GRID / ICON, (y + 0.5) * GRID / ICON
+		local alpha = 0
+		for _, line in ipairs(lines) do
+			for i = 1, #line - 3, 2 do
+				local fromX, fromY = line[i], line[i + 1]
+				local dx, dy = line[i + 2] - fromX, line[i + 3] - fromY
+				local length = sqrt(dx * dx + dy * dy)
+				local along = ((u - fromX) * dx + (v - fromY) * dy) / length
+				local across = math.abs((u - fromX) * dy - (v - fromY) * dx) / length
+				local beyond = max(-along, along - length)
+				local outside = max(across, beyond)
+				if line.round and beyond > 0 then outside = sqrt(across * across + beyond * beyond) end
+				outside = outside - (line.half or 1)
+				alpha = max(alpha, min(1, 0.5 - outside * ICON / GRID))
+			end
+		end
+		return 1, alpha
+	end)
+end
+
+local CURVE = 24 -- pieces a curve is made of
+-- Part of an ellipse. Angles are in degrees, clockwise from the right.
+local function Arc(x, y, radiusX, radiusY, from, to)
+	local line = {round = true}
+	for i = 0, CURVE do
+		local angle = math.rad(Lerp(from, to, i / CURVE))
+		line[#line + 1] = x + radiusX * math.cos(angle)
+		line[#line + 1] = y + radiusY * math.sin(angle)
+	end
+	return line
+end
+local function Dot(x, y, radius) return {x, y, x + 0.01, y, round = true, half = radius} end
+local function Square(x, y) return {x, y, x + 6, y, x + 6, y + 6, x, y + 6, x, y} end
+
+-- The switches.
+WriteIcon("chat", {{3, 4, 21, 4, 21, 16, 11, 16, 6, 20, 6, 16, 3, 16, 3, 4}})
+WriteIcon("damage", {{4, 20, 4, 12}, {10, 20, 10, 5}, {16, 20, 16, 9}, {3, 20, 21, 20}})
+WriteIcon("raid", {Square(4, 4), Square(14, 4), Square(4, 14), Square(14, 14)})
+-- The menu.
+WriteIcon("character", {Arc(12, 8, 4, 4, 0, 360), Arc(12, 21, 8, 7, 180, 360)})
+WriteIcon("professions", {{10.5, 5.5, 18.5, 13.5, half = 2.6}, {4.5, 19.5, 13, 11, half = 1.3}})
+WriteIcon("talents", {{10, 2, 14, 2, 14, 6, 10, 6, 10, 2}, {12, 6, 12, 10}, {5, 15, 12, 10, 19, 15, round = true},
+	{3, 15, 7, 15, 7, 19, 3, 19, 3, 15}, {17, 15, 21, 15, 21, 19, 17, 19, 17, 15}})
+WriteIcon("spellbook", {{12, 20, 9.5, 18.4, 7, 18.2, 4, 19, 4, 5, 7, 4.2, 9.5, 4.6, 12, 7, 14.5, 4.6, 17, 4.2, 20, 5, 20, 19, 17, 18.2, 14.5, 18.4, 12, 20,
+	round = true}, {12, 7, 12, 20}})
+WriteIcon("legacy", {{7, 10, 7, 4, 17, 4, 17, 10}, Arc(12, 10, 5, 5, 0, 180), {12, 15, 12, 20}, {9, 20, 15, 20}, Arc(7, 6, 4, 5, 90, 180), Arc(17, 6, 4, 5, 0, 90)})
+WriteIcon("quests", {{12, 5.5, 12, 12.5, half = 2}, {12, 19, 12.01, 19, half = 2}})
+WriteIcon("housing", {{3, 12, 12, 4, 21, 12, round = true}, {6, 11, 6, 20, 18, 20, 18, 11}, {12, 15, 12, 20}})
+WriteIcon("guild", {{5, 3, 5, 21}, {5, 4, 19, 4, 16, 9, 19, 14, 5, 14}})
+WriteIcon("finder", {Arc(12, 12, 8, 8, 0, 360), {12, 4, 12, 8}, {12, 16, 12, 20}, {4, 12, 8, 12}, {16, 12, 20, 12}})
+WriteIcon("collections", {Dot(4.5, 11, 2.2), Dot(9, 5.5, 2.4), Dot(15, 5.5, 2.4), Dot(19.5, 11, 2.2),
+	{9.5, 17.5, 12, 14.5, 14.5, 17.5, 9.5, 17.5, round = true, half = 2.8}})
+WriteIcon("guide", {{6, 17, 6, 4, 19, 4, 19, 20, 6, 20}, Arc(6.5, 18.5, 1.5, 1.5, 90, 270), {7, 17, 19, 17}})
+WriteIcon("shop", {{3, 4, 5.5, 4, 8, 15, 18, 15, 20, 8, 7, 8, round = true}, Dot(9, 19.5, 1.9), Dot(17, 19.5, 1.9)})
+WriteIcon("bags", {{5, 9, 19, 9, 20, 20, 4, 20, 5, 9}, {9, 9, 9, 6}, Arc(12, 6, 3, 2.5, 180, 360), {15, 6, 15, 9}})
+WriteIcon("menu", {{5, 6, 19, 6}, {5, 12, 19, 12}, {5, 18, 19, 18}})
 
 -- Dark at the top, bright at the bottom.
 Write("media/statusbars/gradient.tga", 64, 64, function(_, y)

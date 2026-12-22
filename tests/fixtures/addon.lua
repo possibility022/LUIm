@@ -56,9 +56,18 @@ return function(options)
 	env.UnitNameUnmodified = function() return "Player" end
 	env.UnitFactionGroup = function() return "Alliance" end
 	env.GetRealmName = function() return "Realm" end
+	-- At the highest level, so there is no experience to show unless a test says otherwise.
+	env.UnitLevel = function() return 60 end
+	env.GetMaxLevelForPlayerExpansion = function() return 60 end
 	env.GetCurrentRegion = function() return 3 end
 	env.GetCurrentRegionName = function() return "EU" end
 	env.GetLocale = function() return "enUS" end
+	-- The clock. Tests may replace these: the addon asks them anew every time.
+	env.date = os.date
+	env.STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
+	env.GetGameTime = function() return 12, 0 end
+	env.GetServerTime = function() return 0 end
+	env.GetCVarBool = function() return false end
 	env.C_UIFileAsset = setmetatable({}, {__index = function() return function() return true end end})
 	env.C_AddOns = {GetAddOnMetadata = function(addon, field) return addon == "LUIm" and field == "Version" and "0.1.0" or nil end}
 	env.LOCALIZED_CLASS_NAMES_MALE = {MAGE = "Magier"}

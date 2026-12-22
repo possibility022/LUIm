@@ -239,6 +239,7 @@ return function(options)
 	function Region:SetColorReaction(on) self.colorReaction = on end -- added by oUF
 	function Region:SetColorTapping(on) self.colorTapping = on end
 	function Region:SetStatusBarColor(r, g, b, a) self.barColor = {r, g, b, a or 1} end
+	function Region:SetReverseFill(reverse) self.reverseFill = reverse end
 
 	-- Texts: every character is half as wide as the font is tall.
 	local function FontSize(self) return self.font and self.font.size or 12 end
@@ -382,10 +383,18 @@ return function(options)
 	-- Blizzard's own names come first, so the client hides them before the toolkit's.
 	env.UISpecialFrames = {"ItemRefTooltip", "ColorPickerFrame"}
 	env.geterrorhandler = function() return function(err) errors[#errors + 1] = err end end
-	env.C_Timer = {After = function(delay, callback) timers[#timers + 1] = {delay, callback} end}
+	env.C_Timer = {
+		After = function(delay, callback) timers[#timers + 1] = {delay, callback} end,
+		NewTimer = function(delay, callback)
+			local timer = {delay = delay}
+			function timer:Cancel() self.cancelled = true end
+			timers[#timers + 1] = {delay, function() if not timer.cancelled then callback(timer) end end}
+			return timer
+		end,
+	}
 	env.GameTooltip = {
 		SetOwner = function(self, owner) self.owner, self.lines = owner, {} end,
-		SetText = function(self, text) self.lines[1] = text end,
+		SetText = function(self, text) self.lines = {text} end, -- as in the client, what was there is gone
 		AddLine = function(self, text) self.lines[#self.lines + 1] = text end,
 		Show = function(self) self.shown = true end,
 		Hide = function(self) self.shown, self.owner = false, nil end,

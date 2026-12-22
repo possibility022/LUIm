@@ -28,6 +28,8 @@ local PARTY_VISIBILITY = {
 
 --- The headers of each group that was made, by key.
 UnitFrames.headers = {}
+--- Set with SetGroupsHidden.
+UnitFrames.groupsHidden = false
 
 -- ####################################################################################################################
 -- ##### Creation #####################################################################################################
@@ -102,8 +104,18 @@ end
 function UnitFrames:SetGroupShown(key, shown)
 	local visibility = GROUPS[key].visibility or PARTY_VISIBILITY[self.db.profile.units.party.inRaid]
 	for _, header in ipairs(self.headers[key]) do
-		header:SetVisibility("custom " .. (shown and visibility or "hide"))
+		header:SetVisibility("custom " .. (shown and not (self.groupsHidden and key ~= "maintank") and visibility or "hide"))
 	end
+end
+
+--- Hide the party and raid frames until the next call, without touching the settings: a switch for elsewhere, for the session.
+--- The frames are protected, so in combat they follow when it ends.
+---@param hidden boolean
+function UnitFrames:SetGroupsHidden(hidden)
+	self.groupsHidden = hidden
+	if not self.enabled then return end
+	self:Update("party")
+	self:Update("raid")
 end
 
 local GROUPS_IN_RAID = 8

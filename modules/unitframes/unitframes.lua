@@ -275,6 +275,7 @@ function UnitFrames:OnEnable()
 end
 
 function UnitFrames:OnDisable()
+	self.groupsHidden = false
 	self:StopPreview()
 	self:Update()
 	LUIm:Print(L["The unit frames of the game come back after /reload."])

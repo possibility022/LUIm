@@ -19,15 +19,23 @@ return function(game)
 	for i = 1, 8 do oUF.colors.reaction[i] = oUF:CreateColor(1, 1, 1) end
 
 	-- ##### Frames ####################################################################################################
-	-- Frames that the game protects may not be changed in combat.
-	local function Protect(frame)
-		for _, name in ipairs({"Show", "Hide", "SetPoint", "ClearAllPoints", "SetSize", "SetParent"}) do
+	-- Frames that the game protects may not be changed in combat. Neither may their parents and what they are anchored to.
+	local function Guard(frame)
+		if not frame or frame == env.UIParent or frame.protected then return end
+		frame.protected = true
+		for _, name in ipairs({"Show", "Hide", "SetPoint", "ClearAllPoints", "SetAllPoints", "SetSize", "SetWidth", "SetHeight", "SetScale", "SetParent"}) do
 			local original = frame[name]
-			frame[name] = function(...)
+			frame[name] = function(self, ...)
 				assert(not game.ui.combat, "a protected frame was changed in combat: " .. name)
-				return original(...)
+				if name == "SetPoint" then Guard((select(2, ...))) end
+				return original(self, ...)
 			end
 		end
+		Guard(frame.parent)
+		for _, point in ipairs(frame.points) do Guard(point[2]) end
+	end
+	local function Protect(frame)
+		Guard(frame)
 		frame.attributes = {}
 		function frame:SetAttribute(name, value)
 			assert(not game.ui.combat, "an attribute was changed in combat: " .. name)
@@ -35,6 +43,12 @@ return function(game)
 			if self.OnAttribute then self:OnAttribute(name) end
 		end
 		function frame:GetAttribute(name) return self.attributes[name] end
+		-- The type "click" of SecureActionButtonTemplate, for a button that hears only the release while the player's setting is to act on
+		-- the press.
+		frame:SetScript("OnClick", function(self, button)
+			local target = self.attributes.type == "click" and self.attributes.useOnKeyDown == false and self.attributes.clickbutton
+			if target and target.enabled then target.scripts.OnClick(target, button) end
+		end)
 		return frame
 	end
 

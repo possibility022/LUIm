@@ -3,7 +3,8 @@
 A complete replacement for the user interface of World of Warcraft, for **Retail** and **WoW: Forever**.
 
 LUIm is written from scratch and takes the look of LUI as its starting point. It is at the beginning: so far there are profiles,
-shared colors, the settings window and the unit frames.
+shared colors, the settings window, the unit frames and the dock, a slim bar with the menu of the game, a clock, switches for parts of
+the interface and bars for experience, reputation and honor.
 
 ## Use
 
