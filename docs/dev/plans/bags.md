@@ -11,13 +11,15 @@ From the owner, 2026-12-22, who uses BetterBags now and found AdiBags on Retail 
 - Items are **sorted**, as well as AdiBags did it. This is a must.
 - They can also be sorted **by the price in the auction house**, which the addon Auctionator knows: the most valuable first, inside each group.
 - The goods of a vendor are **one list to scroll**, not pages, as in BetterBags.
+- The vendor can be shown **as a list or as icons with prices**, chosen in the settings.
+- The player has control over all of this in the settings.
 - All of it has the look of LUIm.
 
 ## The look (proposed)
 
 As drawn in the chat: black background of 80 %, neon line on top in the accent, icons as in [icons.md](icons.md) with an edge in the color of the
 quality, eight in a row (as the owner had in AdiBags). At the top the free places, at the bottom the search and the money. The vendor has the same
-window, with rows of icon, name and price, and below them buying back, repairing and selling junk.
+window, as a list (rows of icon, name and price) or as a grid of icons with the price below each; both scroll. Below them are buying back, repairing and selling junk.
 
 ## Groups and sorting (proposed)
 
@@ -51,7 +53,26 @@ Each one can be used by itself.
 2. **The vendor:** the list, buying (also stacks), buying back, repairing, junk (`C_MerchantFrame.SellAllJunkItems`).
 3. **The bank**, with the same window. Bank tabs, the bank of the warband and the guild bank come last, where the client has them.
 
-Settings: columns, size of icons, background, order, which groups there are, vendor on or off.
+## Settings
+
+That there are settings for all of it, and the first row of the vendor, are the owner's wish; the rest and the defaults are proposed.
+
+| Page | Setting | Default |
+|---|---|---|
+| Bags | icons in a row; size of the icons; space between them | 8; as in [icons.md](icons.md); 5 |
+| | background; neon line top, bottom, both or none | 80 %; top |
+| | order: as AdiBags, price, quality, name | as AdiBags |
+| | price of the whole stack or of one | whole stack |
+| | groups: which there are, their order, junk and free places shown or not | all |
+| | line with the value in the tooltip | on |
+| | position, lock, reset | free |
+| Vendor | **list or icons with prices** | list |
+| | icons in a row (icons only); height of the window | 5 |
+| | vendor of LUIm, or the window of the game | LUIm |
+| | sell junk and repair by itself | off |
+| Bank | the same as for the bags, apart from them | icons in a row: 12 |
+
+A change shows at once while the window is open. Changes that need new places for the buttons wait until a fight is over.
 
 ## Building it
 
