@@ -79,7 +79,7 @@ ui.AcceptColor()
 ui.Update(1)
 Check(select(3, LUIm:GetColor("MAGE")) == 1, "a color is changed")
 window:OpenPage("colors", "resources")
-Check(Row(window, "Mana").control:GetValue()[1] == 0.12, "other groups are on other tabs")
+Check(Row(window, "Mana").control:GetValue()[1] == 0.31, "other groups are on other tabs")
 window:OpenPage("colors", "classes")
 local reset = window.pages.view.blocks[2].entries[1].row.buttons[1].frame
 ui.Click(reset)

@@ -84,7 +84,7 @@ off the screen), and a raid of up to 25 shows its real groups instead of filling
 
 LUI sets textures, fonts and borders for every single bar and text; LUIm has one shared style and, where wanted, an own one per unit.
 Not taken over: the full time of a cast ("1.5 / 3.0"), shield icons beside the cast bar, separate textures for the empty part of bars.
-LUI's unit frames have paler colors for mana, focus and energy than its shared palette, which LUIm uses.
+LUI has two palettes for resources. LUIm uses the paler colors of its unit frames for mana, focus and energy (decision of the owner).
 
 Next: stage 4 or 5, to be agreed on.
 
