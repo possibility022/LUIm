@@ -1,5 +1,5 @@
 -- Loads the whole addon the way the client does: the files of LUIm.toc in their order, with the real libraries of libs/, on the
--- frames of ui_frames.lua. Only oUF is replaced, by ouf.lua. Not a test itself:
+-- frames of ui_frames.lua. Only oUF is replaced, by ouf.lua. The tooltips of the game are in tooltip.lua. Not a test itself:
 --   local game = dofile("tests/fixtures/addon.lua")({savedVariables = {...}, forever = true})
 --   game.LUIm        the addon's table
 --   game.ui, game.env   see ui_frames.lua; game.ui.combat = true starts a fight, game.EndCombat() ends it
@@ -77,6 +77,7 @@ return function(options)
 	env.LUImDB = options.savedVariables
 	game.forever = options.forever
 	local oUF = dofile("tests/fixtures/ouf.lua")(game)
+	dofile("tests/fixtures/tooltip.lua")(game)
 
 	function game.LoadAddon()
 		local private, files = {oUF = oUF}, {}
