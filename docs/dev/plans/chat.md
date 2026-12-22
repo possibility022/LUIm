@@ -26,10 +26,8 @@ in the game.
 |---|---|
 | Panel | one black background of 30 % behind tabs and text, with the soft shadow of the unit frames, as faint as the background |
 | Active tab | a line of 2 px in the accent below its name; no textures of the game |
-| Tabs | only while the mouse is over the chat; their part of the panel comes and goes with them |
+| Tabs | while the mouse is over the chat, and when there is a new whisper, whose blinking tab would not be seen otherwise; their part of the panel comes and goes with them |
 | Box to type into | above the chat and its tabs, with a gap of 8; black at 70 %, edge of 1 px in the color of the channel, soft shadow |
-
-Proposed, not confirmed: the tabs also show when a tab has a new whisper, because the blinking of the game would not be seen otherwise.
 
 Not chosen: B, nearly without a background, and C, a glowing line in the accent between tabs and text.
 
