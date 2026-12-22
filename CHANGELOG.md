@@ -15,3 +15,6 @@
   large raids, frames that fade outside of fights or are tied to each other.
 - Lines between a frame and the one it belongs to, an own style for single units, scale, copying settings from another unit, more texts
   and formats, and settings for every part of the cast bar.
+- Dock: a slim bar with the menu of the game, a clock, and switches that show and hide the chat, the damage meter of the game and the
+  party and raid frames. A click on the clock hides all three or brings them back. It takes the place of the game's own menu and can be
+  dragged anywhere when it is unlocked in the settings.

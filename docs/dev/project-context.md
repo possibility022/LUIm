@@ -24,6 +24,9 @@ read from, not a code base to continue.
 - **Settings:** drawn with the UI toolkit in `ui/`, taken over from LUI Exte.
 - **Colors:** different colors must be supported everywhere. LUI's class colors are the defaults.
 - **Artwork** (orb, top bar, corner pieces): to be renewed. More modern, but keeping the neon feeling.
+  Decided on 2026-12-22: the direction "Dock" in place of the orb and its navigation bar, whose buttons were hard to hit and which could
+  not be moved. After a try of large tiles in the game the owner chose one slim bar: the menu of the game, the clock in the middle, the
+  switches. Locked by default, without a grip, horizontal only.
 - **Smoothness:** the interface has to feel fluid. Leave out needless animations and keep the CPU cost low.
 - **Modules:** each one is worked on separately. For every LUI module the owner decides whether it is dropped or reworked.
 - **Nameplates:** an ordinary module. What it will be is decided later; do not design it in advance.
@@ -33,11 +36,6 @@ read from, not a code base to continue.
 - **Integrations** with other addons (such as Bartender4) are wanted, but come later.
 - **License:** chosen much later (2026-12-22); until then there is no license file. LUIm is written from scratch, at most with the source
   of other repositories as a reference. The toolkit in `ui/` comes from LUI Exte, where it was written by the owner.
-
-## Proposed, not confirmed by the owner
-
-- Artwork made as grayscale textures with separate shape and glow layers, tinted in the game. Show 2 or 3 directions as
-  mock-ups before making the real textures.
 
 ## Stages
 
@@ -86,6 +84,8 @@ Allowed by the owner on 2026-12-22, by the rule about workarounds in `AGENTS.md`
 
 - `groups.lua` makes all group frames in advance, because restricted code does not work in Forever.
 - Auras are resized by scaling their container, because the buttons may not always be changed later.
+- The dock hides chat windows and tells the game with `SetChatWindowShown` that they are still open, because it would close a window of
+  the player's own for good. It also hides them again when the game shows them by itself.
 - Debuffs of others are dimmed as a second group of auras, with the filters `PLAYER` and `!PLAYER` of the game.
 
 Compared with LUI Exte on 2026-12-22: LUI ran in the simulator, and the places and sizes of its frames, bars, cast bars, texts and
@@ -107,7 +107,40 @@ The installer is written (2026-12-22). The owner installed "Compact" with it in 
 Health and power touch and share one shading, "LUIm Flat" and "LUIm Flat Lower", drawn for LUIm in place of "Armory" and about as dark as
 the "Flat" of SharedMedia, which the owner liked. The focus is placed from the middle of the screen, and the shards of warlocks stay above the frame.
 
-Next: stage 4 or 5, to be agreed on.
+Stage 4 has started with the dock (2026-12-22): `modules/dock/`. Corner pieces and the frames of panels (behind chat, minimap and
+meters) are still open. The switches are Chat, Damage and Group; the mock-up's Threat comes with the integration of a threat addon.
+Damage sets the CVar `damageMeterEnabled`, the switch of the game's own settings.
+
+The owner tried a first version in Forever: the switches seemed to work, the tiles were too big. Mock-ups for the game are drawn for a
+screen 768 units high, not 1080. The slim bar that followed was tried by the owner in Forever,
+who is content with it; which of the points below were checked is not known. How its menu works, read in Blizzard's files:
+
+- A protected button clicks the game's own button (`clickbutton`). Which buttons there are, and their order, is read from the game's
+  menu. Hidden buttons can be clicked, disabled ones cannot.
+- The button of the game's menu (Escape) is missing: it reacts only while the mouse is really above it, and `ToggleGameMenu` called by an
+  addon would taint the menu. The last button opens the settings of LUIm instead.
+- `MicroMenuContainer` is hidden with a plain `Hide` outside of combat. LUI uses a protected state driver for this in Retail, because of
+  taint. If the plain way causes errors there, the owner decides what to do.
+
+To check in the game:
+
+- Looks and font at the UI scale in use; that nothing of the game at the top center gets in the way.
+- Every button of the menu, outside of combat and in it, with "press on key down" on and off. No "action blocked", also afterwards in the
+  talents, the group finder and the bags. With single bags the bag button opens only the backpack.
+- The game's menu is gone and comes back with the setting, also after `/reload`, in a vehicle and in Edit Mode. The eye of the group
+  finder is still there. Tutorials of the game may point at the hidden menu.
+- Unlocked: dragging, also to the edges of the screen and into a fight, and the place after `/reload`.
+- `/reload` in combat: the bar is there at once, its menu works after the fight.
+- Chat: hiding and showing with several tabs, an undocked window and a whisper that opens a window, also in combat and in an
+  instance. No Lua errors from secret chat messages. After a `/reload` with the chat hidden all windows are there again.
+- Damage: the meter follows the switch, also in combat, without "action blocked". What Edit Mode hides stays hidden.
+- Group: party and raid frames, pressed in combat and outside of it. No "action blocked".
+- Clock: it shows what the minimap clock shows, with local and realm time, and changes with the minute.
+
+After the dock, wanted by the owner (2026-12-22): bars for experience and reputation in or below it. Draw it first. In LUI one bar shows
+at most two things and splits in halves, by priority: experience, reputation, honor (Forever); honor only on battlegrounds and in open
+PvP. So honor never shows while leveling with a watched faction. Proposed, not confirmed: split at the clock, honor before reputation
+on battlegrounds, and an option, off by default, to watch the faction that was gained last.
 
 ## The look of LUI's bars
 

@@ -27,11 +27,12 @@ unit frames, protected frames or the TOC file.
 | `core/bridge.lua` | The only link between the toolkit in `ui/` and LUIm. |
 | `core/slash.lua`, `core/startup.lua` | `/luim`; what happens at `ADDON_LOADED` and `PLAYER_LOGIN`. |
 | `modules/unitframes/` | The unit frames, on oUF (`LUIm.oUF`). `unitframes.lua` has the list of the units and says what the other files are for. |
+| `modules/dock/` | The dock: a slim bar with the game's menu, a clock and switches. `dock.lua` draws and moves it, `menu.lua` has the menu, `features.lua` says what each switch does. The bar is not protected; the buttons that open windows are, in a frame of their own. |
 | `installer/` | The installer: `installer.lua` is the window, `pages.lua` its pages. Opens at the first login and with `/luim install`. |
 | `options/` | The settings window, one file per page. It is built when it is first opened. |
 | `ui/` | Self-contained UI toolkit, API in `ui/README.md`. **It must not know LUIm, Ace or LibStub** (a test checks this). `/luim ui` opens its gallery. |
 | `libs/` | LibStub, CallbackHandler-1.0, AceDB-3.0, LibSharedMedia-3.0, oUF. **Not in git**: fetched by the packager or `tools/libs.ps1`, both from `.pkgmeta`. |
-| `media/` | Noto Sans (SIL Open Font License), Prototype (free for personal use, only together with `Prototype.txt`) and textures, drawn by `luajit tools/textures.lua`: change the formula there, not the files. Nothing is copied from LUI. |
+| `media/` | Noto Sans (SIL Open Font License), Prototype (free for personal use, only together with `Prototype.txt`), textures and icons, drawn by `luajit tools/textures.lua`: change the formula there, not the files. Nothing is copied from LUI. |
 | `tests/` | Offline tests; `tests/fixtures/addon.lua` loads the whole addon in the order of the TOC, with `ouf.lua` in place of the real oUF. |
 | `tools/` | `libs.ps1`, `deploy.ps1`, `preview.ps1`, for Windows and Linux. `sim/Dockerfile` is the simulator for the preview. Paths of the computer are in `tools/local.psd1` (ignored by git, optional except for `deploy.ps1`). |
 | `reference/wtf/` | The owner's settings of the old LUI and other addons, from Forever (2026) and Retail 9.0 (2020). **Not in git** and may be missing. Read only; start with its `README.md`. |

@@ -382,7 +382,15 @@ return function(options)
 	-- Blizzard's own names come first, so the client hides them before the toolkit's.
 	env.UISpecialFrames = {"ItemRefTooltip", "ColorPickerFrame"}
 	env.geterrorhandler = function() return function(err) errors[#errors + 1] = err end end
-	env.C_Timer = {After = function(delay, callback) timers[#timers + 1] = {delay, callback} end}
+	env.C_Timer = {
+		After = function(delay, callback) timers[#timers + 1] = {delay, callback} end,
+		NewTimer = function(delay, callback)
+			local timer = {delay = delay}
+			function timer:Cancel() self.cancelled = true end
+			timers[#timers + 1] = {delay, function() if not timer.cancelled then callback(timer) end end}
+			return timer
+		end,
+	}
 	env.GameTooltip = {
 		SetOwner = function(self, owner) self.owner, self.lines = owner, {} end,
 		SetText = function(self, text) self.lines[1] = text end,

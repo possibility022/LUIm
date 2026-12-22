@@ -59,6 +59,12 @@ return function(options)
 	env.GetCurrentRegion = function() return 3 end
 	env.GetCurrentRegionName = function() return "EU" end
 	env.GetLocale = function() return "enUS" end
+	-- The clock. Tests may replace these: the addon asks them anew every time.
+	env.date = os.date
+	env.STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
+	env.GetGameTime = function() return 12, 0 end
+	env.GetServerTime = function() return 0 end
+	env.GetCVarBool = function() return false end
 	env.C_UIFileAsset = setmetatable({}, {__index = function() return function() return true end end})
 	env.C_AddOns = {GetAddOnMetadata = function(addon, field) return addon == "LUIm" and field == "Version" and "0.1.0" or nil end}
 	env.LOCALIZED_CLASS_NAMES_MALE = {MAGE = "Magier"}

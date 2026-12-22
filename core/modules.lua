@@ -104,6 +104,7 @@ function LUIm:UpdateModules(profileChanged)
 			CallHook(module, "OnProfileChanged")
 		end
 	end
+	self.callbacks:Fire("ModulesChanged")
 end
 
 --- Whether the player wants the module, by the current profile.
