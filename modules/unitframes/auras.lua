@@ -25,23 +25,14 @@ local function CreateButton(container, options, button)
 	button:SetSize(SIZE, SIZE)
 	button:SetTooltipAnchorPoint("ANCHOR_BOTTOMRIGHT", 0, 0)
 
-	local edge = button:CreateTexture(nil, "BACKGROUND")
-	edge:SetAllPoints(button)
-	edge:SetColorTexture(0, 0, 0, 1)
+	local icon = LUIm:CreateIcon(button)
 	if look.kind then
 		-- The edge has the color of the kind of an aura: magic, curse and so on.
-		local kind = button:CreateTexture(nil, "BORDER")
-		kind:SetAllPoints(button)
-		kind:SetColorTexture(1, 1, 1, 1)
-		button:AddDispelTypeTexture(kind, {
+		button:AddDispelTypeTexture(LUIm:CreateIconEdge(button), {
 			style = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset, showWhenHarmful = true, showWhenHelpful = true,
 			showWithoutDispelType = false, customDispelColorMap = LUIm.oUF.colors.dispel,
 		})
 	end
-	local icon = button:CreateTexture(nil, "ARTWORK")
-	icon:SetPoint("TOPLEFT", button, "TOPLEFT", 1, -1)
-	icon:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, 1)
-	icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	if options.dimmed then
 		icon:SetDesaturated(look.dimGray)
 		icon:SetVertexColor(look.dimBrightness, look.dimBrightness, look.dimBrightness)

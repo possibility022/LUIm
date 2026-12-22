@@ -270,6 +270,9 @@ return function(options)
 	function Region:SetAlphaFromBoolean(value, yes, no) self.alpha = value and yes or no end
 	function Region:SetReverse() end
 	function Region:SetDrawEdge() end
+	function Region:SetDrawSwipe() end
+	function Region:SetDrawBling() end
+	function Region:SetHideCountdownNumbers() end
 	function Region:SetShadowColor() end
 	function Region:SetShadowOffset() end
 	function Region:GetUnboundedStringWidth() return Length(self.text or "") * FontSize(self) / 2 end

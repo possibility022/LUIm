@@ -80,6 +80,24 @@ units.target.debuffs.dim = false
 Update("target")
 Check(own.calls.SetAuraGroupFilterString == "HARMFUL" and not others.calls.SetAuraGroupEnabled, "unless that is turned off")
 units.target.debuffs.dim = true
+-- The game makes the buttons and hands them over.
+local function MakeButton(container, options)
+	local button = env.CreateFrame("Button", nil, container)
+	button:SetPoint("TOPLEFT", env.UIParent, "TOPLEFT", 0, 0)
+	for _, name in ipairs({"SetTooltipAnchorPoint", "SetIcon", "SetDurationCooldown", "SetApplicationCount", "SetDurationText"}) do
+		button[name] = function(self, region) self[name .. "Result"] = region end
+	end
+	function button:AddDispelTypeTexture(texture, settings) self.kindTexture, self.kindSettings = texture, settings end
+	container:CreateButton(options or {}, button)
+	return button
+end
+local button = MakeButton(debuffs)
+Check(units.target.debuffs.kind and button.kindTexture.color[1] == 1 and not button.kindSettings.showWithoutDispelType, "an aura shows its kind, which the game colors")
+Check(button:GetWidth() == 26 and button.SetIconResult:GetWidth() == 22, "with an edge of 2")
+debuffs.look = {kind = false}
+Check(not rawget(MakeButton(debuffs), "kindSettings"), "unless that is turned off")
+debuffs.look = units.target.debuffs
+Check(own.calls.SetAuraGroupLayout.elementSpacing == 5, "auras are 5 apart")
 Check(#module.frames.party[1].debuffs.groups == 1, "the group is only made where it is wanted")
 units.target.debuffs.size, units.target.debuffs.mine, units.target.debuffs.count = 52, true, 3
 Update("target")
@@ -229,6 +247,7 @@ Update("player")
 Check(player.Portrait.kind == "Texture" and player.Portrait.showClass and player.Portrait:GetWidth() == player:GetHeight(), "or as a picture")
 game.units.player.threat = 3
 player.ThreatIndicator.Override(player, "event", "player")
+Check(player.Totems[2]:GetLeft() - player.Totems[1]:GetRight() == 5 and player.Totems[1].Icon:GetWidth() == 20, "with the look and the space of all icons")
 Check(player.backdrop.pieces[1].color[2] == 0.75, "aggro colors the border")
 game.units.player.threat = game.SECRET
 player.ThreatIndicator.Override(player, "event", "player")

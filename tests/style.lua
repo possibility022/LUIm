@@ -64,6 +64,18 @@ backdrop:SetFillColor(0, 0, 1, 0)
 Check(backdrop.pieces[8].color[1] == 1 and backdrop.pieces[8].color[4] == 0.7, "the shadow can have any color")
 Check(backdrop.fill.color[3] == 1 and backdrop.fill.color[4] == 0, "the fill too")
 
+-- ##### Icons ########################################################################################################
+local button = env.CreateFrame("Frame", nil, env.UIParent)
+button:SetSize(26, 26)
+button:SetPoint("BOTTOMLEFT", env.UIParent, "BOTTOMLEFT", 100, 100)
+local icon, shadow = LUIm:CreateIcon(button)
+Check(Is(icon, 102, 102, 22, 22) and icon.coord[1] == 0.08 and icon.coord[2] == 0.92, "an icon is cut and leaves an edge of 2")
+Check(Is(shadow.fill, 99, 99, 28, 28) and shadow.fill.color[1] == 0 and shadow.fill.color[4] == 1, "around the edge is a black line of 1")
+Check(Is(shadow, 97, 97, 32, 32) and shadow.pieces[1]:GetWidth() == 4, "and a small shadow")
+local edge = LUIm:CreateIconEdge(button)
+Check(Is(edge, 100, 100, 26, 26) and edge.color[1] == 1, "the edge can have a color")
+Check(edge.layer == "BORDER" and edge.subLevel > (shadow.pieces[1].subLevel or 0) and icon.layer == "ARTWORK", "above the shadow and below the picture")
+
 -- ##### Bars #########################################################################################################
 local bar = LUIm:CreateBar(owner)
 Check(bar.barTexture == LUIm:GetMedia("statusbar", "LUIm Gradient") and bar.empty:GetTexture() == bar.barTexture, "a bar has a texture, also where it is empty")
