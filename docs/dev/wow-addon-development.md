@@ -172,7 +172,8 @@ These are well-known community resources. They weren't re-checked for this docum
 ## 9. Working without a game client
 
 - The repository has no in-game test harness. `tests/*.lua` run under plain Lua 5.1 with fixtures; see `AGENTS.md`.
-- `libs/` isn't committed. `tools\libs.ps1` copies them from an installed addon; the packager fetches them from
-  `.pkgmeta` (e.g. run the BigWigs packager locally with `-d -z` to skip upload and zip).
+- `libs/` isn't committed. `tools/libs.ps1` downloads them from the addresses in `.pkgmeta`, or copies them from
+  an installed addon. The packager fetches them too (e.g. run the BigWigs packager locally with `-d -z` to skip upload and zip).
+- `tools/preview.ps1` loads the addon in a simulator, for Lua errors and screenshots of both clients.
 - Things that only the client can verify: real taint and blocked actions, secret-value behaviour in combat or instances,
   layout and visuals, and Forever-specific frames. Say so when handing work back.

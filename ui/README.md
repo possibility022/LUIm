@@ -152,7 +152,7 @@ Your own widgets take part with `UI:Register(widget, order)` and a `Style` metho
 ## Testing
 
 `tests/ui_theme.lua`, `tests/ui_controls.lua` and `tests/ui_layout.lua` run the real files on the frames of
-`tests/fixtures/ui_frames.lua`: `tests/run.sh ui_theme ui_controls ui_layout`, or `tests\run.ps1` on Windows.
+`tests/fixtures/ui_frames.lua`: `tests/run.ps1 ui_theme ui_controls ui_layout` (on Linux with `pwsh` in front).
 `tests/ui_fuzz.lua` uses random pages in random ways and names the seed when something breaks; its head says how to run it
 longer. Looks, taint and speed have to be checked in the game.
 

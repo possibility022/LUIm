@@ -26,9 +26,9 @@ unit frames, protected frames or the TOC file.
 | `core/slash.lua`, `core/startup.lua` | `/luim`; what happens at `ADDON_LOADED` and `PLAYER_LOGIN`. |
 | `options/` | The settings window, one file per page. It is built when it is first opened. |
 | `ui/` | Self-contained UI toolkit, API in `ui/README.md`. **It must not know LUIm, Ace or LibStub** (a test checks this). `/luim ui` opens its gallery. |
-| `libs/` | LibStub, CallbackHandler-1.0, AceDB-3.0, LibSharedMedia-3.0. **Not in git**: fetched by the packager (`.pkgmeta`) or `tools\libs.ps1`. |
+| `libs/` | LibStub, CallbackHandler-1.0, AceDB-3.0, LibSharedMedia-3.0. **Not in git**: fetched by the packager or `tools/libs.ps1`, both from `.pkgmeta`. |
 | `tests/` | Offline tests; `tests/fixtures/addon.lua` loads the whole addon in the order of the TOC. |
-| `tools/` | `libs.ps1`, `deploy.ps1`, `preview.ps1`. Paths of the computer are in `tools/local.psd1` (ignored by git). |
+| `tools/` | `libs.ps1`, `deploy.ps1`, `preview.ps1`, for Windows and Linux. `sim/Dockerfile` is the simulator for the preview. Paths of the computer are in `tools/local.psd1` (ignored by git, optional except for `deploy.ps1`). |
 
 Modules go into `modules/<name>/`, listed in the TOC between the core and the settings window.
 
@@ -103,7 +103,11 @@ function module:OnProfileChanged() self:Update() end   -- still on, but every se
 .\tools\preview.ps1 -Errors      # Lua errors in the simulator; without -Errors a screenshot
 ```
 
-Needed: LuaJIT or Lua 5.1 as `luajit`, and `luacheck`. The tests load the real files and the real libraries on hand-written
+On Linux write `pwsh tests/run.ps1`, `pwsh tools/preview.ps1 -Errors` and so on. There the preview runs in Docker, without the
+game; check both clients with `-Client retail` and `-Client forever`. The scripts have to keep working in Windows PowerShell 5.1
+and in PowerShell 7 on Linux.
+
+Needed: `luajit` and `luacheck`; `svn` for `libs.ps1` and Docker for the preview, see `README.md`. The tests load the real files and the real libraries on hand-written
 frames. Any luacheck warning fails the run: fix it, or add an inline `-- luacheck: ignore <code>` with the reason.
 
 For every bug fix add a `Check(condition, "why")` to the closest file in `tests/`. New files there are picked up by themselves.

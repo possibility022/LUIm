@@ -42,7 +42,7 @@ The order is a proposal and can change. Agree on the scope with the owner before
 ## Status
 
 Stage 1 is written (2026-12-22): skeleton, profiles, module system, colors, settings window, tests and scripts. The offline
-tests, luacheck and the simulator pass. **Nobody has tried it in the game yet**, neither in Forever nor in Retail.
+tests, luacheck and the simulator pass, on Windows and Linux and in both clients. **Nobody has tried it in the game yet**, neither in Forever nor in Retail.
 
 To check in the client before stage 2 starts:
 
@@ -74,12 +74,14 @@ Values of the player frame in LUI Exte, as the starting point for stage 2 (sourc
 |---|---|
 | LuaJIT (Lua 5.1 dialect) | runs the offline tests in `tests/` |
 | luacheck | lint, configured in `.luacheckrc` |
+| PowerShell | runs the scripts: Windows PowerShell 5.1, or PowerShell 7 (`pwsh`) on Linux |
 | `tests/run.ps1` | runs all tests and luacheck, or only the named tests |
 | wow-ui-sim | simulator of the WoW interface, for screenshots and Lua errors without the game |
-| `tools/preview.ps1` | loads the working tree in wow-ui-sim: screenshot, `-ExecLua`, `-Errors` |
-| `tools/libs.ps1` | fills `libs/` (not in git) from a local folder |
+| `tools/preview.ps1` | loads the working tree in wow-ui-sim: screenshot, `-ExecLua`, `-Errors`. Uses the simulator of `tools/local.psd1`, or else Docker with `-Client retail` or `forever` |
+| `tools/sim/Dockerfile` | the simulator for Docker: both clients and Blizzard's interface files, without the game's textures and fonts. The version is `$simVersion` in `preview.ps1` |
+| `tools/libs.ps1` | fills `libs/` (not in git) from the addresses in `.pkgmeta` (needs `svn`), or from a local folder |
 | `tools/deploy.ps1` | backs up the `WTF` folder with 7-Zip and copies the addon to the game; `-WhatIf` only shows what it would do |
-| `tools/local.psd1` | paths of this computer, not in git; copy `tools/local.example.psd1` |
+| `tools/local.psd1` | paths of this computer, not in git; copy `tools/local.example.psd1`. Only `deploy.ps1` cannot do without |
 | `/luim ui` in the game | gallery of the UI toolkit |
 | BigWigs packager | builds a release from `.pkgmeta` and fetches the libraries |
 
