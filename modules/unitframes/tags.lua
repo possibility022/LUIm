@@ -109,12 +109,9 @@ end
 
 -- The level in the color of its difficulty.
 Add("level", "UNIT_LEVEL PLAYER_LEVEL_UP", function(unit)
-	local level, own = UnitEffectiveLevel(unit), UnitEffectiveLevel("player")
-	if issecretvalue(level) or issecretvalue(own) then return level end
-	local difference = level - own
-	local key = (level <= 0 or difference >= 5) and "DiffSkull" or difference >= 3 and "DiffHard" or difference >= -2 and "DiffEqual"
-		or difference >= -8 and "DiffEasy" or "DiffLow"
-	return Markup(LUIm:GetColor(key)) .. (level > 0 and level or "??") .. "|r"
+	local level = UnitEffectiveLevel(unit)
+	if issecretvalue(level) then return level end
+	return Markup(LUIm:GetLevelColor(level)) .. (level > 0 and level or "??") .. "|r"
 end)
 
 -- ####################################################################################################################

@@ -13,7 +13,7 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local UI = LUIm.UI
 
-local C_Timer, CreateFrame, floor, max, min = C_Timer, CreateFrame, math.floor, math.max, math.min
+local C_Timer, CreateFrame, floor, KeepOnScreen = C_Timer, CreateFrame, math.floor, LUIm.KeepOnScreen
 
 local CORNERS = 6 -- how far the neon corners are outside of the map
 local LEVEL = 5 -- leaves room below the map for its shadow
@@ -83,26 +83,9 @@ end
 -- ##### Place ########################################################################################################
 -- ####################################################################################################################
 
--- How far something may be moved along one side of the screen, when it is tied to its start, its end or its middle.
-local function GetRange(room, atStart, atEnd)
-	room = max(0, room)
-	if atStart then return 0, room end
-	if atEnd then return -room, 0 end
-	return -room / 2, room / 2
-end
-
--- x and y that keep the map on the screen.
-local function Clamp(x, y)
-	local settings = Map.db.profile
-	local point, size = settings.point, settings.size
-	local left, right = GetRange(UIParent:GetWidth() - size, point:find("LEFT"), point:find("RIGHT"))
-	local bottom, top = GetRange(UIParent:GetHeight() - size, point:find("BOTTOM"), point:find("TOP"))
-	return max(left, min(right, x)), max(bottom, min(top, y))
-end
-
 local function GetPlace()
 	local settings = Map.db.profile
-	return Clamp(settings.x, settings.y)
+	return KeepOnScreen(settings.point, settings.x, settings.y, settings.size, settings.size)
 end
 
 --- Put the map where the settings say, but never off the screen. What is saved stays.
@@ -114,7 +97,7 @@ end
 
 local function Move(x, y)
 	local settings = Map.db.profile
-	x, y = Clamp(x, y)
+	x, y = KeepOnScreen(settings.point, x, y, settings.size, settings.size)
 	x, y = floor(x + 0.5), floor(y + 0.5)
 	if x == settings.x and y == settings.y then return end
 	settings.x, settings.y = x, y
