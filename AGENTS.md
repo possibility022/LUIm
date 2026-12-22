@@ -88,7 +88,8 @@ function module:OnProfileChanged() self:Update() end   -- still on, but every se
    duration and curve objects).
 2. **Combat lockdown and taint.** Don't touch protected frames in combat. Prefer `hooksecurefunc` / `HookScript` over
    replacing Blizzard functions, and don't write to state that Blizzard's secure code reads.
-3. **Other addons.** Don't change their saved variables or profiles. LUIm has to run beside the old addon: the globals `LUI`,
+3. **Other addons.** Don't change their saved variables or profiles. The one exception is the installer, when the player chooses it there: it
+   works on a copy of the profile in use, whose name starts with `LUIm`, and never changes a profile of the player. LUIm has to run beside the old addon: the globals `LUI`,
    `LUI_ExteDB` and the command `/lui` are not ours.
 4. **Client differences.** Probe for the feature (`type(C_Foo.Bar) == "function"`, `_G.SomeFrame ~= nil`) and use
    `LUIm.IsRetail` / `LUIm.IsForever` only when that is not possible. Every change works on both clients or is gated.

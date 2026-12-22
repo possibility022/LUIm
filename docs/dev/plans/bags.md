@@ -1,0 +1,106 @@
+# Plan: bags and the vendor
+
+**Status (2026-12-22): planned, no code is written.** The owner decided that LUIm gets bags of its own, and what is in "Goal". The rest is proposed.
+Do not start before the owner says so.
+
+## Goal
+
+From the owner, 2026-12-22, who uses BetterBags now and found AdiBags on Retail the best:
+
+- **Bags of LUIm's own**, not a theme for BetterBags (which would have been possible and was offered).
+- Items are **sorted**, as well as AdiBags did it. This is a must.
+- They can also be sorted **by the price in the auction house**, which the addon Auctionator knows: the most valuable first, inside each group.
+- The goods of a vendor are **one list to scroll**, not pages, as in BetterBags.
+- The vendor can be shown **as a list or as icons with prices**, chosen in the settings.
+- The player has control over all of this in the settings.
+- All of it has the look of LUIm.
+
+## The look (proposed)
+
+As drawn in the chat: black background of 80 %, neon line on top in the accent, icons as in [icons.md](icons.md) with an edge in the color of the
+quality, eight in a row (as the owner had in AdiBags). At the top the free places, at the bottom the search and the money. The vendor has the same
+window, as a list (rows of icon, name and price) or as a grid of icons with the price below each; both scroll. Below them are buying back, repairing and selling junk.
+
+## Groups and sorting (proposed)
+
+As in AdiBags, read in `widgets/Section.lua` and `core/DefaultFilters.lua`:
+
+- Groups: new items, quest, equipment, to use, crafting, the rest, junk, free places. A group can be folded.
+- Inside a group: place on the body, kind, quality, level, name, then the larger stack. In the settings also: price (see below), quality
+  first, or name.
+- **Sorting is only how the items are shown.** They stay in their places in the real bags. A button can also sort the real bags with the game's
+  own `C_Container.SortBags`, which both clients have.
+
+## Sorting by price
+
+The owner's wish; the details are proposed. Auctionator (360 at the owner's, for both clients) has public functions for other addons:
+`Auctionator.API.v1.GetAuctionPriceByItemLink("LUIm", link)` gives the last price it saw for one item, or nil, and `RegisterForDBUpdate` tells when there
+are new ones.
+
+- **What counts** is the value of the whole stack: price times number. A setting changes that to the price of one.
+- **Soulbound items** cannot be sold in the auction house, and some items have no price yet. For them the price of a vendor counts. What has no
+  price at all comes last, in the usual order.
+- **Shown:** the tooltip has a line with the value and where it comes from. The order is changed with a button in the window of the bags, so that
+  it takes one click before going to the auction house.
+- **Without Auctionator** the prices of vendors are used, and the settings say so. LUIm changes nothing in Auctionator.
+- Prices are read once for each item and kept until Auctionator has new ones, never inside the sorting.
+
+## Stages
+
+Each one can be used by itself.
+
+1. **The bags:** `modules/bags/`: window, groups, sorting (also by price), search, money. Opened by the game's keys and the button in the dock.
+2. **The vendor:** the list, buying (also stacks), buying back, repairing, junk (`C_MerchantFrame.SellAllJunkItems`).
+3. **The bank**, with the same window. Bank tabs, the bank of the warband and the guild bank come last, where the client has them.
+
+## Settings
+
+That there are settings for all of it, and the first row of the vendor, are the owner's wish; the rest and the defaults are proposed.
+
+| Page | Setting | Default |
+|---|---|---|
+| Bags | icons in a row; size of the icons; space between them | 8; as in [icons.md](icons.md); 5 |
+| | background; neon line top, bottom, both or none | 80 %; top |
+| | order: as AdiBags, price, quality, name | as AdiBags |
+| | price of the whole stack or of one | whole stack |
+| | groups: which there are, their order, junk and free places shown or not | all |
+| | line with the value in the tooltip | on |
+| | position, lock, reset | free |
+| Vendor | **list or icons with prices** | list |
+| | icons in a row (icons only); height of the window | 5 |
+| | vendor of LUIm, or the window of the game | LUIm |
+| | sell junk and repair by itself | off |
+| Bank | the same as for the bags, apart from them | icons in a row: 12 |
+
+A change shows at once while the window is open. Changes that need new places for the buttons wait until a fight is over.
+
+## Building it
+
+- **Buttons of the game:** `ContainerFrameItemButtonTemplate`. Using an item is protected, so the click has to stay the game's own. An addon must
+  not write any field that this click reads, or using items fails with `ADDON_ACTION_FORBIDDEN`. BetterBags had this in 12.1.7: calling
+  `Initialize` or `UpdateExtended` of the button was enough. Check with `/console taintLog 1` at every stage.
+- **All buttons are made before the first fight**, enough for every place, and are only filled later. Test how far they can be moved in combat;
+  otherwise the arrangement waits until the fight is over, and only contents and numbers change.
+- Several changes at once (looting, selling junk) lead to one update in the next picture, not to one for each event. Compare items by values read
+  once, not inside the sorting.
+- Item data may arrive late: wait for the game's event, then sort again.
+- Another bag addon is on: LUIm's bags stay off, and the settings say why.
+
+## The window of the game's vendor
+
+What a right click on an item does (sell or use) depends on the game's own vendor window being open. So it stays open, but under a hidden frame, and
+LUIm draws its own list, as BetterBags does. This is a workaround; **the owner agreed to it on 2026-12-22** (rule 6 in `AGENTS.md`), for this window only.
+
+- LUIm writes no fields of the game's window and does not change its tab.
+- A window under a hidden frame does not run its `OnHide`, which normally ends the visit. LUIm has to end it itself, once, however its list is closed:
+  close button, Escape, another window of the game, walking away.
+- With the vendor turned off in the settings, or the module off, the game's window goes back to its place.
+
+## Limits
+
+- A price is as old as the last scan of the auction house by the player. Auctionator can tell the age in days; a very old one could be marked later.
+- This is the largest module after the unit frames. BetterBags is the pattern to compare with; it is under the MIT license. AdiBags is under the
+  GPL: read it, copy nothing.
+- The code of the game and of BetterBags was read, nothing was tried in the game.
+- **In the game**, both clients, at every stage: use, equip, split, move, sell and destroy items; in a fight too; full bags; a new bag; a vendor with
+  many goods.

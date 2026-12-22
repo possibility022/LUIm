@@ -1,0 +1,77 @@
+# Plan: one look for all icons
+
+**Status (2026-12-22): planned, no code is written.** The goal and the look were chosen by the owner, the steps are proposed. Do not
+start before the owner says so.
+
+## Goal
+
+Icons look the same everywhere: on the action bars (Bartender4), on the player's own buffs and debuffs, and on the debuffs of the
+target.
+
+## How it is now
+
+| Icons | Drawn by | Look |
+|---|---|---|
+| Action bars | Bartender4, skinned by Masque | The skin chosen in Masque |
+| The player's buffs and debuffs near the minimap | The game, given to Masque by the addon BlizzBuffsFacade | A skin of Masque, chosen for a group of its own |
+| Buffs and debuffs of unit frames | `modules/unitframes/auras.lua` | Edge of 1 px, black; in the color of the kind only with an option that is off; no shadow |
+| Icon of the cast bar, totems | `castbar.lua`, `extras.lua` in `modules/unitframes/` | The soft shadow of `LUIm:CreateBackdrop` |
+
+## The look
+
+Chosen by the owner on 2026-12-22 from a drawing in the chat, not from a picture of the game: variant B, "thick edge", with shadow 2
+and spacing 5. All numbers are pixels of that drawing, where auras were 34 and action buttons 44 wide. Check them in the game.
+
+| Part | Value |
+|---|---|
+| Icon | cut to 0.08-0.92, as LUIm does already |
+| Edge | 2 px; the color of the kind (magic, curse, poison, disease), otherwise black |
+| Line around the edge | 1 px, black |
+| Shadow | black and small: 2 px of blur, reaching about 1 px further than the icon |
+| Active action button | edge in cyan, 0 / 0.82 / 1 in the drawing; proposed: the accent of LUIm |
+| Space between icons | 5 |
+
+Not chosen: A, an edge of 1 px with a larger shadow, and C, a glow in the color of the kind.
+
+## Steps
+
+1. **Shared style:** one function for icons in `core/style.lua`, on top of `LUIm:CreateBackdrop`: crop, edge, shadow. It knows nothing about
+   unit frames.
+2. **Unit frames:** auras of all units, the icon of the cast bar and totems use it. In `defaults.lua` the auras get `spacing = 5` (now 2) and
+   `kind = true` (now off), without which the edge has no color. Eight icons of 26 are then 243 wide and still fit the frame of 250.
+3. **Skin for Masque:** LUIm adds a skin "LUIm" with Masque's `AddSkin`, only when Masque is there. It covers Bartender4, and the
+   player's buffs with BlizzBuffsFacade.
+4. **Page of the installer** for Bartender4 and Masque, see below.
+5. **In the game:** compare all of them side by side in Forever, also in combat. Retail when it can be tested.
+
+## The installer
+
+Decided by the owner on 2026-12-22: the installer sets up Bartender4 and Masque, each on a copy of the profile in use with a name that starts with
+`LUIm`, as with Prat in [chat.md](chat.md) and by rule 3 in `AGENTS.md`. It happens only when the player chooses it.
+
+Proposed, from the code of the versions the owner has in Forever:
+
+- **Masque** (`MasqueDB`, an AceDB): in the copy the groups of Bartender4 and of the player's buffs get the skin "LUIm". Other groups, such as those
+  of the bags, stay as they are. A group can have settings of its own instead of those above it (`Inherit`), so each one is set.
+- **Bartender4** (`Bartender4DB`, an AceDB): in the copy the space between the buttons (`padding`) becomes 5. The owner has 0 on most bars, so
+  every bar gets wider or higher: twelve buttons by about 55. The installer says so; the places of the bars stay as they are and may
+  need to be moved by hand.
+- Out of combat only, because the action bars are protected. Choosing the old profile in both addons brings everything back.
+- An addon that is missing is only suggested.
+
+Where the bars stand is not part of this plan.
+
+## Limits
+
+- Without the installer the player chooses the skin in Masque and the space in Bartender4. LUIm writes to the settings of other addons only as
+  described above.
+- The space between the buffs near the minimap belongs to the game. A skin cannot change it.
+- Aura buttons may not always be changed after they are made, and their container is scaled, so an edge or a shadow scales with it. A
+  change of the look may need a `/reload`.
+- In combat the kind of a debuff can be secret. BlizzBuffsFacade then keeps the color of the game's own border, so debuffs near the
+  minimap may look a little different.
+- ElvUI has one place for its look too, which all its modules use. Only that idea is taken: its code is "all rights reserved".
+
+## Not in this plan
+
+Action bars of LUIm's own in place of Bartender4. That would be a large module; it could use the same style later.
