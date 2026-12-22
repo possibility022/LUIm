@@ -35,7 +35,7 @@ Chosen by the owner on 2026-12-22 from a drawing in the chat: C, "few bars", wit
 |---|---|
 | 1, 6 | two rows of 12 in the middle at the bottom, from 5 to 100 above the edge |
 | 5, 13, 3, 4 | four columns of 12 at the right edge, 195 wide together, below the minimap |
-| Pet, stances | **not beside the rows** (the owner). Proposed: one thin line above them, buttons of 30, pet at the left and stances at the right |
+| Pet, stances | one thin line above the rows, not beside them (chosen by the owner); buttons of 30, pet at the left and stances at the right |
 
 Which bar goes into which column is proposed. The thin line fits between the rows and the cast bar, from 107 to 137 above the edge.
 
