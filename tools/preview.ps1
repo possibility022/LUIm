@@ -5,6 +5,7 @@
 #        .\tools\preview.ps1 -Client forever        the other client (Docker only; default: retail)
 #        .\tools\preview.ps1 -OutFile x.png -Width 2560 -Height 1440
 #        .\tools\preview.ps1 -ExecLua 'SlashCmdList.LUIM("")' (or -ExecLua '@C:\path\file.lua')
+#        .\tools\preview.ps1 -Class rogue           play another class
 #        .\tools\preview.ps1 -Errors                list unique Lua errors instead of a screenshot
 [CmdletBinding()]
 param(
@@ -13,6 +14,7 @@ param(
     [int]$Width = 1920,
     [int]$Height = 1080,
     [string]$ExecLua,
+    [string]$Class,
     [switch]$Errors,
     [int]$TimeoutSec = 180
 )
@@ -80,6 +82,7 @@ function ConvertTo-SimPath([string]$Path) {
 # Never add --window-size: it is GUI only and pops a modal error dialog.
 $simArgs = @('--addons-path', (ConvertTo-SimPath $addons), '--session-wtf-path', (ConvertTo-SimPath $sessionWtf),
     '--no-saved-vars', '--allow-ui-version-mismatch', '--delay', '3000')
+if ($Class) { $simArgs += '--class', $Class }
 if ($ExecLua) {
     # Passed as @file so that quotes and line breaks survive the command line.
     $luaFile = Join-Path $logs "luim-$stamp.exec.lua"
