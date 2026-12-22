@@ -1,0 +1,95 @@
+# Project context
+
+Read this first when you take over work on LUIm. It holds the goal, the decisions made so far and what comes next.
+Technical rules are in `AGENTS.md`. Update this file when a decision is made or a stage is finished.
+
+## Goal
+
+LUIm is a new World of Warcraft addon that replaces and sets up practically the whole interface, the way ElvUI and LUI do.
+It is written from scratch and based on the look of LUI. The old addon (LUI Exte, `possibility022/LUI_Exte`) is a source to
+read from, not a code base to continue.
+
+## Decisions by the project owner
+
+- **Clients:** Retail and WoW: Forever, both from the start.
+- **Unit frames:** built on oUF. The default look of LUI's bars must be kept, above all the border and the soft shadow.
+- **Settings:** drawn with the UI toolkit in `ui/`, taken over from LUI Exte.
+- **Colors:** different colors must be supported everywhere. LUI's class colors are the defaults.
+- **Artwork** (orb, top bar, corner pieces): to be renewed. More modern, but keeping the neon feeling.
+- **Smoothness:** the interface has to feel fluid. Leave out needless animations and keep the CPU cost low.
+- **Modules:** each one is worked on separately. For every LUI module the owner decides whether it is dropped or reworked.
+- **Nameplates:** an ordinary module. What it will be is decided later; do not design it in advance.
+- **Installer and integrations** with other addons (such as Bartender4) are wanted, but come later.
+
+## Proposed, not confirmed by the owner
+
+- License: GPLv3, because LUI uses it and parts of LUI are taken over. There is no license file until this is decided.
+- Artwork made as grayscale textures with separate shape and glow layers, tinted in the game. Show 2 or 3 directions as
+  mock-ups before making the real textures.
+
+## Stages
+
+1. **Foundation:** addon skeleton, profiles, module system, colors, settings window, tests, preview and deploy scripts.
+2. **Shared style:** one place for border, shadow and textures, compared with LUI on screenshots. It must not depend on unit
+   frames, so that other modules can use it.
+3. **Unit frames:** oUF is embedded here. Player and target first, then the rest.
+4. **New artwork.**
+5. **Remaining modules**, nameplates among them, one at a time.
+6. **Installer and integrations.**
+
+The order is a proposal and can change. Agree on the scope with the owner before starting a stage.
+
+## Status
+
+Stage 1 is written (2026-12-22): skeleton, profiles, module system, colors, settings window, tests and scripts. The offline
+tests, luacheck and the simulator pass. **Nobody has tried it in the game yet**, neither in Forever nor in Retail.
+
+To check in the client before stage 2 starts:
+
+- LUIm loads without errors, alone and next to LUI Exte; `/luim`, `/luim ui` and `/luim help` work.
+- A change of the accent or of a color shows at once and is still there after `/reload`.
+- Profiles: new, copy, reset, delete, and a second character.
+- The window opens in combat and closes with Escape.
+
+Next: stage 2. No module exists yet.
+
+## The look of LUI's bars
+
+Values of the player frame in LUI Exte, as the starting point for stage 2 (sources there:
+`modules/unitframes/defaults/player.lua`, `modules/unitframes/layout/layout.lua`):
+
+| Part | Value |
+|---|---|
+| Frame | 250 x 43 |
+| Backdrop | black, reaches 4 px beyond the frame on every side, texture "Blizzard Tooltip" |
+| Border | `media/borders/glow.tga`, black, edge size 5, insets 3 |
+| Health bar | 250 x 30, texture `LUI_Gradient`, color 0.25 / 0.25 / 0.25 |
+| Power bar | 250 x 10, offset -32, texture `LUI_Minimalist`, class color |
+| Bar backgrounds | the bar's own color times 0.4 |
+| Castbar border | the same glow texture, thickness 4, black at 0.7 alpha |
+
+## Tools
+
+| Tool | What it is for |
+|---|---|
+| LuaJIT (Lua 5.1 dialect) | runs the offline tests in `tests/` |
+| luacheck | lint, configured in `.luacheckrc` |
+| `tests/run.ps1` | runs all tests and luacheck, or only the named tests |
+| wow-ui-sim | simulator of the WoW interface, for screenshots and Lua errors without the game |
+| `tools/preview.ps1` | loads the working tree in wow-ui-sim: screenshot, `-ExecLua`, `-Errors` |
+| `tools/libs.ps1` | fills `libs/` (not in git) from a local folder |
+| `tools/deploy.ps1` | backs up the `WTF` folder with 7-Zip and copies the addon to the game; `-WhatIf` only shows what it would do |
+| `tools/local.psd1` | paths of this computer, not in git; copy `tools/local.example.psd1` |
+| `/luim ui` in the game | gallery of the UI toolkit |
+| BigWigs packager | builds a release from `.pkgmeta` and fetches the libraries |
+
+Libraries in the addon: LibStub, CallbackHandler-1.0, AceDB-3.0, LibSharedMedia-3.0; oUF follows in stage 3. No AceAddon,
+AceConfig or AceGUI: LUIm has its own module system and draws its settings with `ui/`.
+
+For artwork nothing is decided. Scripts and Blender are the candidates.
+
+## Testing
+
+Tests, luacheck and the preview run without the game and do not replace it: taint, secret values in combat, looks and speed
+have to be checked in the client. The owner tests in Forever. Retail has not been available for testing, so say so whenever
+something is only checked offline.

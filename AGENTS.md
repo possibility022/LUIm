@@ -1,0 +1,119 @@
+# LUIm: instructions for coding agents
+
+**Read [docs/dev/project-context.md](docs/dev/project-context.md) first:** the goal, the owner's decisions and the stages.
+
+LUIm is a complete World of Warcraft UI replacement written in Lua 5.1 (WoW's dialect). One codebase serves two clients:
+
+- **Retail** (Midnight, patch 12.1.x, interface `120107`)
+- **WoW: Forever** (client `1.60.x`, interface `16001`). It runs on the Mainline (Midnight) engine with vanilla-era gameplay.
+
+For WoW API background, the secret-values and taint rules, TOC syntax and links, read
+[docs/dev/wow-addon-development.md](docs/dev/wow-addon-development.md) before changing anything that touches combat, auras,
+unit frames, protected frames or the TOC file.
+
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| `LUIm.toc` | Manifest and **file load order**. Every new `.lua`/`.xml` file must be added. |
+| `core/init.lua` | The addon's private table, also the global `LUIm`; client flags, texts `L`, `LUIm.Call`, callbacks. |
+| `core/combat.lua` | `LUIm:RunOutOfCombat(func, ...)` |
+| `core/database.lua` | AceDB database `LUImDB`, profile changes. |
+| `core/colors.lua` | Shared colors, accent. |
+| `core/media.lua` | Fonts and textures through LibSharedMedia. |
+| `core/modules.lua` | The module system. |
+| `core/bridge.lua` | The only link between the toolkit in `ui/` and LUIm. |
+| `core/slash.lua`, `core/startup.lua` | `/luim`; what happens at `ADDON_LOADED` and `PLAYER_LOGIN`. |
+| `options/` | The settings window, one file per page. It is built when it is first opened. |
+| `ui/` | Self-contained UI toolkit, API in `ui/README.md`. **It must not know LUIm, Ace or LibStub** (a test checks this). `/luim ui` opens its gallery. |
+| `libs/` | LibStub, CallbackHandler-1.0, AceDB-3.0, LibSharedMedia-3.0. **Not in git**: fetched by the packager (`.pkgmeta`) or `tools\libs.ps1`. |
+| `tests/` | Offline tests; `tests/fixtures/addon.lua` loads the whole addon in the order of the TOC. |
+| `tools/` | `libs.ps1`, `deploy.ps1`, `preview.ps1`. Paths of the computer are in `tools/local.psd1` (ignored by git). |
+
+Modules go into `modules/<name>/`, listed in the TOC between the core and the settings window.
+
+## Module pattern
+
+```lua
+---@class LUIm
+local LUIm = select(2, ...)
+local L = LUIm.L
+
+local module = LUIm:NewModule("Minimap", {             -- the name is a key in the saved settings and never changes
+	title = L["Minimap"], desc = L["A square minimap."],
+	defaults = {profile = {size = 200}},               -- AceDB defaults of the module's own namespace
+	options = function(self)                           -- optional: sections of its settings page, see ui/README.md
+		return {{title = L["Size"], rows = {{
+			kind = "slider", name = L["Size"], min = 100, max = 400, step = 1,
+			get = function() return self.db.profile.size end,
+			set = function(value) self.db.profile.size = value self:Update() end,
+		}}}}
+	end,
+})
+
+function module:OnEnable()
+	self:RegisterEvent("ZONE_CHANGED", "Update")       -- calls self:Update(event, ...)
+	LUIm.RegisterCallback(self, "ColorsChanged", "Update")
+	self:Update()
+end
+function module:OnDisable() end                        -- hide the frames; events and callbacks are removed by the core
+function module:OnProfileChanged() self:Update() end   -- still on, but every setting may be another one
+```
+
+- `enabled = false` in the table makes a module start turned off. The state is kept per profile.
+- Read `module.db.profile` when you need it. Never keep it in a local: it is another table after a change of the profile.
+- `set` functions of an options page also run while the module is off, so what they call has to cope with that.
+- Changes to protected frames go through `LUIm:RunOutOfCombat`. The work may run later: check then that it is still wanted
+  (`module.enabled`).
+- Colors come from `LUIm:GetColor(key)` and `LUIm:GetAccent()`, never from constants; follow `ColorsChanged`.
+- Texts for the player are `L["English text"]`. The key is the English text.
+- The only globals are `LUIm`, `LUImDB`, `SLASH_LUIM1` and named frames that start with `LUIm`.
+
+## Hard rules
+
+1. **Secret values.** Combat-related APIs (`UnitHealth`, unit names in combat, auras, cooldowns, power and others) can return
+   secrets. Never do arithmetic, comparisons, `#`, indexing or table keys on them. Check with `issecretvalue(v)` or
+   `canaccessvalue(v)`, or pass them straight to widgets that accept secrets (`StatusBar:SetValue`, `FontString:SetText`,
+   duration and curve objects).
+2. **Combat lockdown and taint.** Don't touch protected frames in combat. Prefer `hooksecurefunc` / `HookScript` over
+   replacing Blizzard functions, and don't write to state that Blizzard's secure code reads.
+3. **Other addons.** Don't change their saved variables or profiles. LUIm has to run beside the old addon: the globals `LUI`,
+   `LUI_ExteDB` and the command `/lui` are not ours.
+4. **Client differences.** Probe for the feature (`type(C_Foo.Bar) == "function"`, `_G.SomeFrame ~= nil`) and use
+   `LUIm.IsRetail` / `LUIm.IsForever` only when that is not possible. Every change works on both clients or is gated.
+   For the identity of a character use AceDB's `LUIm.db.keys.char`, not `GetRealmName()`.
+5. **Errors stay where they happen.** Run code of modules through `LUIm.Call`, so that one of them cannot stop the others.
+6. **The repository is public.** No personal names or paths in tracked files.
+
+## Performance
+
+- Event-driven only: no polling in `OnUpdate`. An `OnUpdate` may run for a visible animation or a drag and is removed when
+  that ends.
+- Register events in `OnEnable`, and only those that are needed. A module that is off costs nothing.
+- Make frames when they are first needed. The client cannot free them, so reuse them.
+- No new tables, closures or strings in code that runs often in combat.
+- Cache globals that are used often as locals at the top of the file.
+
+## Testing
+
+```powershell
+.\tools\libs.ps1                 # once: fills libs\
+.\tests\run.ps1                  # all tests, then luacheck
+.\tests\run.ps1 modules colors   # only the named tests, then luacheck
+.\tools\preview.ps1 -Errors      # Lua errors in the simulator; without -Errors a screenshot
+```
+
+Needed: LuaJIT or Lua 5.1 as `luajit`, and `luacheck`. The tests load the real files and the real libraries on hand-written
+frames. Any luacheck warning fails the run: fix it, or add an inline `-- luacheck: ignore <code>` with the reason.
+
+For every bug fix add a `Check(condition, "why")` to the closest file in `tests/`. New files there are picked up by themselves.
+
+Tests and the simulator do not know taint, secret values in real combat, or how it looks and feels in the game. Say what still
+has to be checked in the client, and never claim that something works there when nobody has tried it.
+
+## Code style
+
+- Tabs in Lua. Longer files have section banners (`-- ####...`), see `core/modules.lua`.
+- Small and readable. No abstraction before the second place that needs it.
+- Comments say why, not what.
+- How work is split between agents is described in the skill `luim-delegate`.
