@@ -21,12 +21,14 @@ unit frames, protected frames or the TOC file.
 | `core/database.lua` | AceDB database `LUImDB`, profile changes. |
 | `core/colors.lua` | Shared colors, accent. |
 | `core/media.lua` | Fonts and textures through LibSharedMedia. |
+| `core/style.lua` | The shared look: `LUIm:CreateBackdrop(owner)` (fill and soft shadow) and `LUIm:CreateBar(parent)`. |
 | `core/modules.lua` | The module system. |
 | `core/bridge.lua` | The only link between the toolkit in `ui/` and LUIm. |
 | `core/slash.lua`, `core/startup.lua` | `/luim`; what happens at `ADDON_LOADED` and `PLAYER_LOGIN`. |
 | `options/` | The settings window, one file per page. It is built when it is first opened. |
 | `ui/` | Self-contained UI toolkit, API in `ui/README.md`. **It must not know LUIm, Ace or LibStub** (a test checks this). `/luim ui` opens its gallery. |
 | `libs/` | LibStub, CallbackHandler-1.0, AceDB-3.0, LibSharedMedia-3.0. **Not in git**: fetched by the packager or `tools/libs.ps1`, both from `.pkgmeta`. |
+| `media/` | Textures, drawn by `luajit tools/textures.lua`: change the formula there, not the files. Nothing is copied from LUI. |
 | `tests/` | Offline tests; `tests/fixtures/addon.lua` loads the whole addon in the order of the TOC. |
 | `tools/` | `libs.ps1`, `deploy.ps1`, `preview.ps1`, for Windows and Linux. `sim/Dockerfile` is the simulator for the preview. Paths of the computer are in `tools/local.psd1` (ignored by git, optional except for `deploy.ps1`). |
 
