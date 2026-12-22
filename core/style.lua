@@ -1,4 +1,4 @@
---- The look all modules share: the soft shadow around a frame, icons and the bars. It has the proportions of LUI and knows nothing about
+--- The look all modules share: the soft shadow around a frame, neon lines, icons and the bars. It has the proportions of LUI and knows nothing about
 --- unit frames. Colors are given by the module.
 
 -- ####################################################################################################################
@@ -8,7 +8,7 @@
 ---@class LUIm
 local LUIm = select(2, ...)
 
-local CreateFrame, ipairs, pairs, unpack = CreateFrame, ipairs, pairs, unpack
+local CreateFrame, ipairs, pairs, pcall, unpack = CreateFrame, ipairs, pairs, pcall, unpack
 
 -- ####################################################################################################################
 -- ##### Backdrop #####################################################################################################
@@ -98,6 +98,90 @@ function LUIm:CreateBackdrop(owner, style)
 	backdrop:SetFillColor(0, 0, 0)
 	backdrop:SetBorderColor(0, 0, 0)
 	return backdrop
+end
+
+-- ####################################################################################################################
+-- ##### Texts ########################################################################################################
+-- ####################################################################################################################
+
+--- Give a text the font of LUIm. A font file that is missing is an error in some clients and a `false` in others.
+---@param text FontString
+---@param size number
+---@param flags string? @ "OUTLINE" for a text without a surface behind it
+function LUIm.SetFont(text, size, flags)
+	flags = flags or ""
+	local ok, loaded = pcall(text.SetFont, text, LUIm:GetMedia("font", "LUIm Noto Sans"), size, flags)
+	if not ok or loaded == false then text:SetFont(_G.STANDARD_TEXT_FONT, size, flags) end
+end
+
+-- ####################################################################################################################
+-- ##### Neon #########################################################################################################
+-- ####################################################################################################################
+
+-- One texture, drawn by tools/textures.lua, has an angle: two lines 2 thick and 44 long that meet at the top left. Their glow reaches 8
+-- further, so the angle starts 8 from the edges of the file, which is 64 wide. A straight line is made of the upper one.
+local NEON_FILE = "Interface\\AddOns\\" .. LUIm.name .. "\\media\\borders\\neoncorner.tga"
+local NEON_SIZE, NEON_GLOW, NEON_THICK = 64, 8, 2
+-- Where the parts of a straight line are in the file: a piece of the middle, and the end with its glow.
+local NEON_MIDDLE, NEON_END, NEON_STOP = 24, 40, 60
+local NEON_HEIGHT = 2 * NEON_GLOW + NEON_THICK
+
+---@class LUImNeon : Frame
+---@field pieces Texture[]
+local Neon = {}
+
+function Neon:SetColor(r, g, b, a)
+	for _, piece in ipairs(self.pieces) do piece:SetVertexColor(r, g, b, a or 1) end
+end
+
+local function CreateNeon(parent)
+	local neon = CreateFrame("Frame", nil, parent)
+	neon.pieces, neon.SetColor = {}, Neon.SetColor
+	return neon
+end
+
+local function CreateNeonPiece(neon, left, right, top, bottom)
+	local piece = neon:CreateTexture(nil, "ARTWORK")
+	piece:SetTexture(NEON_FILE)
+	piece:SetTexCoord(left / NEON_SIZE, right / NEON_SIZE, top / NEON_SIZE, bottom / NEON_SIZE)
+	neon.pieces[#neon.pieces + 1] = piece
+	return piece
+end
+
+--- Neon angles around the corners of a frame, white at first.
+---@param owner Frame @ at least 100 wide and high
+---@param distance number @ how far outside of the frame they are, to their outer side
+---@return LUImNeon
+function LUIm:CreateNeonCorners(owner, distance)
+	local neon = CreateNeon(owner)
+	neon:SetAllPoints(owner)
+	local out = distance + NEON_GLOW
+	for _, point in ipairs({"TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT"}) do
+		local right, bottom = point:find("RIGHT") ~= nil, point:find("BOTTOM") ~= nil
+		local piece = CreateNeonPiece(neon, right and NEON_SIZE or 0, right and 0 or NEON_SIZE, bottom and NEON_SIZE or 0, bottom and 0 or NEON_SIZE)
+		piece:SetSize(NEON_SIZE, NEON_SIZE)
+		piece:SetPoint(point, neon, point, right and out or -out, bottom and -out or out)
+	end
+	return neon
+end
+
+--- A straight neon line, white at first, for the upper side of a panel. The module places its left and its right end; it is 2 high and
+--- has to be at least 24 wide. The glow reaches 8 beyond it.
+---@param parent Frame
+---@return LUImNeon
+function LUIm:CreateNeonLine(parent)
+	local neon = CreateNeon(parent)
+	neon:SetHeight(NEON_THICK)
+	local left = CreateNeonPiece(neon, NEON_STOP, NEON_END, 0, NEON_HEIGHT)
+	left:SetSize(NEON_STOP - NEON_END, NEON_HEIGHT)
+	left:SetPoint("LEFT", neon, "LEFT", -NEON_GLOW, 0)
+	local right = CreateNeonPiece(neon, NEON_END, NEON_STOP, 0, NEON_HEIGHT)
+	right:SetSize(NEON_STOP - NEON_END, NEON_HEIGHT)
+	right:SetPoint("RIGHT", neon, "RIGHT", NEON_GLOW, 0)
+	local middle = CreateNeonPiece(neon, NEON_MIDDLE, NEON_END, 0, NEON_HEIGHT)
+	middle:SetPoint("TOPLEFT", left, "TOPRIGHT", 0, 0)
+	middle:SetPoint("BOTTOMRIGHT", right, "BOTTOMLEFT", 0, 0)
+	return neon
 end
 
 -- ####################################################################################################################

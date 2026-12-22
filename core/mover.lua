@@ -1,0 +1,75 @@
+--- Moving a frame with the mouse: a colored cover with "Drag to move" that lies over it while its place is unlocked.
+
+---@class LUIm
+local LUIm = select(2, ...)
+local L = LUIm.L
+
+local CreateFrame, GetCursorPosition, InCombatLockdown = CreateFrame, GetCursorPosition, InCombatLockdown
+
+local function GetCursor()
+	local x, y = GetCursorPosition()
+	local scale = UIParent:GetEffectiveScale()
+	return x / scale, y / scale
+end
+
+local function OnUpdate(mover)
+	if InCombatLockdown() then return mover:Hide() end
+	local x, y = GetCursor()
+	mover.move(mover.startX + x - mover.cursorX, mover.startY + y - mover.cursorY)
+end
+
+local function OnDragStart(mover)
+	if InCombatLockdown() then return end
+	mover.startX, mover.startY = mover.get()
+	mover.cursorX, mover.cursorY = GetCursor()
+	mover:SetScript("OnUpdate", OnUpdate)
+end
+
+local function OnDragStop(mover)
+	if not mover:GetScript("OnUpdate") then return end
+	mover:SetScript("OnUpdate", nil)
+	LUIm.callbacks:Fire("OptionsChanged")
+end
+
+---@class LUImMover : Button
+local Mover = {}
+
+--- Show the mover while it is wanted, but not in combat. Call it for a change of the setting and of the colors, and with their name for
+--- PLAYER_REGEN_DISABLED and PLAYER_REGEN_ENABLED.
+---@param unlocked boolean
+---@param event string?
+function Mover:Update(unlocked, event)
+	-- The event comes shortly before the lockdown.
+	local fighting = event == "PLAYER_REGEN_DISABLED" or InCombatLockdown()
+	if unlocked and not fighting then
+		local r, g, b = LUIm:GetAccent()
+		self.fill:SetColorTexture(r * 0.55, g * 0.55, b * 0.55, 1) -- dark enough for white letters
+	end
+	self:SetShown(unlocked and not fighting)
+end
+
+--- It covers the whole frame, so that nothing on it can be clicked by accident while it is dragged. Make it when it is first needed.
+---@param owner Frame
+---@param get function @ () returns x and y, in units of UIParent
+---@param move function @ (x, y) keeps the place on the screen, saves it and puts the frame there; only called outside of combat
+---@return LUImMover
+function LUIm:CreateMover(owner, get, move)
+	local mover = CreateFrame("Button", nil, owner)
+	mover.get, mover.move, mover.Update = get, move, Mover.Update
+	mover:SetAllPoints(owner)
+	mover:SetFrameStrata("HIGH") -- buttons may lie above the frame without belonging to it
+	mover.fill = mover:CreateTexture(nil, "BACKGROUND")
+	mover.fill:SetAllPoints(mover)
+	mover.text = mover:CreateFontString(nil, "OVERLAY")
+	mover.text:SetPoint("CENTER", mover, "CENTER", 0, 0)
+	mover.text:SetWordWrap(false)
+	mover.text:SetTextColor(1, 1, 1)
+	LUIm.SetFont(mover.text, 12)
+	mover.text:SetText(L["Drag to move"])
+	mover:RegisterForDrag("LeftButton")
+	mover:SetScript("OnDragStart", OnDragStart)
+	mover:SetScript("OnDragStop", OnDragStop)
+	mover:SetScript("OnHide", OnDragStop)
+	mover:Hide()
+	return mover
+end

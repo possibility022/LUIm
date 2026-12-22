@@ -24,3 +24,5 @@
 - Bars for experience, reputation and honor on the dock: a strip with text below it (the default), a thin line at its bottom, or off.
   At most two show, split under the clock, with a tooltip for the details. The game's own bars are hidden meanwhile, which can be
   turned off. Experience and honor have colors of their own.
+- Minimap: a square map with neon corners in the accent color. The name of the zone and the coordinates appear under the mouse, a right click opens the
+  tracking menu, mail and other signs of the game are on the map. Size and place can be changed, and it can be dragged when it is unlocked.

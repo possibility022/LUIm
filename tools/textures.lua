@@ -46,6 +46,21 @@ WriteBorder("media/borders/glow.tga", 1.15)
 -- The light around what is active: it falls off faster, like the one of a neon tube.
 WriteBorder("media/borders/neon.tga", 2.2)
 
+-- A neon angle, in the measures of core/style.lua, which also cuts straight lines out of it: two lines that meet at the top left, 2 thick
+-- and 44 long, with their light 8 around them. The tube is even, the light starts weaker and falls off like the one above.
+local NEON_PIXELS, NEON_SIZE, NEON_GLOW, NEON_THICK, NEON_LENGTH, NEON_LIGHT = 128, 64, 8, 2, 44, 0.7
+Write("media/borders/neoncorner.tga", NEON_PIXELS, NEON_PIXELS, function(x, y)
+	local pixel = NEON_SIZE / NEON_PIXELS
+	local u, v = (x + 0.5) * pixel - NEON_GLOW, (y + 0.5) * pixel - NEON_GLOW
+	local function Distance(width, height)
+		local dx, dy = max(-u, u - width, 0), max(-v, v - height, 0)
+		return sqrt(dx * dx + dy * dy)
+	end
+	local distance = min(Distance(NEON_LENGTH, NEON_THICK), Distance(NEON_THICK, NEON_LENGTH))
+	if distance == 0 then return 1, 1 end
+	return 1, NEON_LIGHT * max(0, 1 - distance / NEON_GLOW) ^ 2.2
+end)
+
 -- The edges of icons for the skin of Masque, in the measures of LUIm:CreateIcon: an edge of 2, around it a line of 1 and the shadow.
 -- A skin is stretched to the button, so there is one for action buttons and one for auras. "iconframe" is the black part and
 -- reaches beyond the button; "iconedge" is what gets a color and ends with it.

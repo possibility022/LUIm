@@ -12,10 +12,10 @@
 ---@class LUIm
 local LUIm = select(2, ...)
 local L = LUIm.L
-local Pixel = LUIm.UI.Pixel
+local Pixel, SetFont = LUIm.UI.Pixel, LUIm.SetFont
 
-local CreateFrame, floor, format, ipairs, max, min, pcall, tonumber = CreateFrame, math.floor, string.format, ipairs, math.max, math.min, pcall, tonumber
-local GetCursorPosition, InCombatLockdown = GetCursorPosition, InCombatLockdown
+local CreateFrame, floor, format, ipairs, max, min, tonumber = CreateFrame, math.floor, string.format, ipairs, math.max, math.min, tonumber
+local InCombatLockdown = InCombatLockdown
 
 local MEDIA = "Interface\\AddOns\\" .. LUIm.name .. "\\media\\icons\\"
 
@@ -55,13 +55,6 @@ local function CreateText(parent)
 	text:SetShadowColor(0, 0, 0, 1)
 	text:SetShadowOffset(1, -1)
 	return text
-end
-
--- A font file that is missing is an error in some clients and a `false` in others.
-local function SetFont(text, size, flags)
-	flags = flags or ""
-	local ok, loaded = pcall(text.SetFont, text, LUIm:GetMedia("font", "LUIm Noto Sans"), size, flags)
-	if not ok or loaded == false then text:SetFont(_G.STANDARD_TEXT_FONT, size, flags) end
 end
 
 -- Set a text in the font of LUIm and make it smaller, or cut it off, where it does not fit. Returns its width.
@@ -118,7 +111,7 @@ local function ArrangeSurface(bar)
 end
 
 -- For progress.lua, which draws its bars the same way.
-Dock.SetFont, Dock.CreateSurface, Dock.ArrangeSurface = SetFont, CreateSurface, ArrangeSurface
+Dock.CreateSurface, Dock.ArrangeSurface = CreateSurface, ArrangeSurface
 
 -- ####################################################################################################################
 -- ##### Cells ########################################################################################################
@@ -311,12 +304,6 @@ end
 -- ##### Dragging #####################################################################################################
 -- ####################################################################################################################
 
-local function GetCursor()
-	local x, y = GetCursorPosition()
-	local scale = UIParent:GetEffectiveScale()
-	return x / scale, y / scale
-end
-
 -- x and y that keep the whole bar on the screen, with the progress bars below it: of its top middle, from the one of the screen.
 local function Clamp(x, y)
 	local frame = Dock.frame
@@ -327,63 +314,25 @@ local function Clamp(x, y)
 	return max(-side, min(side, x)), max(lowest, min(0, y))
 end
 
-local function OnUpdate(overlay)
-	if InCombatLockdown() then return overlay:Hide() end
-	local x, y = GetCursor()
+local function GetPlace()
 	local settings = Dock.db.profile
-	local newX, newY = Clamp(overlay.startX + x - overlay.cursorX, overlay.startY + y - overlay.cursorY)
-	newX, newY = floor(newX + 0.5), floor(newY + 0.5)
-	if newX == settings.x and newY == settings.y then return end
-	settings.x, settings.y = newX, newY
+	return Clamp(settings.x, settings.y)
+end
+
+local function Move(x, y)
+	local settings = Dock.db.profile
+	x, y = Clamp(x, y)
+	x, y = floor(x + 0.5), floor(y + 0.5)
+	if x == settings.x and y == settings.y then return end
+	settings.x, settings.y = x, y
 	Dock:Place()
-end
-
-local function OnDragStart(overlay)
-	if InCombatLockdown() then return end
-	local settings = Dock.db.profile
-	overlay.startX, overlay.startY = Clamp(settings.x, settings.y)
-	overlay.cursorX, overlay.cursorY = GetCursor()
-	overlay:SetScript("OnUpdate", OnUpdate)
-end
-
-local function OnDragStop(overlay)
-	if not overlay:GetScript("OnUpdate") then return end
-	overlay:SetScript("OnUpdate", nil)
-	LUIm.callbacks:Fire("OptionsChanged")
-end
-
--- Covers the whole bar, so that nothing on it can be clicked by accident while it is dragged.
-local function CreateOverlay()
-	local overlay = CreateFrame("Button", nil, Dock.frame)
-	overlay:SetAllPoints(Dock.frame)
-	overlay:SetFrameStrata("HIGH") -- the buttons of the menu do not belong to the bar
-	overlay.fill = overlay:CreateTexture(nil, "BACKGROUND")
-	overlay.fill:SetAllPoints(overlay)
-	overlay.text = CreateText(overlay)
-	overlay.text:SetPoint("CENTER", overlay, "CENTER", 0, 0)
-	overlay.text:SetTextColor(1, 1, 1)
-	SetFont(overlay.text, 12)
-	overlay.text:SetText(L["Drag to move"])
-	overlay:RegisterForDrag("LeftButton")
-	overlay:SetScript("OnDragStart", OnDragStart)
-	overlay:SetScript("OnDragStop", OnDragStop)
-	overlay:SetScript("OnHide", OnDragStop)
-	overlay:Hide()
-	return overlay
 end
 
 --- Show the overlay while the bar can be moved: unlocked, and not in combat.
 function Dock:UpdateOverlay(event)
-	-- The event comes shortly before the lockdown.
-	local fighting = event == "PLAYER_REGEN_DISABLED" or InCombatLockdown()
-	if self.db.profile.unlocked and not fighting then
-		self.overlay = self.overlay or CreateOverlay()
-		local r, g, b = LUIm:GetAccent()
-		self.overlay.fill:SetColorTexture(r * 0.55, g * 0.55, b * 0.55, 1) -- dark enough for white letters
-		self.overlay:Show()
-	elseif self.overlay then
-		self.overlay:Hide()
-	end
+	local unlocked = self.db.profile.unlocked
+	if unlocked and not self.overlay then self.overlay = LUIm:CreateMover(self.frame, GetPlace, Move) end
+	if self.overlay then self.overlay:Update(unlocked, event) end
 end
 
 -- ####################################################################################################################

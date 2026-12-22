@@ -228,7 +228,7 @@ local function CreateSegment(strip)
 	segment.text = over:CreateFontString(nil, "OVERLAY")
 	segment.text:SetWordWrap(false)
 	segment.text:SetJustifyH("CENTER")
-	Dock.SetFont(segment.text, FONT, "OUTLINE") -- readable on every color
+	LUIm.SetFont(segment.text, FONT, "OUTLINE") -- readable on every color
 	segment.text:SetTextColor(1, 1, 1)
 	segment:SetScript("OnEnter", Enter)
 	segment:SetScript("OnLeave", Leave)
