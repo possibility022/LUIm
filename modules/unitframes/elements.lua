@@ -58,10 +58,11 @@ local function UpdatePowerTexts(power, unit)
 	end
 end
 
-local function UpdateManaText(mana, unit)
+-- Unlike the one of the power, this callback of oUF gets no unit: it is always the player.
+local function UpdateManaText(mana)
 	local frame = mana.__owner
 	local always = frame.settings.texts.mana.whenFull
-	frame.texts.mana:SetAlpha(always and 1 or UnitPowerPercent(unit, Enum.PowerType.Mana, true, GetCurve(true, false)))
+	frame.texts.mana:SetAlpha(always and 1 or UnitPowerPercent("player", Enum.PowerType.Mana, true, GetCurve(true, false)))
 end
 
 -- oUF colors the bar, this its empty part.
@@ -332,7 +333,7 @@ local function CreateClassPower(frame)
 		-- Not every class has points, and some only in one specialization.
 		holder:Hide()
 		function points:PostVisibility(visible) self.holder:SetShown(visible) end
-		function points:PostUpdate(current, maximum, changed)
+		function points:PostUpdate(current, maximum, _, changed)
 			if changed and maximum then ArrangePoints(self, maximum) end
 			self.frame.texts.points:SetText(current and format("%d", current) or "")
 		end
@@ -349,7 +350,7 @@ local function CreateClassPower(frame)
 	mana.backdrop = LUIm:CreateBackdrop(mana)
 	mana.colorPower = true
 	mana:Hide() -- oUF shows it to those who have one
-	mana.PostUpdateColor = ColorEmpty
+	function mana:PostUpdateColor(color) ColorEmpty(self, nil, color) end
 	frame.AdditionalPower = mana
 	frame.textParents.mana = UnitFrames.CreateTextLayer(mana)
 end

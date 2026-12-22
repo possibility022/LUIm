@@ -32,6 +32,13 @@ Check(module.frames.target[1].buffs and not player.buffs, "aura containers are o
 local forever = select(4, Start({forever = true}))
 Check(not forever.frames.arena and forever.frames.party and forever.frames.boss, "there is no arena in Forever")
 
+-- An error in the settings of a frame must not cost its unit, which clicks need.
+local broken = Addon()
+broken.LUIm:GetModule("UnitFrames").ApplyFading = function() error("broken") end
+broken.Login()
+local brokenPlayer = broken.LUIm:GetModule("UnitFrames").frames.player[1]
+Check(#broken.ui.errors > 0 and brokenPlayer.attributes.unit == "player" and brokenPlayer.watched, "a frame with an error can still be clicked")
+
 -- ##### Settings #####################################################################################################
 units.player.width, units.player.power.enabled = 300, false
 Update("player")
@@ -225,8 +232,17 @@ Check(Tags["luim:pvptimer"]("player") == "PvP", "none while it does not run")
 game.pvpTimer = 272000
 Check(Tags["luim:pvptimer"]("player") == "PvP 4:32", "then minutes and seconds: " .. Tags["luim:pvptimer"]("player"))
 Check(player.texts.pvp.frequentUpdates == 1 and player.texts.mana.parent.parent == player.AdditionalPower, "a text on a bar belongs to it")
-player.ClassPower:PostUpdate(3, 5, true)
+-- The arguments of these callbacks are the ones oUF uses, which differ from element to element.
+player.ClassPower:PostUpdate(3, 5, true, true)
 Check(player.texts.points:GetText() == "3", "the class resource as a number")
+player.ClassPower:PostUpdate(3, 6, false, true)
+Check(player.classPoints.count == 6, "another maximum arranges the points again")
+player.ClassPower:PostUpdate(3, 5, false, true)
+units.player.texts.mana.whenFull = false
+player.AdditionalPower:PostUpdate(game.SECRET, game.SECRET)
+Check(player.texts.mana.alpha == 50, "the text of the mana asks for the player, also when the mana is secret")
+player.AdditionalPower:PostUpdateColor(oUF:CreateColor(0.1, 0.2, 0.3))
+Check(player.AdditionalPower.empty.color[2] == 0.2, "the empty part of the mana gets its color")
 module.db.profile.style.empty = 1
 Update()
 Check(player.Health.shade.color[4] == 0, "the empty part can be as bright as the bar")
