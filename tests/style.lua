@@ -1,0 +1,79 @@
+-- Run from the repository root with Lua 5.1: the shared look, meaning textures, backdrop and bars.
+local passed = 0
+local function Check(value, why) assert(value, why); passed = passed + 1 end
+local game = dofile("tests/fixtures/addon.lua")()
+local LUIm, ui, env = game.LUIm, game.ui, game.env
+game.Login()
+
+-- ##### Textures #####################################################################################################
+for _, medium in ipairs({{"border", "LUIm Glow", 128, 16}, {"statusbar", "LUIm Gradient", 64, 64}, {"statusbar", "LUIm Smooth", 256, 32}}) do
+	local kind, name, width, height = unpack(medium)
+	local path = LUIm:GetMedia(kind, name)
+	local file = io.open(((path or ""):gsub("^Interface\\AddOns\\LUIm\\", ""):gsub("\\", "/")), "rb")
+	Check(file, name .. " leads to a file: " .. tostring(path))
+	local data = file:read("*a")
+	file:close()
+	Check(data:byte(3) == 2 and data:byte(17) == 32, name .. " is an uncompressed TGA with alpha")
+	Check(data:byte(13) + data:byte(14) * 256 == width and data:byte(15) + data:byte(16) * 256 == height, name .. " has its size")
+	Check(#data == 18 + width * height * 4, name .. " is complete")
+end
+
+-- ##### Backdrop #####################################################################################################
+local owner = env.CreateFrame("Frame", nil, env.UIParent)
+owner:SetSize(250, 43)
+owner:SetPoint("BOTTOMLEFT", env.UIParent, "BOTTOMLEFT", 100, 100)
+local function Is(region, left, bottom, width, height)
+	local function Near(a, b) return math.abs(a - b) < 0.001 end
+	return Near(region:GetLeft(), left) and Near(region:GetBottom(), bottom) and Near(region:GetWidth(), width) and Near(region:GetHeight(), height)
+end
+
+local backdrop = LUIm:CreateBackdrop(owner)
+Check(Is(backdrop, 96, 96, 258, 51), "the backdrop reaches 4 beyond the frame")
+Check(Is(backdrop.fill, 99, 99, 252, 45), "the fill starts 3 further in")
+Check(backdrop:GetFrameLevel() == owner:GetFrameLevel(), "it is below the children of the frame")
+Check(#backdrop.pieces == 8, "four corners and four edges")
+local function CheckPieces(edge, left, bottom, width, height, why)
+	local right, top = left + width - edge, bottom + height - edge
+	local expected = {
+		{left, top, edge, edge}, {right, top, edge, edge}, {left, bottom, edge, edge}, {right, bottom, edge, edge},
+		{left, bottom + edge, edge, height - 2 * edge}, {right, bottom + edge, edge, height - 2 * edge},
+		{left + edge, top, width - 2 * edge, edge}, {left + edge, bottom, width - 2 * edge, edge},
+	}
+	for i, place in ipairs(expected) do Check(Is(backdrop.pieces[i], unpack(place)), why .. ", piece " .. i) end
+end
+CheckPieces(5, 96, 96, 258, 51, "the shadow goes around without gaps")
+for i, piece in ipairs(backdrop.pieces) do
+	Check(piece:GetTexture() == LUIm:GetMedia("border", "LUIm Glow"), "piece " .. i .. " has the texture")
+	Check(piece.color[1] == 0 and piece.color[4] == 1, "piece " .. i .. " is black")
+end
+-- Every piece shows a tile of its own.
+local tiles = {}
+for _, piece in ipairs(backdrop.pieces) do
+	local tile = math.floor(piece.coord[1] * 8)
+	Check(not tiles[tile], "tile " .. tile .. " is used once")
+	tiles[tile] = true
+end
+
+owner:SetSize(100, 20)
+CheckPieces(5, 96, 96, 108, 28, "it follows the size of the frame")
+backdrop:SetStyle({padding = 6, edge = 4, inset = 2})
+CheckPieces(4, 94, 94, 112, 32, "another style can be set later")
+Check(Is(backdrop.fill, 96, 96, 108, 28), "with its fill")
+backdrop:SetBorderColor(1, 0, 0, 0.7)
+backdrop:SetFillColor(0, 0, 1, 0)
+Check(backdrop.pieces[8].color[1] == 1 and backdrop.pieces[8].color[4] == 0.7, "the shadow can have any color")
+Check(backdrop.fill.color[3] == 1 and backdrop.fill.color[4] == 0, "the fill too")
+
+-- ##### Bars #########################################################################################################
+local bar = LUIm:CreateBar(owner)
+Check(bar.barTexture == LUIm:GetMedia("statusbar", "LUIm Gradient") and bar.empty:GetTexture() == bar.barTexture, "a bar has a texture, also where it is empty")
+bar:SetBarTexture("LUIm Smooth")
+Check(bar.barTexture:find("smooth") and bar.empty:GetTexture() == bar.barTexture, "it can be another one")
+bar:SetBarColor(1, 0.5, 0.25)
+Check(bar.barColor[2] == 0.5 and bar.empty.color[2] == 0.5, "the empty part has the color of the bar")
+Check(bar.shade.color[1] == 0 and bar.shade.color[4] == 0.6 and bar.shade.subLevel > bar.empty.subLevel, "made darker by black above it")
+bar:SetBarColor(game.SECRET, game.SECRET, game.SECRET)
+Check(bar.barColor[1] == game.SECRET and bar.empty.color[1] == game.SECRET, "a secret color is passed on")
+
+Check(#ui.errors == 0, ui.errors[1])
+print("Style checks passed: " .. passed)

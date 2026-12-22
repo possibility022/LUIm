@@ -13,6 +13,9 @@ read from, not a code base to continue.
 
 - **Clients:** Retail and WoW: Forever, both from the start.
 - **Unit frames:** built on oUF. The default look of LUI's bars must be kept, above all the border and the soft shadow.
+- **Textures:** LUIm draws its own (2026-12-22). They look like LUI's but no graphics file is copied, because the origin of LUI's
+  files is not documented.
+- **Font of the unit frames:** Noto Sans SemiCondensed Bold as in LUI, taken from the Noto project (SIL Open Font License).
 - **Settings:** drawn with the UI toolkit in `ui/`, taken over from LUI Exte.
 - **Colors:** different colors must be supported everywhere. LUI's class colors are the defaults.
 - **Artwork** (orb, top bar, corner pieces): to be renewed. More modern, but keeping the neon feeling.
@@ -44,18 +47,50 @@ The order is a proposal and can change. Agree on the scope with the owner before
 Stage 1 is written (2026-12-22): skeleton, profiles, module system, colors, settings window, tests and scripts. The offline
 tests, luacheck and the simulator pass, on Windows and Linux and in both clients. **Nobody has tried it in the game yet**, neither in Forever nor in Retail.
 
-To check in the client before stage 2 starts:
+To check in the client:
 
 - LUIm loads without errors, alone and next to LUI Exte; `/luim`, `/luim ui` and `/luim help` work.
 - A change of the accent or of a color shows at once and is still there after `/reload`.
 - Profiles: new, copy, reset, delete, and a second character.
 - The window opens in combat and closes with Escape.
 
-Next: stage 2. No module exists yet.
+Stage 2 is written (2026-12-22): `core/style.lua` and the textures in `media/`. In the simulator the player frame looks like the one
+with LUI's textures, in both clients. In the game it has not been compared yet. 
+Stage 3 is written (2026-12-22): `modules/unitframes/`, with oUF 14.3.2, which supports both clients. All units of LUI are there. In the simulator every setting was changed on the real oUF, in both clients and with several
+classes, without Lua errors. **Nobody has tried it in the game yet.** To check there, in Forever first:
+
+- Player, target, focus, pet and their targets: values, casts, auras, right click, vehicles; `/reload` in combat.
+- Party and raid: frames appear and move while people join, also in combat. No "action blocked" message.
+- Combo points of rogues and druids, runes, mana of a druid in cat form.
+- Secret values: a boss fight and a dungeon without Lua errors.
+- The party, raid and target frames of the game are gone, and back after turning the module off and `/reload`.
+- Side by side with LUI Exte's look (only one of the two unit frame modules can be on).
+
+The owner wants all options LUI has, except combat feedback (numbers of hits and heals on the frames), which stays out. Those that
+were missing at first followed in `extras.lua`, `fading.lua`, `lines.lua` and `movers.lua`. To check in the game as well: totems and taking them
+away with the right button, happiness of a pet, portraits (also while fading), dimmed debuffs of others, the aggro border, the game's cast bar in vehicles, a
+raid of more than 25, dragging frames.
+
+Allowed by the owner on 2026-12-22, by the rule about workarounds in `AGENTS.md`:
+
+- `groups.lua` makes all group frames in advance, because restricted code does not work in Forever.
+- Auras are resized by scaling their container, because the buttons may not always be changed later.
+- Debuffs of others are dimmed as a second group of auras, with the filters `PLAYER` and `!PLAYER` of the game.
+
+Compared with LUI Exte on 2026-12-22: LUI ran in the simulator, and the places and sizes of its frames, bars, cast bars, texts and
+icons were compared with LUIm's by script. What is on by default is the same to within a pixel. `tests/unitframes.lua` keeps the
+numbers. On purpose different: cast bars and debuffs of the party do not overlap, debuffs of bosses are on the left (in LUI they are
+off the screen), and a raid of up to 25 shows its real groups instead of filling up columns.
+
+LUI sets textures, fonts and borders for every single bar and text; LUIm has one shared style and, where wanted, an own one per unit.
+Not taken over: the full time of a cast ("1.5 / 3.0"), shield icons beside the cast bar, separate textures for the empty part of bars.
+LUI has two palettes for resources. LUIm uses the paler colors of its unit frames for mana, focus and energy (decision of the owner).
+
+Next: stage 4 or 5, to be agreed on.
 
 ## The look of LUI's bars
 
-Values of the player frame in LUI Exte, as the starting point for stage 2 (sources there:
+Values of the player frame in LUI Exte, which `core/style.lua` has as defaults (sources there:
 `modules/unitframes/defaults/player.lua`, `modules/unitframes/layout/layout.lua`):
 
 | Part | Value |
@@ -79,13 +114,14 @@ Values of the player frame in LUI Exte, as the starting point for stage 2 (sourc
 | wow-ui-sim | simulator of the WoW interface, for screenshots and Lua errors without the game |
 | `tools/preview.ps1` | loads the working tree in wow-ui-sim: screenshot, `-ExecLua`, `-Errors`. Uses the simulator of `tools/local.psd1`, or else Docker with `-Client retail` or `forever` |
 | `tools/sim/Dockerfile` | the simulator for Docker: both clients and Blizzard's interface files, without the game's textures and fonts. The version is `$simVersion` in `preview.ps1` |
+| `tools/textures.lua` | draws the textures in `media/`, run with LuaJIT |
 | `tools/libs.ps1` | fills `libs/` (not in git) from the addresses in `.pkgmeta` (needs `svn`), or from a local folder |
 | `tools/deploy.ps1` | backs up the `WTF` folder with 7-Zip and copies the addon to the game; `-WhatIf` only shows what it would do |
 | `tools/local.psd1` | paths of this computer, not in git; copy `tools/local.example.psd1`. Only `deploy.ps1` cannot do without |
 | `/luim ui` in the game | gallery of the UI toolkit |
 | BigWigs packager | builds a release from `.pkgmeta` and fetches the libraries |
 
-Libraries in the addon: LibStub, CallbackHandler-1.0, AceDB-3.0, LibSharedMedia-3.0; oUF follows in stage 3. No AceAddon,
+Libraries in the addon: LibStub, CallbackHandler-1.0, AceDB-3.0, LibSharedMedia-3.0, oUF. No AceAddon,
 AceConfig or AceGUI: LUIm has its own module system and draws its settings with `ui/`.
 
 For artwork nothing is decided. Scripts and Blender are the candidates.

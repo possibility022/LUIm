@@ -2,7 +2,7 @@
 # They run in Windows PowerShell 5.1 and in PowerShell 7 on Linux: write paths with /, which both understand.
 
 $addonName = 'LUIm'
-$libraries = 'LibStub', 'CallbackHandler-1.0', 'AceDB-3.0', 'LibSharedMedia-3.0'
+$libraries = 'LibStub', 'CallbackHandler-1.0', 'AceDB-3.0', 'LibSharedMedia-3.0', 'oUF'
 $repo = Split-Path $PSScriptRoot -Parent
 
 # The settings of local.psd1. Names the ones that are missing. Without -Needed the file itself may be missing too.

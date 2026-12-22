@@ -1,5 +1,5 @@
 -- Loads the whole addon the way the client does: the files of LUIm.toc in their order, with the real libraries of libs/, on the
--- frames of ui_frames.lua. Not a test itself:
+-- frames of ui_frames.lua. Only oUF is replaced, by ouf.lua. Not a test itself:
 --   local game = dofile("tests/fixtures/addon.lua")({savedVariables = {...}, forever = true})
 --   game.LUIm        the addon's table
 --   game.ui, game.env   see ui_frames.lua; game.ui.combat = true starts a fight, game.EndCombat() ends it
@@ -66,11 +66,13 @@ return function(options)
 		or {"WARRIOR", "DEATHKNIGHT", "PALADIN", "MONK", "PRIEST", "SHAMAN", "DRUID", "ROGUE", "MAGE", "WARLOCK", "HUNTER", "DEMONHUNTER", "EVOKER"}
 	env.SlashCmdList = {}
 	env.LUImDB = options.savedVariables
+	game.forever = options.forever
+	local oUF = dofile("tests/fixtures/ouf.lua")(game)
 
 	function game.LoadAddon()
-		local private, files = {}, {}
+		local private, files = {oUF = oUF}, {}
 		for _, line in ipairs(ReadLines("LUIm.toc")) do
-			if line ~= "" and not line:find("^#") then Expand(line, files) end
+			if line ~= "" and not line:find("^#") and not line:find("oUF", 1, true) then Expand(line, files) end
 		end
 		for _, file in ipairs(files) do
 			local chunk = assert(loadfile(file))

@@ -33,10 +33,10 @@ LUIm.ColorGroups = {
 		{"WARRIOR", L["Warrior"], 1, 0.78, 0.55},
 	}},
 	{id = "resources", title = L["Resources"], colors = {
-		{"MANA", L["Mana"], 0.12, 0.58, 0.89},
+		{"MANA", L["Mana"], 0.31, 0.45, 0.63},
 		{"RAGE", L["Rage"], 0.69, 0.31, 0.31},
-		{"FOCUS", L["Focus"], 0.65, 0.63, 0.35},
-		{"ENERGY", L["Energy"], 0.95, 0.86, 0.16},
+		{"FOCUS", L["Focus"], 0.71, 0.43, 0.27},
+		{"ENERGY", L["Energy"], 0.65, 0.63, 0.35},
 		{"RUNIC_POWER", L["Runic Power"], 0, 0.82, 1},
 		{"RUNES", L["Runes"], 0.55, 0.57, 0.61},
 		{"FUEL", L["Fuel"], 0, 0.55, 0.5},

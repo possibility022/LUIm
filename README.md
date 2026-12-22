@@ -2,8 +2,8 @@
 
 A complete replacement for the user interface of World of Warcraft, for **Retail** and **WoW: Forever**.
 
-LUIm is written from scratch and takes the look of LUI as its starting point. It is at the very beginning: there are profiles,
-shared colors, a module system and the settings window, but no module changes the interface of the game yet.
+LUIm is written from scratch and takes the look of LUI as its starting point. It is at the beginning: so far there are profiles,
+shared colors, the settings window and the unit frames.
 
 ## Use
 
@@ -18,7 +18,7 @@ The scripts run on Windows and, with PowerShell 7, on Linux: write `pwsh tools/l
 | Needed | For |
 |---|---|
 | LuaJIT and luacheck | the tests |
-| Subversion | downloading the libraries, unless they are copied from an installed addon |
+| Subversion and git | downloading the libraries, unless they are copied from an installed addon |
 | Docker | the preview, unless [wow-ui-sim](https://github.com/Osso/wow-ui-sim) and the game are installed |
 | the game and 7-Zip | installing the addon in the game |
 
