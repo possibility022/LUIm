@@ -4,7 +4,7 @@ A complete replacement for the user interface of World of Warcraft, for **Retail
 
 LUIm is written from scratch and takes the look of LUI as its starting point. It is at the beginning: so far there are profiles,
 shared colors, the settings window, the unit frames, a square minimap, tooltips and the dock, a slim bar with the menu of the game, a clock,
-switches for parts of the interface and bars for experience, reputation and honor.
+switches for parts of the interface, bars for experience, reputation and honor, and information such as gold and durability.
 
 ## Use
 

@@ -193,9 +193,7 @@ local function WriteTooltip(segment)
 end
 
 local function Enter(segment)
-	local scale = Dock.frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
-	local upperHalf = (Dock.frame:GetBottom() or 0) * scale > UIParent:GetHeight() / 2
-	GameTooltip:SetOwner(segment, upperHalf and "ANCHOR_BOTTOM" or "ANCHOR_TOP")
+	GameTooltip:SetOwner(segment, Dock.GetTooltipAnchor(Dock.frame))
 	WriteTooltip(segment)
 end
 
@@ -339,7 +337,9 @@ function Dock:RefreshProgress()
 			segment:Hide()
 		end
 	end
+	local shown = strip:IsShown()
 	strip:SetShown(count > 0)
+	if strip:IsShown() ~= shown then self:PlaceBars() end
 end
 
 --- The height the bars take below the dock, shown or not: the dock is kept that far above the bottom of the screen.
@@ -370,6 +370,7 @@ function Dock:UpdateProgress()
 			strip:UnregisterAllEvents()
 			strip:Hide()
 		end
+		if self.enabled then self:PlaceBars() end
 		return
 	end
 	if not strip then
@@ -380,6 +381,7 @@ function Dock:UpdateProgress()
 	Register(strip)
 	ArrangeStrip(strip, style == "inside")
 	self:RefreshProgress()
+	self:PlaceBars() -- the one that follows the dock is below the strip
 end
 
 -- ####################################################################################################################

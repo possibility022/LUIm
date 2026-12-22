@@ -3,10 +3,10 @@
 Read this first when you take over work on LUIm. It holds the goal, the decisions made so far and what comes next.
 Technical rules are in `AGENTS.md`. Update this file when a decision is made or a stage is finished.
 Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plans/minimap.md),
-[tooltip](plans/tooltip.md). Not started: [chat](plans/chat.md),
+[tooltip](plans/tooltip.md), [information in the dock](plans/dock-info.md). Not started: [chat](plans/chat.md),
 [buttons of addons](plans/addon-buttons.md), [threat meter](plans/threat.md),
 [damage meter](plans/damage-meter.md),
-[friends and guild](plans/friends-guild.md), [information in the dock](plans/dock-info.md),
+[friends and guild](plans/friends-guild.md),
   [places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md).
 Looked into and dropped: [scrolling combat text](plans/combat-text.md).
 
@@ -227,6 +227,30 @@ To check in the game, in Forever first, with the tooltip module of the old LUI t
 - The place: units, dragging it, a tall tooltip near the bottom of the screen, and whether the ones of action buttons may be there too.
 - "Hide units in combat", with a tooltip that is open when the fight begins. The scale. Turned off: the look and the place of the game are back.
 - With TellMeWhen, Auctionator and others that add lines.
+
+Information in the dock (2026-12-22): twelve entries in `modules/dock/info.lua`, on the dock and on bars of their own, see
+[plans/dock-info.md](plans/dock-info.md). Free bag slots and durability are at the right end of the dock; gold, frames with latency, and saved instances
+on a second bar that follows the dock; the others are off. The bars are arranged with the mouse or on the page "Information" of the dock. Anything
+that is added with `Dock:AddEntry` can be moved the same way: with `enter` and `leave` instead of a tooltip it can open a panel, and without
+`value` it is only an icon. Specialization and loot are not there in Forever, which has no specializations to choose. Checked offline and in the
+simulator for both clients only.
+
+For the owner to decide: in the old LUI a click on some entries opened a window of the game, the bags for example. An addon that opens them taints them,
+so the entries do not do that; the menu of the dock has buttons for most. A protected button like those could lie above an entry, but then the bar of
+that entry could no longer change in a fight.
+
+To check in the game, in Forever first, with the top bar of the old LUI turned off:
+
+- The settings of the dock from before are still there: place, scale, progress bars. The dock is wider now; does it still fit?
+- Each entry: the value, the tooltip, and that it follows. Bags with a bag for one kind of things only (in Retail the one for reagents), a repair, money
+  that is earned and spent, instances after a boss, new mail and the mailbox, a currency that is chosen for the backpack.
+- Specialization, loot (Retail) and equipment sets: the menus, and that nothing is blocked. In a fight they do not open.
+- Move speed in a fight and in a dungeon: a number or a dash, never an error. The tooltip of the memory with many addons: how long does the game stop?
+- Arranging: within a bar, to another one, to a free place, a bar by its handle, all edges and corners, a column at the left and right edge, "Done".
+  A fight that begins in the middle of a drag. Is an entry easy to hit, and is it clear where it will go?
+- Bars at another UI scale and on a small screen: sharp edges, nothing off the screen. Only under the mouse, without a background, with space between.
+- The second bar below the dock with and without the experience bar, and above it when the dock is at the bottom. Does it cover anything of the game?
+- A fight, `/reload` in a fight, another profile, the dock turned off: no "action blocked", and all bars go and come with it.
 
 ## The look of LUI's bars
 

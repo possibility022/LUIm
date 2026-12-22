@@ -1,0 +1,805 @@
+-- Run from the repository root with Lua 5.1: the entries with information on the dock and on bars of their own.
+local passed = 0
+local function Check(value, why) assert(value, why); passed = passed + 1 end
+local Load = dofile("tests/fixtures/addon.lua")
+
+local function Near(a, b) return math.abs(a - b) < 0.01 end
+local function Middling(a, b) return math.abs(a - b) <= 0.51 end -- a bar in the middle is put on whole pixels
+local DASH = "\226\128\147"
+
+-- What the client knows about the character. Tests change it and fire the event the game would.
+local function Client(game, options)
+	local env = game.env
+	local client = {
+		bags = {[0] = {16, 4, 0}, {14, 10, 0}, {8, 8, 1}}, -- slots, free, family
+		durability = {[1] = {50, 100}, [16] = {29, 90}, [18] = {80, 80}},
+		money = 1234567, frames = 61.7, home = 20, world = 43, speed = 0, run = 7, instances = {}, raidRequests = 0,
+		memory = {2048, 512, 100}, measured = 0, currencies = {}, sets = {}, spec = 1, lootSpec = 0, used = {}, time = 0,
+	}
+	env.Enum.BagIndex = {ReagentBag = 5}
+	env.C_Container = {
+		GetContainerNumSlots = function(bag) return client.bags[bag] and client.bags[bag][1] or 0 end,
+		GetContainerNumFreeSlots = function(bag) if client.bags[bag] then return client.bags[bag][2], client.bags[bag][3] end return 0 end,
+		GetBagName = function(bag) return bag == 1 and "Netherweave Bag" or "" end,
+	}
+	env.BACKPACK_TOOLTIP = "Backpack"
+	env.GetInventoryItemDurability = function(slot) if client.durability[slot] then return client.durability[slot][1], client.durability[slot][2] end end
+	env.HEADSLOT = "Head"
+	env.GetMoney = function() return client.money end
+	env.GetFramerate = function() return client.frames end
+	env.GetNetStats = function() return 1.5, 0.5, client.home, client.world end
+	env.GetTime = function() return client.time end
+	env.RequestRaidInfo = function() client.raidRequests = client.raidRequests + 1 end
+	env.GetNumSavedInstances = function() return #client.instances end
+	env.GetSavedInstanceInfo = function(i) return unpack(client.instances[i], 1, 12) end
+	env.SecondsToTime = function(seconds) return seconds .. " s" end
+	env.HasNewMail = function() return client.mail end
+	env.GetInboxNumItems = function() return 3, 60 end
+	env.GetLatestThreeSenders = function() return "Anna", "Auction House" end
+	env.GetUnitSpeed = function() return client.speed, client.run end
+	env.UpdateAddOnMemoryUsage = function() client.measured = client.measured + 1 end
+	env.GetAddOnMemoryUsage = function(i) return client.memory[i] end
+	env.C_AddOns.GetNumAddOns = function() return #client.memory end
+	env.C_AddOns.IsAddOnLoaded = function(i) return i ~= 3 end
+	env.C_AddOns.GetAddOnInfo = function(i) return "Addon" .. i, i == 1 and "First" or nil end
+	env.C_CurrencyInfo = {GetBackpackCurrencyInfo = function(i) return client.currencies[i] end}
+	env.UnitClass = function() return "Mage", "MAGE", 8 end
+	env.C_SpecializationInfo = {
+		IsSpecSelectionEnabled = options.forever and function() return false end or nil, -- Retail does not have it
+		GetSpecialization = function() return client.spec end,
+		GetSpecializationInfo = function(i) return 60 + i, ({"Arcane", "Fire", "Frost"})[i] or "" end,
+		GetNumSpecializationsForClassID = function() return 3 end,
+		SetSpecialization = function(i) client.used[#client.used + 1] = "spec " .. i end,
+	}
+	env.HasLootSpecializations = function() return true end
+	env.GetLootSpecialization = function() return client.lootSpec end
+	env.SetLootSpecialization = function(id) client.used[#client.used + 1] = "loot " .. id end
+	env.GetSpecializationInfoByID = function(id) return id, "spec " .. id end
+	env.C_EquipmentSet = {
+		CanUseEquipmentSets = function() return client.noSets ~= true end,
+		GetEquipmentSetIDs = function()
+			local ids = {}
+			for id in ipairs(client.sets) do ids[id] = id end
+			return ids
+		end,
+		GetEquipmentSetInfo = function(id) return client.sets[id][1], 0, id, client.sets[id][2] end,
+		UseEquipmentSet = function(id) client.used[#client.used + 1] = "set " .. id end,
+	}
+	env.MenuUtil = {CreateContextMenu = function(_, fill)
+		client.menu = {}
+		local root = {CreateTitle = function(_, text) client.menuTitle = text end}
+		function root:CreateRadio(text, isChosen, choose) client.menu[#client.menu + 1] = {text = text, isChosen = isChosen, choose = choose} end
+		fill(nil, root)
+	end}
+	env.C_EventUtils = {IsEventValid = function(event) return event ~= options.unknownEvent end}
+	return client
+end
+
+local function Start(options)
+	options = options or {}
+	local game = Load(options)
+	local client = Client(game, options)
+	if options.prepare then options.prepare(game, client) end
+	game.Login()
+	game.ui.Update(0)
+	return game, game.LUIm:GetModule("Dock"), client
+end
+
+-- The entries of a bar as they are seen, from its start to its end.
+local function List(dock, index)
+	local ids = {}
+	local frame = dock.bars[index]
+	if frame and frame:IsVisible() then
+		for i, cell in ipairs(frame.cells) do
+			ids[i] = cell.info.id
+			assert(cell:IsVisible() and cell.parent == frame, "every entry is on its bar")
+		end
+	end
+	return table.concat(ids, " ")
+end
+local function Saved(game) return game.env.LUImDB.namespaces and game.env.LUImDB.namespaces.Dock.profiles.Default end
+local function Text(dock, id) return dock.entryCells[id].label:GetText() end
+local function Events(entry)
+	local count = 0
+	for _ in pairs(entry.frame and entry.frame.events or {}) do count = count + 1 end
+	return count
+end
+local function StartCombat(game)
+	game.ui.Fire("PLAYER_REGEN_DISABLED")
+	game.ui.combat = true
+end
+local function EndCombat(game)
+	game.EndCombat()
+	game.ui.Update(0)
+end
+-- Cells without gaps, inside their bar, and the bar as large as they are.
+local function CheckBar(dock, index, column, why)
+	local frame = dock.bars[index]
+	local space = frame.settings.space
+	local x, y, widest = 0, 0, 0
+	local scale = frame:GetScale()
+	for _, cell in ipairs(frame.cells) do
+		Check(Near(cell:GetLeft() - frame:GetLeft(), x) and Near(frame:GetTop() - cell:GetTop(), y) and Near(cell:GetHeight(), 26), why .. ": in a line")
+		Check(cell.label == nil or cell.label:GetUnboundedStringWidth() <= cell:GetWidth() - 28, why .. ": the value fits")
+		widest = math.max(widest, cell:GetWidth())
+		if column then y = y + 26 + space else x = x + cell:GetWidth() + space end
+	end
+	local width, height = column and widest or x - space, column and y - space or 26
+	Check(Near(frame:GetWidth(), width) and Near(frame:GetHeight(), height), why .. ": as large as its entries: " .. frame:GetWidth() .. " " .. frame:GetHeight())
+	Check(frame:GetLeft() >= -0.01 and frame:GetRight() * scale <= dock.frame.parent:GetWidth() + 0.01 and frame:GetBottom() >= -0.01
+		and frame:GetTop() * scale <= dock.frame.parent:GetHeight() + 0.01, why .. ": on the screen")
+end
+
+-- ##### Defaults #####################################################################################################
+for _, forever in ipairs({false, true}) do
+	local game, dock, client = Start({forever = forever})
+	local ui, env = game.ui, game.env
+	local screen, height = env.UIParent:GetWidth(), env.UIParent:GetHeight()
+	Check(List(dock, 1) == "bags durability" and List(dock, 2) == "gold performance instances" and #dock.bars == 2, "the default places: " .. List(dock, 1) .. ", " .. List(dock, 2))
+	Check(not Saved(game) or not Saved(game).arrangement, "nothing is saved for them")
+
+	-- Both sides of the dock are equally wide, with the entries at the right end.
+	local frame, clock = dock.frame, dock.clock
+	Check(Near(clock:GetLeft() - frame:GetLeft(), frame:GetRight() - clock:GetRight()) and Near(clock:GetLeft() + 33, screen / 2), "the clock stays in the middle")
+	local group, bags, durability = dock.switches.group, dock.entryCells.bags, dock.entryCells.durability
+	Check(Near(group:GetRight(), bags:GetLeft()) and Near(bags:GetRight(), durability:GetLeft()) and Near(durability:GetRight(), frame:GetRight()), "entries behind the switches")
+	Check(group:GetWidth() >= 72, "which keep their size")
+	CheckBar(dock, 2, false, "the second bar")
+	local bar = dock.bars[2]
+	Check(Middling(bar:GetLeft() + bar:GetWidth() / 2, screen / 2) and Near(bar:GetTop(), frame:GetBottom() - 6), "below the dock")
+	Check(not bar.protected and not frame.protected, "nothing protected")
+
+	-- ##### Values ###################################################################################################
+	Check(Text(dock, "bags") == "14", "free slots without the bag for one kind of things: " .. Text(dock, "bags"))
+	ui.Enter(bags)
+	local lines = table.concat(env.GameTooltip.lines, "\n")
+	Check(lines == "Free bag slots\nBackpack | 4 / 16\nNetherweave Bag | 10 / 14\nBag 2 | 8 / 8", "all bags in the tooltip: " .. lines)
+	client.bags[0][2] = 3
+	ui.Fire("BAG_UPDATE_DELAYED")
+	Check(Text(dock, "bags") == "13" and env.GameTooltip.lines[2] == "Backpack | 3 / 16", "both follow the event")
+	ui.Leave(bags)
+	Check(not env.GameTooltip:IsShown() and not bags.hover:IsShown(), "gone with the mouse")
+	local r, g, b = game.LUIm:GetAccent()
+	Check(bags.label.textColor[1] == r and bags.label.textColor[2] == g and bags.label.textColor[3] == b, "in the accent")
+	client.bags[0][2], client.bags[1][2], client.bags[5] = 0, 0, {36, 20, 0} -- the bag for reagents may not say that it is one
+	ui.Fire("BAG_UPDATE_DELAYED")
+	Check(Text(dock, "bags") == "0" and bags.label.textColor[2] == 0.55, "full bags are orange")
+
+	Check(Text(dock, "durability") == "32%", "the lowest item: " .. Text(dock, "durability"))
+	Check(durability.label.textColor[1] == r, "in the accent")
+	client.durability[16][1] = 26
+	ui.Fire("UPDATE_INVENTORY_DURABILITY")
+	Check(Text(dock, "durability") == "28%" and durability.label.textColor[1] == 1 and durability.label.textColor[2] == 0.55, "low durability is orange")
+	ui.Enter(durability)
+	Check(env.GameTooltip.lines[2] == "Head | 50%" and #env.GameTooltip.lines == 4, "every item in the tooltip")
+	ui.Leave(durability)
+	client.durability = {}
+	ui.Fire("UPDATE_INVENTORY_DURABILITY")
+	Check(Text(dock, "durability") == DASH, "nothing that wears out")
+
+	Check(Text(dock, "gold") == "123g", "only gold: " .. Text(dock, "gold"))
+	local gold = dock.entryCells.gold
+	local width = gold:GetWidth()
+	client.money = client.money + 99990000
+	ui.Fire("PLAYER_MONEY")
+	Check(Text(dock, "gold") == "10122g" and gold:GetWidth() > width, "the bar grows with the value")
+	CheckBar(dock, 2, false, "grown")
+	client.money = client.money - 150
+	ui.Fire("PLAYER_MONEY")
+	client.money = client.money + 5
+	ui.Fire("PLAYER_ENTERING_WORLD")
+	client.money = client.money - 5
+	ui.Fire("PLAYER_ENTERING_WORLD")
+	ui.Enter(gold)
+	lines = table.concat(env.GameTooltip.lines, "\n")
+	Check(lines:find("Money | 10122g 44s 17c", 1, true) and lines:find("Earned | 9999g 0s 0c", 1, true) and lines:find("Spent | 1s 50c", 1, true)
+		and lines:find("Profit | 9998g 98s 50c", 1, true), "this session: " .. lines)
+	ui.Leave(gold)
+	client.money = 7
+	ui.Fire("PLAYER_MONEY")
+	Check(Text(dock, "gold") == "7c", "without gold the rest")
+
+	local performance = dock.entriesById.performance
+	Check(Text(dock, "performance") == "61 fps  43 ms" and not performance.frame, "frames and latency, without events: " .. Text(dock, "performance"))
+	client.frames = 30
+	ui.Update(0.5)
+	Check(Text(dock, "performance") == "61 fps  43 ms", "not all the time")
+	ui.Update(0.6)
+	Check(Text(dock, "performance") == "30 fps  43 ms", "but every second")
+
+	Check(client.raidRequests == 1 and Text(dock, "instances") == "0", "the server is asked once")
+	client.instances = {{"Zul'Gurub", 1, 500, 3, true, false, 0, true, 20, "20 Player", 10, 4}, {"Old", 2, 0, 1, false, false, 0, true, 20, "", 1, 0}, {"Ahn'Qiraj", 3, 900, 1, false, true, 0, true, 20, "", 0, 0}}
+	ui.Fire("UPDATE_INSTANCE_INFO")
+	Check(Text(dock, "instances") == "2", "those that count")
+	client.time = 5
+	ui.Enter(dock.entryCells.instances)
+	Check(client.raidRequests == 1 and env.GameTooltip.lines[2] == "Ahn'Qiraj | 900 s" and env.GameTooltip.lines[3] == "Zul'Gurub (20 Player)  4/10 | 500 s", "for how long, by name")
+	ui.Leave(dock.entryCells.instances)
+	client.time = 20
+	ui.Enter(dock.entryCells.instances)
+	Check(client.raidRequests == 2, "asked again when the tooltip opens, not too often")
+	ui.Leave(dock.entryCells.instances)
+
+	-- Nothing is read, asked or listened to for what is off.
+	for _, id in ipairs({"mail", "speed", "memory", "currencies", "talents", "loot", "sets"}) do
+		local entry = dock.entriesById[id]
+		Check(entry and not entry.running and not entry.frame and not dock.entryCells[id], id .. " is off and costs nothing")
+		Check(dock:IsEntryAvailable(entry) == not (forever and (id == "talents" or id == "loot")), id .. ": only where the client has it")
+	end
+	Check(#ui.errors == 0, ui.errors[1])
+
+	-- ##### Off and on again #########################################################################################
+	local events = Events(dock.entriesById.gold)
+	dock:MoveEntry("gold", "off")
+	Check(events == 2 and Events(dock.entriesById.gold) == 0 and not gold:IsVisible() and List(dock, 2) == "performance instances", "turned off, nothing is listened to")
+	client.money = 500000
+	ui.Fire("PLAYER_MONEY")
+	Check(Text(dock, "gold") == "7c", "really")
+	dock:MoveEntry("gold", 2)
+	Check(Text(dock, "gold") == "50g" and List(dock, 2) == "performance instances gold" and dock.entryCells.gold == gold, "back at the end, with the same frame")
+	Check(dock.entriesById.gold.earned == 99990000, "what happened meanwhile does not count")
+	dock:MoveEntry("performance", "off")
+	client.frames = 99
+	ui.Update(1.1)
+	ui.Update(1.1)
+	Check(Text(dock, "performance") == "30 fps  43 ms", "without it there is no timer")
+
+	-- The other entries.
+	dock:MoveEntry("mail", 1)
+	Check(Text(dock, "mail") == DASH and List(dock, 1) == "bags durability mail", "nothing is known about the mail")
+	client.mail = true
+	ui.Fire("UPDATE_PENDING_MAIL")
+	ui.Enter(dock.entryCells.mail)
+	Check(Text(dock, "mail") == "New" and env.GameTooltip.lines[3] == "Anna", "new mail, and from whom")
+	ui.Leave(dock.entryCells.mail)
+	client.mail = false
+	ui.Fire("MAIL_INBOX_UPDATE")
+	Check(Text(dock, "mail") == "60", "the number of letters in the mailbox")
+
+	dock:MoveEntry("speed", 2)
+	Check(Text(dock, "speed") == "100%", "standing still: how fast one would run")
+	client.speed = 14
+	ui.Update(1.1)
+	Check(Text(dock, "speed") == "200%", "riding")
+	client.speed = game.SECRET
+	ui.Update(1.1)
+	Check(Text(dock, "speed") == DASH and #ui.errors == 0, "a secret is a dash")
+	client.speed, client.run = 0, game.SECRET
+	ui.Update(1.1)
+	Check(Text(dock, "speed") == DASH and #ui.errors == 0, "also this one")
+
+	dock:MoveEntry("memory", 2)
+	local memory = dock.entryCells.memory
+	ui.Update(5)
+	Check(Text(dock, "memory") == DASH and client.measured == 0, "the memory is not measured by itself")
+	StartCombat(game)
+	ui.Enter(memory)
+	Check(client.measured == 0 and env.GameTooltip.lines[2]:find("Not measured"), "nor in combat")
+	ui.Leave(memory)
+	EndCombat(game)
+	ui.Enter(memory)
+	Check(client.measured == 1 and Text(dock, "memory") == "2.5 MB" and env.GameTooltip.lines[2] == "First | 2.0 MB" and env.GameTooltip.lines[3] == "Addon2 | 512 KB",
+		"only when the tooltip opens: " .. Text(dock, "memory"))
+	ui.Fire("BAG_UPDATE_DELAYED")
+	ui.Update(5)
+	Check(client.measured == 1, "once")
+	ui.Leave(memory)
+
+	dock:MoveEntry("currencies", 2)
+	Check(Text(dock, "currencies") == DASH, "no currency is chosen")
+	client.currencies = {{name = "Badge", quantity = 12}, {name = "Mark", quantity = 3}}
+	ui.Enter(dock.entryCells.currencies)
+	Check(Text(dock, "currencies") == "12" and env.GameTooltip.lines[3] == "Mark | 3", "looked up again under the mouse")
+	ui.Leave(dock.entryCells.currencies)
+
+	dock:MoveEntry("sets", 2)
+	client.sets = {{"Tank", false}, {"Damage", true}}
+	ui.Fire("EQUIPMENT_SETS_CHANGED")
+	Check(Text(dock, "sets") == "Damage", "the set that is worn")
+	ui.Click(dock.entryCells.sets)
+	Check(#client.menu == 2 and client.menu[2].isChosen() and not client.menu[1].isChosen(), "a menu of the sets")
+	client.menu[1].choose()
+	Check(client.used[1] == "set 1", "one of them is put on")
+	StartCombat(game)
+	client.menu = nil
+	ui.Click(dock.entryCells.sets)
+	Check(not client.menu, "no menu in combat")
+	EndCombat(game)
+	if not forever then
+		dock:MoveEntry("talents", 2)
+		dock:MoveEntry("loot", 2)
+		Check(Text(dock, "talents") == "Arcane" and Text(dock, "loot") == "Arcane", "loot for the one in use")
+		client.lootSpec, client.spec = 62, 3
+		ui.Fire("PLAYER_LOOT_SPEC_UPDATED")
+		ui.Fire("PLAYER_SPECIALIZATION_CHANGED", "player")
+		Check(Text(dock, "talents") == "Frost" and Text(dock, "loot") == "spec 62", "both follow")
+		client.used = {}
+		ui.Click(dock.entryCells.talents)
+		client.menu[2].choose()
+		ui.Click(dock.entryCells.loot)
+		client.menu[1].choose()
+		client.menu[4].choose()
+		client.spec = 5
+		ui.Fire("PLAYER_SPECIALIZATION_CHANGED", "player")
+		Check(Text(dock, "talents") == DASH, "a new character has none yet")
+		client.spec = 3
+		Check(table.concat(client.used, ",") == "spec 2,loot 0,loot 63", "menus for both: " .. table.concat(client.used, ","))
+	end
+	CheckBar(dock, 2, false, "many entries")
+
+	-- ##### Off, combat, profiles ####################################################################################
+	local shown = List(dock, 2)
+	dock:SetEnabled(false)
+	Check(not dock.bars[2]:IsVisible(), "without the dock there are no bars")
+	for _, entry in ipairs(dock.entries) do Check(not entry.running and Events(entry) == 0, entry.id .. " stopped with the module") end
+	StartCombat(game)
+	dock:SetEnabled(true)
+	Check(List(dock, 2) == shown and dock.entriesById.gold.running, "turned on in combat, all are there at once")
+	dock:SetEnabled(false)
+	Check(not dock.bars[2]:IsVisible() and not dock.entriesById.gold.running, "and off")
+	EndCombat(game)
+	Check(not dock.bars[2]:IsVisible(), "off it stays")
+	dock:SetEnabled(true)
+	ui.Update(0)
+	Check(List(dock, 2) == shown, "and on again")
+
+	-- On the dock a wider value waits for the end of a fight, elsewhere it does not.
+	dock:MoveEntry("gold", 1)
+	StartCombat(game)
+	local before = dock.frame:GetWidth()
+	client.money = 99999999990000
+	ui.Fire("PLAYER_MONEY")
+	Check(Near(dock.frame:GetWidth(), before) and Text(dock, "gold") == "9999999999g", "the dock keeps its form in combat")
+	Check(dock.entryCells.gold.label:GetRight() <= dock.entryCells.gold:GetRight(), "the value stays inside")
+	EndCombat(game)
+	Check(dock.entryCells.gold:GetWidth() >= dock.entryCells.gold.label:GetUnboundedStringWidth() + 26, "then it has room")
+	Check(Near(clock:GetLeft() + 33, screen / 2) and Near(clock:GetLeft() - frame:GetLeft(), frame:GetRight() - clock:GetRight()), "and the clock is in the middle")
+
+	game.LUIm.db:SetProfile("Other")
+	ui.Update(0)
+	Check(List(dock, 1) == "bags durability" and List(dock, 2) == "gold performance instances", "another profile has the defaults")
+	game.LUIm.db:SetProfile("Default")
+	ui.Update(0)
+	Check(List(dock, 1) == "bags durability mail gold", "and back")
+	Check(height > 0 and #ui.errors == 0, ui.errors[1])
+end
+
+-- ##### Arranging without the mouse ##################################################################################
+do
+	local game, dock = Start()
+	local ui, env = game.ui, game.env
+	local screen, height = env.UIParent:GetWidth(), env.UIParent:GetHeight()
+	dock:MoveEntry("durability", 2, "performance")
+	Check(List(dock, 1) == "bags" and List(dock, 2) == "gold durability performance instances", "in front of another entry")
+	dock:ShiftEntry("durability", -1)
+	Check(List(dock, 2) == "durability gold performance instances", "one earlier")
+	dock:ShiftEntry("durability", -1)
+	Check(List(dock, 2) == "durability gold performance instances", "the first one stays")
+	dock:ShiftEntry("performance", 1)
+	Check(List(dock, 2) == "durability gold instances performance", "one later")
+	local saved = Saved(game).arrangement
+	Check(#saved.bars == 2 and saved.bars[1].entries[1] == "bags" and saved.bars[2].entries[1] == "durability", "it is saved")
+
+	-- New bars stand below each other until they get a place.
+	dock:MoveEntry("bags", "new")
+	Check(List(dock, 1) == "" or #dock.bars[1].cells == 0, "nothing is left on the dock")
+	Check(List(dock, 3) == "bags" and Near(dock.bars[3]:GetTop(), dock.bars[2]:GetBottom() - 6), "a new bar below the last one")
+	dock.db.profile.x, dock.db.profile.y = 100, -height
+	dock:Update()
+	Check(Near(dock.bars[2]:GetBottom(), dock.frame:GetTop() + 6) and Near(dock.bars[3]:GetBottom(), dock.bars[2]:GetTop() + 6), "above a dock at the bottom of the screen")
+	Check(Middling(dock.bars[2]:GetLeft() + dock.bars[2]:GetWidth() / 2, screen / 2 + 100), "and with it to the side")
+	dock.db.profile.x, dock.db.profile.y = 0, -6
+	dock:Update()
+
+	-- Places, rows and columns.
+	dock:SetBarPlace(3, "x", -200)
+	Check(dock.bars[3].settings.follow == false and Middling(dock.bars[3]:GetLeft() + dock.bars[3]:GetWidth() / 2, screen / 2 - 200), "a place of its own")
+	local top = dock.bars[3]:GetTop()
+	Check(Near(top, dock.bars[2]:GetBottom() - 6), "at the height it had")
+	for _, case in ipairs({
+		{"LEFT", 0, 0, true}, {"RIGHT", 0, 100, true}, {"TOPLEFT", 0, 0, true}, {"BOTTOMRIGHT", 0, 0, true}, {"LEFT", 1, 0, false}, {"TOP", 0, 0, false}, {"CENTER", 0, 0, false},
+	}) do
+		local bar = dock:GetArrangement().bars[2]
+		bar.follow, bar.point, bar.x, bar.y = false, case[1], case[2], case[3]
+		dock:Update()
+		CheckBar(dock, 2, case[4], case[1] .. " " .. case[2])
+		Check((dock.bars[2].column == true) == case[4], "a column only at the edge: " .. case[1])
+		dock:SetBar(2, "direction", "row")
+		CheckBar(dock, 2, false, "always a row")
+		dock:SetBar(2, "direction", "column")
+		dock:SetBar(2, "space", 7)
+		CheckBar(dock, 2, true, "always a column")
+		dock:SetBar(2, "size", 1.5)
+		CheckBar(dock, 2, true, "larger")
+		Check(dock.bars[2]:GetScale() == 1.5, "in its size")
+		dock:SetBar(2, "direction", "auto")
+		dock:SetBar(2, "space", 0)
+		dock:SetBar(2, "size", 1)
+	end
+	-- In the middle too, both edges are on whole pixels.
+	for _, value in ipairs({1, 2, 3, 4}) do
+		dock:SetBarPlace(2, "x", value)
+		dock.entryCells.gold.label:SetText(("0"):rep(value))
+		dock.entryCells.gold.need = 50 + value
+		dock:ArrangeBars()
+		local pixels = dock.bars[2]:GetLeft() / game.LUIm.UI.Pixel:Unit(env.UIParent)
+		Check(math.abs(pixels - math.floor(pixels + 0.5)) < 0.001, "on a whole pixel: " .. pixels)
+	end
+	dock.entryCells.gold.value = nil
+	dock:SetBarPlace(2, "x", 99999)
+	CheckBar(dock, 2, false, "never off the screen")
+	dock:SetBar(2, "background", false)
+	Check(not dock.bars[2].backdrop:IsShown() and not dock.bars[2].outline[1]:IsShown(), "without a background")
+
+	dock:RemoveBar(2)
+	Check(List(dock, 1) == "durability gold instances performance" and List(dock, 2) == "bags" and not (dock.bars[3] and dock.bars[3]:IsVisible()), "removed, its entries go to the dock: " .. List(dock, 1))
+	dock:RemoveBar(1)
+	Check(List(dock, 1) == "durability gold instances performance", "the dock cannot be removed")
+	dock:MoveEntry("bags", 1)
+	Check(#dock:GetArrangement().bars == 1 and not dock.bars[2]:IsVisible(), "a bar without entries is gone")
+	dock:ResetArrangement()
+	Check(List(dock, 1) == "bags durability" and List(dock, 2) == "gold performance instances" and not dock.db.profile.arrangement, "reset")
+
+	-- Only under the mouse: then the timer rests as well.
+	dock:SetBar(2, "hover", true)
+	local bar = dock.bars[2]
+	Check(bar:GetAlpha() == 0 and bar:IsShown() and dock:GetArrangement().bars[2].hover, "invisible, but there")
+	env.GetFramerate = function() return 11 end
+	ui.Update(1.1)
+	Check(Text(dock, "performance"):find("^61"), "nothing is measured for nobody")
+	ui.Enter(bar)
+	Check(bar:GetAlpha() == 1 and Text(dock, "performance"):find("^11"), "visible under the mouse, up to date")
+	ui.Leave(bar)
+	ui.Enter(dock.entryCells.gold)
+	Check(bar:GetAlpha() == 1 and env.GameTooltip:IsShown(), "also over an entry")
+	ui.Leave(dock.entryCells.gold)
+	Check(bar:GetAlpha() == 0, "and gone again")
+	ui.Update(1.1)
+	Check(#ui.errors == 0, ui.errors[1])
+end
+
+-- ##### Saved settings ###############################################################################################
+do
+	local function StartWith(dockSettings, options)
+		options = options or {}
+		options.savedVariables = {profileKeys = {}, profiles = {Default = {}}, namespaces = {Dock = {profiles = {Default = dockSettings}}}}
+		return Start(options)
+	end
+	-- The settings from before the entries.
+	local game, dock = StartWith({x = -200, y = -300, scale = 1.2, progressStyle = "inside"})
+	Check(dock.frame:GetScale() == 1.2 and Near((dock.clock:GetLeft() + 33) * 1.2, game.env.UIParent:GetWidth() / 2 - 200), "the dock is where it was")
+	Check(List(dock, 1) == "bags durability" and dock.db.profile.progressStyle == "inside", "with the new entries")
+	Check(dock.bars[2]:GetScale() == 1.2 and Near(dock.bars[2]:GetTop(), dock.frame:GetBottom() - 6 / 1.2), "and the bar below it in its scale")
+
+	-- Unknown ids, new entries, missing fields.
+	local arrangement = {bars = {{entries = {"future", "bags"}}, {entries = {"other", "gold"}, point = "LEFT", x = 0, y = 0}}, off = {performance = true}}
+	game, dock = StartWith({arrangement = arrangement}, {prepare = function(g)
+		g.LUIm:GetModule("Dock"):AddEntry({id = "panel", title = "Panel", icon = "menu", place = "dock",
+			enter = function(self, cell) self.inside = cell end, leave = function(self) self.inside = nil end})
+	end})
+	Check(List(dock, 1) == "bags durability panel" and List(dock, 2) == "gold" and List(dock, 3) == "instances", "what is new goes to its default place: " .. List(dock, 1) .. ", " .. List(dock, 2) .. ", " .. List(dock, 3))
+	Check(not dock.entriesById.performance.running, "what was turned off stays off")
+	dock:MoveEntry("gold", 1)
+	local bars = dock.db.profile.arrangement.bars
+	Check(bars[1].entries[1] == "future" and bars[2].entries[1] == "other" and #bars == 3, "unknown entries are kept")
+	Check(dock.bars[2]:IsShown() == false and List(dock, 3) == "instances", "but not shown")
+
+	-- An entry that opens a panel: only an icon, at the right end of the dock.
+	dock:MoveEntry("gold", "off")
+	local panel = dock.entryCells.panel
+	Check(not panel.label and Near(panel:GetRight(), dock.frame:GetRight()) and Near(panel:GetWidth(), 28), "an icon at the right end")
+	game.ui.Enter(panel)
+	Check(dock.entriesById.panel.inside == panel and not game.env.GameTooltip:IsShown(), "it opens something of its own instead of a tooltip")
+	game.ui.Leave(panel)
+	Check(not dock.entriesById.panel.inside and #game.ui.errors == 0, "and hears when the mouse has left")
+end
+
+-- An error of one entry and an event the client does not have harm nobody else.
+do
+	local game, dock = Start({unknownEvent = "BAG_UPDATE_DELAYED", prepare = function(g)
+		local module = g.LUIm:GetModule("Dock")
+		module:AddEntry({id = "broken", title = "Broken", icon = "menu", place = "dock", value = function() error("broken value") end})
+		module:AddEntry({id = "worse", title = "Worse", icon = "menu", place = "dock", available = function() error("broken question") end})
+	end})
+	Check(List(dock, 1) == "bags durability broken" and Text(dock, "broken") == DASH, "the others are there")
+	Check(not dock.entriesById.bags.frame.events.BAG_UPDATE_DELAYED, "unknown events are left out")
+	Check(#game.ui.errors > 0 and game.ui.errors[1]:find("broken"), "and it is reported")
+end
+
+-- The bars for experience and so on are made when they are turned on, and the bar that follows the dock makes room.
+do
+	local game, dock = Start({savedVariables = {profileKeys = {}, profiles = {Default = {}}, namespaces = {Dock = {profiles = {Default = {progressStyle = "off"}}}}},
+		prepare = function(g)
+			g.env.UnitXP, g.env.UnitXPMax, g.env.GetXPExhaustion, g.env.IsXPUserDisabled = function() return 5 end, function() return 10 end, function() end, function() end
+			g.env.UnitLevel = function() return 5 end
+			g.env.GameRulesUtil = {CanShowExperienceBar = function() return true end}
+		end})
+	Check(not dock.progress and Near(dock.bars[2]:GetTop(), dock.frame:GetBottom() - 6), "right below the dock")
+	local depths = {}
+	for _, style in ipairs({"below", "inside", "below", "off"}) do
+		dock.db.profile.progressStyle = style
+		dock:Update()
+		depths[#depths + 1] = dock:GetProgressDepth()
+		Check(dock.progress:IsShown() == (style ~= "off") and Near(dock.bars[2]:GetTop(), dock.frame:GetBottom() - dock:GetProgressDepth() - 6), "below the new bars: " .. style)
+	end
+	Check(depths[1] > depths[2] and depths[2] > depths[4], "each has its own depth")
+	Check(#game.ui.errors == 0, game.ui.errors[1])
+end
+
+-- An error while a value is written is made up for with the next event.
+do
+	local game, dock, client = Start()
+	local cell = dock.entryCells.gold
+	local measure = cell.label.GetUnboundedStringWidth
+	cell.label.GetUnboundedStringWidth = function() error("no width") end
+	client.money = 123456780000
+	pcall(dock.RefreshEntry, dock, dock.entriesById.gold)
+	cell.label.GetUnboundedStringWidth = measure
+	dock:RefreshEntry(dock.entriesById.gold)
+	CheckBar(dock, 2, false, "after an error")
+	Check(Text(dock, "gold") == "12345678g" and cell.need >= cell.label:GetUnboundedStringWidth() + 26, "it has its width")
+end
+
+-- Without switches the entries share the space beside the clock.
+do
+	local game, dock = Start()
+	for _, feature in ipairs(dock.features) do feature.available = function() return false end end
+	for _, id in ipairs({"gold", "performance", "instances"}) do dock:MoveEntry(id, 1) end
+	dock:MoveEntry("speed", 1)
+	local cells, frame = dock.frame.cells, dock.frame
+	Check(Near(cells[1]:GetLeft(), dock.clock:GetRight()) and Near(cells[#cells]:GetRight(), frame:GetRight()) and not cells[1].separator:IsShown(), "from the clock to the end")
+	Check(#game.ui.errors == 0, game.ui.errors[1])
+end
+
+-- A login in combat.
+do
+	local game, dock = Start({prepare = function(g) g.ui.combat = true end})
+	Check(List(dock, 1) == "bags durability" and List(dock, 2) == "gold performance instances" and Text(dock, "bags") == "14", "all are there")
+	EndCombat(game)
+	Check(List(dock, 2) == "gold performance instances" and #game.ui.errors == 0, "also afterwards")
+end
+
+-- ##### Arranging with the mouse #####################################################################################
+do
+	local game, dock = Start()
+	local ui, env = game.ui, game.env
+	local screen, height = env.UIParent:GetWidth(), env.UIParent:GetHeight()
+	local function Drag(id, x, y, keep)
+		local cover = dock.entryCells[id].cover
+		ui.cursor = {500, 500}
+		ui.Run(cover, "OnDragStart")
+		ui.cursor = {x, y}
+		ui.Update(0.01)
+		if not keep then ui.Run(cover, "OnDragStop") end
+	end
+	local function Middle(region)
+		local scale = region:GetEffectiveScale()
+		return (region:GetLeft() + region:GetWidth() / 2) * scale, (region:GetBottom() + region:GetHeight() / 2) * scale
+	end
+
+	Check(not dock.blocker and not dock.entryCells.bags.cover, "nothing is made in advance")
+	dock:SetArranging(true)
+	for _, cell in pairs(dock.entryCells) do Check(cell.cover:IsVisible() and cell.cover:GetFrameStrata() == "HIGH", "every entry is lit up") end
+	Check(dock.blocker:IsVisible() and dock.blocker.done:GetLeft() == dock.clock:GetLeft(), "the dock is covered, with a way out at the clock")
+	Check(not dock.overlay, "it is locked, so it stays where it is")
+	local handle = dock.bars[2].handle
+	Check(handle.mover:IsVisible() and Near(handle:GetRight(), dock.bars[2]:GetLeft()) and handle.mover.text:GetText() == "1", "the other bar has a handle")
+	Check(not dock.db.profile.arrangement and not dock.db.profile.unlocked, "that is not saved")
+	for _, frame in ipairs(ui.frames) do Check(not frame:GetScript("OnUpdate") or not frame:IsVisible() or frame.name ~= "LUImDockGhost", "nothing is watched") end
+
+	-- Within a bar.
+	local x, y = Middle(dock.entryCells.gold)
+	Drag("instances", x - 5, y, true)
+	local ghost = env.LUImDockGhost
+	Check(ghost:IsVisible() and ghost.label:GetText() == "0" and ghost:GetScript("OnUpdate"), "a copy goes with the mouse")
+	local gx, gy = Middle(ghost)
+	Check(Near(gx, x - 5) and Near(gy, y), "right under it")
+	ui.Run(dock.entryCells.instances.cover, "OnDragStop")
+	Check(List(dock, 2) == "instances gold performance" and not ghost:IsShown() and not ghost:GetScript("OnUpdate"), "dropped in front of another entry: " .. List(dock, 2))
+	x, y = Middle(dock.entryCells.performance)
+	Drag("instances", x + 5, y)
+	Check(List(dock, 2) == "gold performance instances", "behind the last one")
+	Drag("performance", Middle(dock.entryCells.performance))
+	Check(List(dock, 2) == "gold performance instances", "dropped where it was")
+
+	-- To the dock and back.
+	x, y = Middle(dock.entryCells.durability)
+	Drag("gold", x - 5, y)
+	Check(List(dock, 1) == "bags gold durability" and List(dock, 2) == "performance instances", "onto the dock")
+	Drag("gold", dock.switches.group:GetLeft() + 5, y)
+	Check(List(dock, 1) == "gold bags durability", "over the switches it is the first one")
+	Check(dock.entryCells.gold.cover:IsVisible(), "still lit up")
+
+	-- To a free place.
+	Drag("gold", 700, 400)
+	Check(List(dock, 3) == "gold" and dock.bars[3].handle.mover:IsVisible(), "a new bar")
+	local bx, by = Middle(dock.bars[3])
+	Check(math.abs(bx - 700) < 1 and math.abs(by - 400) < 1 and not dock.bars[3].column, "under the mouse: " .. bx .. " " .. by)
+	Drag("bags", bx + 5, by)
+	Check(List(dock, 3) == "gold bags", "joined")
+	Drag("bags", 5, 300)
+	Check(List(dock, 4) == "bags" and dock.bars[4].column and Near(dock.bars[4]:GetLeft(), 0), "at the edge it is a column")
+	bx, by = Middle(dock.bars[4])
+	Drag("gold", bx, by + 5)
+	Check(#dock:GetArrangement().bars == 3 and List(dock, 3) == "gold bags" and dock.bars[3].column, "dropped above another entry: the bar left behind is gone")
+	Check(not dock.bars[4]:IsVisible(), "really")
+	CheckBar(dock, 3, true, "a column")
+
+	-- An entry alone on its bar takes it along.
+	dock:SetBar(3, "space", 9)
+	Drag("bags", 800, 300)
+	dock:SetBar(4, "space", 5)
+	Drag("bags", 900, 200)
+	Check(#dock:GetArrangement().bars == 4 and dock.bars[4].settings.space == 5 and math.abs(Middle(dock.bars[4]) - 900) < 1, "with its settings")
+
+	dock:SetBar(4, "locked", true)
+	Drag("bags", 700, 250)
+	Check(dock.bars[4].settings.space == 0 and not dock.bars[4].settings.locked and math.abs(Middle(dock.bars[4]) - 700) < 1, "but not a locked one: the entry gets another bar")
+
+	-- A bar by its handle.
+	local bar = dock.bars[2]
+	handle = bar.handle
+	local function DragBar(x, y)
+		local fromX, fromY = Middle(bar)
+		ui.cursor = {500, 500}
+		ui.Run(handle.mover, "OnDragStart")
+		ui.cursor = {500 + x - fromX, 500 + y - fromY}
+		ui.Update(0.01)
+	end
+	DragBar(600, 350)
+	bx, by = Middle(bar)
+	Check(math.abs(bx - 600) < 1 and math.abs(by - 350) < 1 and bar.settings.follow == false and handle.mover:GetScript("OnUpdate"), "dragged")
+	local width = bar:GetWidth()
+	ui.cursor = {ui.cursor[1] - 600 + width / 2 + 10, ui.cursor[2]}
+	ui.Update(0.01)
+	Check(bar.column and Near(bar:GetLeft(), 0) and bar.settings.point == "LEFT" and bar.settings.x == 0, "near the edge it snaps and stands upright")
+	Check(Near(handle:GetBottom(), bar:GetTop()), "with the handle above it")
+	local again = bar:GetBottom()
+	ui.Update(0.01)
+	Check(bar.column and Near(bar:GetBottom(), again), "and stays like that")
+	ui.cursor = {ui.cursor[1] + 20, ui.cursor[2]}
+	ui.Update(0.01)
+	Check(not bar.column and Near(bar:GetWidth(), width), "away from it, it is a row again")
+	ui.cursor = {9000, 9000}
+	ui.Update(0.01)
+	Check(bar.column and Near(bar:GetRight(), screen) and Near(bar:GetTop(), height) and bar.settings.point == "TOPRIGHT", "in the corner")
+	Check(Near(handle:GetTop(), bar:GetBottom()), "the handle is where there is room")
+	ui.Run(handle.mover, "OnDragStop")
+	Check(not handle.mover:GetScript("OnUpdate"), "no longer watched")
+	dock:SetBar(2, "locked", true)
+	Check(not handle.mover:IsShown() and dock.entryCells.performance.cover:IsVisible(), "a locked bar has no handle")
+	dock:SetBar(2, "locked", false)
+	dock:SetBar(2, "hover", true)
+	Check(bar:GetAlpha() == 1, "all bars are visible meanwhile")
+
+	-- The dock can be dragged by its menu when it is unlocked.
+	dock.db.profile.unlocked = true
+	dock:Update()
+	Check(dock.overlay:IsVisible() and Near(dock.overlay:GetRight(), dock.clock:GetLeft()) and dock.overlay:GetFrameLevel() > dock.blocker:GetFrameLevel(), "the cover of the dock leaves the entries free")
+	ui.Click(dock.blocker.done)
+	Check(not dock.arranging and not dock.blocker:IsShown() and not handle.mover:IsShown() and not dock.entryCells.bags.cover:IsShown(), "done")
+	Check(bar:GetAlpha() == 0 and Near(dock.overlay:GetRight(), dock.frame:GetRight()), "everything is as before")
+	dock.db.profile.unlocked = false
+	dock:Update()
+
+	-- A fight ends it, also in the middle of a drag.
+	dock:SetArranging(true)
+	local places = List(dock, 1) .. List(dock, 3)
+	Drag("durability", 400, 400, true)
+	StartCombat(game)
+	Check(not dock.arranging and not ghost:IsShown() and List(dock, 1) .. List(dock, 3) == places, "nothing is dropped")
+	Check(not dock.blocker:IsShown(), "nothing is covered")
+	ui.Update(0.01)
+	Check(dock:SetArranging(true) == false and not dock.arranging, "it cannot start in a fight")
+	EndCombat(game)
+	Check(not dock.arranging and not dock.blocker:IsShown(), "nor does it come back")
+
+	dock:SetArranging(true)
+	dock:SetEnabled(false)
+	Check(not dock.arranging and not dock.bars[2]:IsVisible(), "it ends with the module")
+	Check(dock:SetArranging(true) == false, "and cannot start without it")
+	dock:SetEnabled(true)
+	ui.Update(0)
+	Check(#ui.errors == 0, ui.errors[1])
+end
+
+-- ##### The page in the settings #####################################################################################
+do
+	local game, dock = Start()
+	local ui, LUIm = game.ui, game.LUIm
+	LUIm.Options:Toggle()
+	ui.Update(1)
+	local window = LUIm.Options.window
+	Check(window:OpenPage("dock:information") and #ui.errors == 0, "the page opens: " .. tostring(ui.errors[1]))
+	local sections = dock:CreatePages()[1].sections()
+	local function Row(name)
+		for _, section in ipairs(sections) do
+			for _, row in ipairs(section.rows) do if row.name == name then return row end end
+		end
+		error("there is no row " .. name, 2)
+	end
+	local function Press(text)
+		for _, section in ipairs(sections) do
+			for _, row in ipairs(section.rows) do
+				for _, button in ipairs(row.buttons or {}) do if button.text == text then return button.onClick() end end
+			end
+		end
+		error("there is no button " .. text, 2)
+	end
+	local function Items(row)
+		local texts = {}
+		for i, item in ipairs(row.items()) do texts[i] = item.text end
+		return table.concat(texts, ",")
+	end
+	Check(#sections[2].rows == #dock.entries, "a row for every entry")
+	Check(Row("Gold").get() == 2 and Row("Mail").get() == "off" and Items(Row("Gold")) == "Dock,Bar 1,New bar,Off", "where it is")
+	Row("Gold").set("new")
+	Check(List(dock, 3) == "gold" and Row("Gold").get() == 3 and Items(Row("Gold")) == "Dock,Bar 1,Bar 2,New bar,Off", "a new bar")
+	Row("Gold").set("off")
+	Check(#dock:GetArrangement().bars == 2 and Row("Gold").get() == "off", "off")
+	Row("Mail").set(1)
+	Check(List(dock, 1) == "bags durability mail", "on")
+	Check(Row("Bar").get() == 2 and Items(Row("Order")) == "Frames and latency,Saved instances", "the bar and its entries")
+	Row("Order").set("instances")
+	Press("Earlier")
+	Check(List(dock, 2) == "instances performance" and Row("Order").get() == "instances", "the order")
+	Press("Later")
+	Check(List(dock, 2) == "performance instances", "and back")
+	Row("Bar").set(1)
+	Check(Row("Direction").hidden() and Items(Row("Order")) == "Free bag slots,Durability,Mail", "the dock has only an order")
+	Row("Bar").set(2)
+	Check(not Row("Direction").hidden() and Row("Follow the dock").get() and Near(Row("Vertical").get(), -38), "the place it has below the dock: " .. Row("Vertical").get())
+	Row("Follow the dock").set(false)
+	Check(not Row("Follow the dock").get() and Row("Vertical").get() == -38 and Row("Horizontal").get() == 0, "it stays there")
+	Row("Vertical").set(-300)
+	Check(Near(dock.bars[2]:GetTop(), game.env.UIParent:GetHeight() - 300), "moved by a number")
+	Row("Follow the dock").set(true)
+	Check(Near(Row("Vertical").get(), -38), "and follows again")
+	for _, change in ipairs({{"Direction", "column"}, {"Size", 1.2}, {"Space between the entries", 3}, {"Background", false}, {"Only under the mouse", true}, {"Lock position", true}}) do
+		Row(change[1]).set(change[2])
+		Check(Row(change[1]).get() == change[2], change[1])
+	end
+	Row("Arrange with the mouse").set(true)
+	Check(dock.arranging and Row("Arrange with the mouse").get(), "arranging starts here")
+	Row("Arrange with the mouse").set(false)
+	Press("Remove Bar")
+	Check(#dock:GetArrangement().bars == 1 and Row("Bar").get() == 1, "without the bar the dock is chosen")
+
+	-- Too wide for the screen.
+	local note = sections[1].rows[3].text
+	Check(note():find("equally wide"), "why the dock gets wide")
+	dock.db.profile.scale = 2
+	dock:Update()
+	Check(note():find("wider than the screen"), "and that it is too wide")
+	dock.db.profile.scale = 1
+	Press("Reset")
+	Check(List(dock, 1) == "bags durability" and List(dock, 2) == "gold performance instances", "reset")
+
+	-- With the module off the settings can still be changed.
+	dock:SetEnabled(false)
+	Row("Gold").set(1)
+	Row("Bar").set(2)
+	Row("Horizontal").set(40)
+	Check(Row("Arrange with the mouse").disabled() and Row("Gold").get() == 1 and not dock.bars[2]:IsVisible(), "nothing is shown")
+	dock:SetEnabled(true)
+	ui.Update(0)
+	Check(List(dock, 1) == "bags durability gold" and List(dock, 2) == "performance instances", "it counts when it is on again")
+	window:RefreshPage()
+	Check(#ui.errors == 0, ui.errors[1])
+end
+do
+	-- Never turned on in this session.
+	local game, dock = Start({savedVariables = {profileKeys = {}, profiles = {Default = {modules = {Dock = false}}}}})
+	Check(not dock.enabled and not dock.bars, "there is no dock")
+	game.LUIm.Options:Toggle()
+	game.ui.Update(1)
+	game.LUIm.Options.window:OpenPage("dock:information")
+	dock:MoveEntry("gold", "new")
+	dock:SetBarPlace(3, "x", 10)
+	dock:SetBar(3, "size", 2)
+	Check(#game.ui.errors == 0, game.ui.errors[1])
+	dock:SetEnabled(true)
+	Check(List(dock, 3) == "gold" and dock.bars[3]:GetScale() == 2, "the settings count later")
+end
+
+print("Dock information checks passed: " .. passed)

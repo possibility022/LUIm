@@ -152,6 +152,19 @@ WriteIcon("shop", {{3, 4, 5.5, 4, 8, 15, 18, 15, 20, 8, 7, 8, round = true}, Dot
 WriteIcon("bags", {{5, 9, 19, 9, 20, 20, 4, 20, 5, 9}, {9, 9, 9, 6}, Arc(12, 6, 3, 2.5, 180, 360), {15, 6, 15, 9}})
 WriteIcon("menu", {{5, 6, 19, 6}, {5, 12, 19, 12}, {5, 18, 19, 18}})
 
+-- The entries with information.
+WriteIcon("durability", {{12, 3, 19.5, 5.5, 19.5, 12, 17, 17, 12, 21, 7, 17, 4.5, 12, 4.5, 5.5, 12, 3, round = true}})
+WriteIcon("gold", {Arc(12, 12, 8.5, 8.5, 0, 360), {12, 8, 12, 16, half = 1.3}})
+WriteIcon("performance", {{2, 13, 7, 13, 10, 5, 14, 19, 17, 13, 22, 13, round = true}})
+WriteIcon("instances", {{5, 21, 5, 11}, Arc(12, 11, 7, 7, 180, 360), {19, 11, 19, 21}, {2, 21, 22, 21}, {12, 13, 12, 21, half = 1.6}})
+WriteIcon("mail", {{3, 5, 21, 5, 21, 19, 3, 19, 3, 5}, {3, 6, 12, 13, 21, 6, round = true}})
+WriteIcon("speed", {{5, 5, 12, 12, 5, 19, round = true}, {12, 5, 19, 12, 12, 19, round = true}})
+WriteIcon("memory", {{7, 7, 17, 7, 17, 17, 7, 17, 7, 7}, {10, 3, 10, 6}, {14, 3, 14, 6}, {10, 18, 10, 21}, {14, 18, 14, 21},
+	{3, 10, 6, 10}, {3, 14, 6, 14}, {18, 10, 21, 10}, {18, 14, 21, 14}})
+WriteIcon("currencies", {{7, 4, 17, 4, 21, 10, 12, 20, 3, 10, 7, 4, round = true}, {3, 10, 21, 10}})
+WriteIcon("loot", {{4, 10, 4, 20, 20, 20, 20, 10}, Arc(12, 10, 8, 6, 180, 360), {4, 12, 20, 12}, {12, 12, 12, 16, half = 1.6}})
+WriteIcon("sets", {{8, 4, 3, 8, 5, 12, 7.5, 11, 7.5, 20, 16.5, 20, 16.5, 11, 19, 12, 21, 8, 16, 4, 12, 7, 8, 4, round = true}})
+
 -- Dark at the top, bright at the bottom.
 Write("media/statusbars/gradient.tga", 64, 64, function(_, y)
 	return Lerp(0.43, 0.865, y / 63), 1

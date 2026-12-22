@@ -1,5 +1,6 @@
 --- The dock: one slim bar with the menu of the game, a clock in the exact middle, and switches that show and hide parts of the
---- interface. What the switches do is in features.lua, the menu in menu.lua.
+--- interface, and entries with information at its right end. What the switches do is in features.lua, the menu in menu.lua. The entries are in
+--- info.lua; bars.lua puts them on the dock and on bars of their own, arrange.lua moves them with the mouse.
 ---
 --- The bar and all that is drawn on it are ordinary frames, so colors, the clock and the switches work in combat. Only the buttons
 --- that open windows of the game are protected. They are invisible, lie above their icons and belong to a frame of their own, which
@@ -37,13 +38,18 @@ local SWITCH_OFF = {0.576, 0.627, 0.675}
 local Dock = LUIm:NewModule("Dock", {
 	title = L["Dock"], desc = L["A slim bar with the menu of the game, a clock, and switches for the chat, the damage meter and the group frames."],
 	defaults = {profile = {scale = 1, x = 0, y = -6, unlocked = false, hideGameMenu = true,
-		progressStyle = "below", hideGameBars = true}},
+		progressStyle = "below", hideGameBars = true,
+		arrangement = false}}, -- the entries and their bars once the player changed something, see bars.lua
 	options = function(self) return self:CreateSections() end,
+	pages = function(self) return self:CreatePages() end,
 })
 
 --- The switches in their order; filled by features.lua.
 --- {id, title, desc, icon, available(), isOn(), set(on), restore()?}
 Dock.features = {}
+
+--- What can be shown on the dock and the other bars, in the order it has there at first; and the same by id. See Dock:AddEntry.
+Dock.entries, Dock.entriesById = {}, {}
 
 -- ####################################################################################################################
 -- ##### Drawing ######################################################################################################
@@ -71,9 +77,11 @@ local function Fit(text, value, size, space)
 	return width
 end
 
+local function SetIcon(icon, name) icon:SetTexture(MEDIA .. name) end
+
 local function CreateIcon(cell, name, size)
 	local icon = cell:CreateTexture(nil, "OVERLAY")
-	icon:SetTexture(MEDIA .. name)
+	SetIcon(icon, name)
 	icon:SetSize(size, size)
 	return icon
 end
@@ -110,8 +118,18 @@ local function ArrangeSurface(bar)
 	bar.light:SetPoint("BOTTOMRIGHT", bar, "TOPRIGHT", 0, -unit)
 end
 
--- For progress.lua, which draws its bars the same way.
-Dock.CreateSurface, Dock.ArrangeSurface = CreateSurface, ArrangeSurface
+-- For progress.lua and bars.lua, which draw their bars the same way.
+Dock.CreateSurface, Dock.ArrangeSurface, Dock.CreateText = CreateSurface, ArrangeSurface, CreateText
+Dock.CreateIcon, Dock.SetIcon = CreateIcon, SetIcon
+
+--- Where a tooltip has room beside something on a bar.
+---@param bar Frame @ with `column` for one that stands upright
+---@return string anchor
+function Dock.GetTooltipAnchor(bar)
+	local scale = bar:GetEffectiveScale() / UIParent:GetEffectiveScale()
+	if bar.column then return (bar:GetLeft() or 0) * scale > UIParent:GetWidth() / 2 and "ANCHOR_LEFT" or "ANCHOR_RIGHT" end
+	return (bar:GetBottom() or 0) * scale > UIParent:GetHeight() / 2 and "ANCHOR_BOTTOM" or "ANCHOR_TOP"
+end
 
 -- ####################################################################################################################
 -- ##### Cells ########################################################################################################
@@ -122,9 +140,7 @@ local function Enter(cell)
 	if not Dock.enabled then return end -- a button of the menu may outlive the bar until the end of a fight
 	cell.hover:Show()
 	if cell.entry then Dock:PaintMenu() end
-	local scale = Dock.frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
-	local upperHalf = (Dock.frame:GetBottom() or 0) * scale > UIParent:GetHeight() / 2
-	GameTooltip:SetOwner(cell, upperHalf and "ANCHOR_BOTTOM" or "ANCHOR_TOP")
+	GameTooltip:SetOwner(cell, Dock.GetTooltipAnchor(Dock.frame))
 	cell:tooltip()
 	GameTooltip:Show()
 end
@@ -146,6 +162,7 @@ local function CreateCell(tooltip)
 	cell:SetScript("OnLeave", Leave)
 	return cell
 end
+Dock.CreateCell = CreateCell
 
 -- Spread cells evenly over a stretch of the bar, on whole units.
 local function Spread(cells, start, length)
@@ -332,8 +349,20 @@ end
 function Dock:UpdateOverlay(event)
 	local unlocked = self.db.profile.unlocked
 	if unlocked and not self.overlay then self.overlay = LUIm:CreateMover(self.frame, GetPlace, Move) end
-	if self.overlay then self.overlay:Update(unlocked, event) end
+	if self.overlay then
+		self:PlaceOverlay()
+		self.overlay:Update(unlocked, event)
+	end
 end
+
+function Dock:OnFight(event)
+	self:SetArranging(false)
+	self:UpdateOverlay(event)
+end
+
+--- The place of the dock on the screen, from its top middle to the one of the screen.
+---@return number x, number y
+function Dock:GetPlace() return GetPlace() end
 
 -- ####################################################################################################################
 -- ##### Arrangement ##################################################################################################
@@ -352,6 +381,7 @@ function Dock:Place()
 	local x, y = Clamp(settings.x, settings.y)
 	PlaceFrame(self.frame, settings.scale, x, y)
 	if self.holder then PlaceFrame(self.holder, settings.scale, x, y) end
+	self:PlaceBars()
 end
 
 -- Cells for what there is, in the order of `list`; those of what is gone are hidden and kept.
@@ -369,7 +399,8 @@ local function Collect(cells, list, create)
 	return shown
 end
 
--- Everything that can be seen. Both sides are equally wide, so that the clock is in the middle.
+-- Everything that can be seen. Both sides are equally wide, so that the clock is in the middle. The entries have the width they need, at the
+-- right end; the switches share the rest.
 local function ArrangeBar(self)
 	local available = {}
 	for _, feature in ipairs(self.features) do
@@ -377,15 +408,19 @@ local function ArrangeBar(self)
 	end
 	self.menu = Collect(self.menuCells, self:GetMenu(), CreateMenuCell)
 	self.shown = Collect(self.switches, available, CreateSwitch)
+	local entries = self:CollectEntries()
 
-	local side = max(#self.menu * MENU_WIDTH, #self.shown * SWITCH_WIDTH)
+	local side = max(#self.menu * MENU_WIDTH, #self.shown * SWITCH_WIDTH + entries)
+	local switches = #self.shown > 0 and side - entries or 0
 	self.frame:SetSize(2 * side + CLOCK_WIDTH, HEIGHT)
 	self:Place()
 	ArrangeSurface(self.frame)
 	Spread(self.menu, 0, side)
 	Spread({self.clock}, side, CLOCK_WIDTH)
-	Spread(self.shown, side + CLOCK_WIDTH, side)
+	Spread(self.shown, side + CLOCK_WIDTH, switches)
 	for i, switch in ipairs(self.shown) do ArrangeSwitch(switch, i == 1) end
+	self:ArrangeDockEntries(side + CLOCK_WIDTH + switches, side - switches)
+	self:ArrangeBars()
 	self.arranged = true
 end
 
@@ -424,11 +459,13 @@ local function Arrange()
 	self:Paint()
 end
 
+--- Arrange everything anew, now or at the end of a fight.
 local function ArrangeOutOfCombat(self)
 	if self.waiting then return end
 	self.waiting = true
 	LUIm:RunOutOfCombat(Arrange)
 end
+Dock.ArrangeOutOfCombat = ArrangeOutOfCombat
 
 --- Bring everything up to date. In combat the bar keeps its form until the end of it, because the buttons of the menu could not
 --- follow. Only after a login or a reload in combat it is drawn at once; then its menu cannot be clicked before the end.
@@ -449,6 +486,7 @@ function Dock:Paint()
 	self.clock.time:SetTextColor(1, 1, 1)
 	self:PaintMenu()
 	for _, switch in ipairs(self.shown) do PaintSwitch(switch) end
+	self:PaintEntries()
 end
 
 -- ####################################################################################################################
@@ -483,6 +521,7 @@ local function CreateDock(self)
 	self.switches, self.shown = {}, {} -- the switches by id, and those that are there
 	self.menuCells, self.menu = {}, {} -- the same for the icons of the menu
 	self.menuButtons = {} -- the protected ones, by id
+	self.entryCells, self.bars = {}, {self.frame} -- the entries by id, and the frames they are on; the dock is the first one
 	CreateSurface(self.frame)
 	self.clock = CreateClock()
 end
@@ -498,6 +537,7 @@ end
 function Dock:OnColorsChanged()
 	self:Paint()
 	self:UpdateOverlay()
+	self:UpdateArranging()
 	self:RefreshProgress()
 end
 
@@ -507,28 +547,32 @@ function Dock:OnEnable()
 	for _, event in ipairs({"PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_CHANGED", "STORE_STATUS_CHANGED", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED"}) do
 		self:RegisterEvent(event, "Update")
 	end
-	self:RegisterEvent("PLAYER_REGEN_DISABLED", "UpdateOverlay")
+	self:RegisterEvent("PLAYER_REGEN_DISABLED", "OnFight")
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", "UpdateOverlay")
 	self:RegisterEvent("CVAR_UPDATE", "OnCVarUpdate")
 	LUIm.RegisterCallback(self, "ColorsChanged", "OnColorsChanged")
 	LUIm.RegisterCallback(self, "ModulesChanged", "Update")
 	self.frame:Show()
+	if self.arranged then self:SetBarsShown(true) end -- in combat they have their old form until the end
 	self:Update()
 end
 
 function Dock:OnDisable()
+	self:SetArranging(false)
 	self:StopClock()
 	-- What the dock hid comes back, because nothing else could show it.
 	for _, feature in ipairs(self.features) do
 		if feature.restore then LUIm.Call(feature.restore) end
 	end
 	self.frame:Hide()
+	self:SetBarsShown(false)
 	ArrangeOutOfCombat(self)
 	self:UpdateGameMenu()
 	self:UpdateProgress()
 end
 
 function Dock:OnProfileChanged()
+	self:SetArranging(false)
 	self:Update()
 end
 

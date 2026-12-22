@@ -1,0 +1,632 @@
+--- The entries with information and the bars they are on. The first bar is the dock itself; the others are as large as their entries need, can be
+--- a row or a column, and are gone while they have none. Nothing here is protected: only the dock waits for the end of a fight, because
+--- the buttons of its menu have to stay above their icons.
+
+-- ####################################################################################################################
+-- ##### Setup and Locals #############################################################################################
+-- ####################################################################################################################
+
+---@class LUIm
+local LUIm = select(2, ...)
+local Dock = LUIm:GetModule("Dock") ---@type LUImDock
+local Pixel, SetFont, KeepOnScreen = LUIm.UI.Pixel, LUIm.SetFont, LUIm.KeepOnScreen
+
+local CreateFrame, floor, ipairs, issecretvalue, max, pairs, select, tinsert, tremove =
+	CreateFrame, math.floor, ipairs, issecretvalue, math.max, pairs, select, table.insert, table.remove
+
+local HEIGHT = 26
+local ICON, FONT, SPACE = 13, 11, 5 -- as on the switches; between the icon and the value
+local PADDING = 8 -- at both ends of a cell
+local ICON_WIDTH = 28 -- of a cell without a value
+local SEPARATOR = 14
+local GAP = 6 -- between the dock and the bars that follow it
+local SNAP = 12 -- this near to an edge of the screen a bar goes there
+local UNKNOWN = "\226\128\147" -- a dash
+local ICON_COLOR = {0.68, 0.725, 0.765}
+
+---@class LUImDockEntry
+---@field id string @ saved in the settings, never changes
+---@field title string
+---@field desc string? @ for the settings
+---@field icon string @ in media/icons
+---@field place "dock"|"bar"|"off" @ where it is until the player changes it: on the dock, on the bar that follows the dock, or nowhere
+---@field available function? @ () whether the client has it now
+---@field value function? @ (self) returns the text and the key of its color, by default the accent; nothing if it is not known. Without this function there is only the icon
+---@field sample string? @ the cell is at least as wide as this text needs
+---@field events string[]? @ the value is read again after these; they are only listened to while the entry is shown
+---@field onEvent function? @ (self, event, ...) before that
+---@field timer boolean? @ read the value every second while it can be seen; only for what has no events
+---@field start function? @ (self) it is shown from now on
+---@field stop function? @ (self) it is gone
+---@field open function? @ (self) the mouse is there, before the tooltip is written
+---@field tooltip function? @ (self) writes into the GameTooltip
+---@field click function? @ (self, cell, button)
+---@field enter function? @ (self, cell) in place of the tooltip, for an entry that opens a panel
+---@field leave function? @ (self, cell)
+
+--- Add something that can be shown. Files that are loaded later come behind the others, at the right end of the dock.
+---@param entry LUImDockEntry
+function Dock:AddEntry(entry)
+	self.entries[#self.entries + 1] = entry
+	self.entriesById[entry.id] = entry
+end
+
+---@param entry LUImDockEntry?
+function Dock:IsEntryAvailable(entry)
+	local available = false
+	if entry then LUIm.Call(function() available = not entry.available or entry.available() end) end
+	return available
+end
+
+-- ####################################################################################################################
+-- ##### Arrangement ##################################################################################################
+-- ####################################################################################################################
+
+-- What is saved: {bars = {bar, ...}, off = {[id] = true}}. The first bar is the dock and only has its entries. An id that is unknown here is kept.
+-- An entry that is neither on a bar nor off is new, and goes to its default place. Until the player changes something `false` is saved.
+
+---@class LUImDockBar
+---@field entries string[]
+---@field follow boolean @ below the dock, or above it in the lower half of the screen; otherwise at point, x and y as for LUIm.KeepOnScreen
+---@field direction "auto"|"row"|"column" @ auto: a column at the left and right edge of the screen
+---@field size number @ next to the scale of the dock
+local NEW_BAR = {follow = true, direction = "auto", size = 1, space = 0, background = true, hover = false, locked = false}
+
+local function CreateBar()
+	local bar = LUIm.Copy(NEW_BAR)
+	bar.entries = {}
+	return bar
+end
+
+-- The bar that follows the dock, for entries that are there by default.
+local function GetFollower(arrangement)
+	for i = 2, #arrangement.bars do
+		if arrangement.bars[i].follow then return arrangement.bars[i] end
+	end
+	local bar = CreateBar()
+	arrangement.bars[#arrangement.bars + 1] = bar
+	return bar
+end
+
+-- Add what is missing, from an earlier version for example.
+local function Complete(arrangement)
+	arrangement.bars, arrangement.off = arrangement.bars or {}, arrangement.off or {}
+	local bars, placed = arrangement.bars, {}
+	bars[1] = bars[1] or {}
+	for i, bar in ipairs(bars) do
+		bar.entries = bar.entries or {}
+		for _, id in ipairs(bar.entries) do placed[id] = true end
+		if i > 1 then
+			bar.follow = bar.follow or not bar.point
+			for key, value in pairs(NEW_BAR) do
+				if bar[key] == nil then bar[key] = value end
+			end
+		end
+	end
+	for _, entry in ipairs(Dock.entries) do
+		if not placed[entry.id] and not arrangement.off[entry.id] and entry.place ~= "off" then
+			local bar = entry.place == "dock" and bars[1] or GetFollower(arrangement)
+			bar.entries[#bar.entries + 1] = entry.id
+		end
+	end
+	return arrangement
+end
+
+local default
+
+--- The bars and their entries as they are now. Only to be read, see Dock:ChangeArrangement.
+function Dock:GetArrangement()
+	local saved = self.db.profile.arrangement
+	if saved then return Complete(saved) end
+	default = default or Complete({})
+	return default
+end
+
+-- The one in the settings, which may be changed.
+local function GetSaved()
+	local settings = Dock.db.profile
+	settings.arrangement = settings.arrangement or LUIm.Copy(Dock:GetArrangement())
+	return Complete(settings.arrangement)
+end
+
+--- Change the arrangement and show it. Bars that lost all their entries are removed.
+---@param change function @ (arrangement)
+function Dock:ChangeArrangement(change)
+	local arrangement = GetSaved()
+	change(arrangement)
+	for i = #arrangement.bars, 2, -1 do
+		if #arrangement.bars[i].entries == 0 then tremove(arrangement.bars, i) end
+	end
+	if self.enabled then self:Update() end
+	LUIm.callbacks:Fire("OptionsChanged")
+end
+
+--- Change one setting of a bar.
+---@param index number
+function Dock:SetBar(index, key, value)
+	local bar = GetSaved().bars[index]
+	if not bar then return end
+	bar[key] = value
+	if self.enabled then self:Update() end
+end
+
+--- Where an entry is.
+---@param id string
+---@return number|"off" place @ index of the bar
+---@return number? position
+function Dock:FindEntry(id)
+	for i, bar in ipairs(self:GetArrangement().bars) do
+		for position, other in ipairs(bar.entries) do
+			if other == id then return i, position end
+		end
+	end
+	return "off"
+end
+
+--- Put an entry somewhere else, or turn it off.
+---@param id string
+---@param place number|"new"|"off" @ index of a bar; "new" is one that follows the dock
+---@param before string? @ the entry it is put in front of, otherwise it is the last one
+function Dock:MoveEntry(id, place, before)
+	local from, position = self:FindEntry(id)
+	self:ChangeArrangement(function(arrangement)
+		if position then tremove(arrangement.bars[from].entries, position) end
+		arrangement.off[id] = place == "off" or nil
+		if place == "off" then return end
+		if place == "new" then
+			place = #arrangement.bars + 1
+			arrangement.bars[place] = CreateBar()
+		end
+		local entries = arrangement.bars[place].entries
+		for i, other in ipairs(entries) do
+			if other == before then return tinsert(entries, i, id) end
+		end
+		entries[#entries + 1] = id
+	end)
+end
+
+--- Exchange an entry with its neighbor, leaving out those that cannot be seen.
+---@param id string
+---@param step number @ -1 or 1
+function Dock:ShiftEntry(id, step)
+	local place, position = self:FindEntry(id)
+	if not position then return end
+	local entries = self:GetArrangement().bars[place].entries
+	local other = position + step
+	while entries[other] and not self:IsEntryAvailable(self.entriesById[entries[other]]) do other = other + step end
+	if not entries[other] then return end
+	self:ChangeArrangement(function(arrangement)
+		local list = arrangement.bars[place].entries
+		list[position], list[other] = list[other], list[position]
+	end)
+end
+
+--- Remove a bar. Its entries go back to the dock.
+---@param index number
+function Dock:RemoveBar(index)
+	if index < 2 then return end
+	self:ChangeArrangement(function(arrangement)
+		local bar = tremove(arrangement.bars, index)
+		for _, id in ipairs(bar and bar.entries or {}) do tinsert(arrangement.bars[1].entries, id) end
+	end)
+end
+
+--- The arrangement of the layout that was installed, or else the default.
+function Dock:ResetArrangement()
+	self.db.profile.arrangement = LUIm:GetLayoutSettings(self, LUIm.db.profile.layout or "").arrangement
+	if self.enabled then self:Update() end
+	LUIm.callbacks:Fire("OptionsChanged")
+end
+
+-- ####################################################################################################################
+-- ##### Values #######################################################################################################
+-- ####################################################################################################################
+
+local value, color -- what an entry answered
+
+local function Ask(entry) value, color = entry:value() end
+
+local function GetNeed(width) return 2 * PADDING + ICON + SPACE + width end
+
+-- Write the value of an entry into its cell. `cell.need` is how wide the cell has to be.
+local function ReadValue(cell)
+	local entry = cell.info
+	if not entry.value then return end
+	value, color = nil, nil
+	LUIm.Call(Ask, entry)
+	if value == nil or issecretvalue(value) then value, color = UNKNOWN, nil end
+	cell.color = color
+	if value ~= cell.value then
+		cell.label:SetText(value)
+		cell.need = GetNeed(max(cell.least, floor(cell.label:GetUnboundedStringWidth() + 1.5)))
+		cell.value = value -- the last step: after an error in one of the others it is tried again
+	end
+end
+
+local function PaintEntry(cell)
+	if not cell.label then return end
+	if cell.color then
+		cell.label:SetTextColor(LUIm:GetColor(cell.color))
+	else
+		cell.label:SetTextColor(LUIm:GetAccent())
+	end
+end
+
+--- The colors of all entries.
+function Dock:PaintEntries()
+	for _, cell in pairs(self.entryCells) do PaintEntry(cell) end
+end
+
+--- Read the value of an entry again and show it; also its tooltip if that is open.
+---@param entry LUImDockEntry
+function Dock:RefreshEntry(entry)
+	if not entry.running then return end
+	local cell = self.entryCells[entry.id]
+	local need = cell.need
+	ReadValue(cell)
+	PaintEntry(cell)
+	if cell.need ~= need then
+		-- On the dock everything moves with it, so that waits for the end of a fight; until then the value may be cut off.
+		if cell.bar == self.frame then self:ArrangeOutOfCombat() else self:ArrangeBars() end
+	end
+	if entry.tooltip and GameTooltip:IsOwned(cell) then
+		entry:tooltip()
+		GameTooltip:Show()
+	end
+end
+
+local ticker
+
+local function Tick()
+	for _, entry in ipairs(Dock.entries) do
+		if entry.running and entry.timer and not Dock.entryCells[entry.id].bar.concealed then Dock:RefreshEntry(entry) end
+	end
+end
+
+-- One timer for all, and only while there is something for it.
+local function UpdateTicker()
+	local wanted = false
+	for _, entry in ipairs(Dock.entries) do
+		if entry.running and entry.timer and not Dock.entryCells[entry.id].bar.concealed then wanted = true end
+	end
+	if wanted and not ticker then
+		ticker = C_Timer.NewTicker(1, Tick)
+	elseif ticker and not wanted then
+		ticker:Cancel()
+		ticker = nil
+	end
+end
+
+local function OnEvent(frame, event, ...)
+	local entry = frame.entry
+	if entry.onEvent then LUIm.Call(entry.onEvent, entry, event, ...) end
+	Dock:RefreshEntry(entry)
+end
+
+local function StartEntry(entry)
+	if entry.running then return end
+	entry.running = true
+	if entry.events then
+		if not entry.frame then
+			entry.frame = CreateFrame("Frame")
+			entry.frame.entry = entry
+			entry.frame:SetScript("OnEvent", OnEvent)
+		end
+		-- An event the client does not know would be an error to register.
+		local utils = _G.C_EventUtils
+		for _, event in ipairs(entry.events) do
+			if not utils or utils.IsEventValid(event) then entry.frame:RegisterEvent(event) end
+		end
+	end
+	if entry.start then LUIm.Call(entry.start, entry) end
+end
+
+local function StopEntry(entry)
+	if not entry.running then return end
+	entry.running = false
+	if entry.frame then entry.frame:UnregisterAllEvents() end
+	if entry.stop then LUIm.Call(entry.stop, entry) end
+end
+
+-- ####################################################################################################################
+-- ##### Cells ########################################################################################################
+-- ####################################################################################################################
+
+-- A bar that is only there under the mouse is as good as gone otherwise, but it still has to notice the mouse.
+local function UpdateConcealed(frame)
+	local settings = frame.settings
+	local concealed = settings ~= nil and settings.hover and not Dock.arranging and not frame:IsMouseOver()
+	if concealed == frame.concealed then return end
+	frame.concealed = concealed
+	frame:SetAlpha(concealed and 0 or 1)
+	if not concealed then
+		for _, cell in ipairs(frame.cells) do
+			if cell.info.timer then Dock:RefreshEntry(cell.info) end
+		end
+	end
+	UpdateTicker()
+end
+
+local function Enter(cell)
+	if not Dock.enabled then return end
+	local entry = cell.info
+	cell.hover:Show()
+	UpdateConcealed(cell.bar)
+	if entry.open then LUIm.Call(entry.open, entry) end
+	Dock:RefreshEntry(entry)
+	if entry.enter then
+		entry:enter(cell)
+	elseif entry.tooltip then
+		GameTooltip:SetOwner(cell, Dock.GetTooltipAnchor(cell.bar))
+		entry:tooltip()
+		GameTooltip:Show()
+	end
+end
+
+local function Leave(cell)
+	cell.hover:Hide()
+	UpdateConcealed(cell.bar)
+	if GameTooltip:IsOwned(cell) then GameTooltip:Hide() end
+	if cell.info.leave then cell.info:leave(cell) end
+end
+
+local function CreateEntryCell(entry)
+	local cell = Dock.CreateCell()
+	cell.info = entry
+	cell:SetScript("OnEnter", Enter)
+	cell:SetScript("OnLeave", Leave)
+	cell.icon = Dock.CreateIcon(cell, entry.icon, ICON)
+	cell.icon:SetVertexColor(ICON_COLOR[1], ICON_COLOR[2], ICON_COLOR[3])
+	cell.separator = cell:CreateTexture(nil, "BORDER")
+	cell.separator:SetColorTexture(1, 1, 1, 0.12)
+	if entry.value then
+		cell.icon:SetPoint("LEFT", cell, "LEFT", PADDING, 0)
+		cell.label = Dock.CreateText(cell)
+		cell.label:SetJustifyH("LEFT")
+		SetFont(cell.label, FONT)
+		cell.label:SetText(entry.sample or "")
+		cell.least = floor(cell.label:GetUnboundedStringWidth() + 1.5)
+		cell.need = GetNeed(cell.least)
+		-- Tied to both sides, so that a value that has no room yet is cut off.
+		cell.label:SetPoint("LEFT", cell, "LEFT", PADDING + ICON + SPACE, 0)
+		cell.label:SetPoint("RIGHT", cell, "RIGHT", -2, 0)
+	else
+		cell.icon:SetPoint("CENTER", cell, "CENTER", 0, 0)
+		cell.need = ICON_WIDTH
+	end
+	if entry.click then
+		cell:RegisterForClicks("AnyUp")
+		cell:SetScript("OnClick", function(_, button) entry:click(cell, button) end)
+	end
+	return cell
+end
+
+-- Where a cell is on its bar, and the line that separates it from the one before.
+local function PlaceCell(cell, x, y, width, separated, space)
+	local column = cell.bar.column
+	cell:ClearAllPoints()
+	cell:SetPoint("TOPLEFT", cell.bar, "TOPLEFT", x, -y)
+	cell:SetSize(width, HEIGHT)
+	local unit = Pixel:Length(cell, 1)
+	cell.separator:ClearAllPoints()
+	if column then
+		cell.separator:SetPoint("CENTER", cell, "TOP", 0, space / 2)
+		cell.separator:SetSize(max(1, width - 2 * PADDING), unit)
+	else
+		cell.separator:SetPoint("CENTER", cell, "LEFT", -space / 2, 0)
+		cell.separator:SetSize(unit, SEPARATOR)
+	end
+	cell.separator:SetShown(separated)
+end
+
+--- The entries on the dock have a stretch of it, which is wider than they need when there are no switches.
+---@param start number
+---@param length number
+function Dock:ArrangeDockEntries(start, length)
+	local cells = self.frame.cells
+	local spare = max(0, length)
+	for _, cell in ipairs(cells) do spare = spare - cell.need end
+	local x = start
+	for i, cell in ipairs(cells) do
+		local width = cell.need + floor(spare * i / #cells + 0.5) - floor(spare * (i - 1) / #cells + 0.5)
+		PlaceCell(cell, x, 0, width, x > start or #self.shown > 0, 0)
+		x = x + width
+	end
+end
+
+-- ####################################################################################################################
+-- ##### Bars #########################################################################################################
+-- ####################################################################################################################
+
+local function CreateBarFrame(index)
+	local frame = CreateFrame("Frame", "LUImDockBar" .. index - 1, UIParent)
+	Dock.CreateSurface(frame)
+	frame.cells = {}
+	-- For the space between the entries; clicks there belong to the world.
+	frame:SetScript("OnEnter", UpdateConcealed)
+	frame:SetScript("OnLeave", UpdateConcealed)
+	frame:SetMouseClickEnabled(false)
+	frame:SetMouseMotionEnabled(true)
+	return frame
+end
+
+--- Find out what is on which bar now, and start and stop the entries. ArrangeDockEntries and ArrangeBars have to follow.
+---@return number width @ what the entries on the dock need
+function Dock:CollectEntries()
+	local wanted = {}
+	local bars = self:GetArrangement().bars
+	for i, bar in ipairs(bars) do
+		local frame = self.bars[i] or CreateBarFrame(i)
+		self.bars[i] = frame
+		frame.cells = {}
+		frame.settings = i > 1 and bar or nil
+		for _, id in ipairs(bar.entries) do
+			local entry = self.entriesById[id]
+			if not wanted[id] and self:IsEntryAvailable(entry) then
+				wanted[id] = true
+				local cell = self.entryCells[id] or CreateEntryCell(entry)
+				self.entryCells[id] = cell
+				cell:SetParent(frame)
+				cell:SetFrameLevel(frame:GetFrameLevel() + 1)
+				cell.bar = frame
+				frame.cells[#frame.cells + 1] = cell
+				StartEntry(entry)
+				ReadValue(cell)
+				cell:Show()
+			end
+		end
+	end
+	for i = #bars + 1, #self.bars do self.bars[i].cells, self.bars[i].settings = {}, nil end
+	for id, cell in pairs(self.entryCells) do
+		if not wanted[id] then
+			StopEntry(cell.info)
+			cell:Hide()
+		end
+	end
+	local width = 0
+	for _, cell in ipairs(self.frame.cells) do width = width + cell.need end
+	return width
+end
+
+--- Show or hide the bars with what is on them, without arranging anything.
+---@param shown boolean
+function Dock:SetBarsShown(shown)
+	for i, frame in ipairs(self.bars) do
+		for _, cell in ipairs(frame.cells or {}) do
+			if shown then StartEntry(cell.info) else StopEntry(cell.info) end
+		end
+		if i > 1 then frame:SetShown(shown and #frame.cells > 0) end
+	end
+	UpdateTicker()
+end
+
+local function IsColumn(settings)
+	if settings.direction ~= "auto" then return settings.direction == "column" end
+	return not settings.follow and settings.x == 0 and (settings.point:find("LEFT") or settings.point:find("RIGHT")) ~= nil
+end
+
+-- How large a bar is as a row or as a column, in its own units.
+local function Measure(frame, column)
+	local length, width = 0, 0
+	for _, cell in ipairs(frame.cells) do length, width = length + cell.need, max(width, cell.need) end
+	local spaces = frame.settings.space * (#frame.cells - 1)
+	if column then return width, #frame.cells * HEIGHT + spaces end
+	return length + spaces, HEIGHT
+end
+
+-- The place of a bar that follows the dock. `taken` is the space the ones before it have.
+local function GetFollowingPlace(taken)
+	local scale, height = Dock.frame:GetScale(), UIParent:GetHeight()
+	local x, y = Dock:GetPlace()
+	if height + y > height / 2 then
+		local progress = Dock.progress and Dock.progress:IsShown() and Dock:GetProgressDepth() or 0
+		return "TOP", x, y - (Dock.frame:GetHeight() + progress) * scale - GAP - taken
+	end
+	return "BOTTOM", x, height + y + GAP + taken
+end
+
+--- Put all bars where they belong, but never off the screen. What is saved stays.
+function Dock:PlaceBars()
+	local taken = 0
+	for i = 2, #self.bars do
+		local frame, settings = self.bars[i], self.bars[i].settings
+		if settings and #frame.cells > 0 then
+			local scale = frame:GetScale()
+			local width, height = frame:GetWidth() * scale, frame:GetHeight() * scale
+			local point, x, y = settings.point, settings.x, settings.y
+			if settings.follow then
+				point, x, y = GetFollowingPlace(taken)
+				taken = taken + height + GAP
+			end
+			x, y = KeepOnScreen(point, x, y, width, height)
+			frame.point, frame.x, frame.y = point, x, y
+			-- In the middle of the screen an odd width would begin on half a pixel, where thin lines get lost.
+			if not (point:find("LEFT") or point:find("RIGHT")) then
+				local left = (UIParent:GetWidth() - width) / 2
+				x = Pixel:Snap(UIParent, left + x) - left
+			end
+			if not (point:find("TOP") or point:find("BOTTOM")) then
+				local bottom = (UIParent:GetHeight() - height) / 2
+				y = Pixel:Snap(UIParent, bottom + y) - bottom
+			end
+			frame:ClearAllPoints()
+			frame:SetPoint(point, UIParent, point, x / scale, y / scale)
+		end
+	end
+end
+
+local function ArrangeBar(frame)
+	local settings = frame.settings
+	if not settings or #frame.cells == 0 then return frame:Hide() end
+	local column, space = IsColumn(settings), settings.space
+	frame.column = column
+	frame:SetScale(Dock.db.profile.scale * settings.size)
+	frame:SetSize(Measure(frame, column))
+	Dock.ArrangeSurface(frame)
+	frame.backdrop:SetShown(settings.background)
+	frame.light:SetShown(settings.background)
+	for _, line in ipairs(frame.outline) do line:SetShown(settings.background) end
+	local x, y = 0, 0
+	for i, cell in ipairs(frame.cells) do
+		PlaceCell(cell, x, y, column and frame:GetWidth() or cell.need, i > 1, space)
+		if column then y = y + HEIGHT + space else x = x + cell.need + space end
+	end
+	frame:Show()
+	UpdateConcealed(frame)
+end
+
+--- Bring the bars beside the dock in line with what is on them. Works in combat too.
+function Dock:ArrangeBars()
+	for i = 2, #self.bars do ArrangeBar(self.bars[i]) end
+	self:PlaceBars()
+	UpdateTicker()
+	self:UpdateArranging()
+end
+
+-- One side of the screen for a bar that begins at `from`: at an edge it is tied to that, and so it is in the outer thirds.
+local function Tie(from, size, screen, low, high)
+	local center = from + size / 2
+	if from <= SNAP and (from + size < screen - SNAP or center <= screen / 2) then return low, 0 end
+	if from + size >= screen - SNAP then return high, 0 end
+	if center < screen / 3 then return low, from end
+	if center > screen * 2 / 3 then return high, from + size - screen end
+	return "", center - screen / 2
+end
+
+--- Put a bar with its middle there, snapping to the edges of the screen, and remember it.
+---@param index number
+---@param x number @ from the bottom left of the screen, in units of UIParent
+---@param y number
+function Dock:MoveBar(index, x, y)
+	local settings, frame = GetSaved().bars[index], self.bars[index]
+	frame.settings = settings
+	local scale = frame:GetScale()
+	local screenWidth, screenHeight = UIParent:GetWidth(), UIParent:GetHeight()
+	-- Whether it is near an edge is asked for the row, also while it is a column. Otherwise it would change back and forth.
+	local width, height = Measure(frame, settings.direction == "column")
+	width, height = width * scale, height * scale
+	local side, offsetX = Tie(x - width / 2, width, screenWidth, "LEFT", "RIGHT")
+	if settings.direction == "auto" and side ~= "" and offsetX == 0 then
+		height = select(2, Measure(frame, true)) * scale
+	end
+	local edge, offsetY = Tie(y - height / 2, height, screenHeight, "BOTTOM", "TOP")
+	local point = edge .. side
+	settings.follow = false
+	settings.point = point == "" and "CENTER" or point
+	settings.x, settings.y = floor(offsetX + 0.5), floor(offsetY + 0.5)
+	self:ArrangeBars()
+end
+
+--- Set one side of the place of a bar by a number. It no longer follows the dock then.
+---@param index number
+---@param axis "x"|"y"
+function Dock:SetBarPlace(index, axis, offset)
+	local settings, frame = GetSaved().bars[index], self.bars and self.bars[index]
+	if settings.follow then
+		settings.follow = false
+		settings.point, settings.x, settings.y = "TOP", 0, 0
+		if frame and frame.point then settings.point, settings.x, settings.y = frame.point, floor(frame.x + 0.5), floor(frame.y + 0.5) end
+	end
+	settings[axis] = offset
+	if self.enabled then self:Update() end
+end
