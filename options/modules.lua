@@ -20,7 +20,6 @@ function LUIm.Options.CreateModulesPage()
 		sections = function()
 			local rows = {}
 			for i, module in ipairs(LUIm.modules) do rows[i] = CreateSwitch(module, module.info.title) end
-			if #rows == 0 then rows[1] = {kind = "text", text = L["There are no modules yet. They will be listed here as they are added."]} end
 			return {{rows = rows}}
 		end,
 	}
@@ -32,6 +31,7 @@ function LUIm.Options.CreateModulePage(module)
 	local info = module.info
 	return {
 		id = "module:" .. module.name, title = info.title, desc = info.desc,
+		children = info.pages and info.pages(module),
 		sections = function()
 			local sections = {{rows = {CreateSwitch(module, L["Enabled"])}}}
 			local own = info.options

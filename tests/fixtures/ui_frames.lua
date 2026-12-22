@@ -212,7 +212,11 @@ return function(options)
 		self.regions[#self.regions + 1] = region
 		return region
 	end
-	function Region:CreateTexture(_, layer) return Child(self, "Texture", layer) end
+	function Region:CreateTexture(_, layer, _, subLevel)
+		local texture = Child(self, "Texture", layer)
+		texture.subLevel = subLevel
+		return texture
+	end
 	function Region:CreateFontString(_, layer) return Child(self, "FontString", layer) end
 	function Region:SetColorTexture(r, g, b, a) self.texture, self.color, self.gradient = nil, {r, g, b, a or 1}, nil end
 	function Region:SetTexture(texture) self.texture, self.gradient = texture, nil end
@@ -223,6 +227,18 @@ return function(options)
 	function Region:SetBlendMode(mode) self.blend = mode end
 	function Region:SetRotation(angle) self.rotation = angle end
 	function Region:SetDrawLayer(layer, sub) self.layer, self.subLevel = layer, sub end
+
+	-- Status bars.
+	function Region:SetStatusBarTexture(texture) self.barTexture = texture end
+	function Region:GetStatusBarTexture()
+		self.barRegion = self.barRegion or self:CreateTexture(nil, "ARTWORK")
+		return self.barRegion
+	end
+	function Region:SetMinMaxValues(low, high) self.low, self.high = low, high end
+	function Region:SetValue(value) self.value = value end
+	function Region:SetColorReaction(on) self.colorReaction = on end -- added by oUF
+	function Region:SetColorTapping(on) self.colorTapping = on end
+	function Region:SetStatusBarColor(r, g, b, a) self.barColor = {r, g, b, a or 1} end
 
 	-- Texts: every character is half as wide as the font is tall.
 	local function FontSize(self) return self.font and self.font.size or 12 end
@@ -250,6 +266,11 @@ return function(options)
 	function Region:SetWordWrap(wrap) self.wrap = wrap end
 	function Region:SetMaxLines(lines) self.maxLines = lines end
 	function Region:SetNonSpaceWrap() end
+	function Region:SetAlphaFromBoolean(value, yes, no) self.alpha = value and yes or no end
+	function Region:SetReverse() end
+	function Region:SetDrawEdge() end
+	function Region:SetShadowColor() end
+	function Region:SetShadowOffset() end
 	function Region:GetUnboundedStringWidth() return Length(self.text or "") * FontSize(self) / 2 end
 	function Region:GetStringWidth()
 		local natural = self:GetUnboundedStringWidth()

@@ -36,11 +36,11 @@ LUIm:ResetColors(LUIm.ColorGroups[1])
 Check(fired == 3 and Is(1, 0.78, 0.55, LUIm:GetColor("WARRIOR")), "a group can be reset")
 Check(Is(0.1, 0.2, 0.3, LUIm:GetColor("MANA")), "the other groups are left alone")
 LUIm.db:SetProfile("Other")
-Check(fired == 4 and Is(0.12, 0.58, 0.89, LUIm:GetColor("MANA")), "another profile has its own colors")
+Check(fired == 4 and Is(0.31, 0.45, 0.63, LUIm:GetColor("MANA")), "another profile has its own colors")
 LUIm.db:SetProfile("Default")
 Check(Is(0.1, 0.2, 0.3, LUIm:GetColor("MANA")), "which come back with it")
 LUIm.db:ResetProfile()
-Check(Is(0.12, 0.58, 0.89, LUIm:GetColor("MANA")), "a reset brings the defaults")
+Check(Is(0.31, 0.45, 0.63, LUIm:GetColor("MANA")), "a reset brings the defaults")
 
 -- ##### Accent #######################################################################################################
 Check(Is(0.12, 0.58, 0.89, LUIm:GetAccent()), "the accent is the class color")

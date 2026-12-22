@@ -50,4 +50,5 @@ end
 -- LUIm.RegisterCallback(owner, event, method or function), LUIm.UnregisterCallback(owner, event). Events:
 --   ColorsChanged    a color of the table or the accent is another one now
 --   ProfileChanged   another profile is in use, or the current one was replaced; modules are up to date already
+--   OptionsChanged   a module changed something by itself that its options show
 LUIm.callbacks = LibStub("CallbackHandler-1.0"):New(LUIm)

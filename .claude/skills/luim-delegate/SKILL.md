@@ -19,10 +19,10 @@ Small fixes (a color, a spacing, one line, an obvious bug in one file) are done 
 ## Brief (has to stand on its own)
 
 ```
-Repo: <path> (WoW addon, Lua 5.1; Windows). Read AGENTS.md and docs/dev/project-context.md first and follow them.
+Repo: <path> (WoW addon, Lua 5.1; <Windows, or Linux: scripts run with pwsh>). Read AGENTS.md and docs/dev/project-context.md first and follow them.
 Files/area: <paths>
 Goal: <what must exist afterwards, with the expected behavior>
-Verify: .\tests\run.ps1 [<tests>] must pass; add a Check(...) for bug fixes; .\tools\preview.ps1 for anything visible
+Verify: .\tests\run.ps1 [<tests>] must pass; add a Check(...) for bug fixes; .\tools\preview.ps1 for anything visible (in Docker for both clients)
 Forbidden: no commit, no push, no deploy, no branch switching, do not touch <files>, leave no processes running
 Report: files changed, what was done, test summary, what still needs a check in the game, anything uncertain
 ```

@@ -1,0 +1,195 @@
+--- The cast bars of the unit frames.
+
+-- ####################################################################################################################
+-- ##### Setup and Locals #############################################################################################
+-- ####################################################################################################################
+
+---@class LUIm
+local LUIm = select(2, ...)
+local L = LUIm.L
+local UnitFrames = LUIm:GetModule("UnitFrames") ---@type LUImUnitFrames
+
+local CreateFrame = CreateFrame
+
+local HOLD = 0.6 -- seconds an interrupted cast stays on the screen
+
+-- ####################################################################################################################
+-- ##### Colors #######################################################################################################
+-- ####################################################################################################################
+
+local function UpdateColor(castbar, unit)
+	local settings = castbar.frame.settings.castbar
+	local color = settings.color == "class" and UnitFrames.GetUnitColor(unit == "pet" and "player" or unit)
+	if color then
+		local r, g, b = color:GetRGB()
+		castbar:SetStatusBarColor(r, g, b, settings.alpha)
+	else
+		castbar:SetStatusBarColor(settings.custom.r, settings.custom.g, settings.custom.b, settings.alpha)
+	end
+end
+
+-- Casts that cannot be interrupted can be left out. Only the game may know which these are.
+local function OnCastStart(castbar, unit, _, notInterruptible)
+	UpdateColor(castbar, unit)
+	if castbar.frame.settings.castbar.shielded then castbar:SetAlpha(1) else castbar:SetAlphaFromBoolean(notInterruptible, 0, 1) end
+end
+
+local function OnInterruptible(castbar, _, _, notInterruptible)
+	if not castbar.frame.settings.castbar.shielded then castbar:SetAlphaFromBoolean(notInterruptible, 0, 1) end
+end
+
+local function ShowFailure(castbar)
+	castbar:SetStatusBarColor(0.8, 0.1, 0.1, castbar.frame.settings.castbar.alpha)
+end
+
+-- ####################################################################################################################
+-- ##### Creation #####################################################################################################
+-- ####################################################################################################################
+
+function UnitFrames:CreateCastbar(frame)
+	local castbar = LUIm:CreateBar(frame)
+	castbar.frame = frame
+	castbar:SetFrameLevel(frame:GetFrameLevel() + 10)
+	castbar:Hide()
+	castbar.shade:Hide()
+	castbar.backdrop = LUIm:CreateBackdrop(castbar, {edge = 4})
+	castbar.backdrop:SetFillColor(0, 0, 0, 0)
+
+	-- Lies over the bar while the cast cannot be interrupted. Only the game may know that, so oUF passes it on as the alpha.
+	local shield = CreateFrame("Frame", nil, castbar)
+	shield:SetAllPoints(castbar)
+	shield.fill = shield:CreateTexture(nil, "ARTWORK")
+	shield.fill:SetAllPoints(shield)
+	shield.backdrop = LUIm:CreateBackdrop(shield, {edge = 4})
+	shield.backdrop:SetFillColor(0, 0, 0, 0)
+	shield.text = shield:CreateFontString(nil, "OVERLAY")
+	shield.text:SetPoint("CENTER", shield, "CENTER", 0, 0)
+	castbar.Shield = shield
+
+	local icon = CreateFrame("Frame", nil, castbar)
+	icon.backdrop = LUIm:CreateBackdrop(icon, {edge = 4})
+	castbar.iconHolder = icon
+	castbar.Icon = icon:CreateTexture(nil, "ARTWORK")
+	castbar.Icon:SetAllPoints(icon)
+	castbar.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+
+	castbar.Text = castbar:CreateFontString(nil, "OVERLAY")
+	castbar.Text:SetJustifyH("LEFT")
+	castbar.Text:SetWordWrap(false)
+	castbar.Time = castbar:CreateFontString(nil, "OVERLAY")
+	castbar.Time:SetJustifyH("RIGHT")
+	for _, text in ipairs({castbar.Text, castbar.Time, shield.text}) do
+		-- oUF writes into them as soon as the element is turned on.
+		self.SetFont(text, self:GetStyle(frame.key), frame.settings.castbar.size)
+		text:SetShadowColor(0, 0, 0, 1)
+		text:SetShadowOffset(1, -1)
+	end
+
+	if frame.settings.castbar.latency ~= nil then
+		castbar.latency = castbar:CreateTexture(nil, "ARTWORK", nil, 1)
+		castbar.SafeZone = castbar.latency
+	end
+
+	castbar.timeToHold = HOLD
+	castbar.PostCastStart, castbar.PostCastInterruptible = OnCastStart, OnInterruptible
+	castbar.PostCastFail, castbar.PostCastInterrupted = ShowFailure, ShowFailure
+	frame.Castbar = castbar
+end
+
+-- ####################################################################################################################
+-- ##### Settings #####################################################################################################
+-- ####################################################################################################################
+
+-- When the action bar of a vehicle or a quest comes or goes.
+UnitFrames.vehicleEvents = {"UPDATE_OVERRIDE_ACTIONBAR", "UPDATE_VEHICLE_ACTIONBAR", "UPDATE_POSSESS_BAR"}
+
+function UnitFrames.HasSpecialActionBar()
+	for _, name in ipairs({"HasOverrideActionBar", "HasVehicleActionBar", "HasPossessBar"}) do
+		local func = C_ActionBar[name] or _G[name]
+		if func and func() then return true end
+	end
+	return false
+end
+
+--- Leave the cast bar to the game while the player is in a vehicle, if that is wanted.
+function UnitFrames:UpdateVehicleCastbar()
+	local frame = self.frames.player and self.frames.player[1]
+	local settings = self.db.profile.units.player.castbar
+	if not frame or self.previewing or not settings.enabled or not settings.vehicle then return end
+	-- oUF gives the game its cast bar back when the element is turned off.
+	self.SetElementEnabled(frame, "Castbar", not self.HasSpecialActionBar())
+end
+
+-- A cast that never ends, to see the bar while it is set up.
+local function ShowExample(castbar)
+	castbar:SetMinMaxValues(0, 1)
+	castbar:SetValue(0.6)
+	castbar.Text:SetText(L["Example"])
+	castbar.Time:SetText("1.5")
+	castbar.Icon:SetTexture("Interface\\Icons\\Spell_Nature_Lightning")
+	castbar.Shield:SetAlpha(0)
+	castbar:SetAlpha(1)
+	UpdateColor(castbar, "player")
+	castbar:Show()
+end
+
+local function ApplyShield(shield, settings, style)
+	local fill, border = settings.shieldColor, settings.shieldBorder and settings.shieldBorderColor or nil
+	shield.fill:SetColorTexture(fill.r, fill.g, fill.b, fill.a)
+	shield.backdrop:SetStyle({border = style.border, edge = settings.borderSize})
+	shield.backdrop:SetShown(border ~= nil)
+	if border then shield.backdrop:SetBorderColor(border.r, border.g, border.b, border.a) end
+	UnitFrames.SetFont(shield.text, style, settings.size)
+	shield.text:SetText("** " .. L["Shielded"] .. " **")
+	shield.text:SetTextColor(settings.nameColor.r, settings.nameColor.g, settings.nameColor.b)
+	shield.text:SetShown(settings.shieldText)
+end
+
+local function ApplyText(text, castbar, settings, style, id, point)
+	UnitFrames.SetFont(text, style, id == "name" and settings.size or settings.timeSize)
+	text:ClearAllPoints()
+	text:SetPoint(point, castbar, point, settings[id .. "X"], settings[id .. "Y"])
+	local color = settings[id .. "Color"]
+	text:SetTextColor(color.r, color.g, color.b)
+	text:SetShown(settings[id])
+end
+
+function UnitFrames:ApplyCastbar(frame, style)
+	local castbar, settings = frame.Castbar, frame.settings.castbar
+	castbar:SetSize(settings.width, settings.height)
+	self.Place(castbar, settings, not settings.screen and frame or nil)
+	castbar:SetBarTexture(style.castbarTexture)
+	castbar.empty:SetTexture(LUIm:GetMedia("statusbar", style.powerTexture))
+	local background, border = settings.background, settings.border
+	castbar.empty:SetVertexColor(background.r, background.g, background.b, background.a)
+	for _, backdrop in ipairs({castbar.backdrop, castbar.iconHolder.backdrop}) do
+		backdrop:SetStyle({border = style.border, edge = settings.borderSize})
+		backdrop:SetBorderColor(border.r, border.g, border.b, border.a)
+	end
+	ApplyShield(castbar.Shield, settings, style)
+
+	castbar.iconHolder:SetShown(settings.icon)
+	castbar.iconHolder:SetSize(settings.iconSize, settings.iconSize)
+	castbar.iconHolder:ClearAllPoints()
+	castbar.iconHolder:SetPoint("RIGHT", castbar, "LEFT", -settings.iconGap, 0)
+
+	ApplyText(castbar.Text, castbar, settings, style, "name", "LEFT")
+	ApplyText(castbar.Time, castbar, settings, style, "time", "RIGHT")
+	castbar.Text:SetWidth(math.max(1, settings.width - 10 - (settings.time and settings.timeSize * 3 or 0)))
+	if castbar.latency then
+		local color = settings.latencyColor
+		castbar.latency:SetColorTexture(color.r, color.g, color.b, color.a)
+		castbar.SafeZone = settings.latency and castbar.latency or nil
+		castbar.latency:SetShown(settings.latency)
+	end
+
+	-- While it is off, the game's own cast bar of the player comes back.
+	if settings.enabled and not self.previewing and not (settings.vehicle and self.HasSpecialActionBar()) then
+		if not frame:IsElementEnabled("Castbar") then castbar:Hide() end
+		frame:EnableElement("Castbar")
+	else
+		frame:DisableElement("Castbar")
+		castbar:Hide()
+		if settings.enabled and self.previewing then ShowExample(castbar) end
+	end
+end

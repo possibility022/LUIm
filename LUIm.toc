@@ -9,6 +9,7 @@ libs\LibStub\LibStub.lua
 libs\CallbackHandler-1.0\CallbackHandler-1.0.xml
 libs\AceDB-3.0\AceDB-3.0.xml
 libs\LibSharedMedia-3.0\lib.xml
+libs\oUF\oUF.xml
 
 ### UI Toolkit ###
 ui\ui.xml
@@ -19,10 +20,26 @@ core\combat.lua
 core\database.lua
 core\colors.lua
 core\media.lua
+core\style.lua
 core\modules.lua
 core\bridge.lua
 core\slash.lua
 core\startup.lua
+
+### Modules ###
+modules\unitframes\unitframes.lua
+modules\unitframes\defaults.lua
+modules\unitframes\tags.lua
+modules\unitframes\elements.lua
+modules\unitframes\castbar.lua
+modules\unitframes\auras.lua
+modules\unitframes\extras.lua
+modules\unitframes\lines.lua
+modules\unitframes\fading.lua
+modules\unitframes\groups.lua
+modules\unitframes\preview.lua
+modules\unitframes\movers.lua
+modules\unitframes\options.lua
 
 ### Settings Window ###
 options\window.lua

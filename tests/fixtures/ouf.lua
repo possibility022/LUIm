@@ -1,0 +1,184 @@
+-- A small stand-in for oUF and the parts of the client that only unit frames use, for tests/fixtures/addon.lua. The real oUF needs
+-- too much of the game to run here; tools/preview.ps1 loads it. This one keeps what the addon asked for:
+--   frame.elements[name]   an element is on        frame.tags[fontString]   the tag string
+--   header.attributes, header.visibility           oUF.objects, oUF.headers
+return function(game)
+	local env = game.env
+	local oUF = {objects = {}, headers = {}, colors = {class = {}, power = {}, reaction = {}, dispel = {}, threat = {}}, Tags = {Methods = {}, Events = {}}}
+	local style, callbacks = nil, {}
+
+	local Color = {}
+	Color.__index = Color
+	function Color:SetRGB(r, g, b) self.r, self.g, self.b = r, g, b end
+	function Color:GetRGB() return self.r, self.g, self.b end
+	function Color:GenerateHexColorMarkup() return ("|cff%02x%02x%02x"):format(self.r * 255, self.g * 255, self.b * 255) end
+	function oUF:CreateColor(r, g, b) return setmetatable({r = r, g = g, b = b}, Color) end
+	for _, class in ipairs({"MAGE", "WARRIOR"}) do oUF.colors.class[class] = oUF:CreateColor(1, 1, 1) end
+	for _, power in ipairs({"MANA", "RAGE"}) do oUF.colors.power[power] = oUF:CreateColor(1, 1, 1) end
+	for i = 1, 3 do oUF.colors.threat[i] = oUF:CreateColor(1, i / 4, 0) end
+	for i = 1, 8 do oUF.colors.reaction[i] = oUF:CreateColor(1, 1, 1) end
+
+	-- ##### Frames ####################################################################################################
+	-- Frames that the game protects may not be changed in combat.
+	local function Protect(frame)
+		for _, name in ipairs({"Show", "Hide", "SetPoint", "ClearAllPoints", "SetSize", "SetParent"}) do
+			local original = frame[name]
+			frame[name] = function(...)
+				assert(not game.ui.combat, "a protected frame was changed in combat: " .. name)
+				return original(...)
+			end
+		end
+		frame.attributes = {}
+		function frame:SetAttribute(name, value)
+			assert(not game.ui.combat, "an attribute was changed in combat: " .. name)
+			self.attributes[name] = value
+			if self.OnAttribute then self:OnAttribute(name) end
+		end
+		function frame:GetAttribute(name) return self.attributes[name] end
+		return frame
+	end
+
+	local Methods = {}
+	function Methods:EnableElement(name)
+		if self.elements[name] then return end
+		assert(self[name] or name == "Auras", "there is nothing for the element " .. name)
+		self.elements[name] = true
+		if type(self[name]) == "table" then self[name].__owner = self end
+	end
+	function Methods:DisableElement(name) self.elements[name] = nil end
+	function Methods:IsElementEnabled(name) return self.elements[name] end
+	function Methods:Tag(text, tag) self.tags[text] = tag end
+	function Methods:Untag(text) self.tags[text] = nil end
+	function Methods:UpdateAllElements() self.updates = (self.updates or 0) + 1 end
+	function Methods:Enable() self.watched = true end
+	function Methods:Disable() self.watched = false self:Hide() end
+	function Methods:RegisterForClicks() end
+	function Methods:CreateAurasElement()
+		local container = env.CreateFrame("AuraContainer", nil, self)
+		container.calls = {}
+		container.groups = {}
+		function container:AddGroup(filter, options)
+			self.groups[#self.groups + 1] = {filter = filter, options = options, calls = {}}
+			return #self.groups
+		end
+		for _, name in ipairs({"SetAuraGroupEnabled", "SetFlowLayoutAnchorPoint", "SetFlowLayoutGrowthDirection", "SetFlowLayoutMaximumLineSize",
+			"SetAuraGroupLayout", "SetAuraGroupMaxFrameCount", "SetAuraGroupFilterString"}) do
+			container[name] = function(self, group, ...)
+				if name:find("Group") then self.groups[group].calls[name] = ... else self.calls[name] = {group, ...} end
+			end
+		end
+		return container
+	end
+
+	local function Init(frame, unit)
+		frame.elements, frame.tags, frame.__unit = {}, {}, unit
+		for name, method in pairs(Methods) do frame[name] = method end
+		oUF.objects[#oUF.objects + 1] = frame
+		style(frame, unit)
+		for _, name in ipairs({"Health", "Power", "Castbar", "ClassPower", "Runes", "AdditionalPower", "Range", "Totems", "AlternativePower", "ThreatIndicator"}) do
+			if frame[name] then frame:EnableElement(name) end
+		end
+		for _, func in ipairs(callbacks) do func(frame) end
+	end
+
+	function oUF:RegisterStyle(_, func) style = func end
+	function oUF:SetActiveStyle() end
+	function oUF:HandleEventlessUnit(frame) frame.polled = true end
+	function oUF:RegisterInitCallback(func) callbacks[#callbacks + 1] = func end
+	function oUF:Spawn(unit, name)
+		local frame = Protect(env.CreateFrame("Button", name, env.UIParent))
+		frame.attributes.unit = unit
+		Init(frame, unit)
+		return frame
+	end
+
+	-- Makes and shows its children like SecureGroupHeader_Update, for a player without a group.
+	local function UpdateHeader(header)
+		if not header:IsVisible() then return end
+		local count = 1 - (header.attributes.startingIndex or 1)
+		for i = 1, math.max(1, count) do
+			if not header.attributes["child" .. i] then
+				header.attributes["child" .. i] = Protect(env.CreateFrame("Button", header.name .. "UnitButton" .. i, header))
+			end
+			local child = header.attributes["child" .. i]
+			child.attributes.unit = nil
+			child:SetShown(i <= count)
+		end
+	end
+	function oUF:SpawnHeader(name, _, attributes)
+		local header = Protect(env.CreateFrame("Frame", name, env.UIParent))
+		header.shown = false
+		for key, value in pairs(attributes) do header.attributes[key] = value end
+		header.attributes.initialConfigFunction = "restricted code"
+		header.OnAttribute = UpdateHeader
+		header:SetScript("OnShow", UpdateHeader)
+		function header:SetVisibility(text)
+			self.visibility = text:gsub("^custom ", "")
+			env.RegisterAttributeDriver(self, "state-visibility", self.visibility)
+		end
+		function header:styleFunction(child)
+			child = env[child]
+			local family = {child}
+			for _, grandchild in ipairs(child.children) do if grandchild.attributes then family[#family + 1] = grandchild end end
+			for _, frame in ipairs(family) do Init(frame, frame.attributes["oUF-guessUnit"]) end
+		end
+		oUF.headers[#oUF.headers + 1] = header
+		return header
+	end
+
+	-- ##### Client ####################################################################################################
+	local createFrame = env.CreateFrame
+	env.CreateFrame = function(kind, name, parent, template)
+		local frame = createFrame(kind, name, parent)
+		return (template or ""):find("^Secure") and Protect(frame) or frame
+	end
+	env.RegisterAttributeDriver = function(frame, _, condition) frame.driver = condition end
+	env.UnregisterAttributeDriver = function(frame) frame.driver = nil end
+	env.RegisterUnitWatch = function(frame) frame.watched = true end
+	local colorCurve = {AddPoint = function() end}
+	env.C_CurveUtil = {
+		CreateCurve = function() return {SetType = function() end, AddPoint = function() end} end,
+		CreateColorCurve = function() return colorCurve end,
+	}
+	env.CurveConstants = {ScaleTo100 = {}}
+	env.Enum = {
+		LuaCurveType = {Step = 1}, StatusBarInterpolation = {Immediate = 0, ExponentialEaseOut = 1}, PowerType = {ComboPoints = 4, Mana = 0, Alternate = 10},
+		CustomAuraButtonDispelTypeTextureStyle = {PreserveAsset = 1},
+	}
+	env.C_ClassColor = {GetClassColor = function() return oUF:CreateColor(0.5, 0.5, 0.5) end}
+	env.AbbreviateNumbers = function(value) return value == game.SECRET and value or ("%dK"):format(value / 1000) end
+	env.GameTooltip_SetDefaultAnchor = function(tooltip, owner) tooltip:SetOwner(owner) end
+	env.GameTooltip.SetUnit = function() return true end
+	env.CompactArenaFrame = not game.forever and {} or nil
+	env.STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
+	-- game.units[unit] = {player, class, reaction, level, dead, ghost, offline}
+	game.units = {player = {player = true, class = "MAGE", level = 60}}
+	local function Ask(field, fallback)
+		return function(unit)
+			local value = (game.units[unit] or {})[field]
+			if value == nil then return fallback end
+			return value
+		end
+	end
+	env.UnitIsPlayer, env.UnitReaction, env.UnitEffectiveLevel = Ask("player", false), Ask("reaction"), Ask("level", 1)
+	env.UnitIsDead, env.UnitIsGhost = Ask("dead", false), Ask("ghost", false)
+	env.UnitIsConnected = function(unit) return not Ask("offline", false)(unit) end
+	env.UnitClass = function(unit) return "Class", Ask("class", "WARRIOR")(unit) end
+	env.UnitHealth, env.UnitHealthMax, env.UnitPower, env.UnitPowerMax = Ask("health", 5000), Ask("maxHealth", 10000), Ask("power", 3), Ask("maxPower", 5)
+	env.UnitPowerPercent = Ask("percent", 50)
+	env.UnitHealthPercent = function(unit, _, curve)
+		return curve == colorCurve and oUF:CreateColor(1, 0.25, 0) or Ask("percent", 50)(unit)
+	end
+	env.GetComboPoints = function() return 2 end
+	env.UnitExists = function(unit) return game.units[unit] ~= nil end
+	env.UnitThreatSituation, env.UnitIsPVP, env.UnitGetTotalAbsorbs = Ask("threat"), Ask("pvp", false), Ask("absorb", 0)
+	env.UnitRace, env.UnitCreatureType, env.UnitClassification = Ask("race", "Human"), Ask("creature", "Beast"), Ask("classification", "normal")
+	env.UnitHealthMissing, env.UnitPowerMissing, env.UnitIsAFK = Ask("missing", 0), Ask("missingPower", 0), Ask("away", false)
+	env.GROUP = "Group"
+	env.GetPVPTimer = function() return game.pvpTimer or 301000 end
+	env.GetNumGroupMembers = function() return game.members or 0 end
+	env.C_StringUtil = {TruncateWhenZero = function(value) return value ~= 0 and value or "" end}
+	env.C_ActionBar = {HasVehicleActionBar = function() return game.vehicle == true end}
+	env.STANDARD_TOTEM_PRIORITIES, env.SHAMAN_TOTEM_PRIORITIES = {1, 2, 3, 4}, {2, 1, 3, 4}
+	return oUF
+end

@@ -29,6 +29,10 @@ reported project ID 1. For feature differences probe for the feature itself (`ty
 - Character and realm keys differ (regional names with surnames). Use AceDB `db.keys.char` / `db.keys.realm` instead of
   `GetRealmName()`.
 - Several legacy globals (`GetSpellInfo`, `GetItemInfo`, old talent APIs) were missing on beta. Use the `C_Spell` and `C_Item` equivalents.
+- Restricted code of secure headers (`initialConfigFunction`, `_onenter` and the like) does not work, as LUI Exte found out. Unit
+  frames of groups are therefore made in advance and set up from normal code, see `modules/unitframes/groups.lua`.
+- `UnitHealPredictionCalculator:EvaluateCurrentHealthPercent` is missing (build 70707), so oUF's `colorSmooth` for health fails. Use
+  `UnitHealthPercent(unit, true, curve)`.
 - Combat-log events are restricted, as on Retail.
 - Avoid `ChatFrame_OpenChat` / `ChatEdit_ActivateChat` from tainted code, and don't set secure attributes on Blizzard unit frames.
 
@@ -163,7 +167,7 @@ These are well-known community resources. They weren't re-checked for this docum
 | FrameXML browser | https://www.townlong-yak.com/framexml/live | Browse and diff Blizzard UI code between builds. |
 | VS Code / LuaLS annotations | https://github.com/Ketho/vscode-wow-api | Type definitions for the WoW API. LUIm uses `---@class` annotations. |
 | Ace3 | https://github.com/WoWUIDev/Ace3 · docs: https://www.wowace.com/projects/ace3/pages/api | Of its libraries LUIm uses only AceDB. |
-| oUF | https://github.com/oUF-wow/oUF | Unit-frame framework, planned for the unit frames. |
+| oUF | https://github.com/oUF-wow/oUF | Unit-frame framework, used for the unit frames. |
 | LibSharedMedia-3.0 | https://www.wowace.com/projects/libsharedmedia-3-0 | Fonts, textures, borders. |
 | BigWigs packager | https://github.com/BigWigsMods/packager | Reads `.pkgmeta`, fetches `externals` into `libs/`, builds and uploads releases to CurseForge, Wago and WoWInterface. |
 | BugGrabber / BugSack | https://www.curseforge.com/wow/addons/bug-grabber | In-game error capture. |
@@ -172,7 +176,8 @@ These are well-known community resources. They weren't re-checked for this docum
 ## 9. Working without a game client
 
 - The repository has no in-game test harness. `tests/*.lua` run under plain Lua 5.1 with fixtures; see `AGENTS.md`.
-- `libs/` isn't committed. `tools\libs.ps1` copies them from an installed addon; the packager fetches them from
-  `.pkgmeta` (e.g. run the BigWigs packager locally with `-d -z` to skip upload and zip).
+- `libs/` isn't committed. `tools/libs.ps1` downloads them from the addresses in `.pkgmeta`, or copies them from
+  an installed addon. The packager fetches them too (e.g. run the BigWigs packager locally with `-d -z` to skip upload and zip).
+- `tools/preview.ps1` loads the addon in a simulator, for Lua errors and screenshots of both clients.
 - Things that only the client can verify: real taint and blocked actions, secret-value behaviour in combat or instances,
   layout and visuals, and Forever-specific frames. Say so when handing work back.

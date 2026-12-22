@@ -2,8 +2,8 @@
 
 A complete replacement for the user interface of World of Warcraft, for **Retail** and **WoW: Forever**.
 
-LUIm is written from scratch and takes the look of LUI as its starting point. It is at the very beginning: there are profiles,
-shared colors, a module system and the settings window, but no module changes the interface of the game yet.
+LUIm is written from scratch and takes the look of LUI as its starting point. It is at the beginning: so far there are profiles,
+shared colors, the settings window and the unit frames.
 
 ## Use
 
@@ -13,11 +13,24 @@ LUIm has its own folder (`LUIm`) and its own settings (`LUImDB`).
 
 ## Development
 
-The libraries are not part of the repository. To work on LUIm under Windows:
+The scripts run on Windows and, with PowerShell 7, on Linux: write `pwsh tools/libs.ps1` there instead of `.\tools\libs.ps1`.
 
-1. Copy `tools/local.example.psd1` to `tools/local.psd1` and fill in the paths of your computer.
-2. `.\tools\libs.ps1` copies the libraries from an installed addon into `libs/`.
-3. `.\tests\run.ps1` runs the tests and luacheck.
+| Needed | For |
+|---|---|
+| LuaJIT and luacheck | the tests |
+| Subversion and git | downloading the libraries, unless they are copied from an installed addon |
+| Docker | the preview, unless [wow-ui-sim](https://github.com/Osso/wow-ui-sim) and the game are installed |
+| the game and 7-Zip | installing the addon in the game |
+
+On Ubuntu: `apt install luajit lua-check subversion`, and `powershell` from the package repository of Microsoft.
+
+1. `.\tools\libs.ps1` fills `libs/`; the libraries are not part of the repository.
+2. `.\tests\run.ps1` runs the tests and luacheck.
+3. `.\tools\preview.ps1 -Errors` lists the Lua errors in a simulator, for the other client with `-Client forever`. Without
+   `-Errors` it makes a screenshot. The first run builds a Docker image of about 3 GB, which takes a few minutes.
 4. `.\tools\deploy.ps1` backs up the `WTF` folder and installs the working tree in the game (`-WhatIf` only shows what it would do).
+
+Only `deploy.ps1` needs the paths of your computer: copy `tools/local.example.psd1` to `tools/local.psd1` and fill it in. The
+other scripts use what they find there instead of downloading or Docker.
 
 [AGENTS.md](AGENTS.md) describes the code and its rules, [ui/README.md](ui/README.md) the UI toolkit.

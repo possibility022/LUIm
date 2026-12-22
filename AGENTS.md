@@ -21,14 +21,17 @@ unit frames, protected frames or the TOC file.
 | `core/database.lua` | AceDB database `LUImDB`, profile changes. |
 | `core/colors.lua` | Shared colors, accent. |
 | `core/media.lua` | Fonts and textures through LibSharedMedia. |
+| `core/style.lua` | The shared look: `LUIm:CreateBackdrop(owner)` (fill and soft shadow) and `LUIm:CreateBar(parent)`. |
 | `core/modules.lua` | The module system. |
 | `core/bridge.lua` | The only link between the toolkit in `ui/` and LUIm. |
 | `core/slash.lua`, `core/startup.lua` | `/luim`; what happens at `ADDON_LOADED` and `PLAYER_LOGIN`. |
+| `modules/unitframes/` | The unit frames, on oUF (`LUIm.oUF`). `unitframes.lua` has the list of the units and says what the other files are for. |
 | `options/` | The settings window, one file per page. It is built when it is first opened. |
 | `ui/` | Self-contained UI toolkit, API in `ui/README.md`. **It must not know LUIm, Ace or LibStub** (a test checks this). `/luim ui` opens its gallery. |
-| `libs/` | LibStub, CallbackHandler-1.0, AceDB-3.0, LibSharedMedia-3.0. **Not in git**: fetched by the packager (`.pkgmeta`) or `tools\libs.ps1`. |
-| `tests/` | Offline tests; `tests/fixtures/addon.lua` loads the whole addon in the order of the TOC. |
-| `tools/` | `libs.ps1`, `deploy.ps1`, `preview.ps1`. Paths of the computer are in `tools/local.psd1` (ignored by git). |
+| `libs/` | LibStub, CallbackHandler-1.0, AceDB-3.0, LibSharedMedia-3.0, oUF. **Not in git**: fetched by the packager or `tools/libs.ps1`, both from `.pkgmeta`. |
+| `media/` | Noto Sans (SIL Open Font License) and textures, drawn by `luajit tools/textures.lua`: change the formula there, not the files. Nothing is copied from LUI. |
+| `tests/` | Offline tests; `tests/fixtures/addon.lua` loads the whole addon in the order of the TOC, with `ouf.lua` in place of the real oUF. |
+| `tools/` | `libs.ps1`, `deploy.ps1`, `preview.ps1`, for Windows and Linux. `sim/Dockerfile` is the simulator for the preview. Paths of the computer are in `tools/local.psd1` (ignored by git, optional except for `deploy.ps1`). |
 | `reference/wtf/` | The owner's settings of the old LUI and other addons, from Forever (2026) and Retail 9.0 (2020). **Not in git** and may be missing. Read only; start with its `README.md`. |
 
 Modules go into `modules/<name>/`, listed in the TOC between the core and the settings window.
@@ -61,6 +64,7 @@ function module:OnDisable() end                        -- hide the frames; event
 function module:OnProfileChanged() self:Update() end   -- still on, but every setting may be another one
 ```
 
+- `pages = function(self)` in the table returns more pages below the one of the module, see `modules/unitframes/options.lua`.
 - `enabled = false` in the table makes a module start turned off. The state is kept per profile.
 - Read `module.db.profile` when you need it. Never keep it in a local: it is another table after a change of the profile.
 - `set` functions of an options page also run while the module is off, so what they call has to cope with that.
@@ -84,7 +88,10 @@ function module:OnProfileChanged() self:Update() end   -- still on, but every se
    `LUIm.IsRetail` / `LUIm.IsForever` only when that is not possible. Every change works on both clients or is gated.
    For the identity of a character use AceDB's `LUIm.db.keys.char`, not `GetRealmName()`.
 5. **Errors stay where they happen.** Run code of modules through `LUIm.Call`, so that one of them cannot stop the others.
-6. **The repository is public.** No personal names or paths in tracked files.
+6. **No workarounds for Blizzard's API.** When the API does not allow something, do not look for a way around it: leave the feature
+   out and tell the owner. If there is a simple workaround, describe it and ask the owner first; build it only after a yes. Using
+   what the API offers for a case (widgets that accept secrets, curves, aura filters) is not a workaround. When in doubt, ask.
+7. **The repository is public.** No personal names or paths in tracked files.
 
 ## Performance
 
@@ -104,8 +111,12 @@ function module:OnProfileChanged() self:Update() end   -- still on, but every se
 .\tools\preview.ps1 -Errors      # Lua errors in the simulator; without -Errors a screenshot
 ```
 
-Needed: LuaJIT or Lua 5.1 as `luajit`, and `luacheck`. The tests load the real files and the real libraries on hand-written
-frames. Any luacheck warning fails the run: fix it, or add an inline `-- luacheck: ignore <code>` with the reason.
+On Linux write `pwsh tests/run.ps1`, `pwsh tools/preview.ps1 -Errors` and so on. There the preview runs in Docker, without the
+game; check both clients with `-Client retail` and `-Client forever`. The scripts have to keep working in Windows PowerShell 5.1
+and in PowerShell 7 on Linux.
+
+Needed: `luajit` and `luacheck`; `svn` for `libs.ps1` and Docker for the preview, see `README.md`. The tests load the real files and the real libraries on hand-written
+frames. Only oUF is a stand-in there, so check changes to the unit frames with `preview.ps1` too, also with `-Class`. Any luacheck warning fails the run: fix it, or add an inline `-- luacheck: ignore <code>` with the reason.
 
 For every bug fix add a `Check(condition, "why")` to the closest file in `tests/`. New files there are picked up by themselves.
 

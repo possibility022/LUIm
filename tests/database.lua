@@ -39,7 +39,7 @@ Check(LUIm:GetColor("RAGE") == 0.69, "and the defaults around them")
 
 -- ##### Copying and deleting #########################################################################################
 LUIm.db:SetProfile("Default")
-Check(LUIm:GetModule("Sample").enabled and LUIm:GetColor("MANA") == 0.12, "the other profile is untouched")
+Check(LUIm:GetModule("Sample").enabled and LUIm:GetColor("MANA") == 0.31, "the other profile is untouched")
 LUIm.db:CopyProfile("Healer")
 Check(LUIm:GetColor("MANA") == 0.5 and not LUIm:GetModule("Sample").enabled, "a copy has everything")
 LUIm:SetColor("MANA", 0, 0, 1)

@@ -39,7 +39,7 @@ local function OpenModuleDatabase(module)
 end
 
 ---@param name string @ key in the saved settings, must never change
----@param info table @ {title, desc?, defaults? = {profile = {...}}, enabled? = false to start turned off, options? = sections of a settings page (see ui/README.md) or function(module) returning them}
+---@param info table @ {title, desc?, defaults? = {profile = {...}}, enabled? = false to start turned off, options? = sections of a settings page (see ui/README.md) or function(module) returning them, pages? = function(module) returning more pages below the one of the module}
 ---@return LUImModule
 function LUIm:NewModule(name, info)
 	if self:GetModule(name) then error(format("LUIm: there is a module %q already", name), 2) end
