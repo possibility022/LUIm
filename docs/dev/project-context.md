@@ -31,10 +31,11 @@ read from, not a code base to continue.
   first, then "Compact", which has the places, sizes and flat bars of the owner's LUI on Retail 9.0. Its colors are the defaults of LUI: the
   owner wants it so, although the saved `MainConfigV4` colors health by class and power by type.
 - **Integrations** with other addons (such as Bartender4) are wanted, but come later.
+- **License:** chosen much later (2026-12-22); until then there is no license file. LUIm is written from scratch, at most with the source
+  of other repositories as a reference. The toolkit in `ui/` comes from LUI Exte, where it was written by the owner.
 
 ## Proposed, not confirmed by the owner
 
-- License: GPLv3, because LUI uses it and parts of LUI are taken over. There is no license file until this is decided.
 - Artwork made as grayscale textures with separate shape and glow layers, tinted in the game. Show 2 or 3 directions as
   mock-ups before making the real textures.
 

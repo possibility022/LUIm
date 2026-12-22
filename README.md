@@ -11,6 +11,10 @@ shared colors, the settings window and the unit frames.
 
 LUIm has its own folder (`LUIm`) and its own settings (`LUImDB`).
 
+## License
+
+The license of LUIm will be chosen later. Fonts and libraries keep their own licenses.
+
 ## Development
 
 The scripts run on Windows and, with PowerShell 7, on Linux: write `pwsh tools/libs.ps1` there instead of `.\tools\libs.ps1`.
