@@ -6,7 +6,7 @@ $libraries = 'LibStub', 'CallbackHandler-1.0', 'AceDB-3.0', 'LibSharedMedia-3.0'
 $repo = Split-Path $PSScriptRoot -Parent
 
 # The settings of local.psd1. Names the ones that are missing. Without -Needed the file itself may be missing too.
-function Read-LocalConfig([string[]]$Needed) {
+function Read-LocalConfig([string[]]$Needed = @()) {
     $path = Join-Path $PSScriptRoot 'local.psd1'
     if (-not (Test-Path -LiteralPath $path)) {
         if (-not $Needed) { return @{} }
