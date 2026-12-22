@@ -1,0 +1,8 @@
+# Fetched by the packager or by tools/libs.ps1
+/libs/
+
+# Local files
+/tools/local.psd1
+/CLAUDE.local.md
+/.claude/settings.local.json
+/.claude/worktrees/
