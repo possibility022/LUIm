@@ -1,0 +1,64 @@
+# Plan: bags and the vendor
+
+**Status (2026-12-22): planned, no code is written.** The owner decided that LUIm gets bags of its own, and what is in "Goal". The rest is proposed.
+Do not start before the owner says so.
+
+## Goal
+
+From the owner, 2026-12-22, who uses BetterBags now and found AdiBags on Retail the best:
+
+- **Bags of LUIm's own**, not a theme for BetterBags (which would have been possible and was offered).
+- Items are **sorted**. This is a must.
+- The goods of a vendor are **one list to scroll**, not pages, as in BetterBags.
+- All of it has the look of LUIm.
+
+## The look (proposed)
+
+As drawn in the chat: black background of 80 %, neon line on top in the accent, icons as in [icons.md](icons.md) with an edge in the color of the
+quality, eight in a row (as the owner had in AdiBags). At the top the free places, at the bottom the search and the money. The vendor has the same
+window, with rows of icon, name and price, and below them buying back, repairing and selling junk.
+
+## Groups and sorting (proposed)
+
+As in AdiBags, read in `widgets/Section.lua` and `core/DefaultFilters.lua`:
+
+- Groups: new items, quest, equipment, to use, crafting, the rest, junk, free places. A group can be folded.
+- Inside a group: place on the body, kind, quality, level, name, then the larger stack. In the settings also: quality first, or name.
+- **Sorting is only how the items are shown.** They stay in their places in the real bags. A button can also sort the real bags with the game's
+  own `C_Container.SortBags`, which both clients have.
+
+## Stages
+
+Each one can be used by itself.
+
+1. **The bags:** `modules/bags/`: window, groups, sorting, search, money. Opened by the game's keys and the button in the dock.
+2. **The vendor:** the list, buying (also stacks), buying back, repairing, junk (`C_MerchantFrame.SellAllJunkItems`).
+3. **The bank**, with the same window. Bank tabs, the bank of the warband and the guild bank come last, where the client has them.
+
+Settings: columns, size of icons, background, order, which groups there are, vendor on or off.
+
+## Building it
+
+- **Buttons of the game:** `ContainerFrameItemButtonTemplate`. Using an item is protected, so the click has to stay the game's own. An addon must
+  not write any field that this click reads, or using items fails with `ADDON_ACTION_FORBIDDEN`. BetterBags had this in 12.1.7: calling
+  `Initialize` or `UpdateExtended` of the button was enough. Check with `/console taintLog 1` at every stage.
+- **All buttons are made before the first fight**, enough for every place, and are only filled later. Test how far they can be moved in combat;
+  otherwise the arrangement waits until the fight is over, and only contents and numbers change.
+- Several changes at once (looting, selling junk) lead to one update in the next picture, not to one for each event. Compare items by values read
+  once, not inside the sorting.
+- Item data may arrive late: wait for the game's event, then sort again.
+- Another bag addon is on: LUIm's bags stay off, and the settings say why.
+
+## To be decided by the owner
+
+**The window of the game's vendor.** What a right click on an item does (sell or use) depends on the game's own vendor window being open. BetterBags keeps
+it open, but under a hidden frame, and draws its own. That is a workaround, so by rule 6 in `AGENTS.md` the owner has to agree first. The way without
+it: the window of the game stays visible, in the look of LUIm, and keeps its pages.
+
+## Limits
+
+- This is the largest module after the unit frames. BetterBags is the pattern to compare with; it is under the MIT license. AdiBags is under the
+  GPL: read it, copy nothing.
+- The code of the game and of BetterBags was read, nothing was tried in the game.
+- **In the game**, both clients, at every stage: use, equip, split, move, sell and destroy items; in a fight too; full bags; a new bag; a vendor with
+  many goods.
