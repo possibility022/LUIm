@@ -1,7 +1,7 @@
 # Plan: where the bars of Bartender4 stand
 
-**Status (2026-12-22): planned, no code is written.** The arrangement was chosen by the owner, the steps are proposed. Do not start
-before the owner says so.
+**Status (2026-12-23): planned, no code is written.** The installer offers several arrangements to choose from, one of them the present one: the
+owner's decision of 2026-12-23. Before that only one was planned, C below. The steps are proposed and approved.
 
 ## Goal
 
@@ -27,26 +27,33 @@ From the saved settings of the owner in Forever. Buttons are 45 wide, the space 
 - The layout "Compact" has the frames of player and target much lower, with auras below them. Three rows do not fit under them. Whether two do has to
   be checked; otherwise it needs places of its own.
 
-## The arrangement
+## The arrangements to choose from
 
-Chosen by the owner on 2026-12-22 from a drawing in the chat: C, "few bars", with columns that are always visible.
+The player picks one on the page of the installer. The first is the owner's demand, C was the owner's choice from a drawing on 2026-12-22, A and B
+are the other two of that drawing. The names are proposed.
 
-| Bars | Place |
-|---|---|
-| 1, 6 | two rows of 12 in the middle at the bottom, from 5 to 100 above the edge |
-| 5, 13, 3, 4 | four columns of 12 at the right edge, 195 wide together, below the minimap |
-| Pet, stances | one thin line above the rows, not beside them (chosen by the owner); buttons of 30, pet at the left and stances at the right |
+| Name | Bars | Pet, stances |
+|---|---|---|
+| **Current** (the default) | every bar stays where the player has it | stay too |
+| **Few bars** (C) | 1, 6: two rows of 12 in the middle at the bottom, from 5 to 100 above the edge; 5, 13, 3, 4: four columns of 12 at the right edge, 195 wide together, below the minimap, always visible | one thin line above the rows, from 107 to 137 above the edge; buttons of 30, pet at the left and stances at the right |
+| **Rows and columns** (A) | 1, 6, 5: three rows of 12 in the middle at the bottom, starting at 5; 13, 3, 4: three columns of 12 at the right edge | the thin line above the rows, if it fits below the cast bar |
+| **Blocks** (B) | 1, 6, 5: three rows in the middle; blocks of 3 x 4 on both sides; one column at the right | as above |
 
-Which bar goes into which column is proposed. The thin line fits between the rows and the cast bar, from 107 to 137 above the edge.
-
-Not chosen: A, three rows and three columns as now; B, three rows with blocks of 3 x 4 on both sides and one column at the right.
+- **"Current" moves nothing**, whatever the player has. The space of 5 makes bars larger, so bars that touch today would overlap: the page says so and
+  leaves the space as it is with "Current", unless the player turns it on.
+- Each arrangement has a small picture on the page, as the layouts of LUIm have, and one sentence about what it is for.
+- An arrangement that does not fit the screen or the chosen layout of LUIm says so before it is installed.
+- Which bar goes into which column or block is proposed.
+- Going back: choose the old profile in Bartender4, or "Current" before installing. Once another one was installed, "Current" means the places in the copy;
+  the page has to say how to get back to the player's own.
 
 ## Steps
 
-1. A table of places for each layout of the installer, in the file that sets up Bartender4. Bars keep their numbers, so the spells and
-   keys on them do not change.
-2. The page of the installer offers "space and skin" and "places" separately.
-3. Move the frames for bosses and the arena to the left of the four columns, about 200 from the edge.
+1. A list of arrangements, each with its places for each layout of the installer, in the file that sets up Bartender4. Another one is one more
+   entry. Bars keep their numbers, so the spells and keys on them do not change.
+2. The page of the installer offers "space and skin" and "places" separately; "places" is the choice between the arrangements.
+3. With "Few bars" the frames for bosses and the arena move to the left of the four columns, about 200 from the edge. With the others only when
+   columns would cover them.
 4. **In the game**, both clients: every class with stances or a pet, a vehicle, a boss, a small screen, another UI scale.
 
 ## Limits
