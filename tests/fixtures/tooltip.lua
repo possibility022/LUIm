@@ -116,8 +116,9 @@ return function(game)
 		local lines = {{type = kinds.UnitName, leftText = "name of " .. unit, unitToken = unit}}
 		local texts = (game.units[unit] or {}).lines or {}
 		lines[#lines + 1] = texts.guild and {type = kinds.None, leftText = texts.guild}
-		lines[#lines + 1] = {type = kinds.UnitLevel, leftText = "Level 60 Human Mage (Player)"}
-		lines[#lines + 1] = {type = kinds.UnitType, leftText = "Beast"}
+		lines[#lines + 1] = {type = kinds.UnitLevel, leftText = "Level 60 Human (Player)"}
+		-- Whether the class of a player has this type in the client is not known; Forever does not give it any.
+		lines[#lines + 1] = {type = kinds.UnitType, leftText = (game.units[unit] or {}).player and "Class" or "Beast"}
 		lines[#lines + 1] = texts.dead and {type = kinds.UnitDead, leftText = "Corpse"}
 		for _, text in ipairs(texts) do lines[#lines + 1] = {type = kinds.None, leftText = text} end
 		return {type = env.Enum.TooltipDataType.Unit, guid = "guid-" .. unit, lines = lines}
@@ -145,4 +146,11 @@ return function(game)
 		end
 	end
 	env.UnitName, env.GetGuildInfo, env.UnitIsInMyGuild = Field("name"), Field("guild"), Field("myGuild")
+	-- `faction = false` is a player without one.
+	local GetFaction = Field("faction")
+	env.UnitFactionGroup = function(unit)
+		local faction = GetFaction(unit)
+		if faction == nil then return "Alliance", "Alliance" end
+		return faction or nil, faction or nil
+	end
 end

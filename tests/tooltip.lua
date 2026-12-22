@@ -102,7 +102,7 @@ for _, forever in ipairs({false, true}) do
 	local function Texts()
 		local head = module.head
 		local list = {}
-		for i, key in ipairs({"levelText", "nameText", "class", "race", "percent", "health", "guild", "target"}) do
+		for i, key in ipairs({"levelText", "nameText", "kind", "rank", "percent", "health", "target"}) do
 			list[i] = head[key]:IsShown() and head[key]:GetText() or ""
 		end
 		return table.concat(list, "|")
@@ -110,7 +110,7 @@ for _, forever in ipairs({false, true}) do
 	-- Where every part of the head is, from the corner of the tooltip.
 	local function Places()
 		local head, list = module.head, {}
-		for _, key in ipairs({"levelText", "nameText", "class", "race", "bar", "guild", "targetLabel", "target"}) do
+		for _, key in ipairs({"levelText", "nameText", "kind", "rank", "bar", "targetLabel", "target"}) do
 			local part = head[key]
 			local point = part.points[1]
 			assert(point[2] == head or key == "levelText", key .. " depends on something that changes")
@@ -123,9 +123,9 @@ for _, forever in ipairs({false, true}) do
 	game.units.wolftarget = {name = "Friend", player = true, class = "PRIEST"}
 	Check(game.ShowUnit("wolf"), "the tooltip of a creature")
 	local head = module.head
-	Check(head:IsVisible() and Texts() == "62|Timber Wolf|Beast|Elite|12%|31K||Friend", "has everything in the head: " .. Texts())
+	Check(head:IsVisible() and Texts() == "62|Timber Wolf|Beast|Elite|12%|31K|Friend", "has everything in the head: " .. Texts())
 	Check(#tooltip.lines == 2 and tooltip.lines[1] == " " and tooltip.lines[2] == "Elwynn Forest", "and only the rest below: " .. table.concat(tooltip.lines, ", "))
-	Check(tooltip:GetWidth() == 290 and head:GetWidth() == 290, "290 wide")
+	Check(tooltip:GetWidth() == 220 and head:GetWidth() == 220, "220 wide")
 	-- The first line lies behind the last row, the second one is free.
 	Check(tooltip.padding[4] + 10 + 16 >= -head.target.points[1][5] and tooltip.padding[4] + 10 + 18 >= head:GetHeight() and tooltip:GetHeight() > head:GetHeight(),
 		"with room for the head: " .. tooltip.padding[4])
@@ -137,22 +137,75 @@ for _, forever in ipairs({false, true}) do
 
 	game.units.friend.lines = {guild = "Guild"}
 	game.ShowUnit("friend")
-	Check(Texts() == "60|Friend|Class|Dwarf|100%|4K|Guild|", "a player without a target: " .. Texts())
+	Check(Texts() == "60|Friend|Dwarf||100%|4K|", "a player without a target: " .. Texts())
 	Check(Places() == places, "everything is where it was:\n" .. Places() .. "\n\n" .. places)
 	r, g, b = LUIm:GetColor("PRIEST")
 	Check(head.nameText.textColor[1] == r and head.nameText.textColor[2] == g and head.nameText.textColor[3] == b, "in the color of the class")
-	Check(head.guild.textColor[2] == 0.5, "the own guild in the accent")
-	Check(#tooltip.lines == 2 and tooltip.lines[2] == "Guild", "the line of the game with the guild cannot be told from others and stays")
+	Check(table.concat(tooltip.lines, "|") == " |Guild|Class", "guild and class are only in the lines of the game, also where the class has a type: " .. table.concat(tooltip.lines, "|"))
 	tooltip:AddLine("Another addon has a very long line, longer than the tooltip of a unit is wide")
-	Check(Places() == places and tooltip:GetWidth() > 290, "long lines of others move nothing")
-	Check(head.nameText.wrap == false and head.nameText.width and head.class.width + head.race.width <= head.nameText.width, "long names are cut")
+	Check(Places() == places and tooltip:GetWidth() > 220, "long lines of others move nothing")
+	Check(head.nameText.wrap == false and head.nameText.width and head.kind.width + head.rank.width <= head.nameText.width, "long names are cut")
+
+	-- ##### Faction ##################################################################################################
+	local function IsColor(color, key)
+		local r, g, b = LUIm:GetColor(key)
+		return color[1] == r and color[2] == g and color[3] == b
+	end
+	local function IsBlack() return skin.fill.color[1] == 0 and skin.fill.color[2] == 0 and skin.fill.color[3] == 0 and skin.fill.color[4] == 0.8 end
+	Check(IsColor(head.kind.textColor, "Good") and IsBlack(), "the race of the own faction is green, on black")
+	game.units.enemy = {name = "Enemy", player = true, class = "ROGUE", level = 60, race = "Undead", faction = "Horde", percent = 100, health = 4000}
+	game.ShowUnit("enemy")
+	Check(Texts() == "60|Enemy|Undead||100%|4K|" and Places() == places, "everything of a player of the other faction is in its place: " .. Texts())
+	Check(IsColor(head.kind.textColor, "Bad"), "the race is red")
+	local back = skin.fill.color
+	Check(back[1] > 0.1 and back[1] < 0.35 and back[1] > 2 * back[2] and back[1] > 2 * back[3] and back[4] == 0.8, "and the background too, but dark")
+	tooltip:SetText("An item")
+	Check(IsBlack(), "the next tooltip is black again: an item")
+	for _, unit in ipairs({"wolf", "friend"}) do
+		game.ShowUnit("enemy")
+		Check(not IsBlack(), "red")
+		tooltip:SetUnit(unit)
+		Check(IsBlack() and IsColor(head.kind.textColor, "Good") == (unit == "friend"), "black for " .. unit)
+	end
+	Check(IsColor(module.head.kind.textColor, "Good"), "green again")
+	game.ShowUnit("enemy")
+	tooltip:Hide()
+	Check(IsBlack(), "black when it is closed")
+	game.units.wolf.faction = "Horde"
+	game.ShowUnit("wolf")
+	Check(IsBlack() and head.kind.textColor[1] == 0.68, "a creature has no faction here")
+	-- Nobody can be told from others without knowing both factions.
+	for _, faction in ipairs({"Neutral", false}) do
+		game.units.enemy.faction = faction
+		game.ShowUnit("enemy")
+		Check(IsBlack() and head.kind.textColor[1] == 0.68, "a player without a faction: " .. tostring(faction))
+		game.units.player.faction, game.units.enemy.faction = faction, "Horde"
+		game.ShowUnit("enemy")
+		Check(IsBlack() and head.kind.textColor[1] == 0.68, "or if it is the own one that is missing: " .. tostring(faction))
+		game.units.player.faction = nil
+	end
+	game.units.player.faction = "Horde"
+	game.ShowUnit("enemy")
+	Check(IsBlack() and IsColor(head.kind.textColor, "Good"), "for the Horde it is the other way round")
+	game.ShowUnit("friend")
+	Check(not IsBlack() and IsColor(head.kind.textColor, "Bad"), "with the Alliance in red")
+	game.units.player.faction = nil
+	Rows(module)["Mark the other faction"].set(false)
+	game.ShowUnit("enemy")
+	Check(IsBlack() and IsColor(head.kind.textColor, "Bad"), "without the background the race still tells it")
+	Rows(module)["Mark the other faction"].set(true)
+	game.ShowUnit("enemy")
+	module:SetEnabled(false)
+	Check(IsBlack(), "turned off with a red one open")
+	module:SetEnabled(true)
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
 
 	-- What changes while it is open.
 	game.units.wolf.percent, game.units.wolf.health = 5, 12000
 	game.ShowUnit("wolf")
 	game.units.wolf.percent, game.units.wolf.health, game.units.wolf.dead = 0, 0, true
 	tooltip.StatusBar.scripts.OnValueChanged(tooltip.StatusBar, 0)
-	Check(Texts() == "62|Timber Wolf|Beast|Elite|Dead|||Friend" and head.bar.value == 0, "the health follows the bar of the game: " .. Texts())
+	Check(Texts() == "62|Timber Wolf|Beast|Elite|Dead||Friend" and head.bar.value == 0, "the health follows the bar of the game: " .. Texts())
 	game.units.wolf.dead = nil
 	game.units.wolftarget = nil
 	ui.Fire("UNIT_TARGET", "nameplate3")
@@ -172,7 +225,7 @@ for _, forever in ipairs({false, true}) do
 	game.ShowUnit("target")
 	game.units.target = game.units.friend
 	ui.Fire("PLAYER_TARGET_CHANGED")
-	Check(Texts():find("^60|Friend|Class|Dwarf") and module.unit == "target" and tooltip.lines[2] == "Guild", "another target: " .. Texts())
+	Check(Texts():find("^60|Friend|Dwarf|") and module.unit == "target" and tooltip.lines[2] == "Guild", "another target: " .. Texts())
 	game.ShowUnit("targettarget")
 	game.units.targettarget = game.units.wolf
 	ui.Fire("UNIT_TARGET", "target")
@@ -199,7 +252,7 @@ for _, forever in ipairs({false, true}) do
 
 	-- ##### Secret Values ############################################################################################
 	local function Secret(name) return NewSecret(name) end
-	local fields = {"name", "class", "race", "creature", "level", "percent", "health", "guild", "myGuild", "reaction", "classification", "dead", "ghost"}
+	local fields = {"name", "class", "race", "creature", "faction", "level", "percent", "health", "guild", "myGuild", "reaction", "classification", "dead", "ghost"}
 	for _, player in ipairs({true, false, Secret("player")}) do
 		game.units.mouseover, game.units.mouseovertarget = {player = player, lines = {"Zone"}}, {player = player}
 		for _, field in ipairs(fields) do game.units.mouseover[field], game.units.mouseovertarget[field] = Secret(field), Secret(field) end
@@ -220,8 +273,11 @@ for _, forever in ipairs({false, true}) do
 		module:Update()
 		Check(#ui.errors == 0, "nothing secret is touched: " .. tostring(ui.errors[1]))
 		Check(IsSecret(head.bar.value) and head.nameText:GetText():find("^<") and head.levelText:GetText() == "<level>" and head.percent:GetText() == "<formatted>"
-			and head.health:GetText() == "<abbreviated>" and head.guild:GetText():find("^<") and head.target:GetText():find("^<"), "all of it is passed on: " .. Texts())
-		Check(tooltip.lines[2] == "Zone" and #tooltip.lines == 2, "and the lines of the game are still left out")
+			and head.health:GetText() == "<abbreviated>" and head.kind:GetText():find("^<") and head.target:GetText():find("^<"), "all of it is passed on: " .. Texts())
+		-- When it is not known whether it is a player, the line with the type may be a class.
+		Check(table.concat(tooltip.lines, "|") == (player == false and " |Zone" or " |Class|Zone"),
+			"and the lines of the game are still left out: " .. table.concat(tooltip.lines, "|"))
+		Check(IsBlack() and head.kind.textColor[1] == 0.68, "a faction that is secret is none")
 		for method, func in pairs(own) do
 			tooltip[method] = func or nil
 			module.head[method], skin[method] = nil, nil
@@ -287,7 +343,7 @@ for _, forever in ipairs({false, true}) do
 	rows["Scale"].set(1.5)
 	Check(tooltip:GetScale() == 1.5 and env.ShoppingTooltip1:GetScale() == 1.5, "another size, for the ones to compare too")
 	game.ShowUnit("wolf")
-	Check(Near(tooltip:GetLeft() * 1.5, module.box:GetLeft()) and Near(tooltip:GetTop() * 1.5, module.box:GetTop()) and Near(module.box:GetWidth(), 435), "the corner stays")
+	Check(Near(tooltip:GetLeft() * 1.5, module.box:GetLeft()) and Near(tooltip:GetTop() * 1.5, module.box:GetTop()) and Near(module.box:GetWidth(), 330), "the corner stays")
 	rows["Scale"].set(1)
 	Check(tooltip:GetScale() == 1, "and back")
 	rows["Horizontal"].set(500)
@@ -328,7 +384,7 @@ for _, forever in ipairs({false, true}) do
 	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
 	game.units.wolf.level = {}
 	game.ShowUnit("wolf")
-	Check(#ui.errors == 1 and Texts() == "|Timber Wolf|Beast|Elite|0%|0K||" and head:IsShown(), "an error in one part leaves the others: " .. Texts())
+	Check(#ui.errors == 1 and Texts() == "|Timber Wolf|Beast|Elite|0%|0K|" and head:IsShown(), "an error in one part leaves the others: " .. Texts())
 end
 
 -- ##### Names ########################################################################################################
@@ -372,6 +428,6 @@ function canvas:Box()
 end
 module = game.LUIm:GetModule("Tooltip")
 for _, layout in ipairs({"lui", "compact"}) do module.info.drawLayout(canvas, game.LUIm:GetLayoutSettings(module, layout)) end
-Check(#boxes == 6 and boxes[1]:GetWidth() == 58 and game.LUIm:GetLayoutSettings(module, "compact").x == -550, "the picture of a layout")
+Check(#boxes == 6 and boxes[1]:GetWidth() == 44 and Near(boxes[1]:GetHeight(), module.HEAD_HEIGHT * 0.2) and game.LUIm:GetLayoutSettings(module, "compact").x == -550, "the picture of a layout")
 Check(#game.ui.errors == 0, "no errors: " .. tostring(game.ui.errors[1]))
 print("Tooltip checks passed: " .. passed)
