@@ -143,7 +143,7 @@ return function(game)
 	-- ##### Client ####################################################################################################
 	local createFrame = env.CreateFrame
 	env.CreateFrame = function(kind, name, parent, template)
-		local frame = createFrame(kind, name, parent)
+		local frame = createFrame(kind, name, parent, template)
 		return (template or ""):find("^Secure") and Protect(frame) or frame
 	end
 	env.RegisterAttributeDriver = function(frame, _, condition) frame.driver = condition end
