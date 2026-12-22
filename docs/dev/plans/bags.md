@@ -49,11 +49,15 @@ Settings: columns, size of icons, background, order, which groups there are, ven
 - Item data may arrive late: wait for the game's event, then sort again.
 - Another bag addon is on: LUIm's bags stay off, and the settings say why.
 
-## To be decided by the owner
+## The window of the game's vendor
 
-**The window of the game's vendor.** What a right click on an item does (sell or use) depends on the game's own vendor window being open. BetterBags keeps
-it open, but under a hidden frame, and draws its own. That is a workaround, so by rule 6 in `AGENTS.md` the owner has to agree first. The way without
-it: the window of the game stays visible, in the look of LUIm, and keeps its pages.
+What a right click on an item does (sell or use) depends on the game's own vendor window being open. So it stays open, but under a hidden frame, and
+LUIm draws its own list, as BetterBags does. This is a workaround; **the owner agreed to it on 2026-12-22** (rule 6 in `AGENTS.md`), for this window only.
+
+- LUIm writes no fields of the game's window and does not change its tab.
+- A window under a hidden frame does not run its `OnHide`, which normally ends the visit. LUIm has to end it itself, once, however its list is closed:
+  close button, Escape, another window of the game, walking away.
+- With the vendor turned off in the settings, or the module off, the game's window goes back to its place.
 
 ## Limits
 
