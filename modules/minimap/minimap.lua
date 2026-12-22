@@ -123,7 +123,7 @@ local function Arrange()
 	local size = self.db.profile.size
 	self.frame:SetSize(size, size)
 	self:Place()
-	self:ResizeMap(size)
+	LUIm.ResizeMap(size, size)
 	UI:PaintEdge(self.art.edge, {Color = {0, 0, 0}, Size = 1, Outset = 1})
 	self:ArrangeTexts()
 	self:Paint()

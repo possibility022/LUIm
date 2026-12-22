@@ -169,6 +169,9 @@ return function(options)
 		parent.children[#parent.children + 1] = self
 	end
 	function Region:GetName() return self.name end
+	function Region:GetChildren() return unpack(self.children) end
+	function Region:GetRegions() return unpack(self.regions) end
+	function Region:IsObjectType(kind) return self.kind == kind end
 
 	-- Frames.
 	function Region:SetScript(event, handler) self.scripts[event] = handler end
@@ -211,7 +214,8 @@ return function(options)
 	function Region:IsForbidden() return false end
 	function Region:SetMouseClickEnabled(enabled) self.mouseClick = enabled end
 	function Region:SetMouseMotionEnabled(enabled) self.mouseMotion = enabled end
-	for _, name in ipairs({"EnableMouse", "SetMovable", "SetClampedToScreen", "SetToplevel", "Raise", "RegisterForDrag",
+	function Region:EnableMouse(enabled) self.mouse = enabled end
+	for _, name in ipairs({"SetMovable", "SetClampedToScreen", "SetToplevel", "Raise", "RegisterForDrag",
 		"RegisterForClicks", "SetMotionScriptsWhileDisabled", "SetUserPlaced", "SetHitRectInsets", "SetClipsChildren", "SetPropagateMouseClicks"}) do
 		Region[name] = function() end
 	end
@@ -238,6 +242,7 @@ return function(options)
 	function Region:SetBlendMode(mode) self.blend = mode end
 	function Region:SetRotation(angle) self.rotation = angle end
 	function Region:SetDrawLayer(layer, sub) self.layer, self.subLevel = layer, sub end
+	function Region:GetDrawLayer() return self.layer or "ARTWORK", self.subLevel or 0 end
 
 	-- Status bars.
 	function Region:SetStatusBarTexture(texture) self.barTexture = texture end
