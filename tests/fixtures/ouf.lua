@@ -11,6 +11,7 @@ return function(game)
 	Color.__index = Color
 	function Color:SetRGB(r, g, b) self.r, self.g, self.b = r, g, b end
 	function Color:GetRGB() return self.r, self.g, self.b end
+	function Color:GetCurve() return "curve" end
 	function Color:GenerateHexColorMarkup() return ("|cff%02x%02x%02x"):format(self.r * 255, self.g * 255, self.b * 255) end
 	function oUF:CreateColor(r, g, b) return setmetatable({r = r, g = g, b = b}, Color) end
 	for _, class in ipairs({"MAGE", "WARRIOR"}) do oUF.colors.class[class] = oUF:CreateColor(1, 1, 1) end
@@ -151,7 +152,10 @@ return function(game)
 	env.UnitIsConnected = function(unit) return not Ask("offline", false)(unit) end
 	env.UnitClass = function(unit) return "Class", Ask("class", "WARRIOR")(unit) end
 	env.UnitHealth, env.UnitHealthMax, env.UnitPower, env.UnitPowerMax = Ask("health", 5000), Ask("maxHealth", 10000), Ask("power", 3), Ask("maxPower", 5)
-	env.UnitHealthPercent, env.UnitPowerPercent = Ask("percent", 50), Ask("percent", 50)
+	env.UnitPowerPercent = Ask("percent", 50)
+	env.UnitHealthPercent = function(unit, _, curve)
+		return curve == "curve" and oUF:CreateColor(1, 0.25, 0) or Ask("percent", 50)(unit)
+	end
 	env.GetComboPoints = function() return 2 end
 	return oUF
 end

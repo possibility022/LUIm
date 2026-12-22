@@ -49,7 +49,14 @@ end
 units.player.health.color = "class"
 units.player.power.color = "custom"
 Update("player")
-Check(player.Health.colorClass and player.Health.colorReaction and not player.Health.colorSmooth, "health in the color of the class")
+Check(player.Health.colorClass and player.Health.colorReaction, "health in the color of the class")
+units.player.health.color = "health"
+Update("player")
+player.Health:PostUpdateColor("player", player.colors.health)
+Check(player.Health.barColor[2] == 0.25 and player.Health.empty.color[2] == 0.25, "or by how much is left")
+player.Health:PostUpdateColor("player", oUF.colors.class.MAGE)
+Check(player.Health.empty.color[2] == oUF.colors.class.MAGE.g, "unless oUF has a reason for another color")
+Check(not player.Health.colorSmooth, "not with the way of oUF, which fails in Forever")
 player.Power:PostUpdateColor("player")
 Check(player.Power.barColor[1] == 0.8 and player.Power.empty.color[1] == 0.8, "power in a color of its own")
 units.player.health.prediction = true

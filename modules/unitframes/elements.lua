@@ -36,8 +36,18 @@ local function UpdatePercentAlpha(health, unit)
 end
 
 -- oUF colors the bar, this its empty part.
-local function OnHealthColor(health, _, color)
-	if color then health.empty:SetVertexColor(color:GetRGB()) end
+local function ColorEmpty(bar, _, color)
+	if color then bar.empty:SetVertexColor(color:GetRGB()) end
+end
+
+-- From red to green by the health left. oUF can do that too (colorSmooth), but not in Forever, which lacks a function for it.
+local function OnHealthColor(health, unit, color)
+	local frame = health.__owner
+	if frame.settings.health.color == "health" and color == frame.colors.health then
+		color = UnitHealthPercent(unit, true, color:GetCurve())
+		health:SetStatusBarColor(color:GetRGB())
+	end
+	ColorEmpty(health, unit, color)
 end
 
 local function OnPowerColor(power, _, color, r, g, b)
@@ -101,7 +111,7 @@ local function ApplyBars(frame, style)
 	health:SetSize(settings.width, settings.health.height)
 	health:SetBarTexture(style.healthTexture)
 	health.smoothing = smoothing
-	health.colorClass, health.colorSmooth = settings.health.color == "class", settings.health.color == "health"
+	health.colorClass = settings.health.color == "class"
 	health:SetColorReaction(health.colorClass)
 	local custom = settings.health.custom
 	frame.colors.health:SetRGB(custom.r, custom.g, custom.b)
@@ -261,7 +271,7 @@ local function CreateClassPower(frame)
 	mana:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -4)
 	mana.backdrop = LUIm:CreateBackdrop(mana)
 	mana.colorPower = true
-	mana.PostUpdateColor = OnHealthColor
+	mana.PostUpdateColor = ColorEmpty
 	frame.AdditionalPower = mana
 end
 

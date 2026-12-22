@@ -39,7 +39,7 @@ UnitFrames.units = {
 	{key = "player", title = L["Player"]},
 	{key = "target", title = L["Target"]},
 	{key = "targettarget", title = L["Target of Target"], eventless = true},
-	{key = "targettargettarget", title = L["Target of Target's Target"], eventless = true},
+	{key = "targettargettarget", title = L["Third Target"], eventless = true},
 	{key = "focus", title = L["Focus"]},
 	{key = "focustarget", title = L["Focus Target"], eventless = true},
 	{key = "pet", title = L["Pet"]},
