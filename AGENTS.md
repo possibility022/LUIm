@@ -87,7 +87,10 @@ function module:OnProfileChanged() self:Update() end   -- still on, but every se
    `LUIm.IsRetail` / `LUIm.IsForever` only when that is not possible. Every change works on both clients or is gated.
    For the identity of a character use AceDB's `LUIm.db.keys.char`, not `GetRealmName()`.
 5. **Errors stay where they happen.** Run code of modules through `LUIm.Call`, so that one of them cannot stop the others.
-6. **The repository is public.** No personal names or paths in tracked files.
+6. **No workarounds for Blizzard's API.** When the API does not allow something, do not look for a way around it: leave the feature
+   out and tell the owner. If there is a simple workaround, describe it and ask the owner first; build it only after a yes. Using
+   what the API offers for a case (widgets that accept secrets, curves, aura filters) is not a workaround. When in doubt, ask.
+7. **The repository is public.** No personal names or paths in tracked files.
 
 ## Performance
 
