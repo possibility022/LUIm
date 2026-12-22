@@ -23,7 +23,7 @@ Found in the addons of the owner in Forever:
 | Panel | always two rows; it gets wider with more buttons | owner, 2026-12-22 |
 | Opening | an option: under the mouse or by a click | owner, 2026-12-22 |
 | Opening by default | under the mouse | proposed; the owner does not mind |
-| Button in the dock | at the right end, after the switches | proposed |
+| Button in the dock | at the right end, after the switches | proposed; the owner does not mind |
 | Icons | 28 in the drawing, in the look of the icon plan | proposed |
 
 ## Steps

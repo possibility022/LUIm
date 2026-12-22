@@ -1,7 +1,7 @@
 # Plan: the minimap
 
-**Status (2026-12-22): planned, no code is written.** The look was chosen by the owner, the steps are proposed, and one question is
-open (below). Do not start before the owner says so.
+**Status (2026-12-22): planned, no code is written.** The look was chosen by the owner, the steps are proposed. Do not start
+before the owner says so.
 
 ## Goal
 
@@ -48,11 +48,10 @@ Not chosen: A, only the map, and B, a strip with the texts above the map.
 5. **Settings page and layouts** of the installer.
 6. **In the game**, Forever first: pings, tracking, mail, zoom, `/reload` in combat, Edit Mode, a dungeon, turning the module off.
 
-## To be decided by the owner
+## Exception from the rules, allowed by the owner on 2026-12-22
 
-- **Coordinates:** the game has no event for them. The owner wants them (2026-12-22), but has not yet agreed to
-  the timer they need, against the rule of no polling. Proposed: a few times a second, and only while the mouse is over the map, because
-  they are not visible otherwise.
+The game has no event for the coordinates, so they are read by a timer, although `AGENTS.md` does not allow polling: a few times a second, and
+only while the mouse is over the map. The timer stops when the mouse leaves.
 
 ## Limits
 
