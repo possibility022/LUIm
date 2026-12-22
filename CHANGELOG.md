@@ -33,5 +33,5 @@
   chosen; the others stay at the map.
 - Minimap: a square map with neon corners in the accent color. The name of the zone and the coordinates appear under the mouse, a right click opens the
   tracking menu, mail and other signs of the game are on the map. Size and place can be changed, and it can be dragged when it is unlocked.
-- Tooltips: black with a neon line in the accent color. The one of a character or creature always has level, name, class, health, guild and target in the
-  same places, with large numbers for the health. Tooltips without a place of their own open at a corner that can be moved, and those of units can be hidden in combat.
+- Tooltips: black with a neon line in the accent color. The one of a character or creature always has level, name, race or kind, health and target in the
+  same places. The race of a player is green or red by faction, and players of the other faction have a slightly red background, which can be turned off. Tooltips without a place of their own open at a corner that can be moved, and those of units can be hidden in combat.

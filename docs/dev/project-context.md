@@ -7,7 +7,7 @@ Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plan
 [buttons of addons](plans/addon-buttons.md). Not started: [chat](plans/chat.md), [threat meter](plans/threat.md),
 [damage meter](plans/damage-meter.md),
   [places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md).
-Corrections that are open: [tooltip](plans/tooltip-fixes.md). Made, but not confirmed in the game: [dock](plans/dock-fixes.md).
+Corrections that are open: none. Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md).
 Looked into and dropped: [scrolling combat text](plans/combat-text.md).
 
 ## Goal
@@ -207,18 +207,20 @@ To check in the game, in Forever first, with the minimap of the old LUI turned o
 The tooltip (2026-12-22): `modules/tooltip/`, a black background with a neon line at the top for the tooltips of the game, and a head with fixed places
 for characters and creatures, see [plans/tooltip.md](plans/tooltip.md). Tooltips that the game puts at its default place hang from a corner that can be
 moved: right of the middle of the screen by default, in the layout "Compact" about where it was in the owner's old settings. A profile that is already
-installed gets the default until the layout is installed again. The race of a player and "Elite" or "Rare" stand at the right of the second row, because
-the line of the game that had them is left out. Titles of players are left out. Checked offline, with stand-ins for secret values, and in the simulator
-for both clients only. That one does not know the types of the lines, so level and class show twice there, and in Forever it ignores the space for the head.
+installed gets the default until the layout is installed again. Below the name stands the race of a player, or the kind of a creature with "Elite" or
+"Rare" at the right. Titles of players are left out. Checked offline, with stand-ins for secret values, and in the simulator
+for both clients only. That one does not know the types of the lines, so level and kind show twice there, and in Forever it ignores the space for the head.
 
-For the owner to decide: the guild stands in the head and once more below it, in the line of the game. The game does not mark that line, so it cannot be
-skipped by its kind. A simple workaround would be to skip a line whose text is the name of the guild, as long as neither of them is secret; in
-some fights it would then still show twice. The other way is to leave the guild out of the head.
+After the owner's first try in Forever (2026-12-22) it is about a quarter smaller, guild and class stand only in the lines of the game, the race is green or
+red by faction, and players of the other faction have a slightly red background, which a setting turns off. See [plans/tooltip-fixes.md](plans/tooltip-fixes.md).
+In Forever the game does not mark the line with the level, so level and race are there once more; the owner accepted that.
 
 To check in the game, in Forever first, with the tooltip module of the old LUI turned off (LUIm prints a message when it is on):
 
 - Players, creatures, elites, corpses, pets, somebody with a target and without: everything always in the same place, and nothing of the
-  game shows through the last row of the head. Other lines begin right below it, and the width is 290.
+  game shows through the last row of the head. Other lines begin right below it, and the width is 220.
+- Guild and class of a player are there exactly once, in Retail too. Players of both factions: color of the race and background. The background is black
+  again for the next creature or item, also when the mouse goes straight from one to the other. A battleground and a fight.
 - Long names, and names with a surname. The size of the numbers at the UI scale in use.
 - In a fight and in a dungeon: the head is there, no Lua errors, also for enemies and on the frames of units. Health and target follow. Switching
   the target while the mouse is on its frame.

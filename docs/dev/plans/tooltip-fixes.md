@@ -1,7 +1,7 @@
 # Plan: corrections for the tooltip
 
-**Status (2026-12-22): open, nothing is changed yet.** Found by the owner in Forever, with version `70e026a`. The decisions are the owner's, the
-numbers and details are proposed. The module is described in [tooltip.md](tooltip.md).
+**Status (2026-12-22): written, not tried in the game yet.** Found by the owner in Forever, with version `70e026a`. The decisions are the owner's; the
+numbers and details were proposed and then approved. The module is described in [tooltip.md](tooltip.md).
 
 ## What the owner saw
 
@@ -21,6 +21,9 @@ The tooltip of a unit is much too large. It becomes about a quarter smaller (cho
 | Health bar; its numbers | 23; 15 | about 17; 12 |
 | Space around and between | 10 | about 7 |
 
+Written as in the table: square 34, bar 17, space 7. Only at the left and right it stays 10, so that the head and the lines of the game below it begin at
+the same place. The race, the kind and the target have 11 in place of 12. The head is 84 high, not 125.
+
 The health has to stay easy to read: numbers that were too small were what the owner disliked in the old LUI. The setting for the scale stays.
 
 ## 2. Nothing twice
@@ -31,6 +34,8 @@ Chosen: **guild and class leave the head** and stay only in the lines of the gam
 - The place below the name has the race of a player, see 3, or the kind of a creature, with Elite or Rare as now.
 - **The line with the class must then not be left out any more in any client**, also where its type is known, or the class would be missing
   altogether. The same for the line with the guild.
+  Written: the line of the type `UnitType` is left out for creatures only, whose kind is in the head. Which type the line with the class has in Retail is
+  not known, so it stays for players, and for units of which the game does not say whether they are players.
 - The level stays large in the head. The game's line with it is left out where its type allows that; in Forever it stays, which the owner accepted.
 - Every piece of information that is left in the head keeps its fixed place.
 
@@ -44,6 +49,8 @@ Chosen: the race and the background, for players only.
 - What counts is the faction, not whether somebody can be attacked. A player without a faction, or one whose faction cannot be read, keeps the gray race
   and the black background. The faction can be secret: check it with `issecretvalue` before it is compared.
 - The background goes back to black for the next tooltip, whatever it is about.
+
+Written: the colors "Good" and "Bad" of the settings, the background with 28 % of "Bad", and the setting "Mark the other faction".
 
 ## To check in the game
 

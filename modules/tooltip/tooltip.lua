@@ -36,16 +36,18 @@ local TOOLTIPS = {
 ---@class LUImTooltip : LUImModule
 ---@field box Frame @ marks the place on the screen; tooltips hang from its top left corner
 ---@field unit string? @ who the head of the GameTooltip is about, see unit.lua
+---@field isCreature boolean? @ that one is certainly not a player
 local Tooltip = LUIm:NewModule("Tooltip", {
 	title = L["Tooltip"], desc = L["Tooltips in the look of LUIm. The one of a character or creature always has everything in the same place."],
-	defaults = {profile = {point = "RIGHT", x = -280, y = 40, unlocked = false, scale = 1, hideInCombat = false}},
+	defaults = {profile = {point = "RIGHT", x = -280, y = 40, unlocked = false, scale = 1, hideInCombat = false, markFaction = true}},
 	options = function(self) return self:CreateSections() end,
 	layouts = {
 		-- About where it was in the settings of LUI.
 		compact = {x = -550, y = 330},
 	},
 	drawLayout = function(canvas, settings)
-		local width, height = LUIm:GetModule("Tooltip"):GetBoxSize(settings)
+		local module = LUIm:GetModule("Tooltip")
+		local width, height = module:GetBoxSize(settings)
 		local scale = canvas.scale
 		local x, y = KeepOnScreen(settings.point, settings.x, settings.y, width, height)
 		local box = canvas:Box(3, 0.04, 0.04, 0.04)
@@ -58,7 +60,7 @@ local Tooltip = LUIm:NewModule("Tooltip", {
 		local health = canvas:Box(4, LUIm:GetColor("Standing5"))
 		health:SetPoint("LEFT", box, "LEFT", 2, 0)
 		health:SetPoint("RIGHT", box, "RIGHT", -2, 0)
-		health:SetHeight(23 * scale)
+		health:SetHeight(module.BAR_HEIGHT * settings.scale * scale)
 	end,
 })
 
@@ -103,6 +105,12 @@ local function ShowSkin(tooltip, skin, shown)
 	if not skin.label then return end
 	skin.labelFill:SetShown(shown)
 	for _, picture in ipairs(skin.labelPictures) do picture:SetAlpha(shown and 0 or 1) end
+end
+
+--- Give the GameTooltip another background, as dark as before.
+function Tooltip:SetBackground(r, g, b)
+	local skin = skins[_G.GameTooltip]
+	if skin then skin.fill:SetColorTexture(r, g, b, FILL) end
 end
 
 -- The game scales some tooltips itself, so nothing is touched until the player wants another size.
@@ -251,6 +259,8 @@ function Tooltip:CreateSections()
 	return {
 		{title = L["General"], rows = {
 			{kind = "slider", name = L["Scale"], min = 0.5, max = 2, step = 0.05, percent = true, get = Get("scale"), set = Set("scale")},
+			{kind = "toggle", name = L["Mark the other faction"], desc = L["A slightly red background for players of the other faction. The color of the race shows the faction in any case."],
+				get = Get("markFaction"), set = Set("markFaction")},
 			{kind = "toggle", name = L["Hide units in combat"], desc = L["No tooltips of characters and creatures during a fight."],
 				get = Get("hideInCombat"), set = Set("hideInCombat")},
 		}},

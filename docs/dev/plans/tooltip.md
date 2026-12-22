@@ -1,7 +1,8 @@
 # Plan: the look of the tooltip
 
 **Status (2026-12-22): steps 1 to 5 are written** (`modules/tooltip/`), step 6 is open. The layout and the look were chosen by the owner, who
-then approved the steps. What has to be checked in the game is in [project-context.md](../project-context.md).
+then approved the steps. After the first try in the game the head became smaller and lost guild and class, see [tooltip-fixes.md](tooltip-fixes.md);
+the numbers below are the new ones. What has to be checked in the game is in [project-context.md](../project-context.md).
 
 ## Goal
 
@@ -26,8 +27,8 @@ The tooltip of a character or creature has a fixed layout; each piece of informa
 
 - **Fixed corner:** the top left corner stays where it is, a longer tooltip only grows down.
 - **Fixed width** for units, whatever the texts are. Names that are too long are cut off or written smaller.
-- **Fixed rows:** the level in a place of its own, the name, class or kind, health, guild, target. A row without content stays empty.
-- **Large numbers for the health**, on a bar of 23 high instead of 6.
+- **Fixed rows:** the level in a place of its own, the name, race or kind, health, target. A row without content stays empty.
+- **Large numbers for the health**, on a bar of 17 high instead of 6.
 - What the game or other addons add comes below, and cannot move the rest.
 
 Items and spells keep the width that their text needs, but use the same corner.
@@ -35,8 +36,9 @@ Items and spells keep the width that their text needs, but use the same corner.
 How: LUIm draws these rows itself in a head of the tooltip. The lines of the game that say the same have to go then; `TooltipDataProcessor`
 of the game lets addons skip lines, but whether that covers the level and the guild has to be tried. If it does not, ask the owner.
 
-What came of it: the lines with the name, the level, the kind and "Corpse" have a type of their own and are left out. The line with the guild has none,
-so it still stands below the head and the guild can be read twice. Skipping it is a question for the owner, see project-context.md.
+What came of it: the lines with the name, the level, the kind and "Corpse" have a type of their own and are left out. In Forever the game does not use
+the one for the level, so that line stays there. The line with the guild has no type in any client. The owner decided that guild and class are not in the
+head, only in the lines of the game.
 
 ## The look
 
@@ -47,11 +49,12 @@ that drawing; check them in the game.
 |---|---|
 | Background | black, 80 % |
 | Edge | 1 px, black; at the top a line of 2 px in the accent with a glow |
-| Width for units | 290 |
-| Level | large (22), in a square of 46 at the left of the name and the class |
-| Name | 15, in the color of the class or reaction; items in the color of their quality |
-| Health | a bar over the whole width in the color of the class or reaction; 15 for the percentage at the left and the health at the right |
-| Below | guild, then target |
+| Width for units | 220 |
+| Level | large (17), in a square of 34 at the left of the name and the race |
+| Name | 13, in the color of the class or reaction; items in the color of their quality |
+| Health | a bar over the whole width in the color of the class or reaction; 12 for the percentage at the left and the health at the right |
+| Race | green for the own faction, red for the other one, whose players also have a slightly red background |
+| Below | target |
 
 Not chosen: A, a calm panel without color, and B, an edge in the color of the class, the reaction or the quality.
 

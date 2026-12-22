@@ -1,7 +1,9 @@
 --- The head of the tooltip of a character or creature. Every piece of information has a place of its own that never changes: the level at the
---- left, the name and the class or kind beside it, the health on a bar below, then guild and target. What is not known stays empty. The
---- lines of the game that say the same are left out, all others follow below. Among those is the guild once more: the game does not mark
---- that line as anything, so it cannot be told from the others.
+--- left, the name and the race or kind beside it, the health on a bar below, then the target. What is not known stays empty. The lines of the
+--- game that say the same are left out as far as the game marks them, all others follow below. Guild and class of a player are only there:
+--- the game does not mark the line of the guild, so it cannot be told from the others and would show twice.
+---
+--- The race of a player is green or red by faction, and players of the other faction have a slightly red background.
 ---
 --- In combat nearly everything about a unit can be secret. Such values go straight to the texts and the bar. Never compare them, calculate
 --- with them or look something up with them; `Known` and `Read` tell what may be used.
@@ -16,32 +18,36 @@ local L = LUIm.L
 local Tooltip = LUIm:GetModule("Tooltip") ---@type LUImTooltip
 
 local canaccesstable, format, InCombatLockdown, issecretvalue, type = canaccesstable, string.format, InCombatLockdown, issecretvalue, type
-local AbbreviateNumbers, GetGuildInfo, UnitClass, UnitClassification = AbbreviateNumbers, GetGuildInfo, UnitClass, UnitClassification
-local UnitCreatureType, UnitEffectiveLevel, UnitExists, UnitHealth = UnitCreatureType, UnitEffectiveLevel, UnitExists, UnitHealth
+local AbbreviateNumbers, UnitClass, UnitClassification, UnitHealth = AbbreviateNumbers, UnitClass, UnitClassification, UnitHealth
+local UnitCreatureType, UnitEffectiveLevel, UnitExists, UnitFactionGroup = UnitCreatureType, UnitEffectiveLevel, UnitExists, UnitFactionGroup
 local UnitHealthPercent, UnitIsConnected, UnitIsDead, UnitIsGhost = UnitHealthPercent, UnitIsConnected, UnitIsDead, UnitIsGhost
-local UnitIsInMyGuild, UnitIsPlayer, UnitName, UnitRace, UnitReaction = UnitIsInMyGuild, UnitIsPlayer, UnitName, UnitRace, UnitReaction
+local UnitIsPlayer, UnitName, UnitRace, UnitReaction = UnitIsPlayer, UnitName, UnitRace, UnitReaction
 
 local PERCENT = CurveConstants.ScaleTo100
 
-local WIDTH = 290
-local PAD = 10 -- as the game has around its text
-local SQUARE, GAP = 46, 10 -- of the level, and right of it
-local BAR = 23
-local ROW = 16 -- guild and target
-local LARGE, MEDIUM, SMALL = 22, 15, 12 -- fonts
-local BAR_TOP = PAD + SQUARE + 8
-local ROWS_TOP = BAR_TOP + BAR + 6
-local BOTTOM = ROWS_TOP + 2 * ROW -- where the head ends
--- A tooltip without a line would not show. So there is an empty one, which lies behind the last row of the head.
+local WIDTH = 220
+local INSET = 10 -- the game has this around its text; the head begins at the left where its lines do
+local PAD, GAP = 7, 7 -- above the level, and between the parts
+local SQUARE = 34 -- of the level
+local BAR = 17
+local ROW = 14 -- the target
+local RANK = 58 -- wide enough for "Rare Elite"
+local LARGE, MEDIUM, NUMBERS, SMALL = 17, 13, 12, 11 -- fonts
+local BAR_TOP = PAD + SQUARE + GAP
+local ROW_TOP = BAR_TOP + BAR + 5
+local BOTTOM = ROW_TOP + ROW -- where the head ends
+-- A tooltip without a line would not show. So there is an empty one, which lies behind the target.
 local EMPTY_LINE = 18
 -- The lines of the tooltip have to start this much further down.
-local SPACE = BOTTOM + 4 - PAD - EMPTY_LINE
+local SPACE = BOTTOM + 4 - INSET - EMPTY_LINE
 
-Tooltip.HEAD_WIDTH, Tooltip.HEAD_HEIGHT = WIDTH, BOTTOM + PAD
+Tooltip.HEAD_WIDTH, Tooltip.HEAD_HEIGHT, Tooltip.BAR_HEIGHT = WIDTH, BOTTOM + INSET, BAR
 
 local WHITE, GRAY = {1, 1, 1}, {0.68, 0.725, 0.765}
 
 local KINDS = {rare = L["Rare"], rareelite = L["Rare Elite"], elite = L["Elite"], worldboss = L["Boss"], minus = L["Minion"]}
+local OTHER_FACTION = {Alliance = "Horde", Horde = "Alliance"}
+local TINT = 0.28 -- how much of the red is in the background
 
 -- ####################################################################################################################
 -- ##### Secret Values ################################################################################################
@@ -131,46 +137,43 @@ local function CreateHead(tooltip)
 
 	local square = head:CreateTexture(nil, "ARTWORK")
 	square:SetSize(SQUARE, SQUARE)
-	square:SetPoint("TOPLEFT", head, "TOPLEFT", PAD, -PAD)
+	square:SetPoint("TOPLEFT", head, "TOPLEFT", INSET, -PAD)
 	square:SetColorTexture(1, 1, 1, 0.07)
 	head.levelText = CreateText(head, LARGE, WHITE)
 	head.levelText:SetPoint("CENTER", square, "CENTER", 0, 0)
 	head.levelText:SetWidth(SQUARE)
 	head.levelText:SetJustifyH("CENTER")
 
-	local left, space = PAD + SQUARE + GAP, WIDTH - 2 * PAD - SQUARE - GAP
+	local left, space = INSET + SQUARE + GAP, WIDTH - 2 * INSET - SQUARE - GAP
 	head.nameText = CreateText(head, MEDIUM, WHITE)
-	head.nameText:SetPoint("TOPLEFT", head, "TOPLEFT", left, -PAD - 5)
+	head.nameText:SetPoint("TOPLEFT", head, "TOPLEFT", left, -PAD - 2)
 	head.nameText:SetWidth(space)
-	head.class = CreateText(head, SMALL, GRAY)
-	head.class:SetPoint("BOTTOMLEFT", head, "TOPLEFT", left, -PAD - SQUARE + 5)
-	head.class:SetWidth(space / 2)
-	head.race = CreateText(head, SMALL, GRAY)
-	head.race:SetPoint("BOTTOMRIGHT", head, "TOPRIGHT", -PAD, -PAD - SQUARE + 5)
-	head.race:SetWidth(space / 2)
-	head.race:SetJustifyH("RIGHT")
+	head.kind = CreateText(head, SMALL, GRAY) -- the race of a player, the kind of a creature
+	head.kind:SetPoint("BOTTOMLEFT", head, "TOPLEFT", left, -PAD - SQUARE + 2)
+	head.kind:SetWidth(space - RANK)
+	head.rank = CreateText(head, SMALL, GRAY)
+	head.rank:SetPoint("BOTTOMRIGHT", head, "TOPRIGHT", -INSET, -PAD - SQUARE + 2)
+	head.rank:SetWidth(RANK)
+	head.rank:SetJustifyH("RIGHT")
 
 	local bar = LUIm:CreateBar(head, "LUIm Flat")
-	bar:SetSize(WIDTH - 2 * PAD, BAR)
-	bar:SetPoint("TOPLEFT", head, "TOPLEFT", PAD, -BAR_TOP)
+	bar:SetSize(WIDTH - 2 * INSET, BAR)
+	bar:SetPoint("TOPLEFT", head, "TOPLEFT", INSET, -BAR_TOP)
 	bar:SetMinMaxValues(0, 100)
 	head.bar = bar
-	head.percent = CreateText(bar, MEDIUM, WHITE, "OUTLINE")
-	head.percent:SetPoint("LEFT", bar, "LEFT", 6, 0)
-	head.health = CreateText(bar, MEDIUM, WHITE, "OUTLINE")
-	head.health:SetPoint("RIGHT", bar, "RIGHT", -6, 0)
+	head.percent = CreateText(bar, NUMBERS, WHITE, "OUTLINE")
+	head.percent:SetPoint("LEFT", bar, "LEFT", 5, 0)
+	head.health = CreateText(bar, NUMBERS, WHITE, "OUTLINE")
+	head.health:SetPoint("RIGHT", bar, "RIGHT", -5, 0)
 	head.health:SetJustifyH("RIGHT")
 
-	head.guild = CreateText(head, SMALL, WHITE)
-	head.guild:SetPoint("TOPLEFT", head, "TOPLEFT", PAD, -ROWS_TOP)
-	head.guild:SetWidth(WIDTH - 2 * PAD)
 	head.targetLabel = CreateText(head, SMALL, GRAY)
-	head.targetLabel:SetPoint("TOPLEFT", head, "TOPLEFT", PAD, -ROWS_TOP - ROW)
+	head.targetLabel:SetPoint("TOPLEFT", head, "TOPLEFT", INSET, -ROW_TOP)
 	head.targetLabel:SetText(L["Target"])
 	head.target = CreateText(head, SMALL, WHITE)
-	head.target:SetPoint("TOPLEFT", head, "TOPLEFT", left, -ROWS_TOP - ROW)
+	head.target:SetPoint("TOPLEFT", head, "TOPLEFT", left, -ROW_TOP)
 	head.target:SetWidth(space)
-	head.texts = {head.levelText, head.nameText, head.class, head.race, head.percent, head.health, head.guild, head.target}
+	head.texts = {head.levelText, head.nameText, head.kind, head.rank, head.percent, head.health, head.target}
 	return head
 end
 
@@ -197,21 +200,29 @@ end
 
 local function WriteKind(head, unit)
 	if Known(UnitIsPlayer(unit)) then
-		head.class:SetText(UnitClass(unit) or "")
-		head.race:SetText(UnitRace(unit) or "")
+		head.kind:SetText(UnitRace(unit) or "")
+		head.rank:SetText("")
 	else
-		head.class:SetText(UnitCreatureType(unit) or "")
-		local kind = Known(UnitClassification(unit))
-		head.race:SetText(kind and KINDS[kind] or "")
+		head.kind:SetText(UnitCreatureType(unit) or "")
+		local rank = Known(UnitClassification(unit))
+		head.rank:SetText(rank and KINDS[rank] or "")
 	end
 end
 
-local function WriteGuild(head, unit)
-	head.guild:SetText(GetGuildInfo(unit) or "")
-	if Known(UnitIsInMyGuild(unit)) then
-		head.guild:SetTextColor(LUIm:GetAccent())
-	else
-		head.guild:SetTextColor(1, 1, 1)
+-- Own faction or the other one, for players only. Whoever has none, or keeps it secret, looks like a creature.
+local function WriteFaction(head, unit)
+	head.kind:SetTextColor(GRAY[1], GRAY[2], GRAY[3])
+	Tooltip:SetBackground(0, 0, 0)
+	if not Known(UnitIsPlayer(unit)) then return end
+	local own, faction = Known(UnitFactionGroup("player")), Known(UnitFactionGroup(unit))
+	local other = own and OTHER_FACTION[own]
+	if not other or not faction then return end
+	if faction == own then
+		head.kind:SetTextColor(LUIm:GetColor("Good"))
+	elseif faction == other then
+		local r, g, b = LUIm:GetColor("Bad")
+		head.kind:SetTextColor(r, g, b)
+		if Tooltip.db.profile.markFaction then Tooltip:SetBackground(r * TINT, g * TINT, b * TINT) end
 	end
 end
 
@@ -240,7 +251,7 @@ local function WriteTarget(head, unit)
 end
 
 -- One after another, so that an error in one of them leaves the others.
-local WRITERS = {WriteName, WriteLevel, WriteKind, WriteGuild, WriteHealth, WriteTarget}
+local WRITERS = {WriteName, WriteLevel, WriteKind, WriteFaction, WriteHealth, WriteTarget}
 
 --- Somebody has another target. The event names units in other ways than the tooltip, so it is not asked for whom it is.
 function Tooltip:OnTargetChanged(event)
@@ -266,10 +277,10 @@ local function MakeSpace() _G.GameTooltip:SetPadding(0, 0, 0, SPACE) end
 
 local function ShowHead(tooltip, unit)
 	local head = Tooltip.head or CreateHead(tooltip)
-	Tooltip.head, Tooltip.unit = head, unit
+	Tooltip.head, Tooltip.unit, Tooltip.isCreature = head, unit, Known(UnitIsPlayer(unit)) == false
 	for i = 1, #WRITERS do LUIm.Call(WRITERS[i], head, unit) end
 	head:Show()
-	tooltip:SetMinimumWidth(WIDTH - 2 * PAD)
+	tooltip:SetMinimumWidth(WIDTH - 2 * INSET)
 	MakeSpace()
 	tooltip:AddLine(" ")
 	-- The bar of the game below the tooltip. It has to stay: it tells when the health changes.
@@ -282,6 +293,7 @@ function Tooltip:HideHead()
 	self.unit = nil
 	self.head:Hide()
 	for i = 1, #self.head.texts do self.head.texts[i]:SetText("") end -- so that nothing of this one can appear for another
+	self:SetBackground(0, 0, 0)
 	local tooltip = _G.GameTooltip
 	tooltip:SetMinimumWidth(0)
 	tooltip:SetPadding(0, 0, 0, 0)
@@ -306,8 +318,10 @@ local function OnUnit(tooltip, data)
 end
 
 -- The lines that say what the head shows. `true` leaves a line out.
-local LINES = {"UnitName", "UnitLevel", "UnitType", "UnitDead"}
 local function OnLine(tooltip) return Tooltip.unit ~= nil and tooltip == _G.GameTooltip end
+-- The kind of a creature is in the head. For a player this may be the line with the class, which is nowhere else.
+local function OnTypeLine(tooltip) return OnLine(tooltip) and Tooltip.isCreature end
+local LINES = {UnitName = OnLine, UnitLevel = OnLine, UnitDead = OnLine, UnitType = OnTypeLine}
 
 --- Called once. The game cannot forget such functions, so they ask whether the module is on.
 function Tooltip:HookGameTooltip()
@@ -320,9 +334,9 @@ function Tooltip:HookGameTooltip()
 	end)
 	if tooltip.StatusBar then tooltip.StatusBar:HookScript("OnValueChanged", OnHealthChanged) end
 	TooltipDataProcessor.AddTooltipPreCall(Enum.TooltipDataType.Unit, OnUnit)
-	for _, name in ipairs(LINES) do
+	for name, func in pairs(LINES) do
 		local kind = Enum.TooltipDataLineType[name]
-		if kind then TooltipDataProcessor.AddLinePreCall(kind, OnLine) end
+		if kind then TooltipDataProcessor.AddLinePreCall(kind, func) end
 	end
 end
 
