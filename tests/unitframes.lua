@@ -171,6 +171,7 @@ Update("boss")
 Check(boss:GetWidth() == 222 and boss.attributes.unit == "player", "settings are applied to it")
 ui.Fire("PLAYER_REGEN_DISABLED")
 Check(not module.previewing and boss.attributes.unit == "boss3" and module.frames.partypet[1].attributes.unitsuffix == "pet", "a fight ends it")
+Check(player.elements.Castbar and not player.Castbar:IsShown(), "at once, so that the example is not there during the fight")
 Check(party.driver and party.attributes.startingIndex == 1, "headers are their own again")
 ui.combat = true
 units.player.width = 280

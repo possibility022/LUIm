@@ -86,6 +86,6 @@ function UnitFrames:StopPreview()
 	for _, frames in pairs(self.frames) do
 		for _, frame in ipairs(frames) do GiveBack(frame) end
 	end
-	self:Update()
+	self:UpdateNow()
 	LUIm.callbacks:Fire("OptionsChanged")
 end

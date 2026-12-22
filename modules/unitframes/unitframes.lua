@@ -209,6 +209,12 @@ function UnitFrames:Update(key)
 	C_Timer.After(0, function() LUIm:RunOutOfCombat(UpdateWaiting) end)
 end
 
+--- Apply all settings at once, for the last moments before protected frames are locked.
+function UnitFrames:UpdateNow()
+	all = true
+	LUIm:RunOutOfCombat(UpdateWaiting)
+end
+
 function UnitFrames:OnEnable()
 	LUIm.RegisterCallback(self, "ColorsChanged", function()
 		UpdateColors()
@@ -217,9 +223,7 @@ function UnitFrames:OnEnable()
 	self:RegisterEvent("PLAYER_REGEN_DISABLED", "StopPreview") -- the last moment to change protected frames
 	self:RegisterEvent("GROUP_ROSTER_UPDATE", "StopPreview")
 	UpdateColors()
-	-- At once: after a reload in the middle of a fight, protected frames can only be made now.
-	all = true
-	LUIm:RunOutOfCombat(UpdateWaiting)
+	self:UpdateNow() -- after a reload in the middle of a fight, protected frames can only be made now
 end
 
 function UnitFrames:OnDisable()
