@@ -26,9 +26,11 @@ local function Change(target, changes)
 	return target
 end
 
-local function Copy(source)
+--- A copy of a table, at every depth.
+---@param source table
+function LUIm.Copy(source)
 	local copy = {}
-	for key, value in pairs(source) do copy[key] = type(value) == "table" and Copy(value) or value end
+	for key, value in pairs(source) do copy[key] = type(value) == "table" and LUIm.Copy(value) or value end
 	return copy
 end
 
@@ -47,7 +49,7 @@ end
 ---@param id string
 function LUIm:GetLayoutSettings(module, id)
 	local defaults = module.info.defaults
-	return Change(Copy(defaults and defaults.profile or {}), GetChanges(module, id))
+	return Change(LUIm.Copy(defaults and defaults.profile or {}), GetChanges(module, id))
 end
 
 --- Replace all settings of the current profile with a layout. LUIm:ApplyProfile() has to follow.
@@ -56,7 +58,7 @@ function LUIm:SetLayout(id)
 	local layout = self:GetLayout(id)
 	if not layout then error(format("LUIm: there is no layout %q", id), 2) end
 	self.db:ResetProfile(false, true)
-	Change(self.db.profile, Copy(layout.profile or {}))
-	for _, module in ipairs(self.modules) do Change(module.db.profile, Copy(GetChanges(module, id))) end
+	Change(self.db.profile, self.Copy(layout.profile or {}))
+	for _, module in ipairs(self.modules) do Change(module.db.profile, self.Copy(GetChanges(module, id))) end
 	self.db.profile.layout = id
 end

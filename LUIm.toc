@@ -3,6 +3,7 @@
 ## Notes: A complete replacement for the user interface.
 ## Version: 0.1.0
 ## SavedVariables: LUImDB
+## OptionalDeps: Masque
 
 ### Libraries ###
 libs\LibStub\LibStub.lua
@@ -21,6 +22,7 @@ core\database.lua
 core\colors.lua
 core\media.lua
 core\style.lua
+core\masque.lua
 core\modules.lua
 core\layouts.lua
 core\bridge.lua
@@ -50,6 +52,8 @@ modules\dock\progress.lua
 ### Installer ###
 installer\installer.lua
 installer\pages.lua
+installer\profiles.lua
+installer\addons.lua
 
 ### Settings Window ###
 options\window.lua
