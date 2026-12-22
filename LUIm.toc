@@ -49,6 +49,10 @@ modules\dock\dock.lua
 modules\dock\features.lua
 modules\dock\menu.lua
 modules\dock\progress.lua
+modules\dock\bars.lua
+modules\dock\arrange.lua
+modules\dock\info.lua
+modules\dock\options.lua
 modules\minimap\minimap.lua
 modules\minimap\game.lua
 modules\minimap\texts.lua

@@ -74,6 +74,7 @@ return function(game)
 			self:AddLine(text)
 		end
 		function tooltip:AddLine(text) self.lines[#self.lines + 1] = text Resize(self) end
+		function tooltip:AddDoubleLine(left, right) self:AddLine(left .. " | " .. right) end
 		local show = tooltip.Show
 		function tooltip:Show()
 			if #self.lines == 0 then return self:Hide() end
