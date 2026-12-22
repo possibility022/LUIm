@@ -64,6 +64,35 @@ backdrop:SetFillColor(0, 0, 1, 0)
 Check(backdrop.pieces[8].color[1] == 1 and backdrop.pieces[8].color[4] == 0.7, "the shadow can have any color")
 Check(backdrop.fill.color[3] == 1 and backdrop.fill.color[4] == 0, "the fill too")
 
+-- ##### Neon #########################################################################################################
+do
+	local file = assert(io.open("media/borders/neoncorner.tga", "rb"))
+	local data = file:read("*a")
+	file:close()
+	Check(data:byte(17) == 32 and #data == 18 + 128 * 128 * 4, "the neon angle is an uncompressed TGA with alpha")
+	-- Two pixels per unit. The rows may start at the top or at the bottom.
+	local fromTop = math.floor(data:byte(18) / 32) % 2 == 1
+	local function Alpha(x, y)
+		local row = math.floor(y * 2)
+		if not fromTop then row = 127 - row end
+		return data:byte(18 + (row * 128 + math.floor(x * 2)) * 4 + 4)
+	end
+	Check(Alpha(30, 9) == 255 and Alpha(9, 30) == 255 and Alpha(51, 9) == 255, "both lines are where style.lua expects them")
+	Check(Alpha(30, 0) < 10 and Alpha(30, 18) < 10 and Alpha(60, 9) < 10 and Alpha(30, 7) > 80, "with a glow of 8 around them")
+
+	local panel = env.CreateFrame("Frame", nil, env.UIParent)
+	panel:SetSize(200, 50)
+	panel:SetPoint("BOTTOMLEFT", env.UIParent, "BOTTOMLEFT", 100, 100)
+	local line = LUIm:CreateNeonLine(panel)
+	line:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, 0)
+	line:SetPoint("TOPRIGHT", panel, "TOPRIGHT", 0, 0)
+	Check(Is(line, 100, 148, 200, 2), "a neon line is 2 high")
+	Check(Is(line.pieces[1], 92, 140, 20, 18) and Is(line.pieces[2], 288, 140, 20, 18), "its ends have the glow around them")
+	Check(Is(line.pieces[3], 112, 140, 176, 18), "the middle fills the space between them")
+	line:SetColor(1, 0.5, 0)
+	Check(line.pieces[1].color[2] == 0.5 and line.pieces[3].color[4] == 1, "it takes a color")
+end
+
 -- ##### Icons ########################################################################################################
 local button = env.CreateFrame("Frame", nil, env.UIParent)
 button:SetSize(26, 26)

@@ -23,6 +23,7 @@ core\colors.lua
 core\media.lua
 core\style.lua
 core\masque.lua
+core\mover.lua
 core\modules.lua
 core\layouts.lua
 core\bridge.lua
