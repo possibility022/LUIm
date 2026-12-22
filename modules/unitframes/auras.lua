@@ -21,33 +21,37 @@ local KINDS = {{key = "buffs", filter = "HELPFUL"}, {key = "debuffs", filter = "
 -- ####################################################################################################################
 
 local function CreateButton(container, options, button)
+	local look, style = container.look, container.style
 	button:SetSize(SIZE, SIZE)
 	button:SetTooltipAnchorPoint("ANCHOR_BOTTOMRIGHT", 0, 0)
 
 	local edge = button:CreateTexture(nil, "BACKGROUND")
 	edge:SetAllPoints(button)
 	edge:SetColorTexture(0, 0, 0, 1)
-	-- The edge has the color of the kind of a debuff: magic, curse and so on.
-	local kind = button:CreateTexture(nil, "BORDER")
-	kind:SetAllPoints(button)
-	kind:SetColorTexture(1, 1, 1, 1)
-	button:AddDispelTypeTexture(kind, {
-		style = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset, showWhenHarmful = true, showWhenHelpful = false,
-		showWithoutDispelType = false, customDispelColorMap = LUIm.oUF.colors.dispel,
-	})
+	if look.kind then
+		-- The edge has the color of the kind of an aura: magic, curse and so on.
+		local kind = button:CreateTexture(nil, "BORDER")
+		kind:SetAllPoints(button)
+		kind:SetColorTexture(1, 1, 1, 1)
+		button:AddDispelTypeTexture(kind, {
+			style = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset, showWhenHarmful = true, showWhenHelpful = true,
+			showWithoutDispelType = false, customDispelColorMap = LUIm.oUF.colors.dispel,
+		})
+	end
 	local icon = button:CreateTexture(nil, "ARTWORK")
 	icon:SetPoint("TOPLEFT", button, "TOPLEFT", 1, -1)
 	icon:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, 1)
 	icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	if options.dimmed then
-		icon:SetDesaturated(container.dimGray)
-		icon:SetVertexColor(container.dimBrightness, container.dimBrightness, container.dimBrightness)
+		icon:SetDesaturated(look.dimGray)
+		icon:SetVertexColor(look.dimBrightness, look.dimBrightness, look.dimBrightness)
 	end
 	button:SetIcon(icon)
 
 	local cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
 	cooldown:SetAllPoints(icon)
-	cooldown:SetReverse(true)
+	cooldown:SetReverse(look.reverse)
+	cooldown:SetDrawSwipe(look.spiral)
 	cooldown:SetDrawEdge(false)
 	cooldown:SetDrawBling(false)
 	cooldown:SetHideCountdownNumbers(true)
@@ -57,7 +61,7 @@ local function CreateButton(container, options, button)
 	above:SetAllPoints(button)
 	above:SetFrameLevel(cooldown:GetFrameLevel() + 1)
 	local count = above:CreateFontString(nil, "OVERLAY")
-	UnitFrames.SetFont(count, UnitFrames.db.profile.style, 12)
+	UnitFrames.SetFont(count, style, 12)
 	count:SetShadowColor(0, 0, 0, 1)
 	count:SetShadowOffset(1, -1)
 	count:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, 1)
@@ -65,9 +69,9 @@ local function CreateButton(container, options, button)
 
 	-- Only decided here, like the look of dimmed icons: what a button shows can hardly be changed later. The options say that this
 	-- needs a /reload.
-	if container.showTime then
+	if look.time then
 		local time = above:CreateFontString(nil, "OVERLAY")
-		UnitFrames.SetFont(time, UnitFrames.db.profile.style, 11)
+		UnitFrames.SetFont(time, style, look.timeSize)
 		time:SetShadowColor(0, 0, 0, 1)
 		time:SetShadowOffset(1, -1)
 		time:SetPoint("TOP", button, "TOP", 0, -1)
@@ -82,8 +86,7 @@ end
 local function CreateContainer(frame, filter, settings)
 	local container = frame:CreateAurasElement({initialAnchor = "TOPLEFT"})
 	container:SetFrameLevel(frame:GetFrameLevel() + 9)
-	container.CreateButton, container.showTime = CreateButton, settings.time
-	container.dimGray, container.dimBrightness = settings.dimGray, settings.dimBrightness
+	container.CreateButton, container.look, container.style = CreateButton, settings, UnitFrames:GetStyle(frame.key)
 	container.group = container:AddGroup(filter, {maxFrameCount = 0, layout = {elementWidth = SIZE, elementHeight = SIZE}})
 	return container
 end

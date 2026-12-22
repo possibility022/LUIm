@@ -103,7 +103,7 @@ local function ApplyAlternativePower(frame, style)
 	local settings, mana, bar = frame.settings.altpower, frame.settings.mana, frame.AlternativePower
 	bar:SetSize(frame.settings.width, settings.height)
 	bar:ClearAllPoints()
-	bar:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -4 - (mana.enabled and mana.height + 6 or 0))
+	bar:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -4 - (mana.enabled and not mana.inside and mana.height + 6 or 0))
 	bar:SetBarTexture(style.powerTexture)
 	bar:SetEmptyBrightness(style.empty)
 	UnitFrames.ApplyBackdrop(bar.backdrop, style)
@@ -123,7 +123,7 @@ local function UpdateAggro(frame, _, unit)
 	if color then
 		frame.backdrop:SetBorderColor(color:GetRGB())
 	else
-		local border = UnitFrames.db.profile.style.borderColor
+		local border = UnitFrames:GetStyle(frame.key).borderColor
 		frame.backdrop:SetBorderColor(border.r, border.g, border.b, border.a)
 	end
 end

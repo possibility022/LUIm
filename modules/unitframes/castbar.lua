@@ -11,7 +11,6 @@ local UnitFrames = LUIm:GetModule("UnitFrames") ---@type LUImUnitFrames
 
 local CreateFrame = CreateFrame
 
-local BAR_ALPHA = 0.68
 local HOLD = 0.6 -- seconds an interrupted cast stays on the screen
 
 -- ####################################################################################################################
@@ -23,14 +22,24 @@ local function UpdateColor(castbar, unit)
 	local color = settings.color == "class" and UnitFrames.GetUnitColor(unit == "pet" and "player" or unit)
 	if color then
 		local r, g, b = color:GetRGB()
-		castbar:SetStatusBarColor(r, g, b, BAR_ALPHA)
+		castbar:SetStatusBarColor(r, g, b, settings.alpha)
 	else
-		castbar:SetStatusBarColor(settings.custom.r, settings.custom.g, settings.custom.b, BAR_ALPHA)
+		castbar:SetStatusBarColor(settings.custom.r, settings.custom.g, settings.custom.b, settings.alpha)
 	end
 end
 
+-- Casts that cannot be interrupted can be left out. Only the game may know which these are.
+local function OnCastStart(castbar, unit, _, notInterruptible)
+	UpdateColor(castbar, unit)
+	if castbar.frame.settings.castbar.shielded then castbar:SetAlpha(1) else castbar:SetAlphaFromBoolean(notInterruptible, 0, 1) end
+end
+
+local function OnInterruptible(castbar, _, _, notInterruptible)
+	if not castbar.frame.settings.castbar.shielded then castbar:SetAlphaFromBoolean(notInterruptible, 0, 1) end
+end
+
 local function ShowFailure(castbar)
-	castbar:SetStatusBarColor(0.8, 0.1, 0.1, BAR_ALPHA)
+	castbar:SetStatusBarColor(0.8, 0.1, 0.1, castbar.frame.settings.castbar.alpha)
 end
 
 -- ####################################################################################################################
@@ -47,9 +56,15 @@ function UnitFrames:CreateCastbar(frame)
 	castbar.backdrop:SetFillColor(0, 0, 0, 0)
 
 	-- Lies over the bar while the cast cannot be interrupted. Only the game may know that, so oUF passes it on as the alpha.
-	castbar.Shield = castbar:CreateTexture(nil, "ARTWORK", nil, 2)
-	castbar.Shield:SetAllPoints(castbar)
-	castbar.Shield:SetColorTexture(0.5, 0, 0, 0.45)
+	local shield = CreateFrame("Frame", nil, castbar)
+	shield:SetAllPoints(castbar)
+	shield.fill = shield:CreateTexture(nil, "ARTWORK")
+	shield.fill:SetAllPoints(shield)
+	shield.backdrop = LUIm:CreateBackdrop(shield, {edge = 4})
+	shield.backdrop:SetFillColor(0, 0, 0, 0)
+	shield.text = shield:CreateFontString(nil, "OVERLAY")
+	shield.text:SetPoint("CENTER", shield, "CENTER", 0, 0)
+	castbar.Shield = shield
 
 	local icon = CreateFrame("Frame", nil, castbar)
 	icon.backdrop = LUIm:CreateBackdrop(icon, {edge = 4})
@@ -59,28 +74,25 @@ function UnitFrames:CreateCastbar(frame)
 	castbar.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 
 	castbar.Text = castbar:CreateFontString(nil, "OVERLAY")
-	castbar.Text:SetPoint("LEFT", castbar, "LEFT", 5, 1)
 	castbar.Text:SetJustifyH("LEFT")
 	castbar.Text:SetWordWrap(false)
 	castbar.Time = castbar:CreateFontString(nil, "OVERLAY")
-	castbar.Time:SetPoint("RIGHT", castbar, "RIGHT", -5, 1)
 	castbar.Time:SetJustifyH("RIGHT")
-	for _, text in ipairs({castbar.Text, castbar.Time}) do
+	for _, text in ipairs({castbar.Text, castbar.Time, shield.text}) do
 		-- oUF writes into them as soon as the element is turned on.
-		self.SetFont(text, self.db.profile.style, frame.settings.castbar.size)
-		text:SetTextColor(0.9, 0.9, 0.9)
+		self.SetFont(text, self:GetStyle(frame.key), frame.settings.castbar.size)
 		text:SetShadowColor(0, 0, 0, 1)
 		text:SetShadowOffset(1, -1)
 	end
 
 	if frame.settings.castbar.latency ~= nil then
 		castbar.latency = castbar:CreateTexture(nil, "ARTWORK", nil, 1)
-		castbar.latency:SetColorTexture(0.11, 0.11, 0.11, 0.74)
 		castbar.SafeZone = castbar.latency
 	end
 
 	castbar.timeToHold = HOLD
-	castbar.PostCastStart, castbar.PostCastFail, castbar.PostCastInterrupted = UpdateColor, ShowFailure, ShowFailure
+	castbar.PostCastStart, castbar.PostCastInterruptible = OnCastStart, OnInterruptible
+	castbar.PostCastFail, castbar.PostCastInterrupted = ShowFailure, ShowFailure
 	frame.Castbar = castbar
 end
 
@@ -116,8 +128,30 @@ local function ShowExample(castbar)
 	castbar.Time:SetText("1.5")
 	castbar.Icon:SetTexture("Interface\\Icons\\Spell_Nature_Lightning")
 	castbar.Shield:SetAlpha(0)
+	castbar:SetAlpha(1)
 	UpdateColor(castbar, "player")
 	castbar:Show()
+end
+
+local function ApplyShield(shield, settings, style)
+	local fill, border = settings.shieldColor, settings.shieldBorder and settings.shieldBorderColor or nil
+	shield.fill:SetColorTexture(fill.r, fill.g, fill.b, fill.a)
+	shield.backdrop:SetStyle({border = style.border, edge = settings.borderSize})
+	shield.backdrop:SetShown(border ~= nil)
+	if border then shield.backdrop:SetBorderColor(border.r, border.g, border.b, border.a) end
+	UnitFrames.SetFont(shield.text, style, settings.size)
+	shield.text:SetText("** " .. L["Shielded"] .. " **")
+	shield.text:SetTextColor(settings.nameColor.r, settings.nameColor.g, settings.nameColor.b)
+	shield.text:SetShown(settings.shieldText)
+end
+
+local function ApplyText(text, castbar, settings, style, id, point)
+	UnitFrames.SetFont(text, style, id == "name" and settings.size or settings.timeSize)
+	text:ClearAllPoints()
+	text:SetPoint(point, castbar, point, settings[id .. "X"], settings[id .. "Y"])
+	local color = settings[id .. "Color"]
+	text:SetTextColor(color.r, color.g, color.b)
+	text:SetShown(settings[id])
 end
 
 function UnitFrames:ApplyCastbar(frame, style)
@@ -126,23 +160,25 @@ function UnitFrames:ApplyCastbar(frame, style)
 	self.Place(castbar, settings, not settings.screen and frame or nil)
 	castbar:SetBarTexture(style.castbarTexture)
 	castbar.empty:SetTexture(LUIm:GetMedia("statusbar", style.powerTexture))
-	castbar.empty:SetVertexColor(0.15, 0.15, 0.15, 0.67)
-	local border = style.borderColor
+	local background, border = settings.background, settings.border
+	castbar.empty:SetVertexColor(background.r, background.g, background.b, background.a)
 	for _, backdrop in ipairs({castbar.backdrop, castbar.iconHolder.backdrop}) do
-		backdrop:SetStyle({border = style.border, edge = 4})
-		backdrop:SetBorderColor(border.r, border.g, border.b, 0.7 * border.a)
+		backdrop:SetStyle({border = style.border, edge = settings.borderSize})
+		backdrop:SetBorderColor(border.r, border.g, border.b, border.a)
 	end
+	ApplyShield(castbar.Shield, settings, style)
 
 	castbar.iconHolder:SetShown(settings.icon)
-	castbar.iconHolder:SetSize(settings.height, settings.height)
+	castbar.iconHolder:SetSize(settings.iconSize, settings.iconSize)
 	castbar.iconHolder:ClearAllPoints()
-	castbar.iconHolder:SetPoint("RIGHT", castbar, "LEFT", -10, 0)
+	castbar.iconHolder:SetPoint("RIGHT", castbar, "LEFT", -settings.iconGap, 0)
 
-	self.SetFont(castbar.Text, style, settings.size)
-	self.SetFont(castbar.Time, style, settings.size)
-	castbar.Time:SetShown(settings.time)
-	castbar.Text:SetWidth(math.max(1, settings.width - 10 - (settings.time and settings.size * 3 or 0)))
+	ApplyText(castbar.Text, castbar, settings, style, "name", "LEFT")
+	ApplyText(castbar.Time, castbar, settings, style, "time", "RIGHT")
+	castbar.Text:SetWidth(math.max(1, settings.width - 10 - (settings.time and settings.timeSize * 3 or 0)))
 	if castbar.latency then
+		local color = settings.latencyColor
+		castbar.latency:SetColorTexture(color.r, color.g, color.b, color.a)
 		castbar.SafeZone = settings.latency and castbar.latency or nil
 		castbar.latency:SetShown(settings.latency)
 	end

@@ -36,6 +36,7 @@ local function PlaceTarget(mover)
 		end
 	else
 		UnitFrames:PlaceUnit(mover.info)
+		UnitFrames:UpdateLines()
 	end
 end
 
@@ -49,7 +50,7 @@ end
 
 -- Only the distance to the anchor changes. What a frame is tied to, and by which corners, stays.
 local function OnUpdate(mover)
-	local x, y = GetCursor(UIParent)
+	local x, y = GetCursor(mover.space)
 	local settings = GetSettings(mover)
 	local newX, newY = floor(mover.startX + x - mover.cursorX + 0.5), floor(mover.startY + y - mover.cursorY + 0.5)
 	if newX == settings.x and newY == settings.y then return end
@@ -61,7 +62,9 @@ end
 local function OnDragStart(mover)
 	local settings = GetSettings(mover)
 	mover.startX, mover.startY = settings.x, settings.y
-	mover.cursorX, mover.cursorY = GetCursor(UIParent)
+	-- The place of a cast bar is scaled with its frame, that of a frame is not.
+	mover.space = mover.castbar and UnitFrames.frames[mover.info.key][1] or UIParent
+	mover.cursorX, mover.cursorY = GetCursor(mover.space)
 	mover:SetScript("OnUpdate", OnUpdate)
 end
 

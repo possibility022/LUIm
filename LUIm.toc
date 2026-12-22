@@ -34,6 +34,7 @@ modules\unitframes\elements.lua
 modules\unitframes\castbar.lua
 modules\unitframes\auras.lua
 modules\unitframes\extras.lua
+modules\unitframes\lines.lua
 modules\unitframes\fading.lua
 modules\unitframes\groups.lua
 modules\unitframes\preview.lua

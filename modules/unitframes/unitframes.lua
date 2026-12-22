@@ -3,6 +3,7 @@
 ---   tags.lua       the texts
 ---   elements.lua   what is on a frame: bars, texts, icons; castbar.lua and auras.lua the rest
 ---   extras.lua     portrait, totems, second bars, aggro
+---   lines.lua      lines between a frame and the one it belongs to
 ---   fading.lua     frames that are less visible outside of fights
 ---   groups.lua     party, raid and main tanks
 ---   preview.lua    shows all frames to set them up; movers.lua drags them around meanwhile
@@ -35,7 +36,7 @@ local UnitFrames = LUIm:NewModule("UnitFrames", {
 local function HasArena() return _G.CompactArenaFrame ~= nil end -- Forever has none
 
 --- key: the name in the settings. title. count: there are several, one below the other. unit: format of their unit tokens.
---- parent: the frames are tied to those of another unit and need them. group: made by a header, see groups.lua.
+--- usual: how many there mostly are. parent: the frames are tied to those of another unit and need them. group: made by a header, see groups.lua.
 --- eventless: the game does not tell about changes, so there are no casts and no auras. available: function, if not everywhere.
 UnitFrames.units = {
 	{key = "player", title = L["Player"]},
@@ -55,7 +56,7 @@ UnitFrames.units = {
 	{key = "maintanktargettarget", title = L["Tanks: Third Targets"], parent = "maintank", suffix = "targettarget", eventless = true},
 	{key = "boss", title = L["Bosses"], count = 5, unit = "boss%d"},
 	{key = "bosstarget", title = L["Boss Targets"], parent = "boss", count = 5, unit = "boss%dtarget", eventless = true},
-	{key = "arena", title = L["Arena Enemies"], count = 5, unit = "arena%d", available = HasArena},
+	{key = "arena", title = L["Arena Enemies"], count = 5, usual = 3, unit = "arena%d", available = HasArena},
 	{key = "arenapet", title = L["Arena Pets"], parent = "arena", count = 5, unit = "arenapet%d", available = HasArena},
 	{key = "arenatarget", title = L["Arena Targets"], parent = "arena", count = 5, unit = "arena%dtarget", eventless = true, available = HasArena},
 }
@@ -131,22 +132,33 @@ local function SpawnUnit(info)
 	end
 end
 
--- The first frame of a stack is placed on the screen, the others below or above it.
+-- How frames follow each other: the corner of the next one, the corner of the last one, and the direction.
+UnitFrames.directions = {
+	DOWN = {"TOP", "BOTTOM", 0, -1}, UP = {"BOTTOM", "TOP", 0, 1}, RIGHT = {"LEFT", "RIGHT", 1, 0}, LEFT = {"RIGHT", "LEFT", -1, 0},
+}
+
+-- The first frame of a stack is placed on the screen, the others follow it.
 local function PlaceStack(frames, settings)
-	local up = settings.grow == "UP"
-	local from, to = up and "BOTTOM" or "TOP", up and "TOP" or "BOTTOM"
+	local from, to, x, y = unpack(UnitFrames.directions[settings.grow])
 	for i = 2, #frames do
 		frames[i]:ClearAllPoints()
-		frames[i]:SetPoint(from, frames[i - 1], to, 0, up and settings.spacing or -settings.spacing)
+		frames[i]:SetPoint(from, frames[i - 1], to, x * settings.spacing, y * settings.spacing)
 	end
 end
 
 --- Put something where the settings say, on the screen or at another frame.
-function UnitFrames.Place(region, settings, relativeTo)
+---@param region Region
+---@param settings table @ point, relativePoint, x, y
+---@param relativeTo Region? @ the screen without it
+---@param scale number? @ of the region; x and y are not scaled then
+---@param up number? @ added to y
+function UnitFrames.Place(region, settings, relativeTo, scale, up)
+	scale = scale or 1
 	region:ClearAllPoints()
 	-- On the screen a corner belongs to the same corner, unless both can be chosen.
 	local onScreen = not relativeTo and not settings.screen
-	region:SetPoint(settings.point, relativeTo or UIParent, not onScreen and settings.relativePoint or settings.point, settings.x, settings.y)
+	region:SetPoint(settings.point, relativeTo or UIParent, not onScreen and settings.relativePoint or settings.point,
+		settings.x / scale, settings.y / scale + (up or 0))
 end
 local Place = UnitFrames.Place
 
@@ -171,7 +183,11 @@ function UnitFrames:PlaceUnit(info)
 	elseif info.group then
 		UnitFrames:PlaceGroup(info.key)
 	else
-		Place(frames[1], settings, self:GetAnchor(info.key))
+		-- With the middle of the screen as its place, it is the middle of a stack of the usual size that stands there.
+		local vertical = settings.grow == "DOWN" and 1 or settings.grow == "UP" and -1 or 0
+		local centered = info.usual and not settings.point:find("TOP") and not settings.point:find("BOTTOM")
+		local up = centered and vertical * (info.usual - 1) / 2 * (self.GetHeight(settings) + settings.spacing) or 0
+		Place(frames[1], settings, self:GetAnchor(info.key), settings.scale, up)
 		if info.count then PlaceStack(frames, settings) end
 	end
 end
@@ -220,6 +236,7 @@ local function UpdateWaiting()
 	for _, info in ipairs(UnitFrames.units) do
 		if UnitFrames.frames[info.key] and UnitFrames:IsUnitWanted(info.key) then LUIm.Call(UnitFrames.PlaceUnit, UnitFrames, info) end
 	end
+	UnitFrames:UpdateLines()
 	UnitFrames:RefreshPreview()
 end
 

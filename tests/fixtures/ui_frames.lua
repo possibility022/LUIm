@@ -237,6 +237,7 @@ return function(options)
 	function Region:SetMinMaxValues(low, high) self.low, self.high = low, high end
 	function Region:SetValue(value) self.value = value end
 	function Region:SetColorReaction(on) self.colorReaction = on end -- added by oUF
+	function Region:SetColorTapping(on) self.colorTapping = on end
 	function Region:SetStatusBarColor(r, g, b, a) self.barColor = {r, g, b, a or 1} end
 
 	-- Texts: every character is half as wide as the font is tall.

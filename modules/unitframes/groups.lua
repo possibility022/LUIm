@@ -15,11 +15,16 @@ local oUF = LUIm.oUF
 local CreateFrame, GetNumGroupMembers, ipairs, pairs, RegisterUnitWatch = CreateFrame, GetNumGroupMembers, ipairs, pairs, RegisterUnitWatch
 
 local GROUPS = {
-	party = {visibility = "[group:raid] hide; [group:party] show; hide", capacity = 5, headers = {{showParty = true}}},
+	party = {capacity = 5, headers = {{showParty = true}}},
 	raid = {visibility = "[group:raid] show; hide", capacity = 5, headers = {}},
 	maintank = {visibility = "[group:raid] show; hide", capacity = 4, headers = {{showRaid = true, groupFilter = "MAINTANK"}}},
 }
 for i = 1, 8 do GROUPS.raid.headers[i] = {showRaid = true, groupFilter = tostring(i)} end
+
+-- When the party is shown. The game counts a party that became a raid as both.
+local PARTY_VISIBILITY = {
+	never = "[group:raid] hide; [group:party] show; hide", small = "[@raid6,exists] hide; [group] show; hide", always = "[group] show; hide",
+}
 
 --- The headers of each group that was made, by key.
 UnitFrames.headers = {}
@@ -95,8 +100,9 @@ end
 -- ####################################################################################################################
 
 function UnitFrames:SetGroupShown(key, shown)
+	local visibility = GROUPS[key].visibility or PARTY_VISIBILITY[self.db.profile.units.party.inRaid]
 	for _, header in ipairs(self.headers[key]) do
-		header:SetVisibility("custom " .. (shown and GROUPS[key].visibility or "hide"))
+		header:SetVisibility("custom " .. (shown and visibility or "hide"))
 	end
 end
 
@@ -128,14 +134,17 @@ local function UpdateLabel(header, index, settings)
 	if not label then
 		local button = header:GetAttribute("child1")
 		label = button.overlay:CreateFontString(nil, "OVERLAY")
-		label:SetPoint("BOTTOM", button, "TOP", 0, 4)
+		label:SetWordWrap(false)
 		label:SetShadowColor(0, 0, 0, 1)
 		label:SetShadowOffset(1, -1)
 		header.label = label
 	end
-	UnitFrames.SetFont(label, UnitFrames.db.profile.style, settings.size)
+	label:SetPoint("BOTTOM", header:GetAttribute("child1"), "TOP", 0, settings.spacing)
+	UnitFrames.SetFont(label, UnitFrames:GetStyle("raid"), settings.size)
 	label:SetTextColor(settings.custom.r, settings.custom.g, settings.custom.b)
-	label:SetText(index)
+	-- The whole word where there is room for it.
+	label:SetText(_G.GROUP .. " " .. index)
+	if label:GetStringWidth() > UnitFrames:GetWidth("raid") then label:SetText(index) end
 	label:SetShown(settings.enabled)
 end
 
@@ -150,7 +159,7 @@ local function PlaceRaid(headers, settings)
 	holder:SetSize(perRow * step - settings.groupSpacing, height)
 	UnitFrames.Place(holder, settings, UnitFrames:GetAnchor("raid"))
 	local direction = settings.point:find("BOTTOM") and 1 or -1
-	local gap = settings.groupSpacing * 2 + (settings.labels.enabled and settings.labels.size or 0)
+	local gap = settings.groupSpacing * 2 + (settings.labels.enabled and settings.labels.size + settings.labels.spacing or 0)
 	for i, header in ipairs(headers) do
 		local column, row = (i - 1) % perRow, math.floor((i - 1) / perRow)
 		header:ClearAllPoints()
@@ -161,15 +170,17 @@ end
 
 function UnitFrames:PlaceGroup(key)
 	local headers, settings = self.headers[key], self.db.profile.units[key]
-	local up = settings.grow == "UP"
+	local from, _, x, y = unpack(self.directions[settings.grow or "DOWN"])
 	for _, header in ipairs(headers) do
 		-- The header does not take back the anchors of another direction.
 		for i = 1, header.capacity do header:GetAttribute("child" .. i):ClearAllPoints() end
 		header:SetAttribute("showPlayer", settings.showPlayer)
-		header:SetAttribute("yOffset", up and settings.spacing or -settings.spacing)
-		header:SetAttribute("point", up and "BOTTOM" or "TOP")
+		header:SetAttribute("xOffset", x * settings.spacing)
+		header:SetAttribute("yOffset", y * settings.spacing)
+		header:SetAttribute("point", from)
+		if key ~= "raid" then header:SetScale(settings.scale) end
 	end
-	if key == "raid" then PlaceRaid(headers, settings) else self.Place(headers[1], settings, self:GetAnchor(key)) end
+	if key == "raid" then PlaceRaid(headers, settings) else self.Place(headers[1], settings, self:GetAnchor(key), settings.scale) end
 end
 
 --- Call a function with every header that was made and is wanted.

@@ -35,7 +35,7 @@ Check(not forever.frames.arena and forever.frames.party and forever.frames.boss,
 -- ##### Settings #####################################################################################################
 units.player.width, units.player.power.enabled = 300, false
 Update("player")
-Check(player:GetWidth() == 300 and player:GetHeight() == 30 and player.Health:GetWidth() == 300 and not player.elements.Power, "size and power can be changed")
+Check(player:GetWidth() == 300 and player:GetHeight() == 31 and player.Health:GetWidth() == 300 and not player.elements.Power, "size and power can be changed")
 units.player.power.enabled = true
 Update("player")
 Check(player:GetHeight() == 43 and player.elements.Power, "and power comes back")
@@ -59,12 +59,12 @@ Check(player.Health.empty.color[2] == oUF.colors.class.MAGE.g, "unless oUF has a
 Check(not player.Health.colorSmooth, "not with the way of oUF, which fails in Forever")
 player.Power:PostUpdateColor("player")
 Check(player.Power.barColor[1] == 0.8 and player.Power.empty.color[1] == 0.8, "power in a color of its own")
-units.player.health.prediction = true
+units.player.heals.enabled = true
 Update("player")
-Check(player.Health.HealingAll and player.Health.DamageAbsorb and player.elements.Health, "heals and shields can be shown")
-units.player.health.prediction = false
+Check(player.Health.HealingPlayer and player.Health.HealingOther and not player.Health.DamageAbsorb and player.elements.Health, "heals can be shown")
+units.player.heals.enabled, units.player.shields.enabled = false, true
 Update("player")
-Check(player.Health.HealingAll == nil and player.elements.Health, "and taken away")
+Check(player.Health.HealingPlayer == nil and player.Health.DamageAbsorb and player.elements.Health, "or shields")
 local debuffs = module.frames.target[1].debuffs
 local own, others = debuffs.groups[1], debuffs.groups[2]
 Check(own.calls.SetAuraGroupFilterString == "HARMFUL|PLAYER" and others.filter == "HARMFUL|!PLAYER" and others.options.dimmed and others.calls.SetAuraGroupEnabled, "debuffs of others are apart")
@@ -166,7 +166,7 @@ end
 -- ##### Groups #######################################################################################################
 local party = module.headers.party[1]
 Check(party.attributes.initialConfigFunction == nil and party.attributes.startingIndex == 1, "headers run no restricted code")
-Check(party.driver == "[group:raid] hide; [group:party] show; hide" and #module.headers.raid == 8, "headers show themselves in a group")
+Check(party.driver == "[@raid6,exists] hide; [group] show; hide" and #module.headers.raid == 8, "headers show themselves in a group")
 Check(module.frames.party[1].attributes["*type1"] == "target" and module.frames.partypet[1].attributes.unitsuffix == "pet", "their frames can be clicked")
 units.party.grow = "UP"
 Update("party")
@@ -198,10 +198,17 @@ Check(player:GetWidth() == 280 and player.elements.Castbar and not player.Castba
 
 -- ##### Parts of some units ##########################################################################################
 Check(player.elements.Totems and not player.elements.AlternativePower and not player.elements.ThreatIndicator, "what is on at first")
-Check(player.Totems[1].attributes["totem-slot"] == 1 and player.Totems[1]:GetBottom() > player.classPoints.holder:GetTop(), "totems stand above the class resource")
+Check(player.Totems[1].attributes["totem-slot"] == 1 and player.Totems[1]:GetBottom() > player.classPoints.holder:GetBottom(), "totems stand above the class resource")
 units.player.altpower.enabled, units.player.aggro, units.player.portrait.enabled = true, true, true
 Update("player")
-Check(player.AlternativePower:GetTop() < player.AdditionalPower:GetBottom(), "the alternative power is below the mana")
+Check(Near(player.AlternativePower:GetTop(), player:GetBottom() - 4), "the alternative power is below the frame")
+player.AdditionalPower:PostVisibility(true)
+Check(player.Power:GetHeight() == 4 and player.AdditionalPower:GetHeight() == 4 and Near(player.AdditionalPower:GetBottom(), player.Power:GetTop() - 10), "the second resource shares the space of the power")
+player.AdditionalPower:PostVisibility(false)
+Check(player.Power:GetHeight() == 10, "while it is there")
+units.player.mana.inside = false
+Update("player")
+Check(player.AlternativePower:GetTop() < player.AdditionalPower:GetBottom() and player.AdditionalPower:GetHeight() == 10, "or stands below the frame")
 Check(player.elements.Portrait and player.Portrait.kind == "PlayerModel" and player.Portrait:GetWidth() == 280, "a portrait over the whole frame")
 units.player.portrait.kind = "class"
 Update("player")
@@ -276,18 +283,95 @@ local raid = module.frames.raid
 game.members = 25
 ui.Fire("GROUP_ROSTER_UPDATE")
 ui.Update(0)
-Check(raid[1]:GetWidth() == 77 and raid[1].overlay.regions[#raid[1].overlay.regions]:GetText() == "1", "up to 25 players there is one row, with numbers above")
+Check(raid[1]:GetWidth() == 77.5 and raid[1].overlay.regions[#raid[1].overlay.regions]:GetText() == "Group 1", "up to 25 players there is one row, with numbers above")
 game.members = 26
 ui.combat = true
 ui.Fire("GROUP_ROSTER_UPDATE")
 ui.Update(0)
-Check(raid[1]:GetWidth() == 77, "frames keep their size in a fight")
+Check(raid[1]:GetWidth() == 77.5, "frames keep their size in a fight")
 game.EndCombat()
-Check(Near(raid[1]:GetWidth(), (5 * 77 + 4 * 4 - 7 * 4) / 8), "then eight groups share the space")
+Check(Near(raid[1]:GetWidth(), (5 * 77.5 - 3 * 4) / 8), "then eight groups share the space")
 Check(module.headers.raid[8].points[1][5] == 0, "in one row")
 units.raid.compact = false
 Update("raid")
-Check(raid[1]:GetWidth() == 77 and module.headers.raid[6].points[1][5] > 0, "or stand in two")
+Check(raid[1]:GetWidth() == 77.5 and module.headers.raid[6].points[1][5] > 0, "or stand in two")
+
+-- ##### LUI ##########################################################################################################
+-- The same numbers as in LUI Exte: left, top, width, height on a screen of 1920 x 1080 with a scale of 1.
+do
+	local fresh, _, _, frames = Start({height = 768, width = 768 * 16 / 9})
+	local screen = fresh.env.UIParent
+	local function At(key, point, x, y, width, height)
+		local frame, middle, center = frames.frames[key][1], screen:GetWidth() / 2, screen:GetHeight() / 2
+		local left = point == "CENTER" and middle + x - width / 2 or point == "RIGHT" and screen:GetWidth() + x - width or x
+		local top = point == "CENTER" and center + y + height / 2 or screen:GetHeight() + y
+		Check(Near(frame:GetLeft(), left) and Near(frame:GetTop(), top) and Near(frame:GetWidth(), width) and Near(frame:GetHeight(), height),
+			key .. (" is where LUI has it: %.1f %.1f %.1f %.1f"):format(frame:GetLeft() - left, frame:GetTop() - top, frame:GetWidth(), frame:GetHeight()))
+	end
+	At("player", "CENTER", -200, -200, 250, 43)
+	At("target", "CENTER", 200, -200, 250, 43)
+	At("targettarget", "CENTER", 435, -250, 200, 24)
+	At("focus", "CENTER", -435, -250, 200, 24)
+	At("pet", "CENTER", 0, -200, 130, 43)
+	At("pettarget", "CENTER", 0, -160, 130, 24)
+	At("boss", "RIGHT", -25, -250, 130, 24)
+	-- Three enemies are around the place, as with LUI.
+	Check(Near(frames.frames.arena[2]:GetBottom() + 21.5, screen:GetHeight() / 2 + 100), "arena enemies are centered")
+	Check(Near(frames.raidHolder:GetWidth(), 403.5) and Near(frames.raidHolder:GetHeight(), 181), "the raid has the size it has in LUI")
+	Check(frames.frames.boss[1]:GetBottom() - frames.frames.boss[2]:GetTop() == 6, "so has the space between bosses")
+	-- Lines.
+	local lines = frames.frames.targettarget[1].lines
+	local target, tot = frames.frames.target[1], frames.frames.targettarget[1]
+	Check(Near(lines.up:GetTop(), target:GetBottom()) and lines.up:GetLeft() < target:GetRight() and lines.up:IsShown(), "a line leaves the target below")
+	Check(Near(lines.across:GetRight(), tot:GetLeft()) and Near(lines.across:GetBottom(), lines.up:GetBottom()), "and leads to its target")
+	Check(Near(lines.tail:GetLeft(), tot:GetRight()) and Near(lines.dot:GetLeft() + 3, lines.tail:GetRight()), "with a dot on the other side")
+	local focus = frames.frames.focus[1]
+	Check(Near(focus.lines.across:GetLeft(), focus:GetRight()) and Near(focus.lines.tail:GetRight(), focus:GetLeft()), "the focus has one to the right")
+	frames.db.profile.units.focus.line = false
+	frames:Update("focus")
+	fresh.ui.Update(0)
+	Check(not focus.lines.across:IsShown(), "which can be left out")
+	Check(#fresh.ui.errors == 0, tostring(fresh.ui.errors[1]))
+end
+
+-- ##### Styles and copies ############################################################################################
+module:SetOwnStyle("target", true)
+units.target.style.healthTexture = "LUIm Smooth"
+Update("target")
+Check(module.frames.target[1].Health.barTexture:find("smooth") and player.Health.barTexture:find("gradient"), "a unit can have its own style")
+module:SetOwnStyle("target", false)
+ui.Update(0)
+Check(module.frames.target[1].Health.barTexture:find("gradient"), "and give it up")
+units.player.texts.health.size, units.player.castbar.height = 40, 50
+local place = units.target.x
+module:CopySettings("player", "target")
+ui.Update(0)
+Check(units.target.texts.health.size == 40 and units.target.castbar.height == 50 and units.target.x == place, "settings can be copied, without the place")
+Check(units.target.classpower == nil and units.player.texts.health.size == 40, "only those that both have")
+module:CopySettings("player", "targettarget")
+Check(units.targettarget.castbar == nil and #ui.errors == 0, "also to a unit with less")
+units.boss.scale = 2
+Update("boss")
+Check(module.frames.boss[1]:GetScale() == 2 and Near(module.frames.boss[1]:GetRight() * 2, env.UIParent:GetWidth() + units.boss.x), "a scale does not move the place")
+units.boss.scale, units.boss.grow = 1, "LEFT"
+Update("boss")
+Check(module.frames.boss[2]:GetRight() == module.frames.boss[1]:GetLeft() - units.boss.spacing, "a stack can grow to the side")
+units.party.grow, units.party.inRaid = "RIGHT", "always"
+Update("party")
+Check(party.attributes.point == "LEFT" and party.attributes.xOffset == units.party.spacing and party.driver == "[group] show; hide", "a party too, and it can stay in a raid")
+units.player.health.inverted = true
+Update("player")
+Check(player.Health.shade.points[1][2] == player.Health:GetStatusBarTexture(), "a bar can be dark on bright")
+units.player.castbar.shielded = false
+Update("player")
+player.Castbar:PostCastStart("player", 1, true)
+Check(player.Castbar.alpha == 0, "casts that cannot be interrupted can be left out")
+player.Castbar:PostCastStart("player", 1, false)
+Check(player.Castbar.alpha == 1, "the others are there")
+game.units.enemy = {level = 62, classification = "elite", race = "Orc", creature = "Humanoid"}
+Check(module:GetTagString("name", units.boss.texts.name) == "[name]", "a plain name")
+Check(module:GetTagString("name", {format = "levelname", color = "class", classification = "long", levelColor = true}) == "[luim:level][ $>luim:longkind] [luim:unitcolor][name]", "a name with everything")
+Check(Tags["luim:longkind"]("enemy") == "Elite" and Tags["luim:shortkind"]("enemy") == "+" and Tags["luim:race"]("enemy") == "Humanoid", "the kind of a unit")
 
 -- ##### Dragging #####################################################################################################
 module:StartPreview()
@@ -335,7 +419,7 @@ local window = LUIm.Options.window
 Check(window:OpenPage("module:UnitFrames"), "there is a page for the style")
 local rows = 0
 for _, info in ipairs(module.units) do
-	for _, tab in ipairs({"frame", "texts", "castbar", "auras", "icons"}) do
+	for _, tab in ipairs({"frame", "bars", "texts", "castbar", "auras", "icons", "style"}) do
 		local wanted = tab == "castbar" and units[info.key].castbar or tab == "auras" and units[info.key].debuffs or tab ~= "castbar" and tab ~= "auras"
 		if wanted then
 			Check(window:OpenPage("unit:" .. info.key, tab), info.key .. " has a tab " .. tab)
@@ -349,7 +433,7 @@ for _, info in ipairs(module.units) do
 		end
 	end
 end
-Check(rows > 500, "with many settings")
+Check(rows > 1500, "with many settings")
 window:OpenPage("unit:player", "frame")
 for _, block in ipairs(window.pages.view.blocks) do
 	for _, entry in ipairs(block.entries) do

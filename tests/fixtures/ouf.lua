@@ -11,7 +11,6 @@ return function(game)
 	Color.__index = Color
 	function Color:SetRGB(r, g, b) self.r, self.g, self.b = r, g, b end
 	function Color:GetRGB() return self.r, self.g, self.b end
-	function Color:GetCurve() return "curve" end
 	function Color:GenerateHexColorMarkup() return ("|cff%02x%02x%02x"):format(self.r * 255, self.g * 255, self.b * 255) end
 	function oUF:CreateColor(r, g, b) return setmetatable({r = r, g = g, b = b}, Color) end
 	for _, class in ipairs({"MAGE", "WARRIOR"}) do oUF.colors.class[class] = oUF:CreateColor(1, 1, 1) end
@@ -136,7 +135,11 @@ return function(game)
 	env.RegisterAttributeDriver = function(frame, _, condition) frame.driver = condition end
 	env.UnregisterAttributeDriver = function(frame) frame.driver = nil end
 	env.RegisterUnitWatch = function(frame) frame.watched = true end
-	env.C_CurveUtil = {CreateCurve = function() return {SetType = function() end, AddPoint = function() end} end}
+	local colorCurve = {AddPoint = function() end}
+	env.C_CurveUtil = {
+		CreateCurve = function() return {SetType = function() end, AddPoint = function() end} end,
+		CreateColorCurve = function() return colorCurve end,
+	}
 	env.CurveConstants = {ScaleTo100 = {}}
 	env.Enum = {
 		LuaCurveType = {Step = 1}, StatusBarInterpolation = {Immediate = 0, ExponentialEaseOut = 1}, PowerType = {ComboPoints = 4, Mana = 0, Alternate = 10},
@@ -164,11 +167,14 @@ return function(game)
 	env.UnitHealth, env.UnitHealthMax, env.UnitPower, env.UnitPowerMax = Ask("health", 5000), Ask("maxHealth", 10000), Ask("power", 3), Ask("maxPower", 5)
 	env.UnitPowerPercent = Ask("percent", 50)
 	env.UnitHealthPercent = function(unit, _, curve)
-		return curve == "curve" and oUF:CreateColor(1, 0.25, 0) or Ask("percent", 50)(unit)
+		return curve == colorCurve and oUF:CreateColor(1, 0.25, 0) or Ask("percent", 50)(unit)
 	end
 	env.GetComboPoints = function() return 2 end
 	env.UnitExists = function(unit) return game.units[unit] ~= nil end
 	env.UnitThreatSituation, env.UnitIsPVP, env.UnitGetTotalAbsorbs = Ask("threat"), Ask("pvp", false), Ask("absorb", 0)
+	env.UnitRace, env.UnitCreatureType, env.UnitClassification = Ask("race", "Human"), Ask("creature", "Beast"), Ask("classification", "normal")
+	env.UnitHealthMissing, env.UnitPowerMissing, env.UnitIsAFK = Ask("missing", 0), Ask("missingPower", 0), Ask("away", false)
+	env.GROUP = "Group"
 	env.GetPVPTimer = function() return game.pvpTimer or 301000 end
 	env.GetNumGroupMembers = function() return game.members or 0 end
 	env.C_StringUtil = {TruncateWhenZero = function(value) return value ~= 0 and value or "" end}
