@@ -56,8 +56,7 @@ To check in the client:
 
 Stage 2 is written (2026-12-22): `core/style.lua` and the textures in `media/`. In the simulator the player frame looks like the one
 with LUI's textures, in both clients. In the game it has not been compared yet. 
-Stage 3 is written (2026-12-22): `modules/unitframes/`, with oUF 14.3.2, which supports both clients. All units of LUI are there except
-the targets of the main tanks' targets. In the simulator every setting was changed on the real oUF, in both clients and with several
+Stage 3 is written (2026-12-22): `modules/unitframes/`, with oUF 14.3.2, which supports both clients. All units of LUI are there. In the simulator every setting was changed on the real oUF, in both clients and with several
 classes, without Lua errors. **Nobody has tried it in the game yet.** To check there, in Forever first:
 
 - Player, target, focus, pet and their targets: values, casts, auras, right click, vehicles; `/reload` in combat.
@@ -67,8 +66,16 @@ classes, without Lua errors. **Nobody has tried it in the game yet.** To check t
 - The party, raid and target frames of the game are gone, and back after turning the module off and `/reload`.
 - Side by side with LUI Exte's look (only one of the two unit frame modules can be on).
 
-Left out on purpose, LUI has them: portraits, PvP icon and text, combat feedback, totems, aggro border, happiness of pets, a second
-layout for raids of 40, moving frames with the mouse.
+The owner wants all options LUI has, except combat feedback (numbers of hits and heals on the frames), which stays out. Those that
+were missing at first followed in `extras.lua`, `fading.lua` and `movers.lua`. To check in the game as well: totems and taking them
+away with the right button, happiness of a pet, portraits (also while fading), the aggro border, the game's cast bar in vehicles, a
+raid of more than 25, dragging frames.
+
+Waiting for a decision of the owner, by the rule about workarounds in `AGENTS.md`:
+
+- `groups.lua` makes all group frames in advance, because restricted code does not work in Forever.
+- Auras are resized by scaling their container, because the buttons may not always be changed later.
+- Not built: dimming the debuffs of others, with two groups of auras and the filters `PLAYER` and `!PLAYER`.
 
 Next: stage 4 or 5, to be agreed on.
 
