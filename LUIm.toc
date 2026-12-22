@@ -52,6 +52,8 @@ modules\dock\progress.lua
 modules\minimap\minimap.lua
 modules\minimap\game.lua
 modules\minimap\texts.lua
+modules\tooltip\tooltip.lua
+modules\tooltip\unit.lua
 
 ### Installer ###
 installer\installer.lua

@@ -12,14 +12,6 @@ end
 local function Client(game, options)
 	local env, ui = game.env, game.ui
 	local client = {clicks = 0, menus = {}, position = {0.4567, 0.1234}, zone = "Goldshire"}
-	env.hooksecurefunc = function(object, name, hook)
-		if type(object) == "string" then object, name, hook = env, object, name end
-		local original = object[name]
-		object[name] = function(...)
-			original(...)
-			hook(...)
-		end
-	end
 	local function Frame(kind, name, parent, width, height, point, to, toPoint, x, y)
 		local frame = env.CreateFrame(kind, name, parent)
 		frame:SetSize(width, height)

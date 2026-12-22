@@ -161,8 +161,6 @@ return function(game)
 	}
 	env.C_ClassColor = {GetClassColor = function() return oUF:CreateColor(0.5, 0.5, 0.5) end}
 	env.AbbreviateNumbers = function(value) return value == game.SECRET and value or ("%dK"):format(value / 1000) end
-	env.GameTooltip_SetDefaultAnchor = function(tooltip, owner) tooltip:SetOwner(owner) end
-	env.GameTooltip.SetUnit = function() return true end
 	env.CompactArenaFrame = not game.forever and {} or nil
 	env.STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
 	-- game.units[unit] = {player, class, reaction, level, dead, ghost, offline}

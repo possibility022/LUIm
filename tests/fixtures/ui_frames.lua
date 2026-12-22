@@ -207,6 +207,7 @@ return function(options)
 		self.passThrough = {...}
 	end
 	function Region:IsProtected() return self.protected == true end
+	function Region:IsForbidden() return false end
 	function Region:SetMouseClickEnabled(enabled) self.mouseClick = enabled end
 	function Region:SetMouseMotionEnabled(enabled) self.mouseMotion = enabled end
 	for _, name in ipairs({"EnableMouse", "SetMovable", "SetClampedToScreen", "SetToplevel", "Raise", "RegisterForDrag",

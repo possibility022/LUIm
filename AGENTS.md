@@ -22,7 +22,7 @@ unit frames, protected frames or the TOC file.
 | `core/colors.lua` | Shared colors, accent. |
 | `core/media.lua` | Fonts and textures through LibSharedMedia. |
 | `core/style.lua` | The shared look: `LUIm:CreateBackdrop(owner)` (fill and soft shadow), `LUIm:CreateIcon(owner)` with `LUIm:CreateIconEdge(owner)`, and `LUIm:CreateBar(parent)`. Also `LUIm.SetFont(text, size, flags)`, `LUIm:CreateNeonCorners(owner, distance)` and `LUIm:CreateNeonLine(parent)`. |
-| `core/mover.lua` | `LUIm:CreateMover(owner, get, move)`: the cover a frame is dragged with while it is unlocked. |
+| `core/mover.lua` | `LUIm:CreateMover(owner, get, move)`: the cover a frame is dragged with while it is unlocked. `LUIm.KeepOnScreen(point, x, y, width, height)`. |
 | `core/masque.lua` | The look of the icons as a skin for the addon Masque. |
 | `core/modules.lua` | The module system. |
 | `core/layouts.lua` | The layouts to choose from in the installer, and how one is written to the profile. |
@@ -31,6 +31,7 @@ unit frames, protected frames or the TOC file.
 | `modules/unitframes/` | The unit frames, on oUF (`LUIm.oUF`). `unitframes.lua` has the list of the units and says what the other files are for. |
 | `modules/dock/` | The dock: a slim bar with the game's menu, a clock, switches and progress bars. `dock.lua` draws and moves it, `menu.lua` has the menu, `features.lua` says what each switch does, `progress.lua` has the bars for experience, reputation and honor. The bar is not protected; the buttons that open windows are, in a frame of their own. |
 | `modules/minimap/` | The minimap. `minimap.lua` has the look, the place and the settings, `game.lua` takes the map of the game and gives it back, `texts.lua` has the zone and the coordinates. |
+| `modules/tooltip/` | The tooltips of the game. `tooltip.lua` has the look, the place and the settings, `unit.lua` the head for characters and creatures. No size of a tooltip is ever read: it can be secret. |
 | `installer/` | The installer: `installer.lua` is the window, `pages.lua` its pages, `addons.lua` the page for other addons, `profiles.lua` copies the profile of another addon and switches to it. Opens at the first login and with `/luim install`. |
 | `options/` | The settings window, one file per page. It is built when it is first opened. |
 | `ui/` | Self-contained UI toolkit, API in `ui/README.md`. **It must not know LUIm, Ace or LibStub** (a test checks this). `/luim ui` opens its gallery. |

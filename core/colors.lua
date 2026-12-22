@@ -8,7 +8,7 @@
 local LUIm = select(2, ...)
 local L = LUIm.L
 
-local ipairs, issecretvalue = ipairs, issecretvalue
+local ipairs, issecretvalue, UnitEffectiveLevel = ipairs, issecretvalue, UnitEffectiveLevel
 
 -- ####################################################################################################################
 -- ##### Default Colors ###############################################################################################
@@ -111,6 +111,17 @@ function LUIm:GetColor(key)
 	local color = not issecretvalue(key) and key ~= nil and self.db.profile.colors[key]
 	if not color then return 1, 1, 1 end
 	return color.r, color.g, color.b
+end
+
+--- How difficult a level is for the player, as a color; white when the player's own level is secret.
+---@param level number @ not secret; 0 or less is a level that the game does not tell
+---@return number r, number g, number b
+function LUIm:GetLevelColor(level)
+	local own = UnitEffectiveLevel("player")
+	if issecretvalue(own) then return 1, 1, 1 end
+	local difference = level - own
+	return self:GetColor((level <= 0 or difference >= 5) and "DiffSkull" or difference >= 3 and "DiffHard" or difference >= -2 and "DiffEqual"
+		or difference >= -8 and "DiffEasy" or "DiffLow")
 end
 
 local function Write(color, r, g, b)

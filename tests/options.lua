@@ -52,7 +52,7 @@ local function Choose(name, value)
 	end
 	error("the menu has no entry " .. tostring(value), 2)
 end
-Check(Navigation(window) == "General,Colors,Modules,Profiles,Unit Frames,Dock,Minimap", "the pages: " .. Navigation(window))
+Check(Navigation(window) == "General,Colors,Modules,Profiles,Unit Frames,Dock,Minimap,Tooltip", "the pages: " .. Navigation(window))
 for _, id in ipairs({"general", "colors", "modules", "profiles"}) do
 	Check(window:OpenPage(id) and window:GetPage() == id, "the page " .. id .. " opens")
 	Check(#ui.errors == 0, "without errors: " .. tostring(ui.errors[1]))
@@ -155,7 +155,7 @@ game, LUIm, window = Open(nil, function(addon)
 	Check(rich, "modules are made")
 end)
 ui = game.ui
-Check(Navigation(window) == "General,Colors,Modules,Profiles,Unit Frames,Dock,Minimap,Rich Module,Fixed Module,Wrong Module", "modules with options have a page: " .. Navigation(window))
+Check(Navigation(window) == "General,Colors,Modules,Profiles,Unit Frames,Dock,Minimap,Tooltip,Rich Module,Fixed Module,Wrong Module", "modules with options have a page: " .. Navigation(window))
 window:OpenPage("modules")
 ui.Click(Row(window, "Plain Module").control.frame)
 Check(not LUIm:GetModule("Plain").enabled and LUIm:GetModule("Rich").enabled, "a module is turned off")

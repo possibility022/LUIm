@@ -1,10 +1,32 @@
---- Moving a frame with the mouse: a colored cover with "Drag to move" that lies over it while its place is unlocked.
+--- Moving a frame with the mouse: a colored cover with "Drag to move" that lies over it while its place is unlocked. And keeping it on
+--- the screen.
 
 ---@class LUIm
 local LUIm = select(2, ...)
 local L = LUIm.L
 
-local CreateFrame, GetCursorPosition, InCombatLockdown = CreateFrame, GetCursorPosition, InCombatLockdown
+local CreateFrame, GetCursorPosition, InCombatLockdown, max, min = CreateFrame, GetCursorPosition, InCombatLockdown, math.max, math.min
+
+-- How far something may be moved along one side of the screen, when it is tied to its start, its end or its middle.
+local function GetRange(room, atStart, atEnd)
+	room = max(0, room)
+	if atStart then return 0, room end
+	if atEnd then return -room, 0 end
+	return -room / 2, room / 2
+end
+
+--- The place next to x and y where a frame is completely on the screen. It is tied to the same point of the screen.
+---@param point string
+---@param x number
+---@param y number
+---@param width number @ of the frame, in units of UIParent as all the others
+---@param height number
+---@return number x, number y
+function LUIm.KeepOnScreen(point, x, y, width, height)
+	local left, right = GetRange(UIParent:GetWidth() - width, point:find("LEFT"), point:find("RIGHT"))
+	local bottom, top = GetRange(UIParent:GetHeight() - height, point:find("BOTTOM"), point:find("TOP"))
+	return max(left, min(right, x)), max(bottom, min(top, y))
+end
 
 local function GetCursor()
 	local x, y = GetCursorPosition()

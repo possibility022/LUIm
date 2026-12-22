@@ -1,7 +1,7 @@
 # Plan: the look of the tooltip
 
-**Status (2026-12-22): planned, no code is written.** The layout and the look were chosen by the owner, the steps are proposed. Do not start
-before the owner says so.
+**Status (2026-12-22): steps 1 to 5 are written** (`modules/tooltip/`), step 6 is open. The layout and the look were chosen by the owner, who
+then approved the steps. What has to be checked in the game is in [project-context.md](../project-context.md).
 
 ## Goal
 
@@ -34,6 +34,9 @@ Items and spells keep the width that their text needs, but use the same corner.
 
 How: LUIm draws these rows itself in a head of the tooltip. The lines of the game that say the same have to go then; `TooltipDataProcessor`
 of the game lets addons skip lines, but whether that covers the level and the guild has to be tried. If it does not, ask the owner.
+
+What came of it: the lines with the name, the level, the kind and "Corpse" have a type of their own and are left out. The line with the guild has none,
+so it still stands below the head and the guild can be read twice. Skipping it is a question for the owner, see project-context.md.
 
 ## The look
 
