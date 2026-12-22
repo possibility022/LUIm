@@ -6,4 +6,7 @@
 - Profiles that can be created, copied, reset and deleted.
 - Shared colors for classes, resources, reactions and factions, all of them adjustable.
 - Accent color: the class color or one of your own.
-- Modules can be turned on and off for each profile. There are none yet.
+- Modules can be turned on and off for each profile.
+- Unit frames in the look of LUI: player, target, focus, pet and their targets, party, raid, main tanks, bosses and arena, with cast
+  bars, auras, class resources and icons. Textures, border, font, sizes, places, colors and texts can be changed, for each unit, and
+  a preview shows all frames at once.

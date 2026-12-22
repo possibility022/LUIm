@@ -25,11 +25,12 @@ unit frames, protected frames or the TOC file.
 | `core/modules.lua` | The module system. |
 | `core/bridge.lua` | The only link between the toolkit in `ui/` and LUIm. |
 | `core/slash.lua`, `core/startup.lua` | `/luim`; what happens at `ADDON_LOADED` and `PLAYER_LOGIN`. |
+| `modules/unitframes/` | The unit frames, on oUF (`LUIm.oUF`). `unitframes.lua` has the list of the units and says what the other files are for. |
 | `options/` | The settings window, one file per page. It is built when it is first opened. |
 | `ui/` | Self-contained UI toolkit, API in `ui/README.md`. **It must not know LUIm, Ace or LibStub** (a test checks this). `/luim ui` opens its gallery. |
-| `libs/` | LibStub, CallbackHandler-1.0, AceDB-3.0, LibSharedMedia-3.0. **Not in git**: fetched by the packager or `tools/libs.ps1`, both from `.pkgmeta`. |
-| `media/` | Textures, drawn by `luajit tools/textures.lua`: change the formula there, not the files. Nothing is copied from LUI. |
-| `tests/` | Offline tests; `tests/fixtures/addon.lua` loads the whole addon in the order of the TOC. |
+| `libs/` | LibStub, CallbackHandler-1.0, AceDB-3.0, LibSharedMedia-3.0, oUF. **Not in git**: fetched by the packager or `tools/libs.ps1`, both from `.pkgmeta`. |
+| `media/` | Noto Sans (SIL Open Font License) and textures, drawn by `luajit tools/textures.lua`: change the formula there, not the files. Nothing is copied from LUI. |
+| `tests/` | Offline tests; `tests/fixtures/addon.lua` loads the whole addon in the order of the TOC, with `ouf.lua` in place of the real oUF. |
 | `tools/` | `libs.ps1`, `deploy.ps1`, `preview.ps1`, for Windows and Linux. `sim/Dockerfile` is the simulator for the preview. Paths of the computer are in `tools/local.psd1` (ignored by git, optional except for `deploy.ps1`). |
 
 Modules go into `modules/<name>/`, listed in the TOC between the core and the settings window.
@@ -62,6 +63,7 @@ function module:OnDisable() end                        -- hide the frames; event
 function module:OnProfileChanged() self:Update() end   -- still on, but every setting may be another one
 ```
 
+- `pages = function(self)` in the table returns more pages below the one of the module, see `modules/unitframes/options.lua`.
 - `enabled = false` in the table makes a module start turned off. The state is kept per profile.
 - Read `module.db.profile` when you need it. Never keep it in a local: it is another table after a change of the profile.
 - `set` functions of an options page also run while the module is off, so what they call has to cope with that.
@@ -110,7 +112,7 @@ game; check both clients with `-Client retail` and `-Client forever`. The script
 and in PowerShell 7 on Linux.
 
 Needed: `luajit` and `luacheck`; `svn` for `libs.ps1` and Docker for the preview, see `README.md`. The tests load the real files and the real libraries on hand-written
-frames. Any luacheck warning fails the run: fix it, or add an inline `-- luacheck: ignore <code>` with the reason.
+frames. Only oUF is a stand-in there, so check changes to the unit frames with `preview.ps1` too, also with `-Class`. Any luacheck warning fails the run: fix it, or add an inline `-- luacheck: ignore <code>` with the reason.
 
 For every bug fix add a `Check(condition, "why")` to the closest file in `tests/`. New files there are picked up by themselves.
 

@@ -15,6 +15,7 @@ read from, not a code base to continue.
 - **Unit frames:** built on oUF. The default look of LUI's bars must be kept, above all the border and the soft shadow.
 - **Textures:** LUIm draws its own (2026-12-22). They look like LUI's but no graphics file is copied, because the origin of LUI's
   files is not documented.
+- **Font of the unit frames:** Noto Sans SemiCondensed Bold as in LUI, taken from the Noto project (SIL Open Font License).
 - **Settings:** drawn with the UI toolkit in `ui/`, taken over from LUI Exte.
 - **Colors:** different colors must be supported everywhere. LUI's class colors are the defaults.
 - **Artwork** (orb, top bar, corner pieces): to be renewed. More modern, but keeping the neon feeling.
@@ -54,9 +55,22 @@ To check in the client:
 - The window opens in combat and closes with Escape.
 
 Stage 2 is written (2026-12-22): `core/style.lua` and the textures in `media/`. In the simulator the player frame looks like the one
-with LUI's textures, in both clients. In the game it has not been compared yet. No module uses it so far.
+with LUI's textures, in both clients. In the game it has not been compared yet. 
+Stage 3 is written (2026-12-22): `modules/unitframes/`, with oUF 14.3.2, which supports both clients. All units of LUI are there except
+the targets of the main tanks' targets. In the simulator every setting was changed on the real oUF, in both clients and with several
+classes, without Lua errors. **Nobody has tried it in the game yet.** To check there, in Forever first:
 
-Next: stage 3, with oUF. First find out whether oUF works in Forever.
+- Player, target, focus, pet and their targets: values, casts, auras, right click, vehicles; `/reload` in combat.
+- Party and raid: frames appear and move while people join, also in combat. No "action blocked" message.
+- Combo points of rogues and druids, runes, mana of a druid in cat form.
+- Secret values: a boss fight and a dungeon without Lua errors.
+- The party, raid and target frames of the game are gone, and back after turning the module off and `/reload`.
+- Side by side with LUI Exte's look (only one of the two unit frame modules can be on).
+
+Left out on purpose, LUI has them: portraits, PvP icon and text, combat feedback, totems, aggro border, happiness of pets, a second
+layout for raids of 40, moving frames with the mouse.
+
+Next: stage 4 or 5, to be agreed on.
 
 ## The look of LUI's bars
 
@@ -91,7 +105,7 @@ Values of the player frame in LUI Exte, which `core/style.lua` has as defaults (
 | `/luim ui` in the game | gallery of the UI toolkit |
 | BigWigs packager | builds a release from `.pkgmeta` and fetches the libraries |
 
-Libraries in the addon: LibStub, CallbackHandler-1.0, AceDB-3.0, LibSharedMedia-3.0; oUF follows in stage 3. No AceAddon,
+Libraries in the addon: LibStub, CallbackHandler-1.0, AceDB-3.0, LibSharedMedia-3.0, oUF. No AceAddon,
 AceConfig or AceGUI: LUIm has its own module system and draws its settings with `ui/`.
 
 For artwork nothing is decided. Scripts and Blender are the candidates.
