@@ -7,6 +7,7 @@ Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plan
 [buttons of addons](plans/addon-buttons.md), [threat meter](plans/threat.md),
 [damage meter](plans/damage-meter.md),
   [places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md).
+Corrections that are open: [dock](plans/dock-fixes.md).
 Looked into and dropped: [scrolling combat text](plans/combat-text.md).
 
 ## Goal
