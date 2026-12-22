@@ -526,15 +526,95 @@ do
 	Check(#game.ui.errors == 0, game.ui.errors[1])
 end
 
--- An error while a value is written is made up for with the next event.
+-- Every text the dock makes, given to `change` before it is used.
+local function WatchTexts(game, change)
+	local dock = game.LUIm:GetModule("Dock")
+	local create = dock.CreateText
+	dock.CreateText = function(parent)
+		local text = create(parent)
+		change(text)
+		return text
+	end
+end
+
+-- Values are written when their cell has its place and its size, not before: the client may leave out a text that was written earlier. For
+-- every entry the client has, on the dock and on another bar.
+for _, forever in ipairs({false, true}) do
+	local early, writes = {}, {}
+	local game, dock = Start({forever = forever, prepare = function(game)
+		local addon = game.LUIm:GetModule("Dock")
+		for _, entry in ipairs(addon.entries) do
+			-- What friends, guild and buttons of addons need of the client is in the tests of their own.
+			if entry.place == "off" then entry.place = "bar" end
+			if entry.id == "friends" or entry.id == "guild" then entry.available, entry.number, entry.ask = nil, function() return 3 end, function() end end
+		end
+		WatchTexts(game, function(text)
+			local set = text.SetText
+			text.SetText = function(self, value)
+				local left, cell = self:GetLeft(), self.parent
+				early[self] = not left or self:GetRight() <= left or cell:GetWidth() < 26 + #tostring(value) or nil
+				writes[self] = (writes[self] or 0) + 1
+				set(self, value)
+			end
+		end)
+	end})
+	local count = 0
+	local function CheckTexts(why)
+		count = 0
+		for id, cell in pairs(dock.entryCells) do
+			if cell.label then
+				count = count + 1
+				Check(cell.label:GetText() == cell.value and cell.value ~= nil and not early[cell.label], why .. ", " .. id .. ": written when it has its place")
+			end
+		end
+	end
+	CheckTexts("at the login")
+	Check(count == (forever and 12 or 14) and dock.entryCells.friends.label and dock.entryCells.guild.label, "all of them: " .. count)
+	local gold = dock.entryCells.gold
+	local before = writes[gold.label]
+	game.ui.Fire("PLAYER_MONEY")
+	Check(writes[gold.label] == before, "not again for an event without a change")
+	game.ui.Fire("PLAYER_ENTERING_WORLD")
+	Check(writes[gold.label] > before, "but with the whole dock, like the switches")
+	CheckTexts("after the login")
+	dock:MoveEntry("gold", "off")
+	dock:MoveEntry("gold", 1)
+	dock:MoveEntry("bags", "new")
+	CheckTexts("moved")
+	Check(#game.ui.errors == 0, game.ui.errors[1])
+end
+
+-- A font that is not ready at the login measures nothing. The next time everything is arranged the cells get their width.
 do
-	local game, dock, client = Start()
+	local ready = false
+	local game, dock = Start({prepare = function(game)
+		WatchTexts(game, function(text)
+			local measure = text.GetUnboundedStringWidth
+			text.GetUnboundedStringWidth = function(self) return ready and measure(self) or 0 end
+		end)
+	end})
+	ready = true
+	game.ui.Fire("PLAYER_ENTERING_WORLD")
+	CheckBar(dock, 2, false, "after the font is there")
+	for _, cell in ipairs(dock.frame.cells) do
+		Check(not cell.label or cell.label:GetUnboundedStringWidth() <= cell:GetWidth() - 28, "also on the dock: " .. cell.info.id)
+	end
+end
+
+-- An error while a value is measured is made up for with the next event.
+do
+	local broken = false
+	local game, dock, client = Start({prepare = function(game)
+		WatchTexts(game, function(text)
+			local measure = text.GetUnboundedStringWidth
+			text.GetUnboundedStringWidth = function(self) return broken and error("no width") or measure(self) end
+		end)
+	end})
 	local cell = dock.entryCells.gold
-	local measure = cell.label.GetUnboundedStringWidth
-	cell.label.GetUnboundedStringWidth = function() error("no width") end
+	broken = true
 	client.money = 123456780000
-	pcall(dock.RefreshEntry, dock, dock.entriesById.gold)
-	cell.label.GetUnboundedStringWidth = measure
+	Check(not pcall(dock.RefreshEntry, dock, dock.entriesById.gold), "an error")
+	broken = false
 	dock:RefreshEntry(dock.entriesById.gold)
 	CheckBar(dock, 2, false, "after an error")
 	Check(Text(dock, "gold") == "12345678g" and cell.need >= cell.label:GetUnboundedStringWidth() + 26, "it has its width")

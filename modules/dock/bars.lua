@@ -226,9 +226,14 @@ local value, color -- what an entry answered
 
 local function Ask(entry) value, color = entry:value() end
 
-local function GetNeed(width) return 2 * PADDING + ICON + SPACE + width end
+local measure -- a text nobody sees
 
--- Write the value of an entry into its cell. `cell.need` is how wide the cell has to be.
+local function MeasureText(text)
+	measure:SetText(text)
+	return floor(measure:GetUnboundedStringWidth() + 1.5)
+end
+
+-- Read the value of an entry, and how wide its cell has to be: `cell.need`. It is not written here, because the cell may have no place yet.
 local function ReadValue(cell)
 	local entry = cell.info
 	if not entry.value then return end
@@ -237,10 +242,17 @@ local function ReadValue(cell)
 	if value == nil or issecretvalue(value) then value, color = UNKNOWN, nil end
 	cell.color = color
 	if value ~= cell.value then
-		cell.label:SetText(value)
-		cell.need = GetNeed(max(cell.least, floor(cell.label:GetUnboundedStringWidth() + 1.5)))
-		cell.value = value -- the last step: after an error in one of the others it is tried again
+		cell.need = 2 * PADDING + ICON + SPACE + max(cell.least, MeasureText(value))
+		cell.value, cell.written = value, false
 	end
+end
+
+-- Show what was read. The cell has to be where it belongs, with its size: the client may leave out a text that was written before, and
+-- writing the same one again later is not sure to help. The switches and the clock are written in this order too.
+local function WriteValue(cell)
+	if not cell.label or cell.written then return end
+	cell.label:SetText(cell.value)
+	cell.written = true
 end
 
 local function PaintEntry(cell)
@@ -269,6 +281,7 @@ function Dock:RefreshEntry(entry)
 		-- On the dock everything moves with it, so that waits for the end of a fight; until then the value may be cut off.
 		if cell.bar == self.frame then self:ArrangeOutOfCombat() else self:ArrangeBars() end
 	end
+	WriteValue(cell)
 	if entry.tooltip and GameTooltip:IsOwned(cell) then
 		entry:tooltip()
 		GameTooltip:Show()
@@ -383,10 +396,6 @@ local function CreateEntryCell(entry)
 		cell.icon:SetPoint("LEFT", cell, "LEFT", PADDING, 0)
 		cell.label = Dock.CreateText(cell)
 		cell.label:SetJustifyH("LEFT")
-		SetFont(cell.label, FONT)
-		cell.label:SetText(entry.sample or "")
-		cell.least = floor(cell.label:GetUnboundedStringWidth() + 1.5)
-		cell.need = GetNeed(cell.least)
 		-- Tied to both sides, so that a value that has no room yet is cut off.
 		cell.label:SetPoint("LEFT", cell, "LEFT", PADDING + ICON + SPACE, 0)
 		cell.label:SetPoint("RIGHT", cell, "RIGHT", -2, 0)
@@ -450,11 +459,17 @@ local function CreateBarFrame(index)
 	return frame
 end
 
---- Find out what is on which bar now, and start and stop the entries. ArrangeDockEntries and ArrangeBars have to follow.
+--- Find out what is on which bar now, and start and stop the entries. ArrangeDockEntries and ArrangeBars have to follow; the latter writes
+--- the values. All of them are measured and written anew, in case the font was not ready the last time.
 ---@return number width @ what the entries on the dock need
 function Dock:CollectEntries()
 	local wanted = {}
 	local bars = self:GetArrangement().bars
+	if not measure then
+		measure = Dock.CreateText(self.frame)
+		measure:Hide()
+	end
+	SetFont(measure, FONT)
 	for i, bar in ipairs(bars) do
 		local frame = self.bars[i] or CreateBarFrame(i)
 		self.bars[i] = frame
@@ -470,6 +485,10 @@ function Dock:CollectEntries()
 				cell:SetFrameLevel(frame:GetFrameLevel() + 1)
 				cell.bar = frame
 				frame.cells[#frame.cells + 1] = cell
+				if cell.label then
+					SetFont(cell.label, FONT)
+					cell.least, cell.value = MeasureText(entry.sample or ""), nil
+				end
 				StartEntry(entry)
 				ReadValue(cell)
 				cell:Show()
@@ -579,6 +598,9 @@ end
 function Dock:ArrangeBars()
 	for i = 2, #self.bars do ArrangeBar(self.bars[i]) end
 	self:PlaceBars()
+	for _, frame in ipairs(self.bars) do
+		for _, cell in ipairs(frame.cells) do WriteValue(cell) end
+	end
 	UpdateTicker()
 	self:UpdateArranging()
 end
