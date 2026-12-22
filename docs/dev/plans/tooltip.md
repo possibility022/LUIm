@@ -1,0 +1,75 @@
+# Plan: the look of the tooltip
+
+**Status (2026-12-22): planned, no code is written.** The layout and the look were chosen by the owner, the steps are proposed. Do not start
+before the owner says so.
+
+## Goal
+
+The tooltips of the game look like the rest of LUIm. What stands in them stays the work of the game and of other addons.
+
+## How it is now
+
+The tooltip of the old LUI, from the saved settings of the owner in Forever (2026-11-19). In Retail 9.0 it was off, and TipTac was used.
+
+- Nearly the defaults: black background of 80 %, border of the game in gray (0.3 / 0.3 / 0.3).
+- Health bar above the tooltip, 6 high, texture "Flat" (the owner's choice), in the color of the class or reaction, with numbers.
+- Names of guilds in blue, the own guild in green.
+- A fixed place on the right: anchor `RIGHT`, X -550, Y 330.
+
+**What the owner did not like about it (2026-12-22):** with every character the information stood in a slightly different place, so that the
+level was hard to find, and the numbers of the health were too small. The likely reason: the game makes a tooltip as wide as its longest line
+and leaves out lines that are empty (guild, target), and LUI held it by the middle of its right edge, so it grew in three directions.
+
+## Units always look the same (wanted by the owner)
+
+The tooltip of a character or creature has a fixed layout; each piece of information always has the same place:
+
+- **Fixed corner:** the top left corner stays where it is, a longer tooltip only grows down.
+- **Fixed width** for units, whatever the texts are. Names that are too long are cut off or written smaller.
+- **Fixed rows:** the level in a place of its own, the name, class or kind, health, guild, target. A row without content stays empty.
+- **Large numbers for the health**, on a bar of 23 high instead of 6.
+- What the game or other addons add comes below, and cannot move the rest.
+
+Items and spells keep the width that their text needs, but use the same corner.
+
+How: LUIm draws these rows itself in a head of the tooltip. The lines of the game that say the same have to go then; `TooltipDataProcessor`
+of the game lets addons skip lines, but whether that covers the level and the guild has to be tried. If it does not, ask the owner.
+
+## The look
+
+Chosen by the owner on 2026-12-22 from a drawing in the chat, not from a picture of the game: variant C, "neon line". The numbers are pixels of
+that drawing; check them in the game.
+
+| Part | Value |
+|---|---|
+| Background | black, 80 % |
+| Edge | 1 px, black; at the top a line of 2 px in the accent with a glow |
+| Width for units | 290 |
+| Level | large (22), in a square of 46 at the left of the name and the class |
+| Name | 15, in the color of the class or reaction; items in the color of their quality |
+| Health | a bar over the whole width in the color of the class or reaction; 15 for the percentage at the left and the health at the right |
+| Below | guild, then target |
+
+Not chosen: A, a calm panel without color, and B, an edge in the color of the class, the reaction or the quality.
+
+## Steps
+
+1. **Module `modules/tooltip/`:** background, edge and neon line for `GameTooltip`, the comparison and link tooltips and the others of the game.
+   Turning it off brings the look of the game back.
+2. **Neon line** from the same texture as the corners of the [minimap](minimap.md), in the accent; it follows `ColorsChanged`.
+3. **Head for units** with the fixed rows and the health, see above.
+4. **Place:** a fixed corner for tooltips that the game puts in its default corner; it can be moved. Those at a button stay there.
+5. **Settings page and layouts** of the installer. Options: hide in combat for units, scale.
+6. **In the game**, Forever first: units, items with comparison, spells, quests with rewards, the world map, all of it in a fight and in a
+   dungeon, with TellMeWhen, Auctionator and others that add lines.
+
+## Limits
+
+- The size of a tooltip can be secret. Neither the backdrop functions of the game nor code of LUIm may calculate with it. LUI keeps the
+  parts of the game's own border (`NineSlice`) and only changes their look; `LUIm:CreateBackdrop` uses anchors alone and may work too. To be tried.
+- Scripts of the tooltip are only hooked, never replaced: LUI had errors with quest rewards from that.
+- Name, class, reaction and health of a unit can be secret in combat. They go straight to the texts and the bar, without a calculation. The
+  percentage needs `UnitHealthPercent` of the game.
+- Tooltips for which `IsForbidden()` is true, such as the one of the shop, are left alone.
+- The tooltips of the old LUI and of LUIm must not both be on.
+- The code of ElvUI is "all rights reserved": read it, copy nothing.
