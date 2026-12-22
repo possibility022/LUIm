@@ -8,7 +8,8 @@ Do not start before the owner says so.
 From the owner, 2026-12-22, who uses BetterBags now and found AdiBags on Retail the best:
 
 - **Bags of LUIm's own**, not a theme for BetterBags (which would have been possible and was offered).
-- Items are **sorted**. This is a must.
+- Items are **sorted**, as well as AdiBags did it. This is a must.
+- They can also be sorted **by the price in the auction house**, which the addon Auctionator knows: the most valuable first, inside each group.
 - The goods of a vendor are **one list to scroll**, not pages, as in BetterBags.
 - All of it has the look of LUIm.
 
@@ -23,15 +24,30 @@ window, with rows of icon, name and price, and below them buying back, repairing
 As in AdiBags, read in `widgets/Section.lua` and `core/DefaultFilters.lua`:
 
 - Groups: new items, quest, equipment, to use, crafting, the rest, junk, free places. A group can be folded.
-- Inside a group: place on the body, kind, quality, level, name, then the larger stack. In the settings also: quality first, or name.
+- Inside a group: place on the body, kind, quality, level, name, then the larger stack. In the settings also: price (see below), quality
+  first, or name.
 - **Sorting is only how the items are shown.** They stay in their places in the real bags. A button can also sort the real bags with the game's
   own `C_Container.SortBags`, which both clients have.
+
+## Sorting by price
+
+The owner's wish; the details are proposed. Auctionator (360 at the owner's, for both clients) has public functions for other addons:
+`Auctionator.API.v1.GetAuctionPriceByItemLink("LUIm", link)` gives the last price it saw for one item, or nil, and `RegisterForDBUpdate` tells when there
+are new ones.
+
+- **What counts** is the value of the whole stack: price times number. A setting changes that to the price of one.
+- **Soulbound items** cannot be sold in the auction house, and some items have no price yet. For them the price of a vendor counts. What has no
+  price at all comes last, in the usual order.
+- **Shown:** the tooltip has a line with the value and where it comes from. The order is changed with a button in the window of the bags, so that
+  it takes one click before going to the auction house.
+- **Without Auctionator** the prices of vendors are used, and the settings say so. LUIm changes nothing in Auctionator.
+- Prices are read once for each item and kept until Auctionator has new ones, never inside the sorting.
 
 ## Stages
 
 Each one can be used by itself.
 
-1. **The bags:** `modules/bags/`: window, groups, sorting, search, money. Opened by the game's keys and the button in the dock.
+1. **The bags:** `modules/bags/`: window, groups, sorting (also by price), search, money. Opened by the game's keys and the button in the dock.
 2. **The vendor:** the list, buying (also stacks), buying back, repairing, junk (`C_MerchantFrame.SellAllJunkItems`).
 3. **The bank**, with the same window. Bank tabs, the bank of the warband and the guild bank come last, where the client has them.
 
@@ -61,6 +77,7 @@ LUIm draws its own list, as BetterBags does. This is a workaround; **the owner a
 
 ## Limits
 
+- A price is as old as the last scan of the auction house by the player. Auctionator can tell the age in days; a very old one could be marked later.
 - This is the largest module after the unit frames. BetterBags is the pattern to compare with; it is under the MIT license. AdiBags is under the
   GPL: read it, copy nothing.
 - The code of the game and of BetterBags was read, nothing was tried in the game.
