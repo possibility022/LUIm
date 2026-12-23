@@ -3,6 +3,7 @@
 local passed = 0
 local function Check(value, why) assert(value, why); passed = passed + 1 end
 local Addon = dofile("tests/fixtures/addon.lua")
+local AddBartender = dofile("tests/fixtures/bartender.lua")
 
 local function Copy(source)
 	if type(source) ~= "table" then return source end
@@ -39,25 +40,6 @@ local function AddMasque(game, saved)
 	env.MasqueDB = saved
 	masque.db = env.LibStub("AceDB-3.0"):New("MasqueDB", {profile = {Groups = {["*"] = {SkinID = "Default", Inherit = true, Disabled = false, Colors = {}}}}}, true)
 	return masque
-end
-
-local function AddBartender(game, saved)
-	local env = game.env
-	local bar = {padding = 2, position = {scale = 1}}
-	local bartender = {updates = 0, news = 0}
-	env.Bartender4DB, env.Bartender4 = saved, bartender
-	bartender.db = env.LibStub("AceDB-3.0"):New("Bartender4DB", {profile = {outofrange = "button"}})
-	bartender.db:RegisterNamespace("ActionBars", {profile = {actionbars = {["**"] = bar, [2] = {enabled = false}}}})
-	for _, name in ipairs({"PetBar", "StanceBar", "BagBar", "MicroMenu"}) do bartender.db:RegisterNamespace(name, {profile = bar}) end
-	function bartender:GetModule() return {LIST_ACTIONBARS = {1, 2, 3}} end
-	function bartender:UpdateModuleConfigs()
-		assert(not game.ui.combat, "action bars are protected in combat")
-		self.updates = self.updates + 1
-		self.seen = self.db:GetNamespace("ActionBars").profile.actionbars[1].padding
-	end
-	bartender.db.RegisterCallback(bartender, "OnNewProfile", function() bartender.news = bartender.news + 1 end)
-	bartender.db.RegisterCallback(bartender, "OnProfileChanged", "UpdateModuleConfigs")
-	return bartender
 end
 
 local BARTENDER = {
@@ -160,7 +142,7 @@ Check(game.bartender.updates == 1 and game.bartender.seen == 5 and game.bartende
 local actionbars = game.bartender.db:GetNamespace("ActionBars").profile.actionbars
 Check(actionbars[1].padding == 5 and actionbars[2].padding == 5 and actionbars[3].padding == 5, "all bars have the space")
 Check(actionbars[1].position.scale == 0.8 and actionbars[1].position.x == 5 and actionbars[1].states.stance.MAGE.a == 7, "and keep everything else")
-Check(actionbars[2].enabled == false and actionbars[3].position.scale == 1, "also what is a default")
+Check(actionbars[13].enabled == false and actionbars[3].position.scale == 1, "also what is a default")
 Check(game.bartender.db:GetNamespace("PetBar").profile.padding == 5 and game.bartender.db:GetNamespace("StanceBar").profile.padding == 5, "the bars for pets and stances too")
 Check(game.bartender.db:GetNamespace("MicroMenu").profile.padding == 3 and game.bartender.db.profile.outofrange == "hotkey", "but not the menu")
 local groups = game.masque.db.profile.Groups
