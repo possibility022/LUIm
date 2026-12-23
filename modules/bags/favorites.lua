@@ -1,5 +1,5 @@
 --- Favorites: items the player has marked. LUIm never sells one, neither as junk nor from a list, see modules/vendor/automatic.lua. The mark counts for
---- all items of the kind. Selling one by hand is left to the player.
+--- all items of the kind. Selling one by hand is left to the player. In the bags they leave their usual group for one of their own, see groups.lua.
 ---
 --- They are marked with a tool of the window. While it is on, a plain button of LUIm lies over each item and takes the click, so the button of the game
 --- below hears nothing of it. A click with a key held was not used: the game has meanings of its own for those, and the player can change them.
@@ -54,7 +54,7 @@ local function CreateMark(window)
 	mark:SetScript("OnClick", function() Bags.SetFavorite(mark.id, not Bags.IsFavorite(mark.id)) end)
 	mark:SetScript("OnEnter", function()
 		PaintMark(mark)
-		UI:ShowTooltip(mark, mark.name, L["A click marks all items of this kind, or takes the mark away. LUIm never sells what is marked."])
+		UI:ShowTooltip(mark, mark.name, L["A click marks all items of this kind, or takes the mark away. LUIm never sells what is marked, and it has a group of its own in the bags."])
 	end)
 	mark:SetScript("OnLeave", function()
 		PaintMark(mark)
@@ -106,7 +106,7 @@ function Bags.AddMarkTool(window)
 		icon = "star", title = L["Mark favorites"], active = function() return window.marking end,
 		text = function()
 			if window.marking then return L["Click to use the items again."] end
-			return L["Click, then click the items that are never to be sold by LUIm."]
+			return L["Click, then click the items you want to keep. They move to the group \"Favorites\", and LUIm never sells them."]
 		end,
 		onClick = function() Bags.SetMarking(window, not window.marking) end,
 	})

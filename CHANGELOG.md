@@ -48,7 +48,7 @@
   your bags, buying the next one and tidying; a setting brings the window of the game back. On Retail it is beside that window and shows the bank you have open there,
   your own or that of the warband.
 - All items: the tooltip of an item says how many you carry, how many are in the bank and which other characters have some. The window of the bags shows the bank from anywhere and the
-  bags, bank, worn items and money of your other characters, and its search says how much there is elsewhere, and where. It opens with `/luim items` too, also beside other addons for bags.
+  bags, bank and money of your other characters, and its search says how much there is elsewhere, and where. It opens with `/luim items` too, also beside other addons for bags.
   Characters can be forgotten, and remembering can be turned off.
 - Tooltips: black with a neon line in the accent color. The one of a character or creature always has level, name, race or kind, health and target in the
   same places. The race of a player is green or red by faction, and players of the other faction have a slightly red background, which can be turned off. Tooltips without a place of their own open at a corner that can be moved, and those of units can be hidden in combat.
@@ -75,4 +75,4 @@
   choose an answer or a reward and Space does what the button at the right does; a coin can mark the most valuable reward. Nothing is accepted or chosen by itself. Hold Shift to
   get the window of the game. With the addon Spoken there are buttons to stop, repeat and pause the voice. While another addon shows the conversations, LUIm leaves them alone.
 - The windows of bags, bank and vendor are dragged by every empty place of them, unless they are locked.
-- Favorites: the star at the top of the bags or the bank marks items that LUIm never sells. They have a star on the icon and can have a group of their own.
+- Favorites: the star at the top of the bags or the bank marks items that LUIm never sells. They have a star on the icon and, in the bags, a group of their own.

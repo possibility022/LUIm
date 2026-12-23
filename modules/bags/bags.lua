@@ -26,7 +26,7 @@ local C_Timer, CreateFrame, InCombatLockdown, ipairs, issecretvalue, pairs, type
 ---@field taken boolean? @ the bags of the game are hidden, and LUIm shows its own
 ---@field open boolean?
 ---@field owner string @ whose items are shown, see places.lua
----@field place "bags"|"worn"|"bank"
+---@field place "bags"|"bank"
 ---@field lit (number|string)? @ an item that was chosen in the list of what was found
 ---@field reveal boolean? @ it has to be brought into sight
 ---@field unfolded boolean? @ the player has unfolded that list, or folded it; without a choice the settings count
@@ -36,11 +36,11 @@ local Bags = LUIm:NewModule("Bags", {
 	defaults = {profile = {
 		columns = 8, size = 36, space = 5, fontSize = 12, opacity = 0.8, neon = "top",
 		order = "usual", priceOf = "stack", tooltip = true,
-		groups = {favorite = false, new = true, quest = true, equipment = true, use = true, crafting = true},
+		groups = {favorite = true, new = true, quest = true, equipment = true, use = true, crafting = true},
 		groupOrder = {"new", "quest", "equipment", "use", "crafting", "rest", "keys", "junk", "free"},
 		junk = true, free = "one", folded = {}, favorites = {}, -- id of the item -> true
 		-- The search beyond what is shown: what it looks through, whether it counts "items" or "places", and whether the list unfolds by "click" or "auto".
-		searchElsewhere = true, searchOthers = true, searchBanks = true, searchWorn = true, searchCount = "items", searchUnfold = "click",
+		searchElsewhere = true, searchOthers = true, searchBanks = true, searchCount = "items", searchUnfold = "click",
 		point = "BOTTOMRIGHT", x = -20, y = 90, locked = false,
 	}},
 	sharing = {

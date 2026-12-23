@@ -694,6 +694,9 @@ for _, forever in ipairs({true, false}) do
 		ui.combat = false
 
 		-- The group, also for junk that is not shown.
+		Check(Shown(bags):find("^Favorites: Broken Tooth |"), "marked it leaves its group for one of their own: " .. Shown(bags))
+		settings.groups.favorite = false
+		bags:Update()
 		Check(Shown(bags):find("Other: Broken Tooth", 1, true) and not Shown(bags):find("Junk", 1, true), "a favorite is no junk: " .. Shown(bags))
 		settings.junk = false
 		bags:Update()

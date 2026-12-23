@@ -1,6 +1,6 @@
 --- The numbers in the tooltip of an item: how many the player carries and has in the bank, and which other characters have some.
 ---
---- For the character in play the game counts, which it can everywhere. For the others there is one look into the index of storage.lua.
+--- For the character in play the game counts, which it can everywhere. It counts what is worn too, which is taken off again. For the others there is one look into the index of storage.lua.
 
 ---@class LUIm
 local LUIm = select(2, ...)
@@ -8,7 +8,7 @@ local L = LUIm.L
 local Bank = LUIm:GetModule("Bank") ---@type LUImBank
 local Storage = LUIm:GetModule("Storage") ---@type LUImStorage
 
-local canaccesstable, ipairs, issecretvalue, pairs, sort, type = canaccesstable, ipairs, issecretvalue, pairs, table.sort, type
+local canaccesstable, ipairs, issecretvalue, max, pairs, sort, type = canaccesstable, ipairs, issecretvalue, math.max, pairs, table.sort, type
 
 local MOST = 8 -- characters with a line of their own
 local GRAY = 0.6
@@ -33,6 +33,24 @@ end
 local function Ask(id, bank, account)
 	local count = _G.C_Item.GetItemCount(id, bank, false, bank, account)
 	if issecretvalue(count) or type(count) ~= "number" then return end
+	return count
+end
+
+local LAST_WORN = 19
+
+-- Also the tools of professions on Retail: they come behind the rest, before the bags.
+local function GetLastWorn()
+	local ask = _G.C_Container.ContainerIDToInventoryID
+	local first = type(ask) == "function" and ask(1)
+	return type(first) == "number" and max(LAST_WORN, first - 1) or LAST_WORN
+end
+
+local function CountWorn(id)
+	local count = 0
+	for slot = 1, GetLastWorn() do
+		local worn = _G.GetInventoryItemID("player", slot)
+		if not issecretvalue(worn) and worn == id then count = count + 1 end
+	end
 	return count
 end
 
@@ -62,7 +80,7 @@ local function AddNumbers(tooltip, data)
 		local carried = Ask(id, false, false)
 		if carried then
 			local bank, account = Ask(id, true, false), Bank:HasWarbandBank() and Ask(id, false, true)
-			Add(tooltip, L["Carried"], carried)
+			Add(tooltip, L["Carried"], carried > 0 and carried - CountWorn(id))
 			Add(tooltip, L["In the bank"], bank and bank - carried)
 			Add(tooltip, L["In the warband bank"], account and account - carried)
 		end
