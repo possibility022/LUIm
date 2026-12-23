@@ -1,8 +1,8 @@
 # Plan: bags and the vendor
 
-**Status (2026-12-23): stages 1 and 2 are written** (`modules/bags/`, `modules/vendor/`), checked offline and in the simulator, not in the game. Stages 3
-and 4 are open. What was "proposed" here has been approved. What differs from the plan and what the next stages need is in "Stage 1, as it was built" and
-"Stage 2, as it was built".
+**Status (2026-12-23): stages 1 to 3 are written** (`modules/bags/`, `modules/vendor/`, `modules/bank/`), checked offline and in the simulator, not in the
+game. Stage 4 is open, and a question about the bank, see "Stage 3, as it was built". What was "proposed" here has been approved. What differs from the plan and
+what the next stages need is in "Stage 1, as it was built" and the two sections after it.
 
 ## Goal
 
@@ -166,6 +166,33 @@ A change shows at once while the window is open. Changes that need new places fo
 - Settings of the plan that are there under another name: the limit for repairs is a number in gold, 0 is none.
 - **For the bank:** `Bags.CreateWindow` takes `search`, a function that is called instead of marking the buttons, and `Window:AddTool` returns the button. The callback
   `BagsChanged` says that LUIm's bags took the place of the ones of the game or gave it back. `tests/fixtures/bags.lua` plays the bags of the client.
+
+## Stage 3, as it was built
+
+- **A module of its own, "Bank"**, which needs the bags of LUIm. Its window is there **beside** the window of the game and not in its place, because every click on an
+  item, everywhere, reads `BankFrame:IsShown()` and the field `BankPanel.bankType`. If an addon causes that field to be written, items cannot be used until a
+  `/reload`. It is written when the window of the game is shown and at a click on its tabs. The head of `modules/bank/bank.lua` has the details.
+- So the window of the game decides which bank is open, and with it where a right click puts an item. LUIm's window follows it (`hooksecurefunc` on
+  `BankPanel.SetBankType`, which a click on an item does not read). Its own tabs only choose what is shown.
+- Buying tabs, money, "deposit all" and tidying stay in the window of the game, with its questions.
+- **Items that can still be given back** cannot be laid into the bank of the warband here: the buttons of LUIm's window would do it without the question that the
+  window of the game asks. While the mouse holds one the window is covered and says so.
+- The window scrolls, with a height to choose, instead of longer rows: a bank can have hundreds of items. The search leaves only what fits. Buttons are made for what is
+  shown, not for every place; a first visit in a fight waits for its end.
+- **For stage 4:** the callback `BankChanged` comes at the beginning of a visit and after changes, at most once in a picture, also when the player has closed LUIm's window.
+  Then `Bank:ReadBank(kind)` returns the items and tabs of a bank, for both kinds of `Enum.BankType`, or nothing if it cannot be read, which is not "empty". Only
+  what has changed is read again. The items are those of the places and change with the next reading, so copy what is saved. A bank that was never read this way during a
+  visit is not watched. All of this runs only while the module is on and the bags of LUIm are used; without them stage 4 has to read by itself.
+
+**Question for the owner: only one window at the bank?** That needs a workaround, so it was not built. As with the vendor, `BankFrame` would be laid under a hidden frame,
+only while it is closed. The game would go on opening and closing it, so clicks would work, and no field would be written. What it would cost, by the code of the game:
+
+- A right click in the bags would always put things into the own bank. The bank of the warband could be filled only by dragging, because choosing it means
+  `SetBankType`, which is the fault described above. BetterBags does that, and its notes speak of blocked items.
+- Its `OnShow` does not run there: the first tab, which Forever buys by itself because it is free, would not be bought, and LUIm would have to open the bags and end the visit
+  (`C_Bank.CloseBankFrame`) by itself.
+- For buying tabs, money and "deposit all" the player would have to turn the window of the game on again and open the bank a second time. It must never come back during a visit:
+  its scripts would then run as those of an addon.
 
 ## The window of the game's vendor
 

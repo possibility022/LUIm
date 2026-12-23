@@ -5,7 +5,7 @@ Technical rules are in `AGENTS.md`. Update this file when a decision is made or 
 Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plans/minimap.md),
 [tooltip](plans/tooltip.md), [information in the dock](plans/dock-info.md), [friends and guild](plans/friends-guild.md),
 [buttons of addons](plans/addon-buttons.md), [chat](plans/chat.md), [damage meter](plans/damage-meter.md),
-[places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md) (the bank and what is where are open). Not started: [threat meter](plans/threat.md).
+[places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md) (what is where is open, and a question about the bank). Not started: [threat meter](plans/threat.md).
 Corrections that are open: none. Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md).
 Added on 2026-12-23, not started, from the modules of LUI that were missing: [list of quests](plans/quests.md),
 [small frames of the game](plans/game-frames.md), [menu for groups](plans/raid-menu.md), [sharing profiles](plans/profile-sharing.md),
@@ -330,6 +330,23 @@ To check in the game, in Forever first, **with BetterBags turned off** and `/con
 - Buying one, several, more than a stack, limited goods, with a special currency. Buying back. Laying an item down on the goods. Repairing all, one item, with the guild.
 - First with cheap things, each switch alone: junk with an exception, repairs with a limit, restocking of water or arrows. Leaving in the middle. Holding Shift.
 - Turned off in the settings, the window of the game is back in its place. With BetterBags on, its window is there and nothing of LUIm's.
+
+Bank (2026-12-23): `modules/bank/`, stage 3 of [plans/bags.md](plans/bags.md): all tabs of the bank in one window like the one of the bags, **beside** the window of
+the game, which stays as it is. The head of `modules/bank/bank.lua` says why, and "Stage 3, as it was built" in the plan has the rest.
+
+- The window shows the bank that the window of the game shows, the own one or that of the warband. Its own tabs only choose what is shown.
+- Buying tabs, money, depositing everything and tidying stay in the window of the game. LUIm moves nothing.
+- **Open question for the owner:** hiding the window of the game. It needs a workaround, which is described in the plan and was not built.
+
+To check in the game, in Forever first, **with BetterBags turned off** and `/console taintLog 1`:
+
+- Opening and closing a bank several times, and after that, away from it: use, equip and drink something from the bags, also in a fight. No "action blocked".
+- A right click on an item in LUIm's bank takes it out, one in the bags puts it into the bank that the window of the game shows. Dragging in both directions,
+  onto the free places too; splitting a stack; a link.
+- The tabs of the window of the game (own bank, warband): LUIm's window follows. Its own tabs, with their names and icons; in Forever these are bags.
+- Something bought for a special currency, that can still be given back: held over LUIm's window with the warband's bank it is covered, and the window of the game asks.
+- Buying a tab or putting in a bag while the window is open. Walking away and Escape while an item is moved. A full bank: scrolling, search, how fast it opens.
+- Where the window stands: it must not cover the window of the game or its tabs at the right. It has to be moved on a small screen.
 
 Places for the bars of Bartender4 (2026-12-23): `installer/bartender.lua`, arrangements to choose from on the page "Other Addons" of the installer, see
 [plans/action-bars.md](plans/action-bars.md), which also has the open questions and what to check in the game. "Current" is the default and moves nothing. The others
