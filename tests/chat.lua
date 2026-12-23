@@ -601,4 +601,76 @@ do
 	CheckErrors(game, "at the end")
 end
 
+-- ##### The installer: the size of the text ##########################################################################
+do
+	local function Open(options)
+		options = options or {}
+		local sizes = {}
+		local game, client, module, env = Start({savedVariables = options.saved, before = function(game, client)
+			game.env.SetChatWindowSize = options.noSize == nil and function(id, size) sizes[id] = size end or nil
+			local other = game.env.ChatFrame3
+			local file, _, flags = other:GetFont()
+			other:SetFont(file, 16, flags)
+			if options.prat then AddPrat(game, options.prat) end
+			if options.before then options.before(game.env, client) end
+		end})
+		local installer = game.LUIm.Installer
+		installer:Show()
+		installer.window:OpenPage("chat")
+		game.ui.Update(1)
+		CheckErrors(game, "the page opens")
+		local function IsShown(i) return not installer.window.pages.view.blocks[1].entries[i].hidden end
+		return game, env, sizes, installer.window.pages.view.blocks[1].entries[1].spec, IsShown, module, client
+	end
+	local function Size(window) return select(2, window:GetFont()) end
+
+	local game, env, sizes, toggle, IsShown, module, client = Open()
+	local installer = game.LUIm.Installer
+	Check(IsShown(1) and toggle.get() == true and not toggle.disabled(), "it is chosen at the first time")
+	Check(not IsShown(3) and not IsShown(4), "nothing is said about Prat")
+	Check(Size(env.ChatFrame1) == 14 and next(sizes) == nil, "and waits for the click")
+	local whisper = env.FCF_OpenTemporaryWindow()
+	whisper.GetID = function() return 11 end
+	installer:Install()
+	game.ui.Update(1)
+	Check(Size(env.ChatFrame1) == 12 and Size(env.ChatFrame2) == 12 and sizes[1] == 12 and sizes[2] == 12, "then the game shows it and saves it")
+	Check(Size(env.ChatFrame3) == 16 and not sizes[3], "a window with a size of its own keeps it")
+	Check(Size(whisper) == 12 and not sizes[11], "one for a whisper gets it, but nothing is saved for it")
+	Check(env.ChatFrame1.font.file == game.LUIm:GetMedia("font", "LUIm Noto Sans"), "in the font of LUIm")
+	installer:Show()
+	installer.window:RefreshPage()
+	Check(toggle.get() == true and toggle.disabled(), "afterwards there is nothing to do")
+	env.ChatFrame1:SetFont("x", 14, "")
+	installer.window:RefreshPage()
+	Check(toggle.get() == false and not toggle.disabled(), "who has installed LUIm has to choose it")
+	installer:Install()
+	Check(Size(env.ChatFrame1) == 14 and sizes[1] == 12, "otherwise nothing changes")
+	installer:Show()
+	toggle.set(true)
+	installer:Install()
+	Check(Size(env.ChatFrame1) == 12, "and can")
+	CheckErrors(game, "installing the size")
+
+	game, env, sizes, toggle = Open()
+	toggle.set(false)
+	game.LUIm.Installer:Install()
+	Check(Size(env.ChatFrame1) == 14 and next(sizes) == nil, "it can be left out at the first time too")
+	for name, options in pairs({["without the function of the game"] = {noSize = true}, ["with Prat, which has a size of its own"] = {prat = {Font = true}}}) do
+		game, env, sizes, toggle, IsShown = Open(options)
+		Check(not IsShown(1) and not IsShown(2) and IsShown(3) == (options.prat ~= nil), "there is no choice " .. name)
+		game.LUIm.Installer:Install()
+		game.ui.Update(1)
+		Check(Size(env.ChatFrame1) == 14 and next(sizes) == nil, "and nothing changes " .. name)
+		CheckErrors(game, name)
+	end
+	game, env, sizes, toggle, IsShown = Open({prat = {Bubbles = true}})
+	Check(IsShown(1) and IsShown(4), "with Prat it says where the bubbles get smaller")
+
+	-- What every layout gives the chat.
+	for _, layout in ipairs(game.LUIm.layouts) do
+		local settings = game.LUIm:GetLayoutSettings(game.LUIm:GetModule("Chat"), layout.id)
+		Check(settings.font == "LUIm Noto Sans" and settings.opacity == 0.3 and settings.boxOpacity == 0.7, "font and backgrounds are the same in every layout: " .. layout.id)
+	end
+end
+
 print("Chat checks passed: " .. passed)
