@@ -15,6 +15,11 @@ foreach ($client in $config.ClientPaths) {
     $addOns = Join-Path $client 'Interface\AddOns'
     if (-not (Test-Path -LiteralPath $addOns -PathType Container)) { throw "AddOns folder not found: $addOns" }
     Assert-NoLinks (Join-Path $addOns $addonName)
+    foreach ($needed in @(Get-RequiredAddons)) {
+        if (-not (Test-Path -LiteralPath (Join-Path $addOns "$needed/$needed.toc"))) {
+            throw "$addonName needs the addon $needed, which is not in $addOns. Without it the game would not load $addonName. Nothing was changed."
+        }
+    }
 }
 
 # --- Back up ---

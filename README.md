@@ -8,6 +8,8 @@ switches for parts of the interface, bars for experience, reputation and honor, 
 
 ## Use
 
+LUIm needs the addon [SharedMedia](https://www.curseforge.com/wow/addons/sharedmedia). Without it the game does not load LUIm.
+
 `/luim` opens the settings. `/luim items` opens the items of all your characters, and with a name behind it searches for an item everywhere. `/luim ui` shows all controls of the UI toolkit the settings are made with.
 
 LUIm has its own folder (`LUIm`) and its own settings (`LUImDB`).

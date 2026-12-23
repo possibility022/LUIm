@@ -18,6 +18,12 @@ function Read-LocalConfig([string[]]$Needed = @()) {
     return $config
 }
 
+# The addons without which the game does not load this one.
+function Get-RequiredAddons {
+    $line = Select-String -LiteralPath (Join-Path $repo "$addonName.toc") -Pattern '^## Dependencies:\s*(.+?)\s*$'
+    if ($line) { return $line.Matches[0].Groups[1].Value -split '\s*,\s*' }
+}
+
 # What belongs into the addon folder, as paths relative to the repository: tracked and new files without those for developers,
 # and the libraries. Keep the exclusions in step with the ignore list of .pkgmeta.
 function Get-AddonFiles {

@@ -3,6 +3,7 @@
 ## Notes: A complete replacement for the user interface.
 ## Version: 0.1.0
 ## SavedVariables: LUImDB
+## Dependencies: SharedMedia
 ## OptionalDeps: Masque
 
 ### Libraries ###

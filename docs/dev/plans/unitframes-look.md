@@ -1,6 +1,6 @@
 # Plan: the unit frames look as they did in LUI
 
-**Status (2026-12-23): reported by the owner from the game, not started.**
+**Status (2026-12-23): written, not confirmed in the game.** What was built is at the end.
 
 **Seen:** the unit frames of LUIm still do not look exactly as the owner had them in the original LUI.
 
@@ -87,3 +87,33 @@ The owner asked whether files of LUI may be copied and changed so little that no
 
 **Proposed by the agent, not yet approved:** copy nothing and draw what is missing with `tools/textures.lua`, as decided on 2026-12-22.
 Flat bars and thin lines need no file of LUI. This is no legal advice.
+
+## As it was built
+
+What was different, measured on the reference and on pictures of the simulator:
+
+| | LUI of the owner | "Compact" before | Now |
+|---|---|---|---|
+| Bars | one even gray | gradient and grain over both bars | `Flat` of SharedMedia |
+| Between health and power | black line, 2 wide | nothing | the same line |
+| Cast bar | gradient (the default of LUI) | flat | gradient |
+| Around the frame | black line of 1, then a shadow that ends after 4 | the same | unchanged |
+| Colors, font, outlines | | the same | unchanged |
+
+- Flat bars are the default, so the layout "LUI" has them too. It had the line already.
+- **No frame changed its size or place.** In "Compact" the line takes its 2 from the health (28 instead of 30), so player and target are still 40 high and the power
+  lies where it did.
+- **Profiles that exist** are changed once, when they are used (`UnitFrames:UpdateProfile()`, `flat` in the profile): textures only where the old ones of "Compact" are
+  still set, also in the own style of a unit; the line only where the bars still touch. A profile with another layout has the new default, unless another texture
+  was chosen. One thing cannot be told apart: who chose exactly the old default has nothing saved about it and gets the new one.
+- Should SharedMedia lack `Flat` one day, `LUIm Flat` stands in (`core/media.lua`). It is drawn anew as one even gray. "LUIm Flat Lower" is gone.
+- The health bar in the tooltip of a character uses `LUIm Flat` and is even now, too.
+- `tools/deploy.ps1` stops before changing anything if a client lacks a required addon. `tools/preview.ps1` gives the simulator an empty addon with that name.
+- The points of a class (combo points and the like) have the texture of the health. In LUI they kept the gradient. LUIm has one texture for both.
+
+To check in the game:
+
+- LUIm loads at all, and is not marked with a missing dependency in the list of addons.
+- Player, target, pet and party beside the old screenshot: flat bars, the thin line, the shadow. Numbers are easy to read on them.
+- Each character once, because the profiles are changed when they are used.
+- The cast bar: is the gradient wanted there?

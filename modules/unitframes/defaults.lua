@@ -1,4 +1,4 @@
---- The settings of the unit frames. Sizes, places and colors are the ones of LUI.
+--- The settings of the unit frames. Sizes, places and colors are the ones of LUI, the textures of the bars the ones the owner had in it.
 
 -- ####################################################################################################################
 -- ##### Setup and Locals #############################################################################################
@@ -28,11 +28,11 @@ local function Color(r, g, b, a) return {r = r, g = g, b = b, a = a or 1} end
 
 local defaults = UnitFrames.info.defaults.profile
 
--- Whether UnitFrames:UpdateProfile has seen the profile.
-defaults.mirrored = false
+-- What UnitFrames:UpdateProfile has done with the profile.
+defaults.mirrored, defaults.flat = false, false
 
 defaults.style = {
-	healthTexture = "LUIm Gradient", powerTexture = "LUIm Smooth", castbarTexture = "LUIm Gradient",
+	healthTexture = "Flat", powerTexture = "Flat", castbarTexture = "LUIm Gradient",
 	font = "LUIm Prototype", numberFont = "LUIm Prototype", outline = "",
 	border = "LUIm Glow", borderColor = Color(0, 0, 0), borderSize = 5, padding = 4, background = Color(0, 0, 0),
 	smooth = true, empty = 0.4, emptyAlpha = 1,

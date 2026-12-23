@@ -16,21 +16,20 @@ local abs, ceil, ipairs, max, min, pairs = math.abs, math.ceil, ipairs, math.max
 -- ##### Layouts ######################################################################################################
 -- ####################################################################################################################
 
--- Bars that touch, in a frame that is as high as both.
-local NO_GAP, NO_FOOT = 2, -2
+-- With the line between the bars the frame is 40 high.
+local SLIM = {height = 28}
 -- Player and target are as far from the middle of the screen, on both sides of it, and so are their cast bars.
 local FROM_MIDDLE, CASTBAR_FROM_MIDDLE = 235, 390
 -- Numbers in the lower corners of the frame instead of below it.
 local INSIDE = {format = "short", x = 0, y = 0}
 
 UnitFrames.info.layouts = {
-	-- Places, sizes and flat bars of the settings of LUI on Retail 9.0. The colors stay the ones of LUI.
+	-- Places and sizes of the settings of LUI on Retail 9.0. The colors stay the ones of LUI.
 	compact = {
-		style = {healthTexture = "LUIm Flat", powerTexture = "LUIm Flat Lower", castbarTexture = "LUIm Flat"},
 		units = {
 			player = {
-				x = -FROM_MIDDLE, y = -371, foot = NO_FOOT,
-				power = {y = NO_GAP},
+				x = -FROM_MIDDLE, y = -371, foot = 0,
+				health = SLIM,
 				texts = {
 					health = INSIDE,
 					power = {format = "short", point = "BOTTOMLEFT", relativePoint = "BOTTOMLEFT", x = 0, y = 0, whenEmpty = false},
@@ -39,8 +38,8 @@ UnitFrames.info.layouts = {
 				castbar = {point = "CENTER", relativePoint = "CENTER", x = -CASTBAR_FROM_MIDDLE, y = -120},
 			},
 			target = {
-				x = FROM_MIDDLE, y = -371, foot = NO_FOOT,
-				power = {y = NO_GAP},
+				x = FROM_MIDDLE, y = -371, foot = 0,
+				health = SLIM,
 				texts = {
 					name = {relativePoint = "TOPLEFT", x = 0, y = 8}, -- above the crown of a leader
 					health = INSIDE,
@@ -73,18 +72,44 @@ local function HasValues(settings, values)
 	return true
 end
 
---- Bring a profile up to date that was made before the layout "Compact" changed. It happens once in each profile, when that is first used
---- again. What the player has changed stays.
-function UnitFrames:UpdateProfile()
-	local profile = self.db.profile
-	if profile.mirrored then return end
-	profile.mirrored = true
-	if LUIm.db.profile.layout ~= "compact" then return end
-	local player, new = profile.units.player, LUIm:GetLayoutSettings(self, "compact").units.player
+local function Mirror(profile, new)
+	local player = profile.units.player
+	new = new.units.player
 	if HasValues(player, OLD_PLACE) then player.x = new.x end
 	if HasValues(player.castbar, OLD_CASTBAR) then
 		for key in pairs(OLD_CASTBAR) do player.castbar[key] = new.castbar[key] end
 	end
+end
+
+-- Until the same day its bars had two textures with a common gradient, and health and power touched.
+local OLD_STYLE = {healthTexture = "LUIm Flat", powerTexture = "LUIm Flat Lower", castbarTexture = "LUIm Flat"}
+local OLD_GAP, OLD_FOOT, LINE = 2, -2, 2
+
+local function Flatten(profile, new)
+	local function Change(style)
+		for key, old in pairs(OLD_STYLE) do
+			if style[key] == old then style[key] = new.style[key] end
+		end
+	end
+	Change(profile.style)
+	for _, unit in pairs(profile.units) do Change(unit.style) end
+	for _, key in ipairs({"player", "target"}) do
+		local unit = profile.units[key]
+		if unit.power.y == OLD_GAP and unit.foot == OLD_FOOT and unit.health.height > LINE then
+			-- The line takes its place from the health, so that the frame and the power stay where they are.
+			unit.power.y, unit.foot, unit.health.height = 0, 0, unit.health.height - LINE
+		end
+	end
+end
+
+--- Bring a profile up to date that was made before the layout "Compact" changed. Each step happens once in each profile, when that is first
+--- used again. What the player has changed stays. Other layouts follow the default settings by themselves.
+function UnitFrames:UpdateProfile()
+	local profile, compact = self.db.profile, LUIm.db.profile.layout == "compact"
+	local new = compact and LUIm:GetLayoutSettings(self, "compact")
+	if compact and not profile.mirrored then Mirror(profile, new) end
+	if compact and not profile.flat then Flatten(profile, new) end
+	profile.mirrored, profile.flat = true, true
 end
 
 -- ####################################################################################################################

@@ -215,34 +215,5 @@ Write("media/statusbars/smooth.tga", 256, 32, function(x, y)
 	return 0.663 + down * Lerp(-0.105, 0.11, along), 1
 end)
 
--- Nearly flat, but not dead: soft light from above that fades out downwards, and a grain along the bar that is felt more than
--- seen. The numbers are pseudo-random, so that the file is the same every time.
-local seed = 1
-local function Random()
-	seed = seed * 16807 % 2147483647
-	return seed / 2147483647 - 0.5
-end
-local GRAIN = 6 -- how far a speck is drawn out to both sides
-local FLAT_WIDTH, FLAT_HEIGHT = 256, 32
-local grain = {}
-for y = 0, FLAT_HEIGHT - 1 do
-	local specks = {}
-	for x = 0, FLAT_WIDTH - 1 do specks[x] = Random() end
-	grain[y] = {}
-	for x = 0, FLAT_WIDTH - 1 do
-		local sum = 0
-		for offset = -GRAIN, GRAIN do sum = sum + specks[(x + offset) % FLAT_WIDTH] end
-		grain[y][x] = sum / (2 * GRAIN + 1)
-	end
-end
--- One light for two bars that touch: the upper one has the first three quarters of it, the lower one the rest.
-local function WriteFlat(name, first, last)
-	Write("media/statusbars/" .. name .. ".tga", FLAT_WIDTH, FLAT_HEIGHT, function(x, y)
-		local along, down = x / (FLAT_WIDTH - 1), Lerp(first, last, y / (FLAT_HEIGHT - 1))
-		local light = 0.59 - 0.06 * down * down * (3 - 2 * down) -- 0.56 on average, which keeps the colors dark
-		local foot = 1 - 0.05 * math.exp(-((1 - down) / 0.07) ^ 2)
-		return light * foot * Lerp(1.01, 0.99, along) + grain[y][x] * 0.02, 1
-	end)
-end
-WriteFlat("flat", 0, 0.75)
-WriteFlat("flatlower", 0.75, 1)
+-- One even gray, as dark as the "Flat" of SharedMedia.
+Write("media/statusbars/flat.tga", 16, 16, function() return 0.56, 1 end)

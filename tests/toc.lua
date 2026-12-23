@@ -61,4 +61,8 @@ for _, library in ipairs({"LibStub", "CallbackHandler%-1%.0", "AceDB%-3%.0", "Li
 	Check(ReadFile(".pkgmeta"):find("\n  libs/" .. library .. ":\n"), "the packager fetches " .. library)
 end
 
+local required = toc:match("\n## Dependencies: ([^\n]+)\n")
+Check(required == "SharedMedia", "the game does not load LUIm without SharedMedia, in the spelling of its folder")
+Check(ReadFile(".pkgmeta"):find("\nrequired%-dependencies:\n  %- " .. required:lower() .. "\n"), "and the package says so")
+
 print("TOC checks passed: " .. passed)

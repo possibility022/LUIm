@@ -40,7 +40,7 @@ Check(unitframes.db.profile.units.player.x == -200, "also not by a choice")
 Press(game, "Right", "Install")
 local units = unitframes.db.profile.units
 Check(not installer.window:IsShown() and LUIm.db.profile.layout == "compact", "without settings nothing is asked")
-Check(units.player.x == -235 and units.player.foot == -2 and not units.raid.enabled, "the module has its part of the layout")
+Check(units.player.x == -235 and units.player.foot == 0 and not units.raid.enabled, "the module has its part of the layout")
 Check(units.player.width == 250 and units.target.debuffs.enabled, "the rest are the defaults")
 Check(not LUIm.db.profile.accent.custom, "also of the shared settings")
 for key, unit in pairs(unitframes.info.defaults.profile.units) do
@@ -52,7 +52,8 @@ local player = unitframes.frames.player[1]
 Check(player.settings == units.player and player:GetHeight() == 40, "the frames follow at once")
 for _, key in ipairs({"player", "target"}) do
 	local frame = unitframes.frames[key][1]
-	Check(frame.Health:GetBottom() == frame.Power:GetTop() and frame.Power.barTexture:find("flatlower"), "health and power are one piece: " .. key)
+	Check(frame:GetHeight() == 40 and frame.Health:GetBottom() - frame.Power:GetTop() == 2 and frame.Power:GetBottom() == frame:GetBottom(), "a line between health and power, in a frame as high as before: " .. key)
+	Check(frame.Power.barTexture == frame.Health.barTexture and frame.backdrop.fill:GetTexture() ~= frame.Health.barTexture, "with the same texture: " .. key)
 end
 Check(player.Castbar:GetBottom() >= player:GetTop(), "the cast bar stays clear of the frame")
 local target = unitframes.frames.target[1]
@@ -68,8 +69,8 @@ Check(math.abs(middle - player.Castbar:GetRight() - (target.Castbar:GetLeft() - 
 Check(player.Castbar.iconHolder:IsShown() and player.Castbar.iconHolder:GetWidth() == target.Castbar.iconHolder:GetWidth()
 	and math.abs(player.Castbar:GetLeft() - player.Castbar.iconHolder:GetRight() - (target.Castbar:GetLeft() - target.Castbar.iconHolder:GetRight())) < 0.01, "and the icon at the left of both")
 Check(LUIm:GetModule("Bags").db.profile.x == -615 and LUIm:GetModule("Bags").db.profile.y == 217 and LUIm:GetModule("DamageMeter").db.profile.neon == "none", "other modules have their part")
-Check(player.Health:GetHeight() == 30 and player.Power:GetHeight() == 10, "the bars of the player are as high as the ones of the target")
-Check(player.Health.barTexture:find("flat") and player.Castbar.barTexture:find("flat"), "with their texture")
+Check(player.Health:GetHeight() == 28 and player.Power:GetHeight() == 10, "the bars of the player are as high as the ones of the target")
+Check(player.Health.barTexture:find("flat") and player.Castbar.barTexture:find("gradient"), "with their texture")
 for _, layout in ipairs(LUIm.layouts) do
 	local settings = LUIm:GetLayoutSettings(unitframes, layout.id).units
 	Check(settings.target.texts.name.outline == "OUTLINE", "so does the name of the target: " .. layout.id)
@@ -149,6 +150,61 @@ units = unitframes.db.profile.units
 Check(units.player.x == -230 and units.player.castbar.width == 250, "another layout is not touched")
 LUIm.db:SetProfile("Later")
 Check(unitframes.db.profile.units.player.x == -230 and unitframes.db.profile.units.player.castbar.width == 250, "it happens once: who wants the old values can have them")
+
+-- ##### Profiles from before the flat bars ###########################################################################
+do
+	-- As "Compact" was saved, by a version that had already mirrored the cast bars or by an older one.
+	local function Unit(change)
+		local unit = {foot = -2, power = {y = 2}}
+		if change then change(unit) end
+		return unit
+	end
+	local function Saved(mirrored, player, style)
+		return {mirrored = mirrored, style = style or {healthTexture = "LUIm Flat", powerTexture = "LUIm Flat Lower", castbarTexture = "LUIm Flat"},
+			units = {player = player or Unit(), target = Unit(), focus = {style = {own = true, healthTexture = "LUIm Flat", powerTexture = "LUIm Smooth"}}}}
+	end
+	local profiles = {
+		Default = Saved(true), Older = Saved(nil),
+		Texture = Saved(true, nil, {healthTexture = "LUIm Neon Bar", powerTexture = "LUIm Flat Lower", castbarTexture = "Blizzard", borderSize = 9}),
+		Taller = Saved(true, Unit(function(unit) unit.health = {height = 50} end)),
+		Moved = Saved(true, Unit(function(unit) unit.power.y = 5 end)),
+		Lui = {mirrored = true, style = {healthTexture = "LUIm Flat"}, units = {player = Unit()}},
+	}
+	local saved = {profileKeys = {}, profiles = {}, namespaces = {UnitFrames = {profiles = profiles}}}
+	for name in pairs(profiles) do saved.profiles[name] = {installed = true, layout = name == "Lui" and "lui" or "compact"} end
+	local game, LUIm, _, unitframes = Start({savedVariables = saved})
+	local function Use(name)
+		LUIm.db:SetProfile(name)
+		game.ui.Update(1)
+		Check(#game.ui.errors == 0, "no errors with the profile " .. name .. ": " .. tostring(game.ui.errors[1]))
+		local profile = unitframes.db.profile
+		return profile.style, profile.units, unitframes.frames.player[1]
+	end
+	for _, name in ipairs({"Default", "Older"}) do
+		local style, units, player = Use(name)
+		Check(style.healthTexture == "Flat" and style.powerTexture == "Flat" and style.castbarTexture == "LUIm Gradient", "the bars get the flat texture: " .. name)
+		for _, key in ipairs({"player", "target"}) do
+			local unit = units[key]
+			Check(unit.health.height == 28 and unit.power.height == 10 and unit.power.y == 0 and unit.foot == 0, "and the line between them: " .. name .. " " .. key)
+		end
+		Check(player:GetHeight() == 40 and player.Power:GetHeight() == 10 and player.Power:GetBottom() == player:GetBottom(), "the frame and the power stay as they were: " .. name)
+		Check(units.focus.style.healthTexture == "Flat" and units.focus.style.powerTexture == "LUIm Smooth", "so does a style of a single unit, but not its other texture: " .. name)
+	end
+	local style, units = Use("Texture")
+	Check(style.healthTexture == "LUIm Neon Bar" and style.powerTexture == "Flat" and style.castbarTexture == "Blizzard" and style.borderSize == 9 and units.player.foot == 0, "what the player has chosen stays")
+	local _, taller, player = Use("Taller")
+	Check(taller.player.health.height == 48 and player:GetHeight() == 60 and player.Power:GetBottom() == player:GetBottom(), "a frame with another height keeps it")
+	_, units = Use("Moved")
+	Check(units.player.power.y == 5 and units.player.foot == -2 and units.player.health.height == 30 and units.target.foot == 0, "bars that were moved are left alone")
+	style, units = Use("Lui")
+	Check(style.healthTexture == "LUIm Flat" and style.powerTexture == "Flat" and units.player.foot == -2, "in another layout only the default changes")
+	units = select(2, Use("Default"))
+	units.player.power.y, units.player.foot = 2, -2
+	unitframes.db.profile.style.healthTexture = "LUIm Flat"
+	Use("Lui")
+	style, units = Use("Default")
+	Check(units.player.foot == -2 and style.healthTexture == "LUIm Flat", "it happens once")
+end
 
 -- ##### Not now ######################################################################################################
 game, LUIm, installer = Start()

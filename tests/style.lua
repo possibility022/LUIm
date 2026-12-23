@@ -6,7 +6,7 @@ local LUIm, ui, env = game.LUIm, game.ui, game.env
 game.Login()
 
 -- ##### Textures #####################################################################################################
-for _, medium in ipairs({{"border", "LUIm Glow", 128, 16}, {"statusbar", "LUIm Gradient", 64, 64}, {"statusbar", "LUIm Smooth", 256, 32}}) do
+for _, medium in ipairs({{"border", "LUIm Glow", 128, 16}, {"statusbar", "LUIm Gradient", 64, 64}, {"statusbar", "LUIm Smooth", 256, 32}, {"statusbar", "LUIm Flat", 16, 16}}) do
 	local kind, name, width, height = unpack(medium)
 	local path = LUIm:GetMedia(kind, name)
 	local file = io.open(((path or ""):gsub("^Interface\\AddOns\\LUIm\\", ""):gsub("\\", "/")), "rb")
@@ -16,6 +16,13 @@ for _, medium in ipairs({{"border", "LUIm Glow", 128, 16}, {"statusbar", "LUIm G
 	Check(data:byte(3) == 2 and data:byte(17) == 32, name .. " is an uncompressed TGA with alpha")
 	Check(data:byte(13) + data:byte(14) * 256 == width and data:byte(15) + data:byte(16) * 256 == height, name .. " has its size")
 	Check(#data == 18 + width * height * 4, name .. " is complete")
+	if name == "LUIm Flat" then Check(data:sub(19) == ("\143\143\143\255"):rep(width * height), "it is one even gray") end
+end
+do -- "Flat" is in the addon SharedMedia, which is not here.
+	Check(LUIm:GetMedia("statusbar", "Flat") == LUIm:GetMedia("statusbar", "LUIm Flat"), "without its texture there is one that looks the same")
+	Check(LUIm:GetMedia("statusbar", "LUIm Flat Lower") == LUIm:GetMedia("statusbar", "LUIm Flat"), "and for one that LUIm had before")
+	env.LibStub("LibSharedMedia-3.0"):Register("statusbar", "Flat", "Interface\\AddOns\\SharedMedia\\statusbar\\Flat")
+	Check(LUIm:GetMedia("statusbar", "Flat") == "Interface\\AddOns\\SharedMedia\\statusbar\\Flat", "with it, it is used")
 end
 
 -- ##### Backdrop #####################################################################################################
