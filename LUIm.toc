@@ -112,6 +112,9 @@ modules\gameframes\timers.lua
 modules\gameframes\eye.lua
 modules\gameframes\places.lua
 modules\gameframes\options.lua
+modules\raidmenu\raidmenu.lua
+modules\raidmenu\menu.lua
+modules\raidmenu\options.lua
 modules\extras\extras.lua
 modules\extras\invite.lua
 modules\extras\messages.lua

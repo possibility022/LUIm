@@ -133,6 +133,7 @@ local function Square(x, y) return {x, y, x + 6, y, x + 6, y + 6, x, y + 6, x, y
 WriteIcon("chat", {{3, 4, 21, 4, 21, 16, 11, 16, 6, 20, 6, 16, 3, 16, 3, 4}})
 WriteIcon("damage", {{4, 20, 4, 12}, {10, 20, 10, 5}, {16, 20, 16, 9}, {3, 20, 21, 20}})
 WriteIcon("raid", {Square(4, 4), Square(14, 4), Square(4, 14), Square(14, 14)})
+WriteIcon("none", {{5, 5, 19, 19}, {5, 19, 19, 5}})
 -- A warning: who has the enemy's attention.
 WriteIcon("threat", {{12, 3.5, 21.5, 20, 2.5, 20, 12, 3.5, round = true}, {12, 9.5, 12, 13.5, round = true, half = 1.2}, Dot(12, 17, 1.3)})
 -- The menu.
