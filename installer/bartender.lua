@@ -491,7 +491,9 @@ local function FindProblems(id, layout, spaced, fresh)
 		MoveAside(settings.units, places or fresh and GetInstalledPlaces(db:GetCurrentProfile()))
 		return settings
 	end)
-	local quests = _G.ObjectiveTrackerFrame -- below the minimap of the game, where the columns are
+	-- The list of quests of the game is below its minimap, where the columns are. With the one of LUIm, which is among the areas, it is only there now and then.
+	local own = LUIm:GetModule("Quests")
+	local quests = not (fresh and Installer.IsModuleChosen(own) or not fresh and own.enabled) and _G.ObjectiveTrackerFrame
 	local left, bottom, right, top
 	if quests and quests:IsShown() then left, bottom, right, top = LUIm.GetArea(quests) end
 	if left then areas[#areas + 1] = {title = L["the list of quests"], left = left, bottom = bottom, right = right, top = top} end
@@ -535,7 +537,7 @@ local function DescribeChoice()
 	local source = LUIm.db.global.profileCopies[SAVED][copy]
 	local installed = GetInstalled(copy)
 	if IsMoving() then
-		return L["Spells and keys stay on their bars. Bars without a place in the picture, the bags and the menu of Bartender4 stay where they are. Frames of bosses and arena enemies that the columns would cover move to the left of them. The list of quests, the chat and the damage meter belong to the game: its Edit Mode moves them. To go back, choose your old profile in Bartender4."]
+		return L["Spells and keys stay on their bars. Bars without a place in the picture, the bags and the menu of Bartender4 stay where they are. Frames of bosses and arena enemies that the columns would cover move to the left of them. The chat and the damage meter belong to the game: its Edit Mode moves them. So does the game's own list of quests, which you see when it has something that the one of LUIm does not show. To go back, choose your old profile in Bartender4."]
 	elseif installed then
 		return L["\"Current\" leaves the bars where they are now; \"%s\" was installed last. Choose that again after a change of the layout. To get your own places back, choose the profile \"%s\" in Bartender4."]:format(GetArrangement(installed.id).title, source or "?")
 	end
