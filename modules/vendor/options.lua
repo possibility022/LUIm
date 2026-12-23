@@ -182,7 +182,9 @@ local function CreateItemList(info)
 				line.frame:SetHeight(LINE)
 				line.icon:SetTexture((select(5, _G.C_Item.GetItemInfoInstant(item.id))))
 				line.name:SetText(item.name)
-				if item.quality then line.name:SetTextColor(_G.C_Item.GetItemQualityColor(item.quality)) else line.name:SetTextColor(0.8, 0.8, 0.8) end
+				local r, g, b = 0.8, 0.8, 0.8
+				if item.quality then r, g, b = _G.C_Item.GetItemQualityColor(item.quality) end -- there is a fourth value, which is no opacity
+				line.name:SetTextColor(r, g, b)
 				if line.count then line.count:SetValue(list[item.id]) end
 				line.frame:Show()
 			end
