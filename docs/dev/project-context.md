@@ -10,8 +10,8 @@ Corrections that are open: [chat](plans/chat-fixes.md), [color of the experience
 Added on 2026-12-23, not started, from the modules of LUI that were missing: [list of quests](plans/quests.md),
 [small frames of the game](plans/game-frames.md), [menu for groups](plans/raid-menu.md), [sharing profiles](plans/profile-sharing.md),
 [small extras](plans/extras.md). New as well: [talking to characters](plans/dialogs.md), [XLoot in the installer](plans/xloot.md). Not wanted: themes, the side pictures of LUI and panels behind the raid frames.
-Written, not tried in the game: [corrections for the layout "Compact"](plans/compact-layout.md), [friends, guild and clicks on the dock](plans/people-fixes.md), [what follows from the owner's decisions](plans/follow-ups.md) about bags, vendor and damage meter.
-Next: [the buttons of addons](plans/addon-buttons-fixes.md), [corrections for bags and dock](plans/bags-dock-fixes.md), then [one window for all items](plans/one-items-window.md) and [one window at the bank in Forever](plans/bank-window.md).
+Written, not tried in the game: [corrections for the layout "Compact"](plans/compact-layout.md), [friends, guild and clicks on the dock](plans/people-fixes.md), [the buttons of addons](plans/addon-buttons-fixes.md), [what follows from the owner's decisions](plans/follow-ups.md) about bags, vendor and damage meter.
+Next: [corrections for bags and dock](plans/bags-dock-fixes.md), then [one window for all items](plans/one-items-window.md) and [one window at the bank in Forever](plans/bank-window.md).
 Last of all, after every other plan: [three rounds for the settings of every module](plans/settings-rounds.md).
 
 Looked into and dropped: [scrolling combat text](plans/combat-text.md).
@@ -450,10 +450,11 @@ To check in the game, in Forever first:
 
 Buttons of addons (2026-12-22): the last entry of the dock, `modules/dock/buttons.lua`, opens a panel with the buttons that addons put at the minimap, in
 two rows and in the look of the icons, see [plans/addon-buttons.md](plans/addon-buttons.md). `core/mapbuttons.lua` finds them, also for the minimap module,
-which takes them along when the size of the map changes. LUIm neither shows nor hides a button: what an addon or the player hid stays away. Checked offline and in
+which takes them along when the size of the map changes. LUIm neither shows nor hides a button at the map. The panel also has those that are hidden there and the launchers of
+addons without a button (2026-12-23), see [plans/addon-buttons-fixes.md](plans/addon-buttons-fixes.md), which has what to check for them. Checked offline and in
 the simulator, for Forever also with real copies of BugTabs, Kui Nameplates, DeathNote and Masque, for Retail with stand-ins only.
 
-To check in the game, in Forever first. Kui Nameplates, OpenMap and BugTabs have their button turned off in their settings; turn them on for this:
+To check in the game, in Forever first. Kui Nameplates and BugTabs have their button turned off in their settings; turn them on for this:
 
 - After the login no button is left at the minimap, except those that are protected. The panel opens under the mouse, and by a click with the option.
 - Left, right and middle click, tooltip and menu of every button. The menu of Spoken opens at its icon. The panel stays while a menu of the game is

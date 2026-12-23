@@ -67,4 +67,4 @@ the one for friends and guild in the TOC.
 - The tooltips of some addons say that the button can be dragged; in the panel it cannot.
 - A button that its addon first shows later is at the map until the panel is opened the next time.
 
-- What the player hid in an addon (`db.hide`) stays hidden. LUIm does not write to the settings of other addons.
+- What the player hid in an addon (`db.hide`) stays hidden at the map, but is in the panel since [addon-buttons-fixes.md](addon-buttons-fixes.md). LUIm does not write to the settings of other addons.

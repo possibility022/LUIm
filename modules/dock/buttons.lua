@@ -2,7 +2,11 @@
 ---
 --- A button of the library LibDBIcon gets a stand-in: an icon of LUIm that passes clicks and tooltip on to its addon, while the original is in a
 --- hidden frame. A button that an addon made by itself moves into the panel and is dressed like the others. In both cases the addon goes on showing
---- and hiding its button as before, and that is how LUIm knows whether the player wants it. Nothing is written to the settings of an addon.
+--- and hiding its button as before. Nothing is written to the settings of an addon.
+---
+--- Players who like a clean map have hidden most buttons there, so a stand-in is also in the panel when its original is hidden, which it stays. The same
+--- for addons that have no button at all, but say with a "launcher" of the library LibDataBroker what a click on one would do. A button that an addon made by
+--- itself is left alone while it is hidden: only the addon can show it.
 ---
 --- LUIm looks for buttons after the login, when an addon was loaded, and whenever the panel opens; then it also puts back what an addon moved in the
 --- meantime. An addon that gives its button another parent wants to have it: that one stays at the map until the panel is turned on anew. So nobody
@@ -22,6 +26,7 @@ local ceil, floor, ipairs, max, min, pairs, sort, type, unpack = math.ceil, math
 
 local ICON, SPACE, PADDING = 28, 5, 10 -- space between the icons as between auras; padding around all of them
 local ROWS = 2
+local EMPTY_WIDTH = 260 -- of the text in place of the icons
 local MARGIN = 8 -- to the ends of the screen
 local EDGE = 2 -- of LUIm:CreateIcon
 local CROP = 0.08 -- the same
@@ -35,13 +40,14 @@ local ROUND_NAMES = {"minimap%-trackingborder", "ui%-minimap%-background"}
 ---@class LUImAddonButton
 ---@field key string @ saved in the settings when the button stays at the map
 ---@field title string
----@field button Button @ the one of the addon
----@field library boolean? @ made by LibDBIcon, which means that it has a stand-in
+---@field button Button? @ the one of the addon
+---@field own boolean? @ the addon made it by itself. All others have a stand-in
+---@field launcher table? @ of LibDataBroker, for an addon without a button
 ---@field slot Button? @ the icon it has in the panel
 ---@field kept table? @ how it was, while the panel has it
 ---@field refused boolean? @ its addon took it back
 
-local items = {} ---@type table<Button, LUImAddonButton>
+local items = {} ---@type table<Button|table, LUImAddonButton> @ by the button or the launcher
 local slots = {} -- the icons in the panel, reused
 local attic -- a hidden frame for the originals
 local home -- the part of the panel where the other buttons are while they are shown
@@ -52,24 +58,57 @@ local entry
 -- ##### Finding ######################################################################################################
 -- ####################################################################################################################
 
-local function AddItem(button, key, title, library)
-	if not items[button] then items[button] = {key = key, title = title, button = button, library = library} end
-end
+-- Only there when another addon brought it.
+local function GetBroker() return LibStub("LibDataBroker-1.1", true) end
 
 local function FindItems()
-	for name, button in pairs(LUIm.GetIconLibraryButtons()) do AddItem(button, name, name, true) end
+	for name, button in pairs(LUIm.GetIconLibraryButtons()) do
+		if not items[button] then items[button] = {key = name, title = name, button = button} end
+	end
 	for _, button in ipairs(LUIm.FindMapButtons()) do
-		local name = button:GetName()
-		local title = name:gsub("_?MinimapButton_?", "")
-		AddItem(button, name, title ~= "" and title or name)
+		if not items[button] then
+			local name = button:GetName()
+			local title = name:gsub("_?MinimapButton_?", "")
+			items[button] = {key = name, title = title ~= "" and title or name, button = button, own = true}
+		end
+	end
+	local broker = GetBroker()
+	if not broker or type(broker.DataObjectIterator) ~= "function" then return end
+	for name, object in broker:DataObjectIterator() do
+		if not items[object] and object.type == "launcher" then items[object] = {key = name, title = name, launcher = object} end
 	end
 end
 
--- Whether the addon shows its button. In the hidden frames the button keeps that state.
-local function IsUsed(item)
-	local settings = item.button.db
-	return item.button:IsShown() and not (item.library and type(settings) == "table" and settings.hide)
+-- What says how a stand-in looks and what it does.
+local function GetObject(item) return item.launcher or item.button.dataObject end
+
+-- Whether the addon of a launcher has a button too. One that it made by itself only counts while it is shown.
+local function HasButton(item)
+	local title = item.title:lower()
+	for _, other in pairs(items) do
+		if other.own then
+			if other.button:IsShown() and other.title:lower() == title then return true end
+		elseif other.button and (other.key == item.key or other.button.dataObject == item.launcher) then
+			return true
+		end
+	end
+	return false
 end
+
+-- Whether it can be in the panel at all. In the hidden frames a button keeps the state its addon gives it.
+local function IsThere(item)
+	if item.own then return item.button:IsShown() end
+	local launcher = item.launcher
+	return not launcher or launcher.icon ~= nil and launcher.OnClick ~= nil and not HasButton(item)
+end
+
+local function IsHiddenAtMap(item)
+	if item.launcher then return true end
+	local settings = item.button.db
+	return not item.button:IsShown() or not item.own and type(settings) == "table" and settings.hide
+end
+
+local function IsUsed(item) return IsThere(item) and (Dock.db.profile.buttonsHidden or not IsHiddenAtMap(item)) end
 
 local function IsBefore(a, b)
 	local first, second = a.title:lower(), b.title:lower()
@@ -174,7 +213,7 @@ local function Take(item)
 	-- By how it was next to the map, because the minimap of LUIm changes the level and the strata of the map.
 	local kept = {parent = button:GetParent(), level = button:GetFrameLevel() - map:GetFrameLevel(), strata = strata ~= map:GetFrameStrata() and strata or nil}
 	item.kept = kept
-	if not item.library then
+	if item.own then
 		Dress(button, kept)
 		LUIm.movedMapButtons[button] = true
 	end
@@ -196,6 +235,19 @@ local function GiveBack(item)
 	end
 end
 
+local function UpdateItem(item)
+	if item.kept and item.button:GetParent() ~= item.kept.home then
+		item.refused = true
+		LUIm.Call(GiveBack, item)
+	end
+	local wanted = entry.running and not item.refused and not Dock.db.profile.buttonsOut[item.key] and not item.button:IsProtected()
+	if wanted and not item.kept then
+		LUIm.Call(Take, item)
+	elseif item.kept and not wanted then
+		LUIm.Call(GiveBack, item)
+	end
+end
+
 --- Look for buttons, and take or give back what is not where it should be.
 function Dock.UpdateButtons()
 	if not _G.Minimap then return end
@@ -204,18 +256,8 @@ function Dock.UpdateButtons()
 		attic:Hide()
 	end
 	FindItems()
-	local out = Dock.db.profile.buttonsOut
 	for _, item in pairs(items) do
-		if item.kept and item.button:GetParent() ~= item.kept.home then
-			item.refused = true
-			LUIm.Call(GiveBack, item)
-		end
-		local wanted = entry.running and not item.refused and not out[item.key] and not item.button:IsProtected()
-		if wanted and not item.kept then
-			LUIm.Call(Take, item)
-		elseif item.kept and not wanted then
-			LUIm.Call(GiveBack, item)
-		end
+		if item.button then UpdateItem(item) end
 	end
 end
 
@@ -260,7 +302,7 @@ local function Enter(slot)
 	SetLit(slot, true)
 	local item = slot.item
 	slot.entered = item
-	local object = item.button.dataObject
+	local object = GetObject(item)
 	if object.OnTooltipShow then
 		ShowTooltip(slot, object.OnTooltipShow)
 	elseif object.OnEnter then
@@ -276,7 +318,7 @@ local function EndEnter(slot)
 	slot.entered = nil
 	SetLit(slot, false)
 	if GameTooltip:IsOwned(slot) then GameTooltip:Hide() end
-	local object = item and item.button.dataObject
+	local object = item and not item.own and GetObject(item)
 	if object and object.OnLeave then LUIm.Call(object.OnLeave, slot) end
 end
 
@@ -287,7 +329,7 @@ end
 
 local function Click(slot, ...)
 	local item = slot.item
-	local object = item.button.dataObject
+	local object = GetObject(item)
 	-- Some addons open their menu at the original. It cannot be seen, but the menu is in the right place then.
 	if item.kept then Tie(item, slot) end
 	if object.OnClick then LUIm.Call(object.OnClick, slot, ...) end
@@ -314,8 +356,8 @@ local function CreateSlot(index)
 end
 
 -- The picture of a stand-in, as the original has it: DeathNote for example makes its own paler while its alarm is off.
-local function PaintIcon(slot, button)
-	local object, original = button.dataObject, button.icon
+local function PaintIcon(slot, item)
+	local object, original = GetObject(item), item.button and item.button.icon
 	local coords = object.iconCoords
 	local left, right, top, bottom = 0, 1, 0, 1
 	if type(coords) == "table" and #coords == 4 then left, right, top, bottom = unpack(coords) end
@@ -358,11 +400,11 @@ local function FillSlot(slot, item)
 	if moved then EndEnter(slot) end
 	slot.item, item.slot = item, slot
 	SetLit(slot, slot:IsMouseOver())
-	slot.icon:SetShown(item.library == true)
-	slot:EnableMouse(item.library == true)
-	if item.library then PaintIcon(slot, item.button) else PlaceButton(item, slot) end
+	slot.icon:SetShown(not item.own)
+	slot:EnableMouse(not item.own)
+	if item.own then PlaceButton(item, slot) else PaintIcon(slot, item) end
 	slot:Show()
-	if moved and item.library and slot:IsMouseOver() then Enter(slot) end
+	if moved and not item.own and slot:IsMouseOver() then Enter(slot) end
 end
 
 local function GetPanel()
@@ -371,20 +413,37 @@ local function GetPanel()
 	panel.empty = Dock.CreateText(panel)
 	LUIm.SetFont(panel.empty, 11)
 	panel.empty:SetTextColor(0.6, 0.6, 0.6)
-	panel.empty:SetText(L["No addon has a button here."])
-	panel.empty:SetPoint("CENTER", panel, "CENTER", 0, 0)
+	panel.empty:SetJustifyH("LEFT")
+	panel.empty:SetWordWrap(true)
+	panel.empty:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING, -PADDING)
+	panel.empty:SetWidth(EMPTY_WIDTH)
 	home = CreateFrame("Frame", nil, panel)
 	home:SetAllPoints(panel)
 	return panel
 end
 
+-- Why there is nothing in the panel, and where to look.
+local function GetEmptyText()
+	local out, hidden = false, false
+	for _, item in pairs(items) do
+		if IsThere(item) then
+			if Dock.db.profile.buttonsOut[item.key] then out = true elseif not IsUsed(item) then hidden = true end
+		end
+	end
+	if hidden then return L["Your addons have buttons, but they are hidden at the minimap. \"Also buttons that are hidden at the minimap\" in the settings of the dock brings them here."] end
+	if out then return L["All buttons are taken out of the panel. Choose some at \"Addons in the panel\" in the settings of the dock."] end
+	return L["No addon has a button for the minimap or for panels like this one. Some addons turn theirs off by themselves: look in their settings."]
+end
+
 -- The rows are filled one after the other. There are only more than two when they would be wider than the screen.
 local function Draw()
 	Dock.UpdateButtons()
-	local shown = {}
+	local shown, out = {}, Dock.db.profile.buttonsOut
 	for _, item in pairs(items) do
 		item.slot = nil
-		if item.kept and IsUsed(item) and not IsLocked(item.button) then
+		if item.launcher then
+			if IsUsed(item) and not out[item.key] then shown[#shown + 1] = item end
+		elseif item.kept and IsUsed(item) and not IsLocked(item.button) then
 			shown[#shown + 1] = item
 		elseif item.kept then
 			SetHome(item, attic) -- otherwise it would appear somewhere in the panel when its addon shows it
@@ -409,7 +468,8 @@ local function Draw()
 
 	panel.empty:SetShown(#shown == 0)
 	if #shown == 0 then
-		panel:SetSize(floor(panel.empty:GetUnboundedStringWidth() + 1.5) + 2 * PADDING, ICON + 2 * PADDING)
+		panel.empty:SetText(GetEmptyText())
+		panel:SetSize(EMPTY_WIDTH + 2 * PADDING, floor(panel.empty:GetStringHeight() + 1.5) + 2 * PADDING)
 	else
 		panel:SetSize(columns * (ICON + SPACE) - SPACE + 2 * PADDING, rows * (ICON + SPACE) - SPACE + 2 * PADDING)
 	end
@@ -424,10 +484,10 @@ local ATTRIBUTES = {"icon", "iconCoords", "iconR", "iconG", "iconB"}
 
 -- The libraries can come with an addon that is loaded later, so this is tried again. Listening twice is the same as once.
 local function Listen()
-	local icons, broker = LUIm.GetIconLibrary(), LibStub("LibDataBroker-1.1", true)
-	if not icons or not icons.RegisterCallback then return end
-	icons.RegisterCallback(LISTENER, "LibDBIcon_IconCreated", UpdateSoon)
+	local icons, broker = LUIm.GetIconLibrary(), GetBroker()
+	if icons and icons.RegisterCallback then icons.RegisterCallback(LISTENER, "LibDBIcon_IconCreated", UpdateSoon) end
 	if not broker or not broker.RegisterCallback then return end
+	broker.RegisterCallback(LISTENER, "LibDataBroker_DataObjectCreated", UpdateSoon)
 	for _, name in ipairs(ATTRIBUTES) do
 		broker.RegisterCallback(LISTENER, "LibDataBroker_AttributeChanged__" .. name, function()
 			if panel and panel:IsShown() then UpdateSoon() end
@@ -436,14 +496,14 @@ local function Listen()
 end
 
 local function StopListening()
-	local icons, broker = LUIm.GetIconLibrary(), LibStub("LibDataBroker-1.1", true)
+	local icons, broker = LUIm.GetIconLibrary(), GetBroker()
 	if icons and icons.UnregisterAllCallbacks then icons.UnregisterAllCallbacks(LISTENER) end
 	if broker and broker.UnregisterAllCallbacks then broker.UnregisterAllCallbacks(LISTENER) end
 end
 
 entry = {
 	id = "buttons", title = L["Buttons of addons"], icon = "addons", place = "dock",
-	desc = L["Opens a panel with the buttons that addons put at the minimap."],
+	desc = L["Opens a panel with the buttons that addons put at the minimap, also with those that are hidden there."],
 	available = function() return _G.Minimap ~= nil end,
 	events = {"PLAYER_ENTERING_WORLD", "ADDON_LOADED"},
 	getPanel = GetPanel, draw = Draw,
@@ -478,7 +538,7 @@ local function GetChoices()
 	FindItems()
 	local list, choices = {}, {}
 	for _, item in pairs(items) do
-		if IsUsed(item) then list[#list + 1] = item end
+		if IsThere(item) then list[#list + 1] = item end
 	end
 	sort(list, IsBefore)
 	for i, item in ipairs(list) do choices[i] = {value = item.key, text = item.title} end
@@ -492,7 +552,14 @@ function Dock:CreateButtonsSection()
 			get = function() return not IsOff() end, set = function(on) self:MoveEntry(entry.id, on and 1 or "off") end},
 		{kind = "toggle", name = L["Open the panel by a click"], desc = L["Otherwise it opens under the mouse."], disabled = IsOff,
 			get = function() return self.db.profile.buttonsByClick end, set = function(value) self.db.profile.buttonsByClick = value end},
-		{kind = "dropdown", name = L["Addons in the panel"], desc = L["The buttons of the others stay at the minimap."], wide = true, multi = true,
+		{kind = "toggle", name = L["Also buttons that are hidden at the minimap"], disabled = IsOff,
+			desc = L["Those you have hidden there in the settings of their addon, and those of addons that only have one for panels like this. At the minimap they stay hidden."],
+			get = function() return self.db.profile.buttonsHidden end,
+			set = function(value)
+				self.db.profile.buttonsHidden = value
+				UpdateSoon()
+			end},
+		{kind = "dropdown", name = L["Addons in the panel"], desc = L["The buttons of the others stay as they are at the minimap."], wide = true, multi = true,
 			items = GetChoices, disabled = IsOff,
 			get = function(key) return not self.db.profile.buttonsOut[key] end,
 			set = function(key, checked)

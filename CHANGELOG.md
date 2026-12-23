@@ -34,7 +34,7 @@
 - Friends and guild on the dock: how many are online, and a list of them under the mouse or by a click, with level, zone, note and rank, the message of the
   day, and friends in other games. A click on a name whispers, with Alt it invites. A click on the number opens the window of the game.
 - Buttons of addons in the dock: a panel, under the mouse or by a click, takes the buttons that addons put at the minimap. Which addons are in it can be
-  chosen; the others stay at the map.
+  chosen; the others stay at the map. Buttons that are hidden at the map are in it too, and addons that only have one for panels like this; a setting leaves them out.
 - Minimap: a square map with neon corners in the accent color. The name of the zone and the coordinates appear under the mouse, a right click opens the
   tracking menu, mail and other signs of the game are on the map. Size and place can be changed, and it can be dragged when it is unlocked.
 - Bags: everything you carry in one window, in groups that can be folded, turned off and put into another order. Sorted by kind, price, quality or name; the prices are

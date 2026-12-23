@@ -26,6 +26,13 @@ local function Client(game, options)
 	function client.Library()
 		local broker = env.LibStub:NewLibrary("LibDataBroker-1.1", 1)
 		broker.callbacks = env.LibStub("CallbackHandler-1.0"):New(broker)
+		local dataObjects = {}
+		function broker.NewDataObject(_, name, object)
+			dataObjects[name] = object
+			broker.callbacks:Fire("LibDataBroker_DataObjectCreated", name, object)
+			return object
+		end
+		function broker.DataObjectIterator() return pairs(dataObjects) end
 		local icons = env.LibStub:NewLibrary("LibDBIcon-1.0", 1)
 		icons.callbacks, icons.radius = env.LibStub("CallbackHandler-1.0"):New(icons), 5
 		local buttons = {}
@@ -62,6 +69,12 @@ local function Client(game, options)
 		end
 		client.icons, client.broker = icons, broker
 		return icons
+	end
+	-- What an addon tells the library that is only for its look and its click.
+	function client.Launcher(name, more)
+		local object = {type = "launcher", icon = name .. ".tga", OnClick = function(frame, mouse) client.clicks[#client.clicks + 1] = {name, frame, mouse} end}
+		for key, value in pairs(more or {}) do object[key] = value or nil end
+		return client.broker:NewDataObject(name, object)
 	end
 	function client.Add(name, db, more)
 		local object = {icon = name .. ".tga", OnClick = function(frame, mouse) client.clicks[#client.clicks + 1] = {name, frame, mouse} end,
@@ -179,6 +192,7 @@ for _, forever in ipairs({false, true}) do
 	end, modules = {Minimap = false}})
 	local ui, env, map = game.ui, game.env, game.env.Minimap
 	local cell = dock.entryCells.buttons
+	dock.db.profile.buttonsHidden = false -- there is a part of its own for the others below
 	local spoken, hidden = client.icons:GetMinimapButton("Spoken"), client.icons:GetMinimapButton("Hidden")
 	Check(cell:IsVisible() and not cell.label and Near(cell:GetRight(), dock.frame:GetRight()), "an icon at the right end of the dock")
 	Check(not env.LUImDockButtons, "no panel in advance")
@@ -189,7 +203,7 @@ for _, forever in ipairs({false, true}) do
 
 	ui.Enter(cell)
 	local panel = env.LUImDockButtons
-	Check(panel:IsVisible() and Names(game) == "bartender,Kui,Spoken", "it opens under the mouse, sorted, without the hidden one: " .. Names(game))
+	Check(panel:IsVisible() and Names(game) == "bartender,Kui,Spoken", "it opens under the mouse, sorted, without the hidden one if that is not wanted: " .. Names(game))
 	CheckOnScreen(game, "three")
 	local slots = Slots(game)
 	Check(Near(slots[1]:GetTop(), slots[2]:GetTop()) and slots[3]:GetTop() < slots[1]:GetBottom() and Near(slots[3]:GetLeft(), slots[1]:GetLeft()), "two rows")
@@ -309,6 +323,7 @@ for _, forever in ipairs({false, true}) do
 	ui.Update(0)
 	Check(not spoken:IsVisible() and next(dock.db.profile.buttonsOut, next(dock.db.profile.buttonsOut)) == nil, "and return")
 	game.LUIm.db:SetProfile("Other")
+	dock.db.profile.buttonsHidden = false
 	ui.Update(0)
 	Check(not own:IsVisible(), "another profile")
 	rows["Open the panel by a click"].set(true)
@@ -359,6 +374,138 @@ for first = 0, 3 do
 		CheckAll(("start %d, step %d"):format(first, step))
 	end
 	Check(#ui.errors == 0, ui.errors[1])
+end
+
+-- ##### Hidden at the map #############################################################################################
+for _, forever in ipairs({false, true}) do
+	local hiddenSettings = {hide = true, minimapPos = 10}
+	local game, dock, client = Start({forever = forever, modules = {Minimap = false}, prepare = function(client)
+		client.Library()
+		client.hidden = client.Add("Spoken", hiddenSettings)
+		client.Launcher("Prat")
+		client.Launcher("Memory", {type = "data source"})
+		client.Launcher("NoClick", {OnClick = false})
+		client.Launcher("NoIcon", {icon = false})
+		-- Both a launcher and a button of the library, with the same table and with another one.
+		local both = client.Launcher("Both")
+		client.icons:Register("Both", both, {hide = true})
+		client.icons:Register("BothButton", client.Launcher("BothOther"), {})
+		client.Launcher("Twice")
+		client.icons:Register("Twice", {icon = "x"}, {hide = true})
+		-- A button of its own beside the launcher, once shown and once turned off by the addon; and one that is turned off without a launcher.
+		client.Launcher("OpenMap")
+		client.map = client.Own("OpenMapMinimapButton")
+		client.map:Hide()
+		client.Launcher("Kui")
+		client.own = client.Own("KuiMinimapButton")
+		client.bug = client.Own("BugMinimapButton")
+		client.bug:Hide()
+	end})
+	local ui, env, map = game.ui, game.env, game.env.Minimap
+	local cell = dock.entryCells.buttons
+	ui.Enter(cell)
+	local panel = env.LUImDockButtons
+	local ALL = "Both,BothButton,Kui,OpenMap,Prat,Spoken,Twice"
+	Check(Names(game) == ALL, "hidden buttons and launchers, each addon once: " .. Names(game))
+	CheckOnScreen(game, "hidden")
+	Check(hiddenSettings.hide and next(hiddenSettings, next(hiddenSettings, next(hiddenSettings))) == nil and not client.hidden:IsShown() and not client.map:IsShown()
+		and not client.bug:IsShown(), "nothing of the addons was changed")
+	local function Slot(name)
+		for _, slot in ipairs(Slots(game)) do if slot.item.title == name then return slot end end
+	end
+	Check(Slot("Prat").icon:IsShown() and Slot("Prat").icon.texture == "Prat.tga" and Slot("Spoken").icon.texture == "Spoken.tga", "with their pictures")
+	Check(client.own:IsVisible() and not Slot("Kui").icon:IsShown(), "the button of the addon is used where it is shown")
+
+	-- Clicks, menu and tooltip.
+	ui.Enter(Slot("Prat"))
+	Check(env.GameTooltip.lines[1] == "Prat", "a tooltip with the name if the addon has none")
+	ui.Run(Slot("Prat"), "OnClick", "RightButton")
+	Check(client.clicks[1][1] == "Prat" and client.clicks[1][3] == "RightButton", "a launcher is clicked")
+	ui.Leave(Slot("Prat"))
+	ui.Enter(Slot("Spoken"))
+	Check(env.GameTooltip.lines[1] == "Spoken tip", "the tooltip of the addon")
+	ui.Run(Slot("Spoken"), "OnClick", "LeftButton")
+	Check(client.clicks[2][1] == "Spoken", "a hidden button is clicked")
+	-- Spoken opens its menu a moment later at the original.
+	ui.Update(0.05)
+	local slot, scale = Slot("Spoken"), panel:GetScale()
+	Check(Near(client.hidden:GetLeft() + client.hidden:GetWidth() / 2, (slot:GetLeft() + 14) * scale) and Near(client.hidden:GetTop() - client.hidden:GetHeight() / 2, (slot:GetTop() - 14) * scale)
+		and not client.hidden:IsShown(), "the original is at its stand-in, and still hidden")
+
+	-- While the panel is open: the addon shows and hides its buttons, and a launcher comes.
+	client.icons:Show("Spoken")
+	client.map:Show()
+	client.Launcher("Late")
+	Check(not client.hidden:IsVisible() and not client.map:IsVisible(), "nothing appears at the map")
+	ui.Update(0)
+	Check(Names(game) == "Both,BothButton,Kui,Late,OpenMap,Prat,Spoken,Twice" and Slot("OpenMap").item.own and client.map:IsVisible(), "still each addon once, now with its own button: " .. Names(game))
+	client.icons:Hide("Spoken")
+	client.map:Hide()
+	ui.Update(0)
+	Check(Slot("Spoken") and Slot("OpenMap") and Slot("OpenMap").item.launcher and #Slots(game) == 8, "and the launcher again")
+
+	-- The setting, and the list of addons.
+	local rows = {}
+	for _, row in ipairs(dock:CreateButtonsSection().rows) do rows[row.name] = row end
+	local hiddenToo, which = rows["Also buttons that are hidden at the minimap"], rows["Addons in the panel"]
+	local function Listed()
+		local texts = {}
+		for i, item in ipairs(which.items()) do texts[i] = item.text end
+		return table.concat(texts, ",")
+	end
+	Check(hiddenToo.get() and Listed() == "Both,BothButton,Kui,Late,OpenMap,Prat,Spoken,Twice", "all are in the list: " .. Listed())
+	which.set("Prat", false)
+	which.set("Spoken", false)
+	ui.Update(0)
+	Check(Names(game) == "Both,BothButton,Kui,Late,OpenMap,Twice" and not client.hidden:IsVisible() and client.hidden.parent == map, "each one can be taken out")
+	which.set("Prat", true)
+	which.set("Spoken", true)
+	hiddenToo.set(false)
+	ui.Update(0)
+	Check(Names(game) == "BothButton,Kui" and Listed():find("Prat") and Listed():find("Spoken"), "without the hidden ones, but they are in the list: " .. Names(game))
+
+	-- Nothing is left: the text says why.
+	which.set("BothButton", false)
+	which.set("KuiMinimapButton", false)
+	ui.Update(0)
+	local function Empty() return panel.empty:IsVisible() and panel.empty:GetText() or "" end
+	Check(#Slots(game) == 0 and Empty():find("hidden at the minimap"), "they are hidden: " .. Empty())
+	Check(panel:GetHeight() >= panel.empty:GetStringHeight() + 20 and panel.empty:GetRight() < panel:GetRight(), "there is room for the text")
+	CheckOnScreen(game, "text")
+	hiddenToo.set(true)
+	for _, key in ipairs({"Both", "Late", "OpenMap", "Prat", "Spoken", "Twice"}) do which.set(key, false) end
+	ui.Update(0)
+	Check(Empty():find("taken out"), "they are taken out: " .. Empty())
+	for _, item in ipairs(which.items()) do which.set(item.value, true) end
+	ui.Update(0)
+	Check(Names(game) == "Both,BothButton,Kui,Late,OpenMap,Prat,Spoken,Twice", "all of them are back")
+
+	-- The map stays as clean as it was.
+	dock:SetEnabled(false)
+	Check(not client.hidden:IsVisible() and client.hidden.parent == map and AtEdge(client.hidden, map) and not client.map:IsVisible() and not client.bug:IsVisible()
+		and client.own:IsVisible() and client.icons:GetMinimapButton("BothButton"):IsVisible() and not client.icons:GetMinimapButton("Both"):IsVisible(),
+		"without the dock the map has what it had before")
+	client.Launcher("Unheard")
+	dock:SetEnabled(true)
+	ui.Update(0)
+	ui.Enter(cell)
+	Check(Slot("Unheard") and not client.hidden:IsVisible(), "and with it again")
+	Check(#ui.errors == 0, ui.errors[1])
+end
+
+-- Only the library for launchers is there.
+do
+	local game, dock, client = Start({prepare = function(client, game)
+		client.Library()
+		game.env.LibStub.libs["LibDBIcon-1.0"] = nil
+		client.Launcher("Prat")
+	end})
+	game.ui.Enter(dock.entryCells.buttons)
+	Check(Names(game) == "Prat", "without LibDBIcon")
+	client.Launcher("Late")
+	game.ui.Update(0)
+	Check(Names(game) == "Late,Prat", "and a later one")
+	Check(#game.ui.errors == 0, game.ui.errors[1])
 end
 
 -- ##### Special Cases ################################################################################################

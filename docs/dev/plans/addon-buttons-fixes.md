@@ -1,6 +1,17 @@
 # Plan: correction for the buttons of addons in the dock
 
-**Status (2026-12-23): reported by the owner from the game, not started.** Details marked "proposed" are approved. The plan it corrects: [addon-buttons.md](addon-buttons.md).
+**Status (2026-12-23): built, not tried in the game.** Details marked "proposed" are approved. The plan it corrects: [addon-buttons.md](addon-buttons.md).
+
+As built, in `modules/dock/buttons.lua`:
+
+- The cause is certain from the code: `IsUsed` left out every button that is hidden at the map. In the simulator, with copies of the owner's addons, the panel now has ForeverDungeonJournal,
+  Masque, NiceDamage, Spoken and XLoot with their buttons hidden, DeathNote with its button shown, and OpenMap, Prat and TellMeWhen, which have a launcher only. Bartender4 did not make its
+  button there, so it was not tried.
+- An addon with a launcher and a button is there once. For a button of LibDBIcon it is the same launcher or the same name; for one an addon made by itself the name without
+  "MinimapButton", and only while that button is shown.
+- The setting is `buttonsHidden`. It counts for launchers too, which have nothing at the map. An addon that is taken out of the panel stays as it is at the map.
+- Spoken: its menu opens a moment after the click at the original, which stays hidden and is tied to its stand-in. Spoken knows that it cannot be seen and gives the menu another owner.
+- The empty panel says one of three things: the buttons are hidden and the setting is off, all are taken out, or there are none.
 
 ## What is wrong
 
