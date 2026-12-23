@@ -75,6 +75,7 @@ modules\damagemeter\options.lua
 installer\installer.lua
 installer\pages.lua
 installer\profiles.lua
+installer\bartender.lua
 installer\addons.lua
 
 ### Settings Window ###

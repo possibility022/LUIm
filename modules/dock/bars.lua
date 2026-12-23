@@ -652,3 +652,20 @@ function Dock:SetBarPlace(index, axis, offset)
 	settings[axis] = offset
 	if self.enabled then self:Update() end
 end
+
+-- ####################################################################################################################
+-- ##### Space ########################################################################################################
+-- ####################################################################################################################
+
+-- What the bars need on the screen, see core/layouts.lua. The other bars are taken from where they are now.
+function Dock.info.getAreas(add, settings)
+	local frame = Dock.frame
+	if not frame then return end
+	local width, height = frame:GetWidth() * settings.scale, frame:GetHeight() * settings.scale
+	local x, y = KeepOnScreen("TOP", settings.x, settings.y, width, height)
+	local left, top = (UIParent:GetWidth() - width) / 2 + x, UIParent:GetHeight() + y
+	add(Dock.info.title, left, top - height, left + width, top)
+	for i = 2, #Dock.bars do
+		if Dock.bars[i]:IsShown() then add(Dock.info.title, LUIm.GetArea(Dock.bars[i])) end
+	end
+end

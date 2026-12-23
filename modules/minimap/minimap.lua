@@ -30,6 +30,14 @@ local Map = LUIm:NewModule("Minimap", {
 		-- Near the lower right corner, where it was in the settings of LUI on both clients.
 		compact = {point = "BOTTOMRIGHT", x = -35, y = 48},
 	},
+	getAreas = function(add, settings)
+		local outside = settings.corners and CORNERS or 0
+		local x, y = KeepOnScreen(settings.point, settings.x, settings.y, settings.size, settings.size)
+		local fromLeft, fromBottom = LUIm.GetFractions(settings.point)
+		local left = fromLeft * (UIParent:GetWidth() - settings.size) + x
+		local bottom = fromBottom * (UIParent:GetHeight() - settings.size) + y
+		add(L["Minimap"], left - outside, bottom - outside, left + settings.size + outside, bottom + settings.size + outside)
+	end,
 	drawLayout = function(canvas, settings)
 		local scale = canvas.scale
 		local size = settings.size * scale

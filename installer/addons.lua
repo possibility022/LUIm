@@ -1,5 +1,5 @@
---- The page of the installer for other addons: Bartender4 and Masque, so that action buttons and buffs look like the icons of LUIm, and Prat,
---- so that it leaves the look of the chat to LUIm.
+--- The page of the installer for other addons: Bartender4 (see bartender.lua) and Masque, so that action buttons and buffs look like the icons of
+--- LUIm, and Prat, so that it leaves the look of the chat to LUIm.
 --- It works on copies of their profiles, see profiles.lua, and only when the player chooses it.
 
 -- ####################################################################################################################
@@ -11,27 +11,7 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local Installer = LUIm.Installer ---@type LUImInstaller
 
-local InCombatLockdown, ipairs, next, pairs = InCombatLockdown, ipairs, next, pairs
-
--- ####################################################################################################################
--- ##### Bartender4 ###################################################################################################
--- ####################################################################################################################
-
-local SPACE = 5 -- as between the auras of the unit frames
-
--- The bars whose buttons Masque can skin. The menu and the totems keep the look of the game, and their space.
-local SINGLE_BARS = {"PetBar", "StanceBar", "BagBar"}
-
-local function SpaceButtons(get)
-	local settings = get("ActionBars")
-	settings.actionbars = settings.actionbars or {}
-	-- A bar can be missing in the settings, because everything in it has its default.
-	for _, id in ipairs(_G.Bartender4:GetModule("ActionBars").LIST_ACTIONBARS) do
-		settings.actionbars[id] = settings.actionbars[id] or {}
-		settings.actionbars[id].padding = SPACE
-	end
-	for _, name in ipairs(SINGLE_BARS) do get(name).padding = SPACE end
-end
+local InCombatLockdown, ipairs, pairs = InCombatLockdown, ipairs, pairs
 
 -- ####################################################################################################################
 -- ##### Masque #######################################################################################################
@@ -83,12 +63,10 @@ end
 -- ####################################################################################################################
 
 -- saved: the saved variable. change: see Installer.UseProfileCopy. refresh: shows changes in a profile that is in use already.
+-- More of its own: toggle, the name of the switch. onToggle: hears of it. rows: a function for more rows. isChosen: whether something in those is chosen. take: returns
+-- that choice, for `change` and `finish`, and forgets it. finish: what is left to do when the profile is in use.
 local ADDONS = {
-	{
-		name = "Bartender4", saved = "Bartender4DB",
-		text = L["Action bars. The buttons get a space of 5, like the other icons of LUIm. That makes the bars wider or higher, twelve buttons by up to 55. The bars stay where they are, so you may have to move some of them."],
-		change = SpaceButtons, refresh = function() _G.Bartender4:UpdateModuleConfigs() end,
-	},
+	Installer.Bartender,
 	{
 		name = "Masque", saved = "MasqueDB",
 		text = function()
@@ -107,25 +85,28 @@ local ADDONS = {
 
 local chosen = {} -- by the name of the addon
 
-local function SetUp(addon)
+local function SetUp(addon, choice)
 	local db = Installer.FindDatabase(addon.saved)
 	if not db then return end
 	local before = db:GetCurrentProfile()
-	local name, switched = Installer.UseProfileCopy(addon.saved, addon.change)
+	local name, switched = Installer.UseProfileCopy(addon.saved, function(get, exists) addon.change(get, exists, choice) end)
 	if switched then
 		LUIm:Print(L["%s uses the profile \"%s\" now. Your profile \"%s\" is unchanged, choose it there to go back."]:format(addon.name, name, before))
 	else
 		addon.refresh()
 		LUIm:Print(L["The profile \"%s\" of %s is set up."]:format(name, addon.name))
 	end
+	if addon.finish then addon.finish(choice) end
 end
+
+local function IsChosen(addon) return chosen[addon.name] == true or addon.isChosen ~= nil and addon.isChosen() end
 
 -- Action buttons are protected, so none of this may happen in a fight.
 local function SetUpChosen()
 	for _, addon in ipairs(ADDONS) do
-		if chosen[addon.name] then
+		if IsChosen(addon) then
 			if InCombatLockdown() then LUIm:Print(L["%s is set up after the fight."]:format(addon.name)) end
-			LUIm:RunOutOfCombat(SetUp, addon)
+			LUIm:RunOutOfCombat(SetUp, addon, addon.take and addon.take())
 		end
 	end
 	chosen = {}
@@ -146,23 +127,40 @@ local function DescribeProfile(addon)
 	return L["This happens in a copy with the name \"%s\". Your profile \"%s\" does not change."]:format(name, current)
 end
 
+local function IsNothingChosen()
+	for _, addon in ipairs(ADDONS) do
+		if IsChosen(addon) then return false end
+	end
+	return true
+end
+
 local function CreateSections()
 	local sections = {}
 	for i, addon in ipairs(ADDONS) do
-		sections[i] = {title = addon.name, rows = {
+		local rows = {
 			{kind = "text", text = addon.text},
 			{kind = "text", text = function() return DescribeProfile(addon) end},
 			{
-				kind = "toggle", name = L["Set up %s"]:format(addon.name), wide = true, disabled = function() return IsMissing(addon) end,
-				get = function() return chosen[addon.name] == true end,
-				set = function(wanted) chosen[addon.name] = wanted or nil end,
+				kind = "toggle", name = addon.toggle or L["Set up %s"]:format(addon.name), desc = addon.toggleDesc, wide = true,
+				-- A choice further down can include this one.
+				disabled = function() return IsMissing(addon) or not chosen[addon.name] and IsChosen(addon) end,
+				get = function() return IsChosen(addon) end,
+				set = function(wanted)
+					chosen[addon.name] = wanted or nil
+					if addon.onToggle then addon.onToggle(wanted) end
+				end,
 			},
-		}}
+		}
+		for _, row in ipairs(addon.rows and addon.rows() or {}) do
+			row.hidden = function() return IsMissing(addon) end
+			rows[#rows + 1] = row
+		end
+		sections[i] = {title = addon.name, rows = rows}
 	end
 	-- "Install" replaces the settings of LUIm too.
 	sections[#sections + 1] = {rows = {{kind = "buttons", buttons = {{
 		text = L["Set up only these addons"], tooltip = L["Leaves the layout and the modules of LUIm as they are."],
-		disabled = function() return next(chosen) == nil end,
+		disabled = IsNothingChosen,
 		onClick = function()
 			SetUpChosen()
 			Installer.window:RefreshPage()

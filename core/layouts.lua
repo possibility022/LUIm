@@ -62,3 +62,19 @@ function LUIm:SetLayout(id)
 	for _, module in ipairs(self.modules) do Change(module.db.profile, self.Copy(GetChanges(module, id))) end
 	self.db.profile.layout = id
 end
+
+--- What the modules need on the screen. A module tells it with `info.getAreas(add, settings)`: it calls `add(title, left, bottom, right, top)`
+--- in units of UIParent from the bottom left, and leaves out what has no place.
+---@param isWanted fun(module: LUImModule): boolean
+---@param getSettings fun(module: LUImModule): table
+---@return table[] areas @ {title, left, bottom, right, top}
+function LUIm:GetAreas(isWanted, getSettings)
+	local areas = {}
+	local function Add(title, left, bottom, right, top)
+		if left then areas[#areas + 1] = {title = title, left = left, bottom = bottom, right = right, top = top} end
+	end
+	for _, module in ipairs(self.modules) do
+		if module.info.getAreas and isWanted(module) then self.Call(module.info.getAreas, Add, getSettings(module)) end
+	end
+	return areas
+end

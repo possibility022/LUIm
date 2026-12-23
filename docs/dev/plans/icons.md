@@ -59,7 +59,7 @@ Proposed, from the code of the versions the owner has in Forever:
 - Out of combat only, because the action bars are protected. Choosing the old profile in both addons brings everything back.
 - An addon that is missing is only suggested.
 
-Where the bars stand is not part of this plan.
+Where the bars stand is not part of this plan, see [action-bars.md](action-bars.md).
 
 As built:
 

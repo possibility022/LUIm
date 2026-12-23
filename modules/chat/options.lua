@@ -39,6 +39,11 @@ function Chat:CreateSections()
 end
 
 -- The window stands where the player has it, because no layout moves it.
+-- The game keeps the place of the chat, so no layout changes it.
+function Chat.info.getAreas(add)
+	if _G.ChatFrame1 then add(L["Chat"], LUIm.GetArea(_G.ChatFrame1)) end
+end
+
 function Chat.info.drawLayout(canvas, settings)
 	local scale, frame = canvas.scale, _G.ChatFrame1
 	local left, bottom, width, height = 32, 95, 430, 120

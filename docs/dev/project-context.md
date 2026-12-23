@@ -4,8 +4,8 @@ Read this first when you take over work on LUIm. It holds the goal, the decision
 Technical rules are in `AGENTS.md`. Update this file when a decision is made or a stage is finished.
 Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plans/minimap.md),
 [tooltip](plans/tooltip.md), [information in the dock](plans/dock-info.md), [friends and guild](plans/friends-guild.md),
-[buttons of addons](plans/addon-buttons.md), [chat](plans/chat.md), [damage meter](plans/damage-meter.md). Not started: [threat meter](plans/threat.md),
-  [places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md).
+[buttons of addons](plans/addon-buttons.md), [chat](plans/chat.md), [damage meter](plans/damage-meter.md),
+[places of the action bars](plans/action-bars.md). Not started: [threat meter](plans/threat.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md).
 Corrections that are open: none. Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md).
 Added on 2026-12-23, not started, from the modules of LUI that were missing: [list of quests](plans/quests.md),
 [small frames of the game](plans/game-frames.md), [menu for groups](plans/raid-menu.md), [sharing profiles](plans/profile-sharing.md),
@@ -293,6 +293,12 @@ To check in the game, in Forever first, after setting the height of the bars to 
 - A second and a third window: new, moved, resized, hidden and shown again, also after `/reload`.
 - The Edit Mode: height, padding, text size and transparency follow at once. "Edit Mode" and all other entries in the menu behind the wheel still work.
 - The switch in the dock with the module on and off. Turned off: everything of the game is back, also without `/reload`.
+
+Places for the bars of Bartender4 (2026-12-23): `installer/bartender.lua`, arrangements to choose from on the page "Other Addons" of the installer, see
+[plans/action-bars.md](plans/action-bars.md), which also has the open questions and what to check in the game. "Current" is the default and moves nothing. The others
+write places into the copy of the profile and move the frames of bosses and arena enemies out of the way of columns; both can be taken back. Modules tell with
+`info.getAreas` what they need on the screen, so the page can name what would overlap before anything is installed. `tests/bars.lua` measures every arrangement with
+both layouts at 1920 x 1080. In the simulator for Forever the real Bartender4 put its buttons where the tests expect them; nothing was tried in the game.
 
 Information in the dock (2026-12-22): twelve entries in `modules/dock/info.lua`, on the dock and on bars of their own, see
 [plans/dock-info.md](plans/dock-info.md). Free bag slots and durability are at the right end of the dock; gold, frames with latency, and saved instances

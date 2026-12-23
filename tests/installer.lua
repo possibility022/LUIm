@@ -31,7 +31,7 @@ end
 local game, LUIm, installer, unitframes = Start()
 Check(#game.ui.errors == 0, "it opens without errors: " .. tostring(game.ui.errors[1]))
 Check(installer.window:IsShown(), "it comes at the first login")
-Check(#Cards(installer) == 2 and Cards(installer)[1].layout.id == "lui", "with two layouts, LUI first")
+Check(#Cards(installer) == 2 and Cards(installer)[1].item.id == "lui", "with two layouts, LUI first")
 Check(Cards(installer)[1].canvas.used > 10 and Cards(installer)[2].canvas.used > 10, "and a picture of each")
 Check(unitframes.db.profile.units.player.x == -200, "nothing changes before something is installed")
 

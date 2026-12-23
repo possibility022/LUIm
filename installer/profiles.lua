@@ -66,7 +66,7 @@ end
 --- Change the copy of the current profile and switch to it. A copy that is there is used again, with everything the player changed
 --- in it. The addon applies its settings at once, so this may only be called outside of combat if that needs it.
 ---@param variable string @ see Installer.FindDatabase; the addon has to be there
----@param change fun(get: fun(namespace: string?): table) @ writes the settings. `get` returns the ones of the copy, or those of one of its namespaces. Settings that have their default can be missing
+---@param change fun(get: (fun(namespace: string?): table), exists: boolean) @ writes the settings; `exists` tells whether the copy was there before. `get` returns the ones of the copy, or those of one of its namespaces. Settings that have their default can be missing
 ---@return string name @ of the copy
 ---@return boolean switched @ false: it was in use already, and the addon has to be told about the changes
 function Installer.UseProfileCopy(variable, change)
@@ -78,7 +78,7 @@ function Installer.UseProfileCopy(variable, change)
 		CopyProfile(saved, current, name)
 		LUIm.db.global.profileCopies[variable][name] = current
 	end
-	change(function(namespace) return GetSettings(saved, namespace, name) end)
+	change(function(namespace) return GetSettings(saved, namespace, name) end, exists)
 	if name == current then return name, false end
 	-- With LibDualSpec a profile can belong to a specialization, which would bring the old one back at the next login.
 	if db.IsDualSpecEnabled and db:IsDualSpecEnabled() then db:SetDualSpecProfile(name) else db:SetProfile(name) end
