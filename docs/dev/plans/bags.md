@@ -155,8 +155,9 @@ A change shows at once while the window is open. Changes that need new places fo
 - **`SellAllJunkItems` is not used:** it knows no exceptions. Junk is sold one item after the other, for the button too. What is sold is chosen at the
   beginning by the number of every single item (GUID), and everything about it is read again right before. What is bought back or looted meanwhile stays.
 - **Never sold by itself:** exceptions, locked items, items without a price or without data, items of an equipment set, items that can still be given back,
-  what is on the list for restocking, and favorites of the auction house where the game tells them. The bags have no favorites of their own.
-- **Restocking never buys more than what is missing.** So goods sold by five leave up to four missing. The bag for reagents does not count as room.
+  what is on the list for restocking, and favorites of the auction house where the game tells them. The favorites of the bags came
+  later, see [follow-ups.md](follow-ups.md).
+- **Restocking** buys whole bundles until there is enough, so up to one less than a bundle too many (the owner's choice of 2026-12-23). The bag for reagents does not count as room.
 - **Questions before a purchase are LUIm's own**, for the same cases as in the game: a special currency, a high price, more than one purchase can be. Those of the
   game read fields of its window. Before anything is bought the goods are looked up again; for another price nothing is bought.
 - Left click asks for the number and does not pick the goods up: dropping something with a special currency into the bags would buy it without a question.

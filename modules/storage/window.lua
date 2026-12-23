@@ -522,6 +522,7 @@ function Storage:Open(search)
 		self.owner, self.place, self.everywhere, self.lit = self:GetOwn(), "bags", false, nil
 		for event, handler in pairs(EVENTS) do self:RegisterEvent(event, handler) end
 		LUIm.RegisterCallback(self, "StorageChanged", "Refresh")
+		LUIm.RegisterCallback(self, "FavoritesChanged", "Refresh")
 		UI:PushEscape(self, function() self:Close() end)
 	end
 	window:Show()
@@ -538,6 +539,7 @@ function Storage:Close()
 	self.open = nil
 	for event in pairs(EVENTS) do self:UnregisterEvent(event) end
 	LUIm.UnregisterCallback(self, "StorageChanged")
+	LUIm.UnregisterCallback(self, "FavoritesChanged")
 	UI:ReleaseEscape(self)
 	self.window:Hide()
 end

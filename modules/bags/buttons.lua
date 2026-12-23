@@ -39,6 +39,9 @@ local UNCOMMON = 2 -- from this quality on the edge is colored
 ---@field mark FontString
 ---@field rank Texture
 ---@field shade Texture
+---@field star Texture? @ made for the first favorite
+---@field starBack Texture?
+---@field button Button
 ---@field size number?
 ---@field fontSize number?
 
@@ -46,7 +49,7 @@ local UNCOMMON = 2 -- from this quality on the edge is colored
 ---@param button Button
 ---@return LUImItemLook
 function Bags.CreateItemLook(button)
-	local look = {}
+	local look = {button = button}
 	look.icon = LUIm:CreateIcon(button)
 	look.edge = LUIm:CreateIconEdge(button)
 	look.rank = button:CreateTexture(nil, "OVERLAY", nil, 1)
@@ -65,6 +68,12 @@ function Bags.CreateItemLook(button)
 	return look
 end
 
+local function SizeStar(look)
+	local size = (look.size or look.button:GetWidth()) * 0.36
+	look.star:SetSize(size, size)
+	look.starBack:SetSize(size + 5, size + 5)
+end
+
 --- Set the size of what is on a button.
 ---@param look LUImItemLook
 ---@param size number @ of the button
@@ -75,6 +84,26 @@ function Bags.SizeItemLook(look, size, fontSize)
 	LUIm.SetFont(look.count, fontSize, "OUTLINE")
 	LUIm.SetFont(look.mark, fontSize + 4, "OUTLINE")
 	look.rank:SetSize(size * 0.45, size * 0.45)
+	if look.star then SizeStar(look) end
+end
+
+-- The sign of a favorite, with a dark one behind it, so that it can be seen on any picture.
+local function PaintStar(look, shown)
+	if not look.star then
+		if not shown then return end
+		local button = look.button
+		look.starBack = button:CreateTexture(nil, "OVERLAY", nil, 2)
+		look.starBack:SetTexture(Bags.STAR)
+		look.starBack:SetVertexColor(0, 0, 0)
+		look.star = button:CreateTexture(nil, "OVERLAY", nil, 3)
+		look.star:SetTexture(Bags.STAR)
+		look.star:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 3, 3)
+		look.starBack:SetPoint("CENTER", look.star, "CENTER", 0, 0)
+		SizeStar(look)
+	end
+	look.star:SetShown(shown)
+	look.starBack:SetShown(shown)
+	if shown then look.star:SetVertexColor(LUIm:GetAccent()) end
 end
 
 local function GetEdgeColor(item)
@@ -102,6 +131,7 @@ function Bags.PaintItem(look, item)
 	if item.startsQuest then look.mark:SetTextColor(LUIm:GetColor("Warning")) end
 	look.rank:SetShown(item.rank ~= nil)
 	if item.rank then look.rank:SetAtlas(item.rank) end
+	PaintStar(look, filled and Bags.IsFavorite(item.id))
 end
 
 -- ####################################################################################################################

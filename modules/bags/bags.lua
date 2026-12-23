@@ -1,6 +1,6 @@
 --- The bags: everything the player carries in one window, sorted into groups. This file has the settings, the events and opening and closing.
 --- items.lua reads what is in a place, prices.lua what it is worth, groups.lua sorts, buttons.lua has the buttons, window.lua the window,
---- game.lua follows the bags of the game, options.lua is the page in the settings.
+--- favorites.lua has the items the player has marked, game.lua follows the bags of the game, lists.lua and options.lua are for the settings.
 ---
 --- Sorting is only how the items are shown. LUIm never moves, uses or sells one: every click on an item is handled by the game's own button, and
 --- the button that tidies the real bags calls the function of the game for that.
@@ -28,9 +28,9 @@ local Bags = LUIm:NewModule("Bags", {
 	defaults = {profile = {
 		columns = 8, size = 36, space = 5, fontSize = 12, opacity = 0.8, neon = "top",
 		order = "usual", priceOf = "stack", tooltip = true,
-		groups = {new = true, quest = true, equipment = true, use = true, crafting = true},
+		groups = {favorite = false, new = true, quest = true, equipment = true, use = true, crafting = true},
 		groupOrder = {"new", "quest", "equipment", "use", "crafting", "rest", "keys", "junk", "free"},
-		junk = true, free = "one", folded = {},
+		junk = true, free = "one", folded = {}, favorites = {}, -- id of the item -> true
 		point = "BOTTOMRIGHT", x = -20, y = 90, locked = false,
 	}},
 	options = function(self) return self:CreateSections() end,
@@ -275,6 +275,7 @@ local function CreateWindow()
 			onClick = function() _G.C_Container.SortBags() end,
 		})
 	end
+	Bags.AddMarkTool(window)
 	LUIm:GetModule("Storage"):AddTool(window)
 	return window
 end
@@ -299,6 +300,7 @@ end
 function Bags:OnEnable()
 	if not self:HasBags() then return end
 	LUIm.RegisterCallback(self, "ColorsChanged", "Update")
+	LUIm.RegisterCallback(self, "FavoritesChanged", function() self:Refresh() end)
 	self:RegisterEvent("ADDON_LOADED", "OnAddonLoaded")
 	self:RegisterEvent("BAG_CONTAINER_UPDATE", "OnBagsChanged")
 	self:WatchPrices()

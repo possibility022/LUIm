@@ -40,7 +40,7 @@ local Bank = LUIm:NewModule("Bank", {
 		columns = 12, size = 36, space = 5, height = 500, fontSize = 12, opacity = 0.8, neon = "top",
 		order = "usual", priceOf = "stack",
 		-- Nothing in a bank is new, and there are no keys.
-		groups = {new = false, quest = true, equipment = true, use = true, crafting = true},
+		groups = {favorite = false, new = false, quest = true, equipment = true, use = true, crafting = true},
 		groupOrder = {"new", "quest", "equipment", "use", "crafting", "rest", "keys", "junk", "free"},
 		junk = true, free = "one", folded = {},
 		-- To the right of the window of the game, which is wider on Retail, and its tabs.
@@ -318,6 +318,7 @@ end
 function Bank:OnEnable()
 	if not self:HasBank() then return end
 	LUIm.RegisterCallback(self, "ColorsChanged", "Update")
+	LUIm.RegisterCallback(self, "FavoritesChanged", function() self:Refresh() end)
 	LUIm.RegisterCallback(self, "BagsChanged", "FollowGame") -- the ones of LUIm came or went
 	-- By these the game opens and closes its own window. They come for vendors and mailboxes too, but asking the window costs nothing.
 	self:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", Queue)

@@ -77,7 +77,9 @@ modules\bags\prices.lua
 modules\bags\groups.lua
 modules\bags\buttons.lua
 modules\bags\window.lua
+modules\bags\favorites.lua
 modules\bags\game.lua
+modules\bags\lists.lua
 modules\bags\options.lua
 modules\bank\bank.lua
 modules\bank\window.lua
