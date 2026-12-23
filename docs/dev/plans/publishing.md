@@ -22,6 +22,8 @@ Suggestion of the agent who wrote this, not yet approved. Check every point agai
 - **Research:** CurseForge, WowUp, Wago Addons, WoWInterface and whatever else players use: where each takes addons from (its own
   platform or GitHub releases), what it needs in the TOC and the release, whether it installs required addons, and whether it knows
   Forever. Report to the owner before building for more than CurseForge.
+- **Required addon:** SharedMedia, see [unitframes-look.md](unitframes-look.md). The managers shall install it together with LUIm; check
+  that with the first release, in the CurseForge app and in WowUp.
 - **TOC:** author, icon, category, the ids of the projects, and the version filled in by the packager.
 - **Pipeline:** GitHub Actions: tests and luacheck on every push; on a tag the packager builds and uploads a release for both clients.
   The tokens of the platforms are secrets of the repository, set by the owner, never in a file.

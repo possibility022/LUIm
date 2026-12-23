@@ -66,15 +66,14 @@ Looked up on 2026-12-23:
   be copied into LUIm; requiring the addon is the only way to use them.
 - `LibSharedMedia-3.0`, which LUIm carries already, is only the library through which addons share media. It has no `Flat`.
 
-**Decided by the owner (2026-12-23):** LUIm does not require SharedMedia. Its own flat bar has to look exactly as `Flat` does.
+**Decided by the owner (2026-12-23), after first deciding the opposite:** LUIm **requires SharedMedia**, and its bars use `Flat` of it
+where the owner's profile does. Nothing of SharedMedia is copied into LUIm.
 
-How to get exactly that:
-
-- `Flat` is 32 x 32 points, every one of them gray 143, 143, 143 and fully opaque. In `tools/textures.lua` write `flat.tga` and
-  `flatlower.tga` as that one value, 143 / 255: no gradient, no grain, no darker foot. Nothing is taken from the file of SharedMedia.
-- The same color on every point, stretched and tinted by the game, gives the same picture as `Flat`.
-- Check in `tests/` that every point of both files is 143 and opaque. The bars have to use these textures where `Flat` was in the owner's
-  profile.
+- `LUIm.toc`: `## Dependencies: SharedMedia`. `.pkgmeta`: `required-dependencies:` with `- sharedmedia`.
+- Get the texture through LibSharedMedia by its name, `Flat`. `AGENTS.md`, `README.md` and the tests have to know about the required addon.
+- WowUp installs required dependencies by itself, as its source says (`addon.service.ts`, `installDependencies`). Whether it learns them
+  from CurseForge was not verified. No page was found that says the CurseForge app does the same; test both with the first release,
+  see [publishing.md](publishing.md).
 
 ## Copying textures or fonts of LUI
 
