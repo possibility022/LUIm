@@ -11,8 +11,6 @@ local UnitFrames = LUIm:GetModule("UnitFrames") ---@type LUImUnitFrames
 
 local CreateFrame = CreateFrame
 
-local HOLD = 0.6 -- seconds an interrupted cast stays on the screen
-
 -- ####################################################################################################################
 -- ##### Colors #######################################################################################################
 -- ####################################################################################################################
@@ -39,7 +37,8 @@ local function OnInterruptible(castbar, _, _, notInterruptible)
 end
 
 local function ShowFailure(castbar)
-	castbar:SetStatusBarColor(0.8, 0.1, 0.1, castbar.frame.settings.castbar.alpha)
+	local settings = castbar.frame.settings.castbar
+	castbar:SetStatusBarColor(settings.failColor.r, settings.failColor.g, settings.failColor.b, settings.alpha)
 end
 
 -- ####################################################################################################################
@@ -87,7 +86,6 @@ function UnitFrames:CreateCastbar(frame)
 		castbar.SafeZone = castbar.latency
 	end
 
-	castbar.timeToHold = HOLD
 	castbar.PostCastStart, castbar.PostCastInterruptible = OnCastStart, OnInterruptible
 	castbar.PostCastFail, castbar.PostCastInterrupted = ShowFailure, ShowFailure
 	frame.Castbar = castbar
@@ -122,7 +120,7 @@ local function ShowExample(castbar)
 	castbar:SetMinMaxValues(0, 1)
 	castbar:SetValue(0.6)
 	castbar.Text:SetText(L["Example"])
-	castbar.Time:SetText("1.5")
+	castbar.Time:SetText(castbar.frame.settings.castbar.total and "1.5 / 3.0" or "1.5")
 	castbar.Icon:SetTexture("Interface\\Icons\\Spell_Nature_Lightning")
 	castbar.Shield:SetAlpha(0)
 	castbar:SetAlpha(1)
@@ -152,6 +150,25 @@ local function ApplyText(text, castbar, settings, style, id, point)
 	text:SetShown(settings[id])
 end
 
+local formatter -- like the one of oUF, which keeps it to itself
+
+-- The game writes the time by itself, because it can be secret, and can put the whole time behind it. oUF makes the binding when the cast bar
+-- is turned on for the first time.
+local function ApplyTotal(castbar, settings)
+	local binding = castbar.Time.binding
+	if not binding or (castbar.hasTotal or false) == settings.total then return end
+	castbar.hasTotal = settings.total
+	if not formatter then
+		formatter = C_StringUtil.CreateSecondsFormatter()
+		formatter:SetDefaultAbbreviation(Enum.SecondsFormatterAbbreviation.OneLetter)
+		formatter:SetMinInterval(Enum.SecondsFormatterInterval.Seconds)
+		formatter:SetMillisecondsThreshold(60)
+	end
+	local property = Enum.DurationTextBindingProperty
+	local left, whole = {property = property.RemainingDuration, formatter = formatter}, {property = property.TotalDuration, formatter = formatter}
+	if settings.total then binding:SetTextFormat("{} / {}", {left, whole}) else binding:SetTextFormat("{}", {left}) end
+end
+
 function UnitFrames:ApplyCastbar(frame, style)
 	local castbar, settings = frame.Castbar, frame.settings.castbar
 	castbar:SetSize(settings.width, settings.height)
@@ -167,11 +184,16 @@ function UnitFrames:ApplyCastbar(frame, style)
 	castbar.iconHolder:SetShown(settings.icon)
 	castbar.iconHolder:SetSize(settings.iconSize, settings.iconSize)
 	castbar.iconHolder:ClearAllPoints()
-	castbar.iconHolder:SetPoint("RIGHT", castbar, "LEFT", -settings.iconGap, 0)
+	if settings.side == "RIGHT" then
+		castbar.iconHolder:SetPoint("LEFT", castbar, "RIGHT", settings.iconGap, 0)
+	else
+		castbar.iconHolder:SetPoint("RIGHT", castbar, "LEFT", -settings.iconGap, 0)
+	end
+	castbar.timeToHold = settings.hold
 
 	ApplyText(castbar.Text, castbar, settings, style, "name", "LEFT")
 	ApplyText(castbar.Time, castbar, settings, style, "time", "RIGHT")
-	castbar.Text:SetWidth(math.max(1, settings.width - 10 - (settings.time and settings.timeSize * 3 or 0)))
+	castbar.Text:SetWidth(math.max(1, settings.width - 10 - (settings.time and settings.timeSize * (settings.total and 6 or 3) or 0)))
 	if castbar.latency then
 		local color = settings.latencyColor
 		castbar.latency:SetColorTexture(color.r, color.g, color.b, color.a)
@@ -188,4 +210,5 @@ function UnitFrames:ApplyCastbar(frame, style)
 		castbar:Hide()
 		if settings.enabled and self.previewing then ShowExample(castbar) end
 	end
+	ApplyTotal(castbar, settings)
 end

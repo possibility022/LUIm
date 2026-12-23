@@ -20,6 +20,7 @@ end
 --- Bring everything in line with the current profile.
 function LUIm:ApplyProfile()
 	self.callbacks:Fire("ColorsChanged")
+	self:UpdateIcons()
 	self:UpdateModules(true)
 	self.callbacks:Fire("ProfileChanged")
 end

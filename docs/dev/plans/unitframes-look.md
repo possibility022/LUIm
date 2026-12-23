@@ -117,3 +117,54 @@ To check in the game:
 - Player, target, pet and party beside the old screenshot: flat bars, the thin line, the shadow. Numbers are easy to read on them.
 - Each character once, because the profiles are changed when they are used.
 - The cast bar: is the gradient wanted there?
+
+## Settings, round 1 (2026-12-23)
+
+The first of the [three rounds](settings-rounds.md): what a player sees and cannot change, compared with the old LUI. Everything new is off or has the value it always
+had. Checked offline and in the simulator of Forever; the one of Retail stops while it makes the raid frames, with and without this. Icons: [icons.md](icons.md).
+
+| Element | Could be changed | Was missing | Done |
+|---|---|---|---|
+| Bars | size, place, color, texture, dark on bright | filling from the right; the three colors of "Health Left" | next round |
+| Texts | what, size, place, color, outline, longest width | percentages without a fraction | built, for the text "Percent". Shadow of the texts: next round |
+| Cast bar: icon | size, distance | the side | built |
+| Cast bar: time | size, color, place | the whole time ("1.5 / 3.0"), which LUI had | built; the game writes it |
+| Cast bar: interrupted or failed | nothing | color, how long it stays | built |
+| Cast bar: cannot be interrupted | color on top, text, border, hidden | a color for the filled part only, as in LUI | the color on top can cover the bar already; the rest next round |
+| Cast bar: outline of each text | nothing | | the style of the unit has it |
+| Auras | size, number, rows, place, time, shade, kind, own, dimmed | order, size of the number, what the player can take away | built. Place of number and time: next round |
+| Auras in the raid | debuffs | buffs | the own ones built, off at first |
+| Order in party and raid | nothing | by role, by name | built, with what the header of the game offers |
+| Raid and other groups: target | nothing | a mark, which LUI had for the raid | built for party, raid, bosses and arena |
+| Raid: aggro | nothing | the border that party and others have | built |
+| Raid: scale | nothing | | left: width and height do the same, and the groups share a space |
+| Small units (targets, pets): aggro | nothing | LUI had it | next round, if somebody wants it |
+| Totems | size, space | place | built |
+| Second resource | height, inside or below | place | built, for the one below |
+| Alternative power | height | width, place | built |
+| Portrait | kind, opacity | side of a picture | built. Size and free place: next round |
+| Lines between frames | on or off | color, thickness | next round |
+| Icons | size, place | resurrection, summon, phase | next round; oUF has the elements |
+| Tooltip | nothing | off in a fight | belongs to the tooltip, which can hide units in combat |
+| Opacity out of range | party, raid, main tanks | target, focus, bosses | the game tells it for the group only |
+| Combat feedback | | | not wanted by the owner |
+
+How it works, where it is not obvious:
+
+- The mark of the target is a second border, 2 outside of the one that warns of aggro, so both can be seen. Whether a unit is the target can be a secret, so the mark is
+  always there and the game sets its opacity (`SetAlphaFromBoolean`).
+- "Only what you can take away" is the filter `RAID` of the game. For debuffs it means those that the player can dispel; that is what the comments in the code of both
+  clients say (`AuraUtil.lua`). `RAID_PLAYER_DISPELLABLE` would be what anybody in the raid can take away.
+- The header needs `groupingOrder` before `groupBy`, or it fails.
+- The whole time of a cast is a second part in the format of the binding of the game. LUIm only touches it once the setting was used.
+
+To check in the game:
+
+- **Cast bar:** the whole time with a normal cast, a channel and a cast that is pushed back; the icon on the right; an interrupted cast with another color, and with 0
+  seconds.
+- **Auras:** each order; the size of the number after a `/reload`; "Only what you can take away" with a character that can dispel, on the player and in a group.
+- **Party and raid:** the order by role and by name, also when somebody joins or leaves in a fight; the mark on the target in and out of a fight, together with the
+  aggro border; the own buffs in the raid.
+- **Totems** can still be taken away with the right button after they were moved. The second resource with a druid, the alternative power in a quest that has one.
+- **Icons** (page "General"): the edge, the cut and the shadow in the bags, at the cast bar and in the list of quests at once; at the auras after a `/reload`; what is cut
+  off also on the action bars with Masque. Using items from the bags after such a change, with `/console taintLog 1`.

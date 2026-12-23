@@ -85,3 +85,21 @@ As built:
 ## Not in this plan
 
 Action bars of LUIm's own in place of Bartender4. That would be a large module; it could use the same style later.
+
+## Settings, round 1 (2026-12-23)
+
+The first of the [three rounds](settings-rounds.md): what a player sees of the icons and cannot change. The settings are on the page "General", in `profile.icons` of
+the core (`LUIm:GetIconLook()`, `LUIm:UpdateIcons()`, callback `IconsChanged`). Checked offline and in the simulator of Forever only.
+
+| Element | Can be changed | Missing | Done |
+|---|---|---|---|
+| Colored edge | color by the kind or the quality; now the thickness, 0 to 4 | a color of its own where there is no kind | thickness built. The color: next round, if somebody wants it |
+| Picture | now how much is cut off, 0 to 20 % | | built |
+| Shadow | now its opacity | its size | opacity built; the size is an inner detail |
+| Black line of 1 around it | nothing | | left: without it the edge runs into what is behind |
+| Skin for Masque | the accent of the active button; now what is cut off the picture | thickness and shadow | both are drawn in the textures. It would need a set of textures for each thickness: a question for the owner |
+| Aura buttons of the unit frames | as above, after a `/reload` | at once | the game does not let a button be changed once it shows auras |
+| Pictures in the lists of the settings (`bags/lists.lua`) | nothing | | left, they are no icons with an edge |
+
+An icon follows by itself when it is made by `LUIm:CreateIcon`. Whoever gives its picture other coordinates has to paint it again at `IconsChanged`, as the panel with
+the buttons of other addons does. Icons on protected buttons are the reason that a change waits for the end of a fight.

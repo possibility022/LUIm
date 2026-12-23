@@ -1,4 +1,4 @@
---- What only some unit frames have: portrait, totems, the bar of quests and bosses, and a border that warns of aggro.
+--- What only some unit frames have: portrait, totems, the bar of quests and bosses, a border that warns of aggro, and one for the target.
 
 -- ####################################################################################################################
 -- ##### Setup and Locals #############################################################################################
@@ -9,13 +9,13 @@ local LUIm = select(2, ...)
 local UnitFrames = LUIm:GetModule("UnitFrames") ---@type LUImUnitFrames
 
 local CreateFrame, issecretvalue, ipairs = CreateFrame, issecretvalue, ipairs
-local UnitExists, UnitThreatSituation = UnitExists, UnitThreatSituation
+local UnitExists, UnitIsUnit, UnitThreatSituation = UnitExists, UnitIsUnit, UnitThreatSituation
 
 -- ####################################################################################################################
 -- ##### Portrait #####################################################################################################
 -- ####################################################################################################################
 
--- A model lies over the whole frame, a picture is a square at its left end. Both are made when they are chosen first.
+-- A model lies over the whole frame, a picture is a square at one of its ends. Both are made when they are chosen first.
 local function GetPortrait(frame, kind)
 	local field = kind == "model" and "portraitModel" or "portraitPicture"
 	if not frame[field] then
@@ -34,7 +34,8 @@ local function ApplyPortrait(frame)
 	local portrait = GetPortrait(frame, settings.kind)
 	local height = UnitFrames.GetHeight(frame.settings)
 	portrait:ClearAllPoints()
-	portrait:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
+	local corner = settings.kind ~= "model" and settings.side == "RIGHT" and "TOPRIGHT" or "TOPLEFT"
+	portrait:SetPoint(corner, frame, corner, 0, 0)
 	portrait:SetSize(settings.kind == "model" and frame.settings.width or height, height)
 	portrait:SetAlpha(settings.alpha)
 	portrait.showClass = settings.kind == "class"
@@ -77,7 +78,7 @@ local function ApplyTotems(frame)
 	for i, totem in ipairs(frame.Totems) do
 		totem:SetSize(settings.size, settings.size)
 		totem:ClearAllPoints()
-		totem:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", (i - 1) * (settings.size + settings.spacing), y)
+		totem:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", settings.x + (i - 1) * (settings.size + settings.spacing), settings.y + y)
 	end
 	UnitFrames.SetElementEnabled(frame, "Totems", settings.enabled)
 end
@@ -98,9 +99,9 @@ end
 
 local function ApplyAlternativePower(frame, style)
 	local settings, mana, bar = frame.settings.altpower, frame.settings.mana, frame.AlternativePower
-	bar:SetSize(frame.settings.width, settings.height)
+	bar:SetSize(settings.width > 0 and settings.width or frame.settings.width, settings.height)
 	bar:ClearAllPoints()
-	bar:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -4 - (mana.enabled and not mana.inside and mana.height + 6 or 0))
+	bar:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", settings.x, settings.y - 4 - (mana.enabled and not mana.inside and mana.height + 6 or 0))
 	bar:SetBarTexture(style.powerTexture)
 	bar:SetEmptyBrightness(style.empty)
 	UnitFrames.ApplyBackdrop(bar.backdrop, style)
@@ -133,6 +134,35 @@ local function CreateAggro(frame)
 end
 
 -- ####################################################################################################################
+-- ##### Mark of the Target ###########################################################################################
+-- ####################################################################################################################
+
+-- Whether a unit is the target can be a secret. The mark is always there, and the game decides whether it can be seen.
+local function UpdateMark(frame)
+	local mark, isTarget = frame.TargetIndicator, UnitIsUnit(frame.__unit, "target")
+	mark:Show()
+	mark:SetAlphaFromBoolean(isTarget, 1, 0)
+end
+
+local OUTSIDE = 2 -- around the border of the frame, which can warn of aggro at the same time
+
+-- A second border. It is only made for those who want it.
+local function ApplyMark(frame, style)
+	local settings, mark = frame.settings.mark, frame.TargetIndicator
+	if settings.enabled and not mark then
+		mark = LUIm:CreateBackdrop(frame)
+		mark:SetFrameLevel(frame:GetFrameLevel() + 1)
+		mark.Override = UpdateMark
+		frame.TargetIndicator = mark
+	end
+	if not mark then return end
+	mark:SetStyle({border = style.border, edge = style.borderSize, padding = style.padding + OUTSIDE})
+	mark:SetBorderColor(settings.custom.r, settings.custom.g, settings.custom.b)
+	mark:SetFillColor(0, 0, 0, 0)
+	UnitFrames.SetElementEnabled(frame, "TargetIndicator", settings.enabled)
+end
+
+-- ####################################################################################################################
 -- ##### API ##########################################################################################################
 -- ####################################################################################################################
 
@@ -154,4 +184,5 @@ function UnitFrames:ApplyExtras(frame, style)
 	if settings.totems then ApplyTotems(frame) end
 	if settings.altpower then ApplyAlternativePower(frame, style) end
 	if settings.aggro ~= nil then self.SetElementEnabled(frame, "ThreatIndicator", settings.aggro) end
+	if settings.mark then ApplyMark(frame, style) end
 end

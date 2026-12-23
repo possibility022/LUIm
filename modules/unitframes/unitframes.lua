@@ -2,7 +2,7 @@
 ---   defaults.lua   the settings of every unit, in the look of LUI
 ---   tags.lua       the texts
 ---   elements.lua   what is on a frame: bars, texts, icons; castbar.lua and auras.lua the rest
----   extras.lua     portrait, totems, second bars, aggro
+---   extras.lua     portrait, totems, second bars, aggro, the mark of the target
 ---   lines.lua      lines between a frame and the one it belongs to
 ---   fading.lua     frames that are less visible outside of fights
 ---   groups.lua     party, raid and main tanks
@@ -17,7 +17,7 @@
 local LUIm = select(2, ...)
 local L = LUIm.L
 local oUF = LUIm.oUF
-local OneOf = LUIm.Sharing.OneOf
+local OneOf, Range = LUIm.Sharing.OneOf, LUIm.Sharing.Range
 
 local ipairs, pairs = ipairs, pairs
 
@@ -29,6 +29,8 @@ local UnitFrames = LUIm:NewModule("UnitFrames", {
 	sharing = {
 		extras = {"relativePoint"}, -- of a unit, once the player chose the frame it is tied to
 		grow = OneOf("UP", "DOWN", "LEFT", "RIGHT"), growX = OneOf("LEFT", "RIGHT"), growY = OneOf("UP", "DOWN"), inRaid = OneOf("never", "small", "always"),
+		order = OneOf("group", "role", "name"), sort = OneOf("time", "timelast", "newest", "oldest"), side = OneOf("LEFT", "RIGHT"),
+		countSize = Range(6, 100), hold = Range(0, 10),
 	},
 	options = function(self) return self:CreateStyleSections() end,
 	pages = function(self) return self:CreateUnitPages() end,

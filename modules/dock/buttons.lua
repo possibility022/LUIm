@@ -28,8 +28,6 @@ local ICON, SPACE, PADDING = 28, 5, 10 -- space between the icons as between aur
 local ROWS = 2
 local EMPTY_WIDTH = 260 -- of the text in place of the icons
 local MARGIN = 8 -- to the ends of the screen
-local EDGE = 2 -- of LUIm:CreateIcon
-local CROP = 0.08 -- the same
 local ABOVE = 3 -- levels of a button that was moved above the icon it stands on
 local LATE = 3 -- seconds after the login for buttons that are made late
 
@@ -141,6 +139,14 @@ local function IsRound(texture)
 	return false
 end
 
+-- Put the picture of a button inside of the edge.
+local function FitPicture(button, kept)
+	local picture, inset = kept.picture.region, LUIm:GetIconLook().edge / button:GetScale()
+	picture:ClearAllPoints()
+	picture:SetPoint("TOPLEFT", button, "TOPLEFT", inset, -inset)
+	picture:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -inset, inset)
+end
+
 -- Give a button of an addon the size and the look of the others: without its round frame, and its picture inside of the edge. What cannot be
 -- told apart stays as it is.
 local function Dress(button, kept)
@@ -160,11 +166,9 @@ local function Dress(button, kept)
 		end
 	end
 	if #pictures == 1 then
-		local picture, inset = pictures[1], EDGE / scale
+		local picture = pictures[1]
 		kept.picture = {region = picture, points = GetPoints(picture), width = picture:GetWidth(), height = picture:GetHeight()}
-		picture:ClearAllPoints()
-		picture:SetPoint("TOPLEFT", button, "TOPLEFT", inset, -inset)
-		picture:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -inset, inset)
+		FitPicture(button, kept)
 	end
 	-- Dragging would write a new place at the map to the settings of the addon.
 	kept.onDragStart, kept.onDragStop = button:GetScript("OnDragStart"), button:GetScript("OnDragStop")
@@ -344,8 +348,7 @@ local function CreateSlot(index)
 	slot.edge:Hide()
 	-- Many of these pictures are not square, and the edge would shine through beside them.
 	slot.fill = slot:CreateTexture(nil, "BORDER", nil, 2)
-	slot.fill:SetPoint("TOPLEFT", slot, "TOPLEFT", EDGE, -EDGE)
-	slot.fill:SetPoint("BOTTOMRIGHT", slot, "BOTTOMRIGHT", -EDGE, EDGE)
+	slot.fill:SetAllPoints(slot.icon)
 	slot.fill:SetColorTexture(0, 0, 0)
 	slot:RegisterForClicks("AnyUp")
 	slot:SetScript("OnEnter", Enter)
@@ -361,7 +364,8 @@ local function PaintIcon(slot, item)
 	local coords = object.iconCoords
 	local left, right, top, bottom = 0, 1, 0, 1
 	if type(coords) == "table" and #coords == 4 then left, right, top, bottom = unpack(coords) end
-	local x, y = (right - left) * CROP, (bottom - top) * CROP
+	local crop = LUIm:GetIconLook().crop
+	local x, y = (right - left) * crop, (bottom - top) * crop
 	slot.icon:SetTexture(object.icon or original and original:GetTexture())
 	slot.icon:SetTexCoord(left + x, right - x, top + y, bottom - y)
 	slot.icon:SetVertexColor(object.iconR or 1, object.iconG or 1, object.iconB or 1)
@@ -392,6 +396,7 @@ local function PlaceButton(item, slot)
 	SetHome(item, home)
 	button:SetFrameStrata(panel:GetFrameStrata())
 	button:SetFrameLevel(slot:GetFrameLevel() + ABOVE)
+	if item.kept.picture and not IsLocked(button) then FitPicture(button, item.kept) end
 	Tie(item, slot)
 end
 
@@ -516,6 +521,7 @@ entry = {
 	start = function()
 		for _, item in pairs(items) do item.refused = nil end
 		LUIm.RegisterCallback(LISTENER, "ProfileChanged", UpdateSoon)
+		LUIm.RegisterCallback(LISTENER, "IconsChanged", UpdateSoon)
 		Listen()
 		UpdateSoon()
 	end,
@@ -526,6 +532,7 @@ local Close = entry.stop
 entry.stop = function(self)
 	Close(self)
 	LUIm.UnregisterCallback(LISTENER, "ProfileChanged")
+	LUIm.UnregisterCallback(LISTENER, "IconsChanged")
 	StopListening()
 	Dock.UpdateButtons()
 end

@@ -6,6 +6,16 @@ local L = LUIm.L
 
 local function Accent() return LUIm.db.profile.accent end
 
+local function CreateIconRow(name, key, high, step, row)
+	row.kind, row.name, row.min, row.max, row.step = "slider", name, 0, high, step
+	row.get = function() return LUIm:GetIconLook()[key] end
+	row.set = function(value)
+		LUIm:GetIconLook()[key] = value
+		LUIm:UpdateIcons()
+	end
+	return row
+end
+
 function LUIm.Options.CreateGeneralPage()
 	return {
 		id = "general", title = L["General"], desc = L["Settings for the whole interface."],
@@ -23,6 +33,11 @@ function LUIm.Options.CreateGeneralPage()
 					get = Accent,
 					set = function(r, g, b) LUIm:SetAccentColor(r, g, b) end,
 				},
+			}},
+			{title = L["Icons"], note = L["of auras, casts, items and others; auras on unit frames need a /reload"], rows = {
+				CreateIconRow(L["Edge"], "edge", 4, 1, {desc = L["The edge shows the quality of an item or the kind of an aura. Action buttons with the skin of LUIm for Masque keep theirs."]}),
+				CreateIconRow(L["Cut off the picture"], "crop", 0.2, 0.01, {percent = true, desc = L["On each side. Without it the frame that the game draws into its pictures is seen. Also for the skin of Masque."]}),
+				CreateIconRow(L["Shadow"], "shadow", 1, 0.05, {percent = true, desc = L["How dark it is. The thin black line around an icon stays."]}),
 			}},
 			{title = L["Installer"], rows = {
 				{kind = "buttons", buttons = {{text = L["Open the Installer"], tooltip = L["Choose a layout and the modules again."], onClick = function()

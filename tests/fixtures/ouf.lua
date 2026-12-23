@@ -58,6 +58,10 @@ return function(game)
 		if self.elements[name] then return end
 		assert(self[name] or name == "Auras", "there is nothing for the element " .. name)
 		self.elements[name] = true
+		-- As in the real one, which makes the text of the time when a cast bar is turned on.
+		if name == "Castbar" and not self.Castbar.Time.binding then
+			self.Castbar.Time.binding = {SetTextFormat = function(binding, text, parts) binding.text, binding.parts = text, parts end}
+		end
 		if type(self[name]) == "table" then self[name].__owner = self end
 	end
 	function Methods:DisableElement(name) self.elements[name] = nil end
@@ -73,13 +77,13 @@ return function(game)
 		container.calls = {}
 		container.groups = {}
 		function container:AddGroup(filter, options)
-			self.groups[#self.groups + 1] = {filter = filter, options = options, calls = {}}
+			self.groups[#self.groups + 1] = {filter = filter, options = options, calls = {}, second = {}}
 			return #self.groups
 		end
 		for _, name in ipairs({"SetAuraGroupEnabled", "SetFlowLayoutAnchorPoint", "SetFlowLayoutGrowthDirection", "SetFlowLayoutMaximumLineSize",
-			"SetAuraGroupLayout", "SetAuraGroupMaxFrameCount", "SetAuraGroupFilterString"}) do
+			"SetAuraGroupLayout", "SetAuraGroupMaxFrameCount", "SetAuraGroupFilterString", "SetAuraGroupSortMethod"}) do
 			container[name] = function(self, group, ...)
-				if name:find("Group") then self.groups[group].calls[name] = ... else self.calls[name] = {group, ...} end
+				if name:find("Group") then self.groups[group].calls[name], self.groups[group].second[name] = ... else self.calls[name] = {group, ...} end
 			end
 		end
 		return container
@@ -160,6 +164,13 @@ return function(game)
 		LuaCurveType = {Step = 1}, StatusBarInterpolation = {Immediate = 0, ExponentialEaseOut = 1}, PowerType = {ComboPoints = 4, Mana = 0, Alternate = 10},
 		CustomAuraButtonDispelTypeTextureStyle = {PreserveAsset = 1},
 	}
+	env.Enum.SecondsFormatterAbbreviation, env.Enum.SecondsFormatterInterval = {OneLetter = 1}, {Seconds = 0}
+	env.Enum.DurationTextBindingProperty = {RemainingDuration = 0, TotalDuration = 4}
+	env.AuraContainerSortMethod, env.AuraContainerSortDirection = {ExpirationOnly = 5, AuraInstanceIDOnly = 8}, {Normal = 0, Reverse = 1}
+	env.UnitIsUnit = function(a, b)
+		local target = b == "target" and game.target or b
+		return target == game.SECRET and target or a == target
+	end
 	env.C_ClassColor = {GetClassColor = function() return oUF:CreateColor(0.5, 0.5, 0.5) end}
 	env.AbbreviateNumbers = function(value) return value == game.SECRET and value or ("%dK"):format(value / 1000) end
 	env.CompactArenaFrame = not game.forever and {} or nil
@@ -194,7 +205,12 @@ return function(game)
 	env.GROUP = "Group"
 	env.GetPVPTimer = function() return game.pvpTimer or 301000 end
 	env.GetNumGroupMembers = function() return game.members or 0 end
-	env.C_StringUtil = {TruncateWhenZero = function(value) return value ~= 0 and value or "" end}
+	env.C_StringUtil = {
+		TruncateWhenZero = function(value) return value ~= 0 and value or "" end,
+		CreateSecondsFormatter = function()
+			return {SetDefaultAbbreviation = function() end, SetMinInterval = function() end, SetMillisecondsThreshold = function() end}
+		end,
+	}
 	env.C_ActionBar = {HasVehicleActionBar = function() return game.vehicle == true end}
 	env.STANDARD_TOTEM_PRIORITIES, env.SHAMAN_TOTEM_PRIORITIES = {1, 2, 3, 4}, {2, 1, 3, 4}
 	return oUF

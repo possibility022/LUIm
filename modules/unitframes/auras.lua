@@ -14,6 +14,9 @@ local CreateFrame, ipairs, max, min = CreateFrame, ipairs, math.max, math.min
 -- Buttons are always made in this size and the container is scaled: the buttons themselves may not be touched later.
 local SIZE = 26
 
+-- By what the game sorts, and whether the other way round. Auras without an end are after the others with "time".
+local SORTS = {time = {"ExpirationOnly"}, timelast = {"ExpirationOnly", true}, oldest = {"AuraInstanceIDOnly"}, newest = {"AuraInstanceIDOnly", true}}
+
 local KINDS = {{key = "buffs", filter = "HELPFUL"}, {key = "debuffs", filter = "HARMFUL"}}
 
 -- ####################################################################################################################
@@ -25,7 +28,7 @@ local function CreateButton(container, options, button)
 	button:SetSize(SIZE, SIZE)
 	button:SetTooltipAnchorPoint("ANCHOR_BOTTOMRIGHT", 0, 0)
 
-	local icon = LUIm:CreateIcon(button)
+	local icon = LUIm:CreateIcon(button, nil, true)
 	if look.kind then
 		-- The edge has the color of the kind of an aura: magic, curse and so on.
 		button:AddDispelTypeTexture(LUIm:CreateIconEdge(button), {
@@ -52,7 +55,7 @@ local function CreateButton(container, options, button)
 	above:SetAllPoints(button)
 	above:SetFrameLevel(cooldown:GetFrameLevel() + 1)
 	local count = above:CreateFontString(nil, "OVERLAY")
-	UnitFrames.SetFont(count, style, 12, nil, "numberFont")
+	UnitFrames.SetFont(count, style, look.countSize, nil, "numberFont")
 	count:SetShadowColor(0, 0, 0, 1)
 	count:SetShadowOffset(1, -1)
 	count:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, 1)
@@ -82,6 +85,11 @@ local function CreateContainer(frame, filter, settings)
 	return container
 end
 
+local function Sort(container, group, settings)
+	local sort = SORTS[settings.sort] or SORTS.time
+	container:SetAuraGroupSortMethod(group, AuraContainerSortMethod[sort[1]], sort[2] and AuraContainerSortDirection.Reverse or AuraContainerSortDirection.Normal)
+end
+
 -- Addons cannot find out whose aura it is. The game can sort them, so the ones of others are a group with buttons of its own, which
 -- follows after the ones of the player.
 local function ApplyOthers(container, filter, settings, layout)
@@ -90,6 +98,8 @@ local function ApplyOthers(container, filter, settings, layout)
 		container.others = container:AddGroup(filter .. "|!PLAYER", {maxFrameCount = 0, layout = {elementWidth = SIZE, elementHeight = SIZE}, dimmed = true})
 	end
 	if not container.others then return false end
+	Sort(container, container.others, settings)
+	container:SetAuraGroupFilterString(container.others, filter .. "|!PLAYER")
 	container:SetAuraGroupEnabled(container.others, wanted)
 	container:SetAuraGroupLayout(container.others, layout)
 	container:SetAuraGroupMaxFrameCount(container.others, settings.count)
@@ -116,6 +126,8 @@ local function ApplyContainer(frame, container, filter, settings)
 	}
 	container:SetAuraGroupLayout(container.group, layout)
 	container:SetAuraGroupMaxFrameCount(container.group, settings.count)
+	Sort(container, container.group, settings)
+	if settings.dispel then filter = filter .. "|RAID" end -- for debuffs the game means by it those that the player can dispel
 	local apart = ApplyOthers(container, filter, settings, layout)
 	container:SetAuraGroupFilterString(container.group, (settings.mine or apart) and filter .. "|PLAYER" or filter)
 end

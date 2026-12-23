@@ -27,7 +27,9 @@ local EDGE, REACH = 2, 3
 local COVERED = 0.5 -- of the picture on each side, by the edge: both are stretched, and nothing may shine through between them
 local FOLDER = "Interface\\AddOns\\" .. LUIm.name .. "\\media\\borders\\"
 
-local accent = {1, 1, 1} -- of the active button; Masque keeps this table
+-- Masque keeps these tables.
+local accent = {1, 1, 1} -- of the active button
+local coords = {0.08, 0.92, 0.08, 0.92} -- of the picture
 
 -- A layer for action buttons, with another one for auras in it.
 local function Layer(create)
@@ -67,7 +69,7 @@ local function AddSkin()
 		API_VERSION = 120001, Shape = "Square", Template = Masque:GetSkin(template) and template or nil,
 		Description = L["The icons of LUIm: a thick edge in the color of the kind, a black line and a small shadow."],
 		Version = LUIm.GetVersion(),
-		Icon = Layer(Inner({TexCoords = {0.08, 0.92, 0.08, 0.92}})),
+		Icon = Layer(Inner({TexCoords = coords})),
 		Backdrop = Layer(Inner({Color = {0, 0, 0, 0.5}, UseColor = true})),
 		Normal = Layer(CreateFrameLayer),
 		Pushed = Layer(Inner({Color = {0, 0, 0, 0.4}, UseColor = true})),
@@ -109,13 +111,18 @@ if Masque then
 		waiting = false
 		LUIm:RunOutOfCombat(LUIm.RefreshMasque, LUIm)
 	end
-	LUIm.RegisterCallback(accent, "ColorsChanged", function()
+	-- The edge and the shadow are drawn in the textures, so only what is cut off the picture follows the settings of the icons.
+	local function Follow()
 		local r, g, b = LUIm:GetAccent()
-		if r == accent[1] and g == accent[2] and b == accent[3] then return end
+		local crop = LUIm:GetIconLook().crop
+		if r == accent[1] and g == accent[2] and b == accent[3] and crop == coords[1] then return end
 		accent[1], accent[2], accent[3] = r, g, b
+		coords[1], coords[2], coords[3], coords[4] = crop, 1 - crop, crop, 1 - crop
 		-- A color that is being dragged changes many times in a second.
 		if waiting then return end
 		waiting = true
 		C_Timer.After(0.2, Refresh)
-	end)
+	end
+	LUIm.RegisterCallback(accent, "ColorsChanged", Follow)
+	LUIm.RegisterCallback(accent, "IconsChanged", Follow)
 end
