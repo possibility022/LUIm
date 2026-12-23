@@ -1,4 +1,4 @@
---- What is where: what every character of the account carries, wears and has in the bank, and the bank of the warband. This file has the settings and what is
+--- All items: what every character of the account carries, wears and has in the bank, and the bank of the warband. This file has the settings and what is
 --- saved. reader.lua reads what the character in play has, tooltip.lua writes the numbers into the tooltips, window.lua is the window to look at all of it
 --- and to search it, options.lua has the page in the settings.
 ---
@@ -26,8 +26,8 @@ local huge, pairs, sort, tonumber, type = math.huge, pairs, table.sort, tonumber
 ---@class LUImStorage : LUImModule
 ---@field window LUImItemWindow? @ made when it is first opened
 ---@field revision number @ another one after every change of what is saved
-local Storage = LUIm:NewModule("Storage", {
-	title = L["What Is Where"],
+local Storage = LUIm:NewModule("Storage", { -- first it was called "What Is Where"
+	title = L["All Items"],
 	desc = L["What all your characters have, in the tooltips and in a window with a search."],
 	defaults = {profile = {
 		remember = true, own = true, others = true,

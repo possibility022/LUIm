@@ -1,7 +1,8 @@
 --- What the entries on the dock and the other bars show. bars.lua says what an entry can have. One is only there while `available` says that the
 --- client has it, and listens to its events only while it is shown.
 ---
---- No entry opens a window of the game: from here that would taint the window. The menu of the dock has buttons that can.
+--- No function here opens a window of the game: from here that would taint the window. An entry for which a click should do it names a button of
+--- the game as `native`; a protected button above the entry then clicks that one, as in the menu of the dock.
 
 -- ####################################################################################################################
 -- ##### Setup and Locals #############################################################################################
@@ -61,6 +62,7 @@ local function GetLastBag() return GetReagentBag() or _G.NUM_BAG_SLOTS or 4 end
 Dock:AddEntry({
 	id = "bags", title = L["Free bag slots"], icon = "bags", place = "dock", sample = "00",
 	desc = L["Bags for one kind of things only, such as reagents, are not counted."],
+	native = Dock.GetBagButton,
 	available = function() return _G.C_Container ~= nil and type(_G.C_Container.GetContainerNumFreeSlots) == "function" end,
 	events = {"BAG_UPDATE_DELAYED", "PLAYER_ENTERING_WORLD"},
 	value = function()
@@ -72,7 +74,12 @@ Dock:AddEntry({
 		return tostring(all), all == 0 and "Warning" or nil
 	end,
 	tooltip = function(self)
-		AddTitle(self)
+		local clickable = Dock:IsClickable(self)
+		if clickable then
+			GameTooltip:SetText(_G.MicroButtonTooltipText(self.title, "TOGGLEBACKPACK"), 1, 1, 1) -- with the key
+		else
+			AddTitle(self)
+		end
 		for bag = 0, GetLastBag() do
 			local slots, free, general = ReadBag(bag)
 			if slots > 0 then
@@ -82,6 +89,7 @@ Dock:AddEntry({
 				AddRow(name, format("%d / %d", free, slots), shade, shade, shade)
 			end
 		end
+		if clickable then GameTooltip:AddLine(L["Click to open or close the bags."], 0.6, 0.6, 0.6) end
 	end,
 })
 

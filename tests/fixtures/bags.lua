@@ -44,6 +44,17 @@ local function Client(game, options)
 	env.C_ActionBar.ShouldShowKeyring = function() return game.forever == true end
 	env.GetMoney = function() return client.money end
 	env.C_AddOns.IsAddOnLoaded = function(name) return client.addons[name] == true end
+	-- The list of addons, which only changes what is loaded after a reload.
+	client.disabled, client.reloads = {}, 0
+	env.UnitGUID = function() return "Player-1-000" end
+	env.C_AddOns.DisableAddOn = function(name, character)
+		assert(not ui.combat, "not in a fight")
+		if name ~= client.stubborn then client.disabled[name] = character or "all" end
+	end
+	env.C_AddOns.EnableAddOn = function(name, character) if client.disabled[name] == character then client.disabled[name] = nil end end
+	env.C_AddOns.GetAddOnEnableState = function(name, character) return client.disabled[name] == character and 0 or 2 end
+	env.C_UI = {Reload = function() client.reloads = client.reloads + 1 end}
+	env.CursorHasItem = function() return client.hand ~= nil end
 
 	local function Get(bag, slot) return client.bags[bag] and client.bags[bag][slot] end
 	env.C_Container = {
@@ -163,4 +174,61 @@ local function Client(game, options)
 	return client
 end
 
-return {ITEMS = ITEMS, Link = Link, GetId = GetId, Client = Client}
+--- What all windows made with Bags.CreateWindow have in common: the buttons at the top get their clicks, and every empty place drags the window.
+---@param handles table<Frame, boolean>? @ other parts than the window itself that drag it
+local function CheckWindow(Check, game, window, settings, handles)
+	local ui, frame = game.ui, window.frame
+	local left, bottom, width, height = frame:GetLeft(), frame:GetBottom(), frame:GetWidth(), frame:GetHeight()
+	for _, tool in ipairs(window.tools) do
+		if tool:IsVisible() then
+			Check(tool:GetFrameLevel() > frame:GetFrameLevel(), "a button at the top is above the window")
+			for _, part in ipairs({0.1, 0.5, 0.9}) do
+				Check(ui.GetTarget(frame, tool:GetLeft() + part * tool:GetWidth(), tool:GetBottom() + part * tool:GetHeight()) == tool, "and gets the clicks everywhere on it")
+			end
+		end
+	end
+	-- Look everywhere: what is no button, no title of a group and no search drags the window.
+	local empty, others = {}, {}
+	for x = 2, width - 2, 5 do
+		for y = 2, height - 2, 5 do
+			local target = ui.GetTarget(frame, left + x, bottom + y)
+			local list = (target == frame or handles and handles[target]) and empty or others
+			list[#list + 1] = {x, y, target}
+		end
+	end
+	Check(#empty > 20 and #others > 20, "there are empty places and others: " .. #empty .. " and " .. #others)
+	local saved = {point = settings.point, x = settings.x, y = settings.y, locked = settings.locked}
+	settings.locked, settings.point, settings.x, settings.y = false, "BOTTOMLEFT", 300, 0
+	window:Place()
+	local up = math.min(25, math.floor(game.env.UIParent:GetHeight() - height)) -- it stays on the screen
+	Check(up > 5, "there is room to move it: " .. up)
+	local function Drag(place) return ui.Drag(frame, frame:GetLeft() + place[1], frame:GetBottom() + place[2], 40, up) end
+	for i = 1, #empty, math.max(1, math.floor(#empty / 12)) do
+		settings.x, settings.y = 300, 0
+		window:Place()
+		Drag(empty[i])
+		Check(settings.x == 340 and settings.y == up and frame:GetLeft() == 340 and frame:GetBottom() == up, "an empty place drags the window and it is saved")
+		Check(not frame:GetScript("OnUpdate") and not empty[i][3]:GetScript("OnUpdate"), "and nothing runs on")
+	end
+	settings.x, settings.y = 300, 0
+	window:Place()
+	settings.locked = true
+	Drag(empty[1])
+	Check(settings.x == 300 and frame:GetLeft() == 300, "not while it is locked")
+	settings.locked, ui.combat = false, true
+	Drag(empty[1])
+	ui.combat = false
+	Check(settings.x == 300, "and not in a fight")
+	local seen = {}
+	for _, place in ipairs(others) do
+		local target = place[3]
+		if not seen[target] and not target.owner then
+			seen[target] = true
+			Check(not (target.dragButtons and target.get), "a button, a title or the search does not")
+		end
+	end
+	settings.point, settings.x, settings.y, settings.locked = saved.point, saved.x, saved.y, saved.locked
+	window:Place()
+end
+
+return {ITEMS = ITEMS, Link = Link, GetId = GetId, Client = Client, CheckWindow = CheckWindow}

@@ -14,6 +14,7 @@
 ---@class LUIm
 local LUIm = select(2, ...)
 local Bags = LUIm:GetModule("Bags") ---@type LUImBags
+local Bank = LUIm:GetModule("Bank") ---@type LUImBank
 local Storage = LUIm:GetModule("Storage") ---@type LUImStorage
 
 local C_Timer, InCombatLockdown, ipairs, issecretvalue, max, next, pairs, tonumber, type, wipe =
@@ -307,7 +308,7 @@ local function RunBank(retry, closing)
 	if not atBank or not reading or held then return end
 	local kinds = _G.Enum.BankType
 	local own = ReadBank(kinds.Character, Storage:GetOwn(), retry, closing)
-	local account = kinds.Account and ReadBank(kinds.Account, Storage.ACCOUNT, retry, closing)
+	local account = Bank:HasWarbandBank() and ReadBank(kinds.Account, Storage.ACCOUNT, retry, closing)
 	if (own or account) and not retrying and not closing then
 		retrying = true
 		C_Timer.After(RETRY, Retry)

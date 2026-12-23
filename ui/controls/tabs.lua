@@ -102,6 +102,7 @@ function Tabs:Layout()
 	local pad = Pixel:Snap(frame, self.pad)
 	local room = frame:GetWidth() - 2 * pad
 	local gap = Pixel:Snap(frame, theme.Gap)
+	self.natural = total + gap * max(0, count - 1) + 2 * pad
 	if count > 1 and total + gap * (count - 1) > room then
 		gap = max(Pixel:Snap(frame, theme.MinGap), Pixel:Floor(frame, (room - total) / (count - 1)))
 	end
@@ -127,6 +128,12 @@ function Tabs:Layout()
 	end
 	Tween:Stop(self.glide)
 	self:PlaceMarker()
+end
+
+--- How wide the tabs are with their usual gaps and no text cut, however wide the frame is now.
+---@return number
+function Tabs:GetNaturalWidth()
+	return self.natural
 end
 
 function Tabs:SelectedTab()

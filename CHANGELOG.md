@@ -29,7 +29,8 @@
   turned off. Experience and honor have colors of their own.
 - Information on the dock: free bag slots and durability, and on a second bar gold, frames and latency, and saved instances. Mail, move speed, memory of the
   addons, currencies, specialization, loot and equipment set can be turned on. Everything can be dragged to another place, to another bar or to a
-  bar of its own, which becomes a column at the left and right edge of the screen; or it is set on the page "Information" of the dock.
+  bar of its own, which becomes a column at the left and right edge of the screen; or it is set on the page "Information" of the dock. A click on the free bag slots
+  opens and closes the bags.
 - Friends and guild on the dock: how many are online, and a list of them under the mouse or by a click, with level, zone, note and rank, the message of the
   day, and friends in other games. A click on a name whispers, with Alt it invites.
 - Buttons of addons in the dock: a panel, under the mouse or by a click, takes the buttons that addons put at the minimap. Which addons are in it can be
@@ -38,10 +39,11 @@
   tracking menu, mail and other signs of the game are on the map. Size and place can be changed, and it can be dragged when it is unlocked.
 - Bags: everything you carry in one window, in groups that can be folded, turned off and put into another order. Sorted by kind, price, quality or name; the prices are
   those of the auction house with the addon Auctionator, or else of a vendor. With a search, your money, and a button that lets the game tidy the
-  real bags. While another addon shows the bags, such as BetterBags, LUIm leaves them alone.
+  real bags. While another addon shows the bags, such as BetterBags, LUIm leaves them alone; a button in the settings and a choice in the installer turn that addon off
+  for the character and reload the interface.
 - Bank: all tabs in one window like the one of the bags, with groups, orders and a search, beside the window of the game. It shows the bank you have open there, your
   own or that of the warband.
-- What is where: the tooltip of an item says how many you carry, how many are in the bank and which other characters have some. A window shows the bank from anywhere and the
+- All items: the tooltip of an item says how many you carry, how many are in the bank and which other characters have some. A window shows the bank from anywhere and the
   bags, bank, worn items and money of your other characters, and searches all of it. It opens from the dock and with `/luim items`, and works beside other addons for bags.
   Characters can be forgotten, and remembering can be turned off.
 - Tooltips: black with a neon line in the accent color. The one of a character or creature always has level, name, race or kind, health and target in the
@@ -54,4 +56,5 @@
   belong to the Edit Mode of the game, where LUIm can set them on a click, in a layout of its own (new, reloads the interface).
 - Vendor: all goods in one list to scroll, or as icons with prices, with search, buying any number, buying back, repairing and selling junk. If you turn it on, it sells
   junk with exceptions, repairs up to a limit, also with the money of the guild, and restocks what you always want to have. One line in the chat says what was done.
+- The windows of bags, bank, vendor and all items are dragged by every empty place of them, unless they are locked.
 - Favorites: the star at the top of the bags or the bank marks items that LUIm never sells. They have a star on the icon and can have a group of their own.

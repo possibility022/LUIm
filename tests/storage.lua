@@ -1,4 +1,4 @@
--- Run from the repository root with Lua 5.1: what is where. The client forgets the bank when it is closed and takes the bags away for a loading screen.
+-- Run from the repository root with Lua 5.1: all items, on all characters. The client forgets the bank when it is closed and takes the bags away for a loading screen.
 local passed = 0
 local function Check(value, why) assert(value, why) passed = passed + 1 end
 local Load, Bags = dofile("tests/fixtures/addon.lua"), dofile("tests/fixtures/bags.lua")
@@ -41,7 +41,7 @@ local function Start(options)
 	env.Enum.PlayerInteractionType = {Banker = 8}
 	env.C_PlayerInteractionManager = {IsInteractingWithNpcOfType = function(kind) return kind == 8 and client.visiting == true end}
 	env.C_Bank = {
-		CanViewBank = function() return true end,
+		CanViewBank = function(kind) return kind ~= ACCOUNT or options.warband ~= false end, -- most tests have a warband in both clients
 		FetchPurchasedBankTabData = function(kind) return client.tabs[kind] end,
 		FetchBankLockedReason = function(kind) return client.locked[kind] end,
 		FetchDepositedMoney = function() return client.shared or 0 end,
@@ -432,8 +432,38 @@ for _, forever in ipairs({true, false}) do
 		window.choice.options.onChange("account")
 		Check(Shown(storage, bags) == "Ruby x9" and #window.places.tabs == 1, "the bank of the warband")
 		window.choice.options.onChange(OWN)
+		Check(storage.place == "worn" and window.places.selected == "worn" and Shown(storage, bags) == "Iron Helm" and #window.places.tabs == 3, "back at a character its place is still the one chosen last")
 		window.places.onSelect("bags")
-		Check(Shown(storage, bags) == "Bread x7, Ruby", "and back: " .. Shown(storage, bags))
+		window.choice.options.onChange("account")
+		window.switch.onChange(true)
+		window.switch.onChange(false)
+		Check(Shown(storage, bags) == "Ruby x9", "the search does not change the place")
+		window.choice.options.onChange(OWN)
+		Check(Shown(storage, bags) == "Bread x7, Ruby", "and back with one step: " .. Shown(storage, bags))
+		-- The button for the order, clicked where it is on the screen.
+		local function ClickTool(index)
+			local tool = window.tools[index]
+			local target = ui.GetTarget(window.frame, tool:GetLeft() + tool:GetWidth() / 2, tool:GetBottom() + tool:GetHeight() / 2)
+			Check(target == tool, "the button gets the click")
+			ui.Click(target)
+		end
+		local settings = storage.db.profile
+		settings.groups.crafting, settings.groups.use = false, false
+		storage:Refresh()
+		local usual = Shown(storage, bags)
+		ClickTool(2)
+		Check(settings.order == "price" and Shown(storage, bags) ~= usual, "the order by price: " .. usual .. " / " .. Shown(storage, bags))
+		ClickTool(2)
+		Check(settings.order == "usual" and Shown(storage, bags) == usual, "and back")
+		settings.groups.crafting, settings.groups.use = true, true
+		storage:Refresh()
+		Bags.CheckWindow(Check, game, window, settings)
+		Check(window.title:GetText() == "", "it has no title")
+		ClickTool(1)
+		Check(not storage.open and not window.frame:IsVisible(), "the X closes it")
+		storage:Open()
+		storage:ShowPlace(OWN, "bags")
+
 		window:Search("ruby")
 		Check(Shown(storage, bags) == "Ruby", "the search in this window")
 		window:Search("")
@@ -605,6 +635,41 @@ for _, forever in ipairs({true, false}) do
 	end
 
 	-- ################################################################################################################
+	-- ##### Without a Warband ########################################################################################
+	-- ################################################################################################################
+	-- As it is in Forever: the kind of bank exists in the lists of the client, but there is none. An empty one may be saved from an earlier version.
+	if forever then
+		local game, client, storage = Start({forever = true, warband = false, savedVariables = {namespaces = {Storage = {global = {account = {bankSeen = 5, bank = {}}, characters = {}}}}}})
+		client.Buy(CHARACTER, 6, {{id = SWORD}})
+		client.Open() client.Wait(3) client.Close() client.Wait(1)
+		Check(storage:GetRecord("account").bankSeen == 5 and next(storage:GetRecord("account").bank) == nil, "nothing is read for it")
+		storage:Open()
+		Check(Texts(storage.window.choice.items()) == "Player", "nobody chooses it: " .. Texts(storage.window.choice.items()))
+		client.counts[RUBY] = {1, 0, 9}
+		Check(client.Lines({id = RUBY}) == "Carried | 1", "no line in the tooltip: " .. client.Lines({id = RUBY}))
+		local function Collect(value, found, done)
+			if type(value) == "string" then found[#found + 1] = value
+			elseif type(value) == "table" and not done[value] then
+				done[value] = true
+				for key, part in pairs(value) do
+					if type(part) == "function" and (key == "name" or key == "text" or key == "desc" or key == "confirm" or key == "hidden") then part = part() end
+					Collect(part, found, done)
+				end
+			end
+			return found
+		end
+		local texts = table.concat(Collect(storage:CreateSections(), {}, {}), " "):lower()
+		Check(texts:find("forget everything", 1, true) and not texts:find("warband", 1, true), "the page does not say the word")
+		Check(not storage.window.switch.tooltip():lower():find("warband", 1, true), "nor does the search")
+		Check(#game.ui.errors == 0, "no errors: " .. tostring(game.ui.errors[1]))
+	else
+		-- Retail has one, also where the client says no because there is no banker.
+		local game, _, storage = Start({forever = false, warband = false})
+		storage:Open()
+		Check(Texts(storage.window.choice.items()) == "Player, Warband bank" and game.LUIm:GetModule("Bank"):HasWarbandBank(), "Retail always offers it")
+	end
+
+	-- ################################################################################################################
 	-- ##### Settings #################################################################################################
 	-- ################################################################################################################
 	do
@@ -666,13 +731,54 @@ for _, forever in ipairs({true, false}) do
 		Check(cell and cell:IsVisible(), "it is on the dock")
 		ui.Click(cell)
 		Check(storage.open, "a click opens the window")
-		-- As small as it can be.
-		local settings = storage.db.profile
-		settings.columns, settings.size, settings.space = 10, 24, 2
-		storage:Update()
-		local item = storage.window
-		Check(item.choice.frame:GetRight() < item.places.frame:GetLeft() and item.places.frame:GetRight() <= item.frame:GetRight() and item.switch.frame:GetRight() < item.frame:GetRight(), "everything has its place")
-		Check(item.places.frame:GetBottom() >= item.view:GetTop() - 1, "above the items")
+		-- The line at the top in every width, from as small as it can be: in one line if there is room, and nothing on anything else.
+		local settings, item = storage.db.profile, storage.window
+		local seen = {}
+		local function Apart(a, b, why)
+			Check(a:GetRight() <= b:GetLeft() + 0.01 or b:GetRight() <= a:GetLeft() + 0.01 or a:GetBottom() >= b:GetTop() - 0.01 or b:GetBottom() >= a:GetTop() - 0.01, why)
+		end
+		for _, size in ipairs({24, 36, 48, 64}) do
+			for columns = 10, 24, 2 do
+				settings.columns, settings.size, settings.space = columns, size, 2
+				for _, owner in ipairs({storage:GetOwn(), "account"}) do
+					for _, everywhere in ipairs({false, true}) do
+						item.choice.options.onChange(owner)
+						item.switch.onChange(everywhere)
+						storage:Update()
+						client.Wait(2)
+						local why = columns .. " of " .. size .. (everywhere and ", everywhere" or ", " .. owner)
+						local parts = {}
+						if everywhere then
+							parts = {item.scope, item.tools[1]}
+							Check(not item.tools[2]:IsVisible() and not item.places.frame:IsVisible(), why .. ": what was found has no order and no places")
+						else
+							parts = {item.choice.frame, item.tools[1], item.tools[2]}
+							for i = 1, #item.places.tabs do parts[#parts + 1] = item.places.buttons[i].label end
+							Check(item.places:GetNaturalWidth() <= item.places.frame:GetWidth() + 0.01, why .. ": no place is cut off: " .. item.places:GetNaturalWidth() .. " " .. item.places.frame:GetWidth())
+						end
+						if item.status:IsVisible() and item.status:GetText() ~= "" then parts[#parts + 1] = item.status end
+						for i, part in ipairs(parts) do
+							Check(part:GetLeft() >= item.frame:GetLeft() + 9 and part:GetRight() <= item.frame:GetRight() - 9 and part:GetTop() <= item.frame:GetTop(), why .. ": in the window")
+							Check(part:GetBottom() >= item.view:GetTop() - 0.01, why .. ": above the items")
+							for other = i + 1, #parts do Apart(part, parts[other], why .. ": nothing on anything else") end
+						end
+						Check(item.switch.frame:GetRight() < item.frame:GetRight(), why .. ": the switch")
+						if not everywhere then
+							local lines = item.places.frame:GetTop() > item.choice.frame:GetBottom() and 1 or 2
+							seen[lines], seen[columns .. size] = true, seen[columns .. size] or lines
+							Check(seen[columns .. size] == lines, why .. ": the bank of the warband has the same lines")
+							Check(item.view:GetTop() >= item.frame:GetTop() - (lines == 1 and 45 or 76), why .. ": no empty line")
+						end
+					end
+				end
+			end
+		end
+		Check(seen[1] and seen[2], "both forms were there")
+		item.choice.options.onChange(storage:GetOwn())
+		item.seen = "as of today"
+		ui.Enter(item.choice.frame)
+		Check(table.concat(game.env.GameTooltip.lines, ";") == "as of today", "the time is in the tooltip of the menu too")
+		ui.Leave(item.choice.frame)
 		storage:SetEnabled(false)
 		Check(not dock.entryCells.storage or not dock.entryCells.storage:IsVisible(), "without the module it is gone")
 		Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))

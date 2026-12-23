@@ -220,7 +220,8 @@ return function(options)
 	function Region:SetMouseClickEnabled(enabled) self.mouseClick = enabled end
 	function Region:SetMouseMotionEnabled(enabled) self.mouseMotion = enabled end
 	function Region:EnableMouse(enabled) self.mouse = enabled end
-	for _, name in ipairs({"SetMovable", "SetClampedToScreen", "SetToplevel", "Raise", "RegisterForDrag",
+	function Region:RegisterForDrag(...) self.dragButtons = select("#", ...) > 0 end
+	for _, name in ipairs({"SetMovable", "SetClampedToScreen", "SetToplevel", "Raise",
 		"RegisterForClicks", "SetMotionScriptsWhileDisabled", "SetUserPlaced", "SetHitRectInsets", "SetClipsChildren", "SetPropagateMouseClicks"}) do
 		Region[name] = function() end
 	end
@@ -527,6 +528,60 @@ return function(options)
 		ui.Press(frame)
 		if frame:IsVisible() then Run(frame, "OnMouseUp", "LeftButton") end
 		if frame:IsVisible() and frame.enabled then Run(frame, "OnClick", "LeftButton") end
+	end
+	-- Who gets a click at a place of the screen, in units of UIParent: the frame that is on top. Two at the same height are an error, as the client
+	-- does not say which of them it is. `root` is the window that is in front: only what belongs to it counts.
+	local STRATA = {BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5, FULLSCREEN = 6, FULLSCREEN_DIALOG = 7, TOOLTIP = 8}
+	local function TakesClicks(frame)
+		if frame.mouseClick ~= nil then return frame.mouseClick end
+		return frame.mouse == true or frame.mouse == nil and (frame.kind == "Button" or frame.kind == "ItemButton" or frame.kind == "EditBox")
+	end
+	local function Contains(frame, x, y)
+		local left, bottom, width, height = Rect(frame)
+		if not left then return false end
+		local scale = frame:GetEffectiveScale() / env.UIParent:GetEffectiveScale()
+		if x < left * scale or x >= (left + width) * scale or y < bottom * scale or y >= (bottom + height) * scale then return false end
+		-- What is scrolled out of sight cannot be hit either.
+		local parent = frame.parent
+		while parent do
+			if parent.scrollChild and not Contains(parent, x, y) then return false end
+			parent = parent.parent
+		end
+		return true
+	end
+	local function BelongsTo(frame, root)
+		while frame and frame ~= root do frame = frame.parent end
+		return frame ~= nil
+	end
+	function ui.GetTarget(root, x, y)
+		local best, rank, tie
+		for i = 1, #frames do
+			local frame = frames[i]
+			if TakesClicks(frame) and frame:IsVisible() and BelongsTo(frame, root) and Contains(frame, x, y) then
+				local height = STRATA[frame:GetFrameStrata()] * 100000 + frame:GetFrameLevel()
+				if not best or height > rank then
+					best, rank, tie = frame, height, nil
+				elseif height == rank then
+					tie = frame
+				end
+			end
+		end
+		assert(not tie, "two frames at the same height take the clicks")
+		return best
+	end
+	-- Press at a place, move and let go. Only the frame on top hears of it, whatever lies below.
+	function ui.Drag(root, x, y, moveX, moveY)
+		local frame = ui.GetTarget(root, x, y)
+		local scale = env.UIParent:GetEffectiveScale()
+		ui.cursor[1], ui.cursor[2] = x * scale, y * scale
+		ui.Press(frame)
+		local dragged = frame.dragButtons and frame.scripts.OnDragStart ~= nil
+		if dragged then Run(frame, "OnDragStart", "LeftButton") end
+		ui.cursor[1], ui.cursor[2] = (x + moveX) * scale, (y + moveY) * scale
+		ui.Update(0)
+		if dragged then Run(frame, "OnDragStop") end
+		if frame:IsVisible() then Run(frame, "OnMouseUp", "LeftButton") end
+		return frame
 	end
 	-- The wheel goes to the first frame under the pointer that listens to it.
 	function ui.Wheel(frame, delta)

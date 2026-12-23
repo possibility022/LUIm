@@ -74,7 +74,8 @@ local function OnDragStart(handle)
 	handle:SetScript("OnUpdate", OnUpdate)
 end
 
---- Let something be dragged by a part of it, outside of combat.
+--- Let something be dragged by a part of it, or by its whole background, outside of combat. What lies on the handle and takes the mouse for itself, such as a
+--- button, is not dragged.
 ---@param handle Frame
 ---@param get function @ () returns x and y, in units of UIParent, or nothing while it may not be moved
 ---@param move function @ (x, y) keeps the place on the screen, saves it and puts the frame there; only called outside of combat
@@ -84,7 +85,7 @@ function LUIm.MakeDraggable(handle, get, move)
 	handle:RegisterForDrag("LeftButton")
 	handle:SetScript("OnDragStart", OnDragStart)
 	handle:SetScript("OnDragStop", OnDragStop)
-	handle:SetScript("OnHide", OnDragStop)
+	handle:HookScript("OnHide", OnDragStop) -- a scrolling area has something to do there too
 end
 
 ---@class LUImMover : Button

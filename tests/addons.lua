@@ -260,6 +260,43 @@ Check(#game.ui.errors == 0 and game.env.Bartender4DB == nil, "nothing happens wh
 game.env.MasqueDB = {}
 Check(installer.FindDatabase("MasqueDB") == nil, "settings of an addon that is off are not touched")
 
+-- ##### Bags #########################################################################################################
+do
+	local Bags = dofile("tests/fixtures/bags.lua")
+	local function Open(others)
+		local another = Addon({files = false, savedVariables = {profileKeys = {}, profiles = {Default = {installed = true}}}})
+		local client = Bags.Client(another, {combined = true})
+		client.addons = others
+		another.LoadAddon()
+		another.Login()
+		another.ui.Update(0)
+		another.LUIm.Installer:Show()
+		local window = another.LUIm.Installer.window
+		window:OpenPage("addons") another.ui.Update(1)
+		local toggle
+		for _, block in ipairs(window.pages.view.blocks) do
+			for _, entry in ipairs(block.entries) do
+				if entry.row and entry.row.spec.name == "Use the bags of LUIm" then toggle = entry.row.spec end
+			end
+		end
+		return another, client, toggle, another.LUIm.Installer
+	end
+	local _, _, none = Open({})
+	Check(not none, "without another addon for bags there is nothing to choose")
+	local another, client, toggle, setup = Open({BetterBags = true})
+	Check(toggle and toggle.get() == false, "the choice is there, and nobody made it")
+	setup:Install()
+	Check(client.reloads == 0 and not next(client.disabled), "without it nothing happens")
+	another, client, toggle, setup = Open({BetterBags = true})
+	toggle.set(true)
+	Check(toggle.get() and client.reloads == 0 and not next(client.disabled), "chosen, it waits for the end")
+	local saved
+	another.env.C_UI.Reload = function() client.reloads, saved = client.reloads + 1, another.LUIm.db.profile.installed end
+	setup:Install()
+	Check(client.reloads == 1 and saved == true and client.disabled.BetterBags == "Player-1-000", "the reload is the last thing")
+	Check(#another.ui.errors == 0, "no errors: " .. tostring(another.ui.errors[1]))
+end
+
 -- ##### Combat #######################################################################################################
 game, LUIm, installer = Start()
 game.Choose(1)

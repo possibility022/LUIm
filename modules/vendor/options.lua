@@ -39,7 +39,7 @@ end
 function Vendor:CreateSections()
 	local function IsGame() return self.db.profile.window ~= "luim" end
 	return {
-		{hidden = function() return IsGame() or self:GetObstacle() == nil end, rows = {{kind = "text", text = function() return self:GetObstacle() or "" end}}},
+		Bags.CreateObstacleSection(self, IsGame),
 		{title = L["Window"], rows = {
 			Row("dropdown", L["Window of vendors"], "window", {items = {{value = "luim", text = L["LUIm"]}, {value = "game", text = L["The one of the game"]}}}),
 			Row("dropdown", L["Goods"], "view", {disabled = IsGame, items = {{value = "list", text = L["As a list"]}, {value = "icons", text = L["As icons with prices"]}},
@@ -58,7 +58,7 @@ function Vendor:CreateSections()
 			}}),
 		}},
 		{title = L["Position"], hidden = IsGame, rows = {
-			Row("toggle", L["Lock position"], "locked", {desc = L["Unlocked, the window can be dragged by its title, outside of combat."]}),
+			Row("toggle", L["Lock position"], "locked", {desc = L["Unlocked, the window can be dragged by every empty place of it, outside of combat."]}),
 			Row("slider", L["Horizontal"], "x", {min = -2500, max = 2500, step = 1}),
 			Row("slider", L["Vertical"], "y", {min = -1500, max = 1500, step = 1}),
 			{kind = "buttons", buttons = {{text = L["Reset Position"], onClick = ResetPosition}}},

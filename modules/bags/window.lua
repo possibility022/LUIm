@@ -1,5 +1,8 @@
 --- The window: a title with buttons, the items in their groups, the search and a line for the money. It shows any list of items that have a button;
 --- what is in it, and when it opens, is decided by whoever made it.
+---
+--- It is dragged by every empty place: the frame itself is the handle. So nothing that only lies there may take clicks, see LetClicksThrough, and what
+--- is there to be clicked lies above the frame.
 
 -- ####################################################################################################################
 -- ##### Setup and Locals #############################################################################################
@@ -18,6 +21,7 @@ local ICONS = "Interface\\AddOns\\" .. LUIm.name .. "\\media\\icons\\"
 local PAD, TITLE, FOOT = 10, 26, 34 -- around everything, the line with the title, the line with the search
 local HEAD, GAP = 19, 7 -- the title of a group, the space between two lines of groups
 local TOOL = 20
+local ABOVE = 10 -- levels of the buttons above the window. On the same level as something else it is left open who gets a click
 local MARGIN = 10 -- what stays free of the screen above and below
 local BAR, EDGE = 16, 3 -- of a window that scrolls: the bar at the right, and the shadow of the icons, which the area would cut off
 
@@ -62,6 +66,7 @@ function Window:AddTool(info)
 	local tool = CreateFrame("Button", nil, self.frame)
 	tool.info = info
 	tool:SetSize(TOOL, TOOL)
+	tool:SetFrameLevel(self.frame:GetFrameLevel() + ABOVE)
 	tool:SetPoint("TOPRIGHT", self.frame, "TOPRIGHT", -PAD - #self.tools * (TOOL + 4), -PAD)
 	tool.icon = tool:CreateTexture(nil, "ARTWORK")
 	tool.icon:SetSize(TOOL - 4, TOOL - 4)
@@ -269,6 +274,10 @@ function Window:Keep(sections)
 	Bags.PlaceMarks(self)
 end
 
+--- How wide the buttons at the top right are, with the room to their left.
+---@return number
+function Window:GetToolWidth() return #self.tools * (TOOL + 4) end
+
 --- Whether everything has to keep its place now. Over the title and the search there is nothing to hit by mistake.
 function Window:IsHeld() return self.sections ~= nil and self.view:IsMouseOver() end
 
@@ -300,15 +309,25 @@ function Window:Place()
 	self.frame:SetPoint(point, UIParent, point, GetPlace(self))
 end
 
-local function MakeMovable(window, handle)
+--- Let the window be dragged by a part of it that needs the mouse for something else as well. All other empty places do it already.
+---@param handle Frame
+function Window:MakeMovable(handle)
 	LUIm.MakeDraggable(handle, function()
-		if not window.info.getSettings().locked then return GetPlace(window) end
+		-- With an item in the hand the player wants to lay it down.
+		if not self.info.getSettings().locked and not _G.CursorHasItem() then return GetPlace(self) end
 	end, function(x, y)
-		local settings, frame = window.info.getSettings(), window.frame
+		local settings, frame = self.info.getSettings(), self.frame
 		x, y = LUIm.KeepOnScreen(settings.point, x, y, frame:GetWidth(), frame:GetHeight())
 		settings.x, settings.y = floor(x + 0.5), floor(y + 0.5)
-		window:Place()
+		self:Place()
 	end)
+end
+
+-- The area with the items has to notice when the mouse leaves it, but a click on it is one on the window.
+local function LetClicksThrough(window, area)
+	area:SetScript("OnLeave", function() window:CheckMouse() end)
+	area:SetMouseClickEnabled(false)
+	area:SetMouseMotionEnabled(true)
 end
 
 --- Make room between the title and the items. It counts from the next `Draw` on.
@@ -352,7 +371,7 @@ function Window:Hide()
 	self.frame:Hide()
 end
 
----@param info {name: string, title: string, getSettings: function, close: function, change: function, search: function?, scroll: boolean?} @ name: global, starts with LUIm; getSettings: () returns the table with columns, size, space, fontSize, opacity, neon, folded, point, x, y and locked; close: the player wants it closed; change: () arrange it again; search: () `window.search` has changed, for a window that draws its content by itself; scroll: too many items are scrolled instead of longer rows, up to `height` of the settings
+---@param info {name: string, title: string?, getSettings: function, close: function, change: function, search: function?, scroll: boolean?} @ name: global, starts with LUIm; getSettings: () returns the table with columns, size, space, fontSize, opacity, neon, folded, point, x, y and locked; close: the player wants it closed; change: () arrange it again; search: () `window.search` has changed, for a window that draws its content by itself; scroll: too many items are scrolled instead of longer rows, up to `height` of the settings
 ---@return LUImItemWindow
 function Bags.CreateWindow(info)
 	local frame = CreateFrame("Frame", info.name, UIParent)
@@ -360,9 +379,9 @@ function Bags.CreateWindow(info)
 	frame:Hide()
 	frame:SetFrameStrata("MEDIUM") -- as the bags of the game
 	frame:SetToplevel(true)
-	frame:EnableMouse(true)
 	frame:SetSize(200, 200)
 	frame:SetScript("OnLeave", function() window:CheckMouse() end)
+	window:MakeMovable(frame)
 	window.panel = LUIm:CreatePanel(frame)
 	window.panel:SetAllPoints(frame)
 	for _, side in ipairs({"top", "bottom"}) do
@@ -372,15 +391,10 @@ function Bags.CreateWindow(info)
 		window.lines[side] = line
 	end
 
-	local handle = CreateFrame("Button", nil, frame)
-	handle:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
-	handle:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, -PAD - TOOL)
-	handle:SetScript("OnLeave", function() window:CheckMouse() end)
-	MakeMovable(window, handle)
-	window.title = handle:CreateFontString(nil, "ARTWORK")
+	window.title = frame:CreateFontString(nil, "ARTWORK")
 	window.title:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -PAD - 1)
 	window.title:SetTextColor(1, 1, 1)
-	window.status = handle:CreateFontString(nil, "ARTWORK")
+	window.status = frame:CreateFontString(nil, "ARTWORK")
 	window.status:SetPoint("LEFT", window.title, "RIGHT", 10, 0)
 	window.status:SetTextColor(0.6, 0.6, 0.6)
 	window.money = frame:CreateFontString(nil, "ARTWORK")
@@ -392,11 +406,11 @@ function Bags.CreateWindow(info)
 	if info.scroll then
 		window.scroll = UI:CreateScroll(frame)
 		window.view, window.content = window.scroll.frame, window.scroll.child
-		window.view:SetScript("OnLeave", function() window:CheckMouse() end)
 	else
 		window.content = CreateFrame("Frame", nil, frame)
 		window.view = window.content
 	end
+	LetClicksThrough(window, window.view)
 	window:SetStrip(0)
 
 	window.input = UI:CreateInput(frame, {
@@ -411,7 +425,7 @@ function Bags.CreateWindow(info)
 	window.input.frame:HookScript("OnLeave", function() window:CheckMouse() end)
 
 	window:Paint()
-	window.title:SetText(info.title)
+	window.title:SetText(info.title or "")
 	window:AddTool({icon = "close", title = _G.CLOSE or L["Close"], onClick = info.close})
 	return window
 end

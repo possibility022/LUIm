@@ -282,6 +282,8 @@ for _, forever in ipairs({true, false}) do
 		Check(frame:IsShown() and not frame:IsVisible() and vendor.window.frame:IsVisible(), "it is open without being seen, and the one of LUIm is there")
 		Check(bags.open, "the bags open with it")
 		Check(Names(vendor) == "Bread, Copper Ore, Water", "all goods: " .. Names(vendor))
+		Bags.CheckWindow(Check, game, vendor.window, settings, {[vendor.window.scroll.frame] = true})
+		Check(#server.used == 0 and #server.bought == 0, "dragging sells and buys nothing")
 		ui.Click(vendor.window.tools[1])
 		ui.Update(0)
 		Check(server.closed == 1 and not server.open and not vendor.window.frame:IsVisible() and not bags.open and not frame:IsShown(), "the button ends the visit once, and the bags close")

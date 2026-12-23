@@ -1,6 +1,10 @@
 --- The entries with information and the bars they are on. The first bar is the dock itself; the others are as large as their entries need, can be
---- a row or a column, and are gone while they have none. Nothing here is protected: only the dock waits for the end of a fight, because
---- the buttons of its menu have to stay above their icons.
+--- a row or a column, and are gone while they have none. The bars are not protected. The dock waits for the end of a fight, because the buttons of
+--- its menu have to stay above their icons.
+---
+--- An entry with `native` has such a protected button too, which clicks one of the game. On another bar the button is on a holder, a frame of its own
+--- that is tied to the screen by the same numbers as the bar. In a fight it cannot follow, so that one bar keeps its place and its form until the end,
+--- and stays there if the dock is turned off: there is never a button where nothing can be seen.
 
 -- ####################################################################################################################
 -- ##### Setup and Locals #############################################################################################
@@ -13,6 +17,7 @@ local Pixel, SetFont, KeepOnScreen = LUIm.UI.Pixel, LUIm.SetFont, LUIm.KeepOnScr
 
 local CreateFrame, floor, ipairs, issecretvalue, max, pairs, select, tinsert, tremove =
 	CreateFrame, math.floor, ipairs, issecretvalue, math.max, pairs, select, table.insert, table.remove
+local InCombatLockdown = InCombatLockdown
 
 local HEIGHT = 26
 local ICON, FONT, SPACE = 13, 11, 5 -- as on the switches; between the icon and the value
@@ -21,6 +26,7 @@ local ICON_WIDTH = 28 -- of a cell without a value
 local SEPARATOR = 14
 local GAP = 6 -- between the dock and the bars that follow it
 local SNAP = 12 -- this near to an edge of the screen a bar goes there
+local ABOVE = 20 -- frame levels of a protected button above its bar, as in the menu
 local UNKNOWN = "\226\128\147" -- a dash
 local ICON_COLOR = {0.68, 0.725, 0.765}
 
@@ -41,6 +47,7 @@ local ICON_COLOR = {0.68, 0.725, 0.765}
 ---@field open function? @ (self) the mouse is there, before the tooltip is written
 ---@field tooltip function? @ (self) writes into the GameTooltip
 ---@field click function? @ (self, cell, button)
+---@field native function? @ () returns a button of the game that every click on the entry goes to, for windows of the game; or nothing if there is none now. `click` is then only for a time without one. In the tooltip ask Dock:IsClickable
 ---@field enter function? @ (self, cell) in place of the tooltip, for an entry that opens a panel
 ---@field leave function? @ (self, cell)
 
@@ -348,7 +355,7 @@ end
 -- A bar that is only there under the mouse is as good as gone otherwise, but it still has to notice the mouse.
 local function UpdateConcealed(frame)
 	local settings = frame.settings
-	local concealed = settings ~= nil and settings.hover and not Dock.arranging and not frame:IsMouseOver()
+	local concealed = settings ~= nil and settings.hover and Dock.enabled and not Dock.arranging and not frame:IsMouseOver()
 	if concealed == frame.concealed then return end
 	frame.concealed = concealed
 	frame:SetAlpha(concealed and 0 or 1)
@@ -413,6 +420,7 @@ end
 -- Where a cell is on its bar, and the line that separates it from the one before.
 local function PlaceCell(cell, x, y, width, separated, space)
 	local column = cell.bar.column
+	cell.x, cell.y = x, y
 	cell:ClearAllPoints()
 	cell:SetPoint("TOPLEFT", cell.bar, "TOPLEFT", x, -y)
 	cell:SetSize(width, HEIGHT)
@@ -507,6 +515,66 @@ function Dock:CollectEntries()
 	return width
 end
 
+-- ##### Buttons of the Game ##########################################################################################
+
+-- A bar with a protected button on it cannot change in a fight.
+local function IsHeld(frame) return frame.hasButton == true and InCombatLockdown() end
+
+-- The frame for the button lies exactly over the bar, but is tied to the screen: tied to the bar it would protect it.
+local function PlaceHolder(frame)
+	local point, _, _, x, y = frame:GetPoint(1)
+	local holder = frame.holder
+	holder:SetScale(frame:GetScale())
+	holder:SetSize(frame:GetWidth(), frame:GetHeight())
+	holder:ClearAllPoints()
+	holder:SetPoint(point, UIParent, point, x, y)
+end
+
+local function GetHolder(frame)
+	if frame == Dock.frame then return Dock.holder end
+	if not frame.holder then
+		frame.holder = CreateFrame("Frame", nil, UIParent)
+		frame.holder:SetFrameLevel(frame:GetFrameLevel() + ABOVE)
+	end
+	return frame.holder
+end
+
+--- Lay the protected buttons over their entries, and take away those that are not needed. Outside of combat only; the bars have their places.
+function Dock:PlaceNativeButtons()
+	if not self.holder or InCombatLockdown() then return end
+	for _, frame in ipairs(self.bars) do frame.hasButton = false end
+	for _, cell in pairs(self.entryCells) do
+		local native = cell:IsShown() and cell.bar:IsShown() and cell.info.native and cell.info.native()
+		if native then
+			local frame, holder = cell.bar, GetHolder(cell.bar)
+			cell.button = cell.button or self.CreateNativeButton(holder, cell, native)
+			cell.button:SetAttribute("clickbutton", native)
+			cell.button:SetParent(holder)
+			cell.button:SetFrameLevel(holder:GetFrameLevel() + 1)
+			cell.button:ClearAllPoints()
+			cell.button:SetPoint("TOPLEFT", holder, "TOPLEFT", cell.x, -cell.y)
+			cell.button:SetSize(cell:GetWidth(), HEIGHT)
+			cell.button:Show()
+			frame.hasButton = true
+			if frame ~= self.frame then PlaceHolder(frame) end
+		elseif cell.button then
+			cell.button:Hide()
+		end
+	end
+	for i = 2, #self.bars do
+		local frame = self.bars[i]
+		if frame.holder then frame.holder:SetShown(frame.hasButton) end
+	end
+end
+
+--- Whether a click on an entry reaches a button of the game now.
+---@param entry LUImDockEntry
+---@return boolean
+function Dock:IsClickable(entry)
+	local cell = self.entryCells[entry.id]
+	return cell ~= nil and cell.button ~= nil and cell.button:IsVisible()
+end
+
 --- Show or hide the bars with what is on them, without arranging anything.
 ---@param shown boolean
 function Dock:SetBarsShown(shown)
@@ -514,9 +582,21 @@ function Dock:SetBarsShown(shown)
 		for _, cell in ipairs(frame.cells or {}) do
 			if shown then StartEntry(cell.info) else StopEntry(cell.info) end
 		end
-		if i > 1 then frame:SetShown(shown and #frame.cells > 0) end
+		if i > 1 then
+			if IsHeld(frame) then
+				UpdateConcealed(frame) -- seen until the end of the fight, see HideBars
+			else
+				frame:SetShown(shown and #frame.cells > 0)
+			end
+		end
 	end
 	UpdateTicker()
+end
+
+--- The dock is off and there is no fight, or no longer one: nothing of the bars stays.
+function Dock:HideBars()
+	for i = 2, #self.bars do self.bars[i]:Hide() end
+	self:PlaceNativeButtons()
 end
 
 local function IsColumn(settings)
@@ -544,6 +624,24 @@ local function GetFollowingPlace(taken)
 	return "BOTTOM", x, height + y + GAP + taken
 end
 
+local function PlaceBar(frame, point, x, y, width, height)
+	x, y = KeepOnScreen(point, x, y, width, height)
+	frame.point, frame.x, frame.y = point, x, y
+	-- In the middle of the screen an odd width would begin on half a pixel, where thin lines get lost.
+	if not (point:find("LEFT") or point:find("RIGHT")) then
+		local left = (UIParent:GetWidth() - width) / 2
+		x = Pixel:Snap(UIParent, left + x) - left
+	end
+	if not (point:find("TOP") or point:find("BOTTOM")) then
+		local bottom = (UIParent:GetHeight() - height) / 2
+		y = Pixel:Snap(UIParent, bottom + y) - bottom
+	end
+	local scale = frame:GetScale()
+	frame:ClearAllPoints()
+	frame:SetPoint(point, UIParent, point, x / scale, y / scale)
+	if frame.hasButton then PlaceHolder(frame) end
+end
+
 --- Put all bars where they belong, but never off the screen. What is saved stays.
 function Dock:PlaceBars()
 	local taken = 0
@@ -557,19 +655,7 @@ function Dock:PlaceBars()
 				point, x, y = GetFollowingPlace(taken)
 				taken = taken + height + GAP
 			end
-			x, y = KeepOnScreen(point, x, y, width, height)
-			frame.point, frame.x, frame.y = point, x, y
-			-- In the middle of the screen an odd width would begin on half a pixel, where thin lines get lost.
-			if not (point:find("LEFT") or point:find("RIGHT")) then
-				local left = (UIParent:GetWidth() - width) / 2
-				x = Pixel:Snap(UIParent, left + x) - left
-			end
-			if not (point:find("TOP") or point:find("BOTTOM")) then
-				local bottom = (UIParent:GetHeight() - height) / 2
-				y = Pixel:Snap(UIParent, bottom + y) - bottom
-			end
-			frame:ClearAllPoints()
-			frame:SetPoint(point, UIParent, point, x / scale, y / scale)
+			if IsHeld(frame) then self:ArrangeOutOfCombat() else PlaceBar(frame, point, x, y, width, height) end
 		end
 	end
 end
@@ -594,14 +680,17 @@ local function ArrangeBar(frame)
 	UpdateConcealed(frame)
 end
 
---- Bring the bars beside the dock in line with what is on them. Works in combat too.
+--- Bring the bars beside the dock in line with what is on them. Works in combat too, but for one with a protected button that waits.
 function Dock:ArrangeBars()
-	for i = 2, #self.bars do ArrangeBar(self.bars[i]) end
+	for i = 2, #self.bars do
+		if not IsHeld(self.bars[i]) then ArrangeBar(self.bars[i]) end
+	end
 	self:PlaceBars()
 	for _, frame in ipairs(self.bars) do
 		for _, cell in ipairs(frame.cells) do WriteValue(cell) end
 	end
 	UpdateTicker()
+	self:PlaceNativeButtons()
 	self:UpdateArranging()
 end
 

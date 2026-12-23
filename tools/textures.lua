@@ -149,8 +149,21 @@ WriteIcon("collections", {Dot(4.5, 11, 2.2), Dot(9, 5.5, 2.4), Dot(15, 5.5, 2.4)
 	{9.5, 17.5, 12, 14.5, 14.5, 17.5, 9.5, 17.5, round = true, half = 2.8}})
 WriteIcon("guide", {{6, 17, 6, 4, 19, 4, 19, 20, 6, 20}, Arc(6.5, 18.5, 1.5, 1.5, 90, 270), {7, 17, 19, 17}})
 WriteIcon("shop", {{3, 4, 5.5, 4, 8, 15, 18, 15, 20, 8, 7, 8, round = true}, Dot(9, 19.5, 1.9), Dot(17, 19.5, 1.9)})
-WriteIcon("bags", {{5, 9, 19, 9, 20, 20, 4, 20, 5, 9}, {9, 9, 9, 6}, Arc(12, 6, 3, 2.5, 180, 360), {15, 6, 15, 9}})
+-- A backpack: the loop, a full flap with its buckle, the body and a strap at each side.
+WriteIcon("bags", {Arc(12, 4.5, 2.6, 2.5, 180, 360), {8, 8.6, 16, 8.6, round = true, half = 3}, {12, 10, 12, 14.8, half = 1.5},
+	{6, 9, 6, 20.5, 18, 20.5, 18, 9}, {2.7, 14, 2.7, 19, round = true}, {21.3, 14, 21.3, 19, round = true}})
 WriteIcon("menu", {{5, 6, 19, 6}, {5, 12, 19, 12}, {5, 18, 19, 18}})
+do -- a gear
+	local wheel = Arc(12, 12, 5.4, 5.4, 0, 360)
+	wheel.half = 1.9
+	local lines = {wheel}
+	for i = 0, 7 do
+		local angle = math.rad(i * 45)
+		local x, y = math.cos(angle), math.sin(angle)
+		lines[#lines + 1] = {12 + 6 * x, 12 + 6 * y, 12 + 9.6 * x, 12 + 9.6 * y, half = 1.9}
+	end
+	WriteIcon("settings", lines)
+end
 
 -- The entries with information.
 WriteIcon("friends", {Arc(9, 8, 3.6, 3.6, 0, 360), Arc(9, 20, 6.5, 6.5, 180, 360), Arc(15.5, 8, 3.6, 3.6, -80, 80), Arc(15, 20, 7, 6.5, 285, 360)})

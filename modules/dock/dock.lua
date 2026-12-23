@@ -4,7 +4,7 @@
 ---
 --- The bar and all that is drawn on it are ordinary frames, so colors, the clock and the switches work in combat. Only the buttons
 --- that open windows of the game are protected. They are invisible, lie above their icons and belong to a frame of their own, which
---- is neither parent nor anchor of the bar: either would protect the bar too.
+--- is neither parent nor anchor of the bar: either would protect the bar too. An entry can have such a button as well, see bars.lua.
 
 -- ####################################################################################################################
 -- ##### Setup and Locals #############################################################################################
@@ -191,16 +191,20 @@ local function CreateMenuCell(entry)
 	return cell
 end
 
--- The protected button above an icon of the menu. It clicks the button of the game, which then opens its window by itself. Only
--- outside of combat.
-local function CreateMenuButton(cell)
-	local button = CreateFrame("Button", nil, Dock.holder, "SecureActionButtonTemplate")
+--- The protected button above an icon. It clicks a button of the game, which then opens its window by itself. For the mouse it stands in for the
+--- cell. Only outside of combat.
+---@param holder Frame @ it is placed on
+---@param cell Button
+---@param native Button @ of the game
+---@return Button
+function Dock.CreateNativeButton(holder, cell, native)
+	local button = CreateFrame("Button", nil, holder, "SecureActionButtonTemplate")
 	button:RegisterForClicks("AnyUp")
 	button:SetAttribute("useOnKeyDown", false) -- otherwise a setting of the game makes it wait for the press, which it never gets
 	button:SetAttribute("type", "click")
-	button:SetAttribute("clickbutton", cell.entry.native)
-	button:SetScript("OnEnter", function() Enter(cell) end)
-	button:SetScript("OnLeave", function() Leave(cell) end)
+	button:SetAttribute("clickbutton", native)
+	button:SetScript("OnEnter", function() cell:GetScript("OnEnter")(cell) end)
+	button:SetScript("OnLeave", function() cell:GetScript("OnLeave")(cell) end)
 	return button
 end
 
@@ -433,7 +437,7 @@ local function ArrangeMenu(self)
 	for _, button in pairs(menuButtons) do button:Hide() end
 	for _, cell in ipairs(self.menu) do
 		if cell.entry.native then
-			local button = menuButtons[cell.entry.id] or CreateMenuButton(cell)
+			local button = menuButtons[cell.entry.id] or self.CreateNativeButton(holder, cell, cell.entry.native)
 			menuButtons[cell.entry.id] = button
 			button:ClearAllPoints()
 			button:SetPoint("TOPLEFT", holder, "TOPLEFT", cell.x, 0)
@@ -450,6 +454,7 @@ local function Arrange()
 	self.waiting = nil
 	if not self.enabled then
 		if self.holder then self.holder:Hide() end
+		self:HideBars()
 		return
 	end
 	if not self.holder then

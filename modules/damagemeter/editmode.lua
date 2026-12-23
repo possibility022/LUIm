@@ -242,9 +242,7 @@ end
 -- What runs in the name of LUIm must not go on. The call comes from the click of the player.
 local function Reload(name)
 	Meter.db.char.check = name
-	LUIm.Call(_G.C_UI.Reload)
-	-- Only if the game did not do it.
-	C_Timer.After(1, function() LUIm:Print(L["The interface was not reloaded. Please type /reload now."]) end)
+	LUIm.Reload()
 end
 
 --- Save the layout of LUIm and use it. Everything is looked up again: time has passed since the question.

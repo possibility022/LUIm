@@ -67,7 +67,7 @@ local bags = {id = "bags", icon = "bags", tooltip = function()
 	GameTooltip:SetText(_G.MicroButtonTooltipText(L["Bags"], "TOGGLEBACKPACK"), 1, 1, 1)
 end}
 
-local settings = {id = "settings", icon = "menu",
+local settings = {id = "settings", icon = "settings",
 	tooltip = function()
 		GameTooltip:SetText(L["LUIm settings"], 1, 1, 1)
 		GameTooltip:AddLine(L["The menu of the game opens with Escape."], nil, nil, nil, true)
@@ -75,10 +75,12 @@ local settings = {id = "settings", icon = "menu",
 	onClick = function() LUIm.Options:Toggle() end,
 }
 
-local function HasBags()
-	if not _G.MainMenuBarBackpackButton then return false end
+--- The button of the game that opens and closes the bags, whichever addon shows them. Nothing if there is none, or the rules of the game forbid it.
+---@return Button?
+function Dock.GetBagButton()
 	local rules = _G.Enum.GameRule
-	return not (rules and rules.BagsUIDisabled and _G.C_GameRules.IsGameRuleActive(rules.BagsUIDisabled))
+	if rules and rules.BagsUIDisabled and _G.C_GameRules.IsGameRuleActive(rules.BagsUIDisabled) then return end
+	return _G.MainMenuBarBackpackButton
 end
 
 local function ByIndex(a, b) return a.native.layoutIndex < b.native.layoutIndex end
@@ -96,10 +98,8 @@ function Dock:GetMenu()
 		end
 	end
 	sort(menu, ByIndex)
-	if HasBags() then
-		bags.native = _G.MainMenuBarBackpackButton
-		menu[#menu + 1] = bags
-	end
+	bags.native = self.GetBagButton()
+	if bags.native then menu[#menu + 1] = bags end
 	menu[#menu + 1] = settings
 	return menu
 end
