@@ -23,8 +23,9 @@ box to type into, which lies in the same place, is the reason.
 
 **Wanted:**
 
-- The chat fully in the lower left corner, at the edge, even if it then covers some of the buttons beside the chat.
-- A setting of the module decides it.
+- By default the chat sits at the bottom edge of the screen, and on the left only as far from the edge as it takes to see the buttons beside
+  it: the chat channels, social, the menu, the emotes and whatever else is there.
+- A setting of the module decides it. It may also put the chat fully into the lower left corner, even if it then covers some of the buttons.
 - Perhaps in the installer as well.
 
 **Notes from reading the code, not checked in the game:**
@@ -34,7 +35,8 @@ box to type into, which lies in the same place, is the reason.
 - `modules/damagemeter/editmode.lua` is the pattern there is for writing into a layout of LUIm in the Edit Mode, on a click and with a reload.
 - If the only way is a workaround (rule 6), ask the owner first.
 
-**Open:** whether the setting is on by default, and which layouts of the installer turn it on.
+**Decided by the owner (2026-12-23):** by default the chat is at the bottom edge, with the buttons beside it in sight. This replaces the
+earlier wish for the very corner as the default.
 
 ## The font of the chat and of the speech bubbles
 
