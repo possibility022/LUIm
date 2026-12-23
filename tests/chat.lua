@@ -616,6 +616,7 @@ do
 		end})
 		local installer = game.LUIm.Installer
 		installer:Show()
+		installer:SetWay("steps")
 		installer.window:OpenPage("chat")
 		game.ui.Update(1)
 		CheckErrors(game, "the page opens")

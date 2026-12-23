@@ -40,7 +40,7 @@ local function MakeHandle(window, handle)
 end
 
 --- Create a window. It starts hidden and without a chosen page; Show picks the first one.
----@param options table @ {name, title, icon?, version?, width?, height?, nav = {{title, items = {{id, text}}}}, onSelect = function(id, window), onShow?, onHide?, footer = {left = {button options}, right = {...}}}
+---@param options table @ {name, title, icon?, version?, width?, height?, nav = {{title, items = {{id, text}}}}, onSelect = function(id, window), onShow?, onHide?, footer = {left = {button options}, right = {...}}}, `hidden = function(window)` in those is asked by RefreshFooter
 ---@return UIWindow
 function UI:CreateWindow(options)
 	local frame = CreateFrame("Frame", UI.addonName .. options.name, UIParent)
@@ -102,9 +102,11 @@ function UI:CreateWindow(options)
 	local buttons = options.footer or {}
 	for _, spec in ipairs(buttons.left or {}) do
 		window.footerLeft[#window.footerLeft + 1] = UI:CreateButton(footer, spec)
+		window.footerLeft[#window.footerLeft].isHidden = spec.hidden
 	end
 	for _, spec in ipairs(buttons.right or {}) do
 		window.footerRight[#window.footerRight + 1] = UI:CreateButton(footer, spec)
+		window.footerRight[#window.footerRight].isHidden = spec.hidden
 	end
 
 	MakeHandle(window, header)
@@ -268,19 +270,35 @@ function Window:StyleFooter(theme, width, height)
 	self.footerLine:SetPoint("TOPRIGHT", footer, "TOPRIGHT", 0, 0)
 	self.footerLine:SetHeight(Pixel:Length(frame, theme.Footer.Line and theme.Footer.Line.Size or 1))
 	UI:Paint(self.footerLine, theme.Footer.Line)
+	self:PlaceFooterButtons(theme, height)
+end
 
+function Window:PlaceFooterButtons(theme, height)
+	local frame, footer = self.frame, self.footer
 	local pad, gap = Pixel:Snap(frame, theme.Footer.Pad), Pixel:Snap(frame, theme.Footer.Gap)
 	local function Place(buttons, point, direction)
 		local x = pad
 		for _, button in ipairs(buttons) do
-			local y = -Pixel:Center(frame, height, button.frame:GetHeight())
-			button.frame:ClearAllPoints()
-			button.frame:SetPoint(point, footer, point, direction * x, y)
-			x = x + button.frame:GetWidth() + gap
+			if button.frame:IsShown() then
+				local y = -Pixel:Center(frame, height, button.frame:GetHeight())
+				button.frame:ClearAllPoints()
+				button.frame:SetPoint(point, footer, point, direction * x, y)
+				x = x + button.frame:GetWidth() + gap
+			end
 		end
 	end
 	Place(self.footerLeft, "TOPLEFT", 1)
 	Place(self.footerRight, "TOPRIGHT", -1)
+end
+
+--- Ask the buttons in the footer again whether they are hidden. A window with pages does so whenever a page opens.
+function Window:RefreshFooter()
+	for _, buttons in ipairs({self.footerLeft, self.footerRight}) do
+		for _, button in ipairs(buttons) do
+			if button.isHidden then button.frame:SetShown(not button.isHidden(self)) end
+		end
+	end
+	self:PlaceFooterButtons(UI:Token("Window"), self.footer:GetHeight())
 end
 
 --- Make or take back the room under the brand.

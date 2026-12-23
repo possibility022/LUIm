@@ -82,3 +82,26 @@ function Storage:CreateSections()
 		CreateKnownSection(self),
 	}
 end
+
+-- What the installer asks for, and its picture, see installer/steps.lua.
+Storage.info.choices = {
+	{kind = "toggle", key = "own", name = L["Bags and bank"], desc = L["How many of an item you carry, and how many are in the bank."]},
+	{kind = "toggle", key = "others", name = L["Other characters"], desc = L["Who else has some, in the color of the class."]},
+}
+-- A tooltip with the lines this module adds. Drawn large, because at its real size nobody could tell them apart.
+function Storage.info.drawPreview(canvas, settings)
+	local lines = {{0.6, 0.64, 0.21, 0.93}, {0.4, 1, 1, 1}}
+	if settings.own then lines[#lines + 1] = {0.7, LUIm:GetColor(LUIm.playerClass)} end
+	if settings.others then
+		lines[#lines + 1] = {0.8, LUIm:GetColor("MAGE")}
+		lines[#lines + 1] = {0.55, LUIm:GetColor("HUNTER")}
+	end
+	local box = canvas:Box(1, 0.04, 0.04, 0.04)
+	box:SetSize(canvas:GetWidth() * 0.4, 14 + #lines * 12)
+	box:SetPoint("CENTER", canvas, "CENTER", 0, 0)
+	for i, line in ipairs(lines) do
+		local text = canvas:Box(2, line[2], line[3], line[4])
+		text:SetSize(box:GetWidth() * line[1] * 0.9, 5)
+		text:SetPoint("TOPLEFT", box, "TOPLEFT", 10, 4 - i * 12)
+	end
+end

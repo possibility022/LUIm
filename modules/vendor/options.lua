@@ -125,3 +125,16 @@ function Vendor:CreatePages()
 		{id = "vendor:stock", title = L["Restocking"], desc = L["Holding Shift while you open a vendor leaves all of this out."], sections = CreateStockSections},
 	}}}
 end
+
+-- What the installer asks for, and its picture, see installer/steps.lua.
+Vendor.info.choices = {
+	{kind = "dropdown", key = "view", name = L["Goods"], items = {{value = "list", text = L["As a list"]}, {value = "icons", text = L["As icons with prices"]}}},
+	{kind = "slider", key = "opacity", name = L["Background"], min = 0, max = 1, step = 0.05, percent = true},
+}
+function Vendor.info.drawPreview(canvas, settings)
+	if settings.view == "list" then
+		canvas:Lines(canvas:Window(settings, settings.width, settings.height), 12, 20, 50)
+	else
+		canvas:Icons(canvas:Window(settings, settings.columns * (settings.size + settings.space) + 18, settings.height), settings.columns, settings.size, settings.space, 50)
+	end
+end

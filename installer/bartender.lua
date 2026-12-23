@@ -477,12 +477,12 @@ local function GetBars(id, layout, spaced)
 	return bars
 end
 
--- What would overlap, as a list of texts. fresh: with the settings of the layout, as after "Install", in place of the present ones.
+-- What would overlap, as a list of texts. fresh: with the layout and the choices of the player, as after "Install", in place of the present settings.
 local function FindProblems(id, layout, spaced, fresh)
 	local problems, bars = {}, GetBars(id, layout, spaced)
 	local places = GetPlaces(id, layout)
 	local areas = LUIm:GetAreas(fresh and Installer.IsModuleChosen or function(module) return module.enabled end, function(module)
-		local settings = fresh and LUIm:GetLayoutSettings(module, layout) or module.db.profile
+		local settings = fresh and Installer.GetChosenSettings(module) or module.db.profile
 		if module.name ~= "UnitFrames" then return settings end
 		if not fresh then settings = {units = LUIm.Copy(settings.units)} end
 		local moved = not fresh and LUIm.db.profile.movedForBars
@@ -575,7 +575,7 @@ local function CreateCards(parent)
 		end,
 		draw = function(canvas, width, arrangement)
 			local layout = Installer.GetChosenLayout()
-			canvas:Draw(width, layout, function()
+			canvas:DrawChosen(width, function()
 				if Installer.FindDatabase(SAVED) then DrawBars(canvas, GetBars(arrangement.id, layout, chosen.spaced)) end
 			end)
 		end,

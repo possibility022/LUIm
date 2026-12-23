@@ -25,6 +25,9 @@
   profiles, so your settings of it are overwritten; the page says so before.
 - The installer can set up XLoot, on a copy of its profile: a modern look, places right of the middle, and more in its list. What is looted by itself stays as you have it.
 - The installer suggests addons that go well with LUIm and are not installed, with an address to copy.
+- The installer goes in steps and has two ways: "Quick" with the layout and your other addons, and "Step by Step" with a page and a picture for every module. The last page
+  says what will happen.
+- Installing a layout leaves a module off that you had turned off.
 - The installer sets the text of the chat to size 12, unless you turn that off there.
 - The time below your buffs and debuffs has the font of the other numbers of LUIm. Font and size can be changed, or the font of the game kept.
 - Things to use can sparkle, have an outline or neither, and an icon can show the nearest one. These are settings of the game: LUIm changes them only when you choose

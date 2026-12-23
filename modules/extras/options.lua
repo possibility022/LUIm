@@ -86,3 +86,18 @@ function Extras:CreateSections()
 		CreateMarkSection(),
 	}
 end
+
+-- What the installer asks for, and its picture, see installer/steps.lua.
+Extras.info.choices = {
+	{kind = "toggle", key = "hideErrors", name = L["Hide error messages"], desc = L["The red texts in the middle of the screen, such as \"Not enough mana\" or \"Inventory is full\", and what your character says to them."]},
+	{kind = "toggle", key = "hideTalents", name = L["Hide messages about talents"], desc = L["The lines in the chat about learned and unlearned spells, of which there are many when talents change."]},
+}
+-- The error messages, where the game shows them.
+function Extras.info.drawPreview(canvas, settings)
+	if settings.hideErrors then return end
+	for i, length in ipairs({0.16, 0.12}) do
+		local line = canvas:Box(1, 1, 0.1, 0.1)
+		line:SetSize(canvas:GetWidth() * length, 3)
+		line:SetPoint("TOP", canvas, "TOP", 0, -canvas:GetHeight() * (0.14 + i * 0.03))
+	end
+end

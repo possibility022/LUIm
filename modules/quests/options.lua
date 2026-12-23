@@ -56,3 +56,29 @@ function Quests:CreateSections()
 		}},
 	}
 end
+
+-- What the installer asks for, and its picture, see installer/steps.lua.
+Quests.info.choices = {
+	{kind = "slider", key = "opacity", name = L["Background"], min = 0, max = 1, step = 0.05, percent = true},
+	{kind = "slider", key = "width", name = L["Width"], min = 160, max = 500, step = 1},
+	{kind = "toggle", key = "tabs", name = L["Tabs"], desc = L["Quests and achievements each have a tab. Without tabs they are below each other."]},
+	{kind = "toggle", key = "items", name = L["Buttons for items"]},
+}
+function Quests.info.drawPreview(canvas, settings)
+	Quests.info.drawLayout(canvas, settings)
+	local scale = canvas.scale
+	local left, _, right, top = Quests:GetPlaceOf(settings)
+	if settings.tabs then
+		local r, g, b = LUIm:GetAccent()
+		for i = 1, 2 do -- the chosen one, and the other
+			local tab = canvas:Box(3, i == 1 and r or 0.5, i == 1 and g or 0.5, i == 1 and b or 0.5)
+			tab:SetSize((right - left) * 0.3 * scale, 2)
+			tab:SetPoint("BOTTOMLEFT", canvas, "BOTTOMLEFT", (left + (i - 1) * (right - left) * 0.35) * scale, top * scale)
+		end
+	end
+	if not settings.items then return end
+	local isRight = (left + right) / 2 > UIParent:GetWidth() / 2
+	local item = canvas:Box(3, 0.45, 0.45, 0.5)
+	item:SetSize(settings.itemSize * scale, settings.itemSize * scale)
+	item:SetPoint(isRight and "TOPRIGHT" or "TOPLEFT", canvas, "BOTTOMLEFT", (isRight and left - 4 or right + 4) * scale, top * scale)
+end

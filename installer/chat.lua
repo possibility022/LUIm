@@ -26,7 +26,7 @@ local function InstallSize()
 end
 
 Installer:AddPage({
-	id = "chat", title = L["Chat"], desc = L["What belongs to the look of the chat, but not to a profile of LUIm."],
+	id = "chat", title = L["Text of the Chat"], desc = L["What belongs to the look of the chat, but not to a profile of LUIm."],
 	sections = {{rows = {
 		{
 			kind = "toggle", name = L["Text of size %d"]:format(SIZE), wide = true,
@@ -42,5 +42,7 @@ Installer:AddPage({
 		{kind = "text", hidden = function() return not Chat:HasPratBubbles() end,
 			text = L["The text in speech bubbles is written by Prat. \"Set up Prat\" on the page \"Other Addons\" makes it smaller, so that short words stay on one line."]},
 	}}},
+	forget = function() wanted = nil end,
+	summary = function() return IsWanted() and CanSet() and not IsSet() and L["The text gets the size %d. This is a setting of the game. \"Step by Step\" can leave it as it is."]:format(SIZE) or nil end,
 	install = InstallSize,
 })

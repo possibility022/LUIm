@@ -50,3 +50,23 @@ function RaidMenu:CreateSections()
 		}},
 	}
 end
+
+-- What the installer asks for, and its picture, see installer/steps.lua.
+RaidMenu.info.choices = {
+	{kind = "slider", key = "scale", name = L["Scale"], min = 0.6, max = 2, step = 0.05, percent = true},
+	{kind = "toggle", key = "unfolded", name = L["Unfolded"], desc = L["The same as a click on the handle."]},
+}
+local MENU_WIDTH, MENU_HEIGHT = 235, 150 -- about; the real height depends on what is in it
+function RaidMenu.info.drawPreview(canvas, settings)
+	RaidMenu.info.getAreas(function(_, left, bottom, right, top)
+		canvas:Outline(left, bottom, right, top)
+		if not settings.unfolded then return end
+		local scale = canvas.scale
+		local isLeft, isTop = left + right < UIParent:GetWidth(), top + bottom > UIParent:GetHeight()
+		local menu = canvas:Box(1, 0.04, 0.04, 0.04)
+		menu:SetSize(MENU_WIDTH * settings.scale * scale, MENU_HEIGHT * settings.scale * scale)
+		menu:SetPoint((isTop and "TOP" or "BOTTOM") .. (isLeft and "LEFT" or "RIGHT"), canvas, "BOTTOMLEFT",
+			(isLeft and right + 7 or left - 7) * scale, (isTop and top or bottom) * scale)
+		canvas:Lines(menu, 4, 22 * settings.scale, 12)
+	end, settings)
+end

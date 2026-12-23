@@ -420,13 +420,14 @@ do
 	local game, extras = Login(nil, AddMarks)
 	local installer = game.LUIm.Installer
 	installer:Show()
+	installer:SetWay("steps")
 	installer.window:OpenPage("game")
 	game.ui.Update(1)
 	local function Row(i) return installer.window.pages.view.blocks[1].entries[i].row end
 	Check(Row(3).spec.name == "Sparkles in place of outlines" and Row(3).spec.get() == false and Row(4).spec.get() == false, "nothing is chosen at first")
 	installer:Install()
 	Check(game.setCVars == 0 and SameMarks(game), "so nothing changes")
-	installer:Show()
+	installer:Show() installer.window:OpenPage("game")
 	Row(3).spec.set(true)
 	Check(game.setCVars == 0, "nor before the click on Install")
 	installer:Install()

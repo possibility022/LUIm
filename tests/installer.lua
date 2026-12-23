@@ -19,10 +19,12 @@ local function Button(buttons, text)
 	error("there is no button " .. text, 2)
 end
 local function Cards(installer)
-	local _, object = next(installer.window.pages.view.customs)
-	return object.cards
+	if installer.window:GetPage() ~= "layout" then installer.window:OpenPage("layout") end
+	return installer.window.pages.view.customs[installer.window.pages.view.blocks[1].entries[1].spec].cards
 end
+-- "Install" is on the last page.
 local function Press(game, side, text)
+	if text == "Install" then game.LUIm.Installer.window:OpenPage("done") end
 	game.ui.Click(Button(game.LUIm.Installer.window["footer" .. side], text))
 	game.ui.Update(1)
 end
@@ -230,6 +232,7 @@ game, LUIm, installer, unitframes = Start(nil, function(addon)
 	addon.Installer:AddPage({id = "more", title = "More", sections = {}, install = function() order[#order + 1] = "page " .. other.db.profile.size end})
 end)
 game.ui.Click(Cards(installer)[2].frame)
+installer:SetWay("steps")
 installer.window:OpenPage("modules")
 local rows = installer.window.pages.view.blocks[1].entries
 Check(#rows == 16, "every module can be chosen")
@@ -240,6 +243,151 @@ Check(table.concat(order, ", ") == "enabled 1, page 2, changed 2", "the pages co
 Check(other.db.profile.list.a == 1 and other.db.profile.list.b == 3, "a layout changes only what it names")
 Check(not unitframes.enabled and LUIm.db.profile.modules.UnitFrames == false and other.enabled, "a module that was not wanted is off")
 Check(#game.ui.errors == 1 and LUIm.db.profile.installed, "an error on a page does not stop the others")
+
+-- ##### The two ways through it ######################################################################################
+do
+	local game, LUIm, installer, unitframes = Start()
+	local window, ui = installer.window, game.ui
+	game.env.LibStub("LibSharedMedia-3.0"):Register("statusbar", "Flat", "Interface\\AddOns\\SharedMedia\\statusbar\\Flat") -- of the addon LUIm requires
+	local function Shown(side)
+		local names = {}
+		for _, button in ipairs(window["footer" .. side]) do if button.frame:IsShown() then names[#names + 1] = button.label:GetText() end end
+		return table.concat(names, " ")
+	end
+	local function Page() return window.pages.view end
+	local function Walk()
+		local list = {window:GetPage()}
+		while Shown("Right"):find("Next") do
+			Press(game, "Right", "Next")
+			Check(window:GetPage() ~= list[#list] and #ui.errors == 0, "the next page opens: " .. tostring(ui.errors[1]))
+			list[#list + 1] = window:GetPage()
+		end
+		return list
+	end
+	local function Way(id)
+		window:OpenPage("start")
+		for _, card in ipairs(Page().customs[Page().blocks[1].entries[1].spec].cards) do if card.item.id == id then ui.Click(card.frame) end end
+		ui.Update(1)
+	end
+	local function Summary()
+		window:OpenPage("done")
+		local parts = {}
+		for _, block in ipairs(Page().blocks) do
+			local entry = block.entries[1]
+			if not entry.hidden then parts[#parts + 1] = (block.section.title or "") .. "=" .. entry.spec.text() end
+		end
+		return table.concat(parts, "|")
+	end
+
+	Check(window:GetPage() == "start" and installer.way == "quick" and Shown("Right") == "Next" and Shown("Left") == "Not Now", "it begins with the choice of the way")
+	Check(table.concat(Walk(), " ") == "start layout addons done", "the quick way has the layout and the other addons")
+	Check(Shown("Right") == "Install Back", "only the last page installs")
+	Press(game, "Right", "Back")
+	Check(window:GetPage() == "addons" and Shown("Right") == "Next Back", "there is a way back")
+	Check(not window:OpenPage("modules"), "the other pages are not there")
+
+	Way("steps")
+	Check(installer.way == "steps" and window:GetPage() == "start", "a click chooses the other way and stays on the page")
+	local list = Walk()
+	Check(#list == #installer.pages + #LUIm.modules + 1, "it has all pages, one for every module, and the last one: " .. #list)
+	Check(list[3] == "modules" and list[4] == "module:UnitFrames" and list[#list] == "done", "in their order")
+
+	-- A page of a module.
+	for _, module in ipairs(LUIm.modules) do
+		window:OpenPage("module:" .. module.name)
+		ui.Update(1)
+		local rows = Page().blocks[1].entries
+		Check(rows[1].spec.get() == true, "the switch is on: " .. module.name)
+		Check(rows[2] and Page().customs[rows[2].spec].canvas.used > 0, "with a picture: " .. module.name)
+		local settings = module.info.defaults.profile
+		Check(module.info.choices and #Page().blocks[2].entries > 0, "and something to choose: " .. module.name)
+		for i, choice in ipairs(module.info.choices) do
+			Check(choice.key == nil or settings[choice.key] ~= nil, module.name .. " has the setting " .. tostring(choice.key))
+			local row = Page().blocks[2].entries[i].spec
+			local value = row.get()
+			Check(value ~= nil, "it has a value: " .. module.name .. " " .. choice.name)
+			if choice.kind == "toggle" then
+				row.set(not value)
+				Check(row.get() == not value, "and can be turned: " .. choice.name)
+				row.set(value)
+			elseif choice.kind == "slider" then
+				Check(value >= choice.min and value <= choice.max, "within its limits: " .. choice.name)
+			else
+				local found
+				for _, item in ipairs(type(choice.items) == "function" and choice.items() or choice.items) do found = found or item.value == value end
+				Check(found, "one of its entries: " .. choice.name)
+			end
+		end
+		window:RefreshPage()
+		Check(#ui.errors == 0, "the page of " .. module.name .. ": " .. tostring(ui.errors[1]))
+	end
+	Way("quick")
+	Way("steps")
+
+	local map, bags = LUIm:GetModule("Minimap"), LUIm:GetModule("Bags")
+	window:OpenPage("module:Minimap")
+	local size = Page().blocks[2].entries[1].spec
+	Check(size.get() == 250, "it begins with the settings of the layout")
+	size.set(180)
+	Check(size.get() == 180 and map.db.profile.size == 250, "a choice waits for the click on Install")
+	Check(installer.GetChosenSettings(map).size == 180, "but is in the picture")
+	window:OpenPage("module:UnitFrames")
+	Page().blocks[2].entries[3].spec.set(false)
+	window:OpenPage("module:Bags")
+	Page().blocks[1].entries[1].spec.set(false)
+	window:RefreshPage()
+	Check(Page().blocks[2].entries[1].spec.disabled(), "nothing to choose for a module that is off")
+	for _, id in ipairs(Walk()) do Check(id ~= "module:Bags" or window:GetPage() ~= id, "and nothing to stop for") end
+	window:OpenPage("module:DamageMeter")
+	Press(game, "Right", "Next")
+	Check(window:GetPage() == "module:Bank", "its page is skipped: " .. window:GetPage())
+	Press(game, "Right", "Back")
+	Check(window:GetPage() == "module:DamageMeter", "also on the way back")
+	ui.Click(Cards(installer)[2].frame)
+	local text = Summary()
+	Check(text:find("Layout=Compact", 1, true) and text:find("Turned off: Bags.", 1, true) and text:find("With your choices: Unit Frames, Minimap.", 1, true), "the last page says what happens: " .. text)
+	Check(not text:find("are replaced", 1, true), "there is nothing to lose the first time")
+
+	-- The dock: its bars go where the map will be, and there is a picture of one that was not made yet.
+	do
+		local dock = LUIm:GetModule("Dock")
+		local real, given = dock.info.getAreas, nil
+		dock.info.getAreas = function(add, settings, getSettings) given = getSettings return real(add, settings, getSettings) end
+		window:OpenPage("module:Dock")
+		ui.Update(1)
+		Check(given and given(map).point == "BOTTOMRIGHT" and given(map).size == 180, "the picture of the dock knows the chosen place of the map")
+		dock.info.getAreas = real
+		local canvas = Page().customs[Page().blocks[1].entries[2].spec].canvas
+		local frame, without = dock.frame, nil
+		dock.frame = nil
+		canvas:DrawChosen(400, nil, dock)
+		without = canvas.used
+		canvas:DrawModule(400, dock)
+		Check(canvas.used == without + 3, "a dock that is not there yet is drawn: the shade, a bar and its line")
+		dock.frame = frame
+	end
+
+	-- What is not on the way does not happen.
+	Way("quick")
+	text = Summary()
+	Check(not text:find("Bags", 1, true) and not text:find("choices", 1, true) and text:find("Layout=Compact", 1, true), "the quick way forgets what was chosen on other pages: " .. text)
+	Way("steps")
+	window:OpenPage("module:Minimap") Page().blocks[2].entries[1].spec.set(180)
+	window:OpenPage("module:UnitFrames") Page().blocks[2].entries[3].spec.set(true)
+	window:OpenPage("module:Bags") Page().blocks[1].entries[1].spec.set(false)
+	Press(game, "Right", "Install")
+	Check(map.db.profile.size == 180 and map.db.profile.point == "BOTTOMRIGHT" and unitframes.db.profile.units.raid.enabled, "Install writes the choices over the layout")
+	Check(not bags.enabled and LUIm.db.profile.modules.Bags == false and LUIm.db.profile.modules.Minimap == nil, "and only the modules that are not as by default")
+
+	-- Again: what is off stays off, although the layout starts from the defaults.
+	installer:Show()
+	Check(window:GetPage() == "start", "it begins at the beginning again")
+	Way("quick")
+	Check(Summary():find("Turned off: Bags.", 1, true) and Summary():find("are replaced", 1, true), "it says what stays off, and what is lost")
+	installer:Install()
+	Check(not bags.enabled and LUIm.db.profile.modules.Bags == false and map.db.profile.size == 250, "a module that was off stays off, the rest are the defaults")
+	Check(#ui.errors == 0, "without errors: " .. tostring(ui.errors[1]))
+end
 
 -- ##### Every layout #################################################################################################
 -- A key with a mistake in it would do nothing, and nobody would notice.

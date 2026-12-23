@@ -35,6 +35,10 @@ local Map = LUIm:NewModule("Minimap", {
 		local outside = settings.corners and CORNERS or 0
 		add(L["Minimap"], left - outside, bottom, right + outside, top)
 	end,
+	choices = { -- for the installer, see installer/steps.lua
+		{kind = "slider", key = "size", name = L["Size"], min = 120, max = 400, step = 1},
+		{kind = "toggle", key = "corners", name = L["Neon corners"], desc = L["Lines in the accent color around the corners of the map."]},
+	},
 	drawLayout = function(canvas, settings)
 		local scale = canvas.scale
 		local size = settings.size * scale
