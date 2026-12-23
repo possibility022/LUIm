@@ -27,6 +27,7 @@ function Chat:CreateSections()
 			Row("slider", L["Background"], "opacity", "background", {min = 0, max = 1, step = 0.05, percent = true, desc = L["How dark the panel behind the chat is. It takes the place of the background the game has for each window."]}),
 			Row("dropdown", L["Font"], "font", "font", {items = function() return LUIm:GetMediaItems("font") end,
 				desc = L["The size is set for each window: right click its tab."]}),
+			{kind = "text", hidden = function() return not self:HasPratBubbles() end, text = L["Speech bubbles get the same font from Prat. Their size is set there, under \"Bubbles\"."]},
 		}},
 		{title = L["Tabs"], rows = {
 			Row("toggle", L["Always show the tabs"], "keepTabs", "tabs", {desc = L["Otherwise they appear while the mouse is over the chat, and for a new whisper."]}),

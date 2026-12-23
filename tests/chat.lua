@@ -212,8 +212,8 @@ local function AddPrat(game, on)
 	env.Prat3DB = env.Prat3DB or {}
 	env.C_AddOns.IsAddOnLoaded = function() return false end
 	prat.db = env.LibStub("AceDB-3.0"):New("Prat3DB", {profile = {modules = {["*"] = 3}}}, true)
-	for _, name in ipairs({"Editbox", "Buttons", "OriginalButtons", "ChatTabs", "SideTabs", "Font", "Frames", "Timestamps"}) do
-		local module = {db = prat.db:RegisterNamespace("Prat_" .. name, {profile = {on = on[name] == true}}), enabled = on[name] == true}
+	for _, name in ipairs({"Editbox", "Buttons", "OriginalButtons", "ChatTabs", "SideTabs", "Font", "Frames", "Timestamps", "Bubbles"}) do
+		local module = {db = prat.db:RegisterNamespace("Prat_" .. name, {profile = {on = on[name] == true, font = name == "Bubbles" or nil, fontsize = name == "Bubbles" and 14 or nil}}), enabled = on[name] == true}
 		function module:IsEnabled() return self.enabled end
 		function module:SetEnabledState(state) self.enabled = state end
 		function module:OnValueChanged() end
@@ -401,7 +401,10 @@ for _, forever in ipairs({false, true}) do
 	-- ##### Settings #################################################################################################
 	local rows = {}
 	for _, section in ipairs(module:CreateSections()) do
-		for _, row in ipairs(section.rows) do rows[#rows + 1] = row end
+		for _, row in ipairs(section.rows) do
+			rows[#rows + 1] = row
+			if row.kind == "text" and not section.hidden then Check(row.hidden(), "nor about its speech bubbles") end
+		end
 		if section.hidden then Check(section.hidden(), "nothing about Prat without Prat") end
 	end
 	local function Row(name, n)
@@ -557,7 +560,7 @@ do
 	-- The installer: only in a copy, and only what LUIm does.
 	game = Start({before = function(game)
 		game.env.Prat3DB = {profileKeys = {["Player - Realm"] = "Default"}, namespaces = {Prat_Font = {profiles = {Default = {size = {ChatFrame1 = 14}}}}}}
-		prat = AddPrat(game, {Editbox = true, Buttons = true, Font = true, Timestamps = true})
+		prat = AddPrat(game, {Editbox = true, Buttons = true, Font = true, Timestamps = true, Bubbles = true})
 	end})
 	env, module = game.env, game.LUIm:GetModule("Chat")
 	local installer = game.LUIm.Installer
@@ -576,6 +579,20 @@ do
 	Check(prat.modules.Font.enabled and prat.modules.Timestamps.enabled and prat.modules.Font.db.profile.size.ChatFrame1 == 14, "the rest is as before")
 	Check(Find(module, env.ChatFrame1).boxTaken, "and LUIm has the box at once")
 	local saved = env.Prat3DB.namespaces
+	Check(prat.modules.Bubbles.db.profile.fontsize == 11 and prat.modules.Bubbles.enabled and not (saved.Prat_Bubbles.profiles.Default or {}).fontsize, "speech bubbles are smaller, in the copy only")
+	local function Hint()
+		for _, section in ipairs(module:CreateSections()) do
+			for _, row in ipairs(section.rows) do if row.kind == "text" and not section.hidden then return not row.hidden() end end
+		end
+	end
+	Check(Hint(), "the settings say who sets their size")
+	prat.modules.Bubbles.db.profile.font = false
+	Check(not Hint(), "but not when Prat leaves their font alone")
+	prat.modules.Bubbles.db.profile.font, prat.modules.Bubbles.db.profile.fontsize = true, 12
+	blocks[3].entries[3].row.spec.set(true)
+	blocks[#blocks].entries[1].row.spec.buttons[1].onClick()
+	game.ui.Update(1)
+	Check(prat.modules.Bubbles.db.profile.fontsize == 12, "a size the player has chosen stays")
 	Check(saved.Prat_Editbox.profiles.Default == nil or saved.Prat_Editbox.profiles.Default.on == nil, "the profile of the player is unchanged")
 	prat.db:SetProfile("Default")
 	game.ui.Update(1)
