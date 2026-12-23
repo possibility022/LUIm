@@ -21,7 +21,7 @@ unit frames, protected frames or the TOC file.
 | `core/database.lua` | AceDB database `LUImDB`, profile changes. |
 | `core/colors.lua` | Shared colors, accent. |
 | `core/media.lua` | Fonts and textures through LibSharedMedia. |
-| `core/style.lua` | The shared look: `LUIm:CreateBackdrop(owner)` (fill and soft shadow), `LUIm:CreateIcon(owner)` with `LUIm:CreateIconEdge(owner)`, and `LUIm:CreateBar(parent)`. Also `LUIm.SetFont(text, size, flags)`, `LUIm:CreateNeonCorners(owner, distance)` and `LUIm:CreateNeonLine(parent)`. |
+| `core/style.lua` | The shared look: `LUIm:CreateBackdrop(owner)` (fill and soft shadow), `LUIm:CreateIcon(owner)` with `LUIm:CreateIconEdge(owner)`, `LUIm:CreateBar(parent)`, and `LUIm:CreatePanel(parent, opacity)`, a see-through surface behind something. Also `LUIm.SetFont(text, size, flags)`, `LUIm:CreateNeonCorners(owner, distance)` and `LUIm:CreateNeonLine(parent)`. |
 | `core/mover.lua` | `LUIm:CreateMover(owner, get, move)`: the cover a frame is dragged with while it is unlocked. `LUIm.KeepOnScreen(point, x, y, width, height)`. |
 | `core/mapbuttons.lua` | The buttons other addons put at the minimap: finding them, and `LUIm.ResizeMap(width, height)`, which takes them along. |
 | `core/masque.lua` | The look of the icons as a skin for the addon Masque. |
@@ -33,6 +33,7 @@ unit frames, protected frames or the TOC file.
 | `modules/dock/` | The dock: a slim bar with the game's menu, a clock, switches and progress bars. `dock.lua` draws and moves it, `menu.lua` has the menu, `features.lua` says what each switch does, `progress.lua` has the bars for experience, reputation and honor. `info.lua` has the entries with information, `bars.lua` the arrangement and the bars they are on (add one with `Dock:AddEntry`), `arrange.lua` moves them with the mouse, `panel.lua` has the panels that open from an entry (`Dock:AddPanelEntry`), `people.lua` friends and guild, `buttons.lua` the buttons of other addons, `options.lua` is their page in the settings. The bar is not protected; the buttons that open windows are, in a frame of their own. |
 | `modules/minimap/` | The minimap. `minimap.lua` has the look, the place and the settings, `game.lua` takes the map of the game and gives it back, `texts.lua` has the zone and the coordinates. |
 | `modules/tooltip/` | The tooltips of the game. `tooltip.lua` has the look, the place and the settings, `unit.lua` the head for characters and creatures. No size of a tooltip is ever read: it can be secret. |
+| `modules/chat/` | The look of the chat windows. `chat.lua` has the windows, the panel and the font, `tabs.lua` the tabs and the buttons beside the chat, `box.lua` the box to type into, `prat.lua` says what is left to the addon Prat, `options.lua` has the settings. No message is ever read, and the chat is never opened to type. |
 | `installer/` | The installer: `installer.lua` is the window, `pages.lua` its pages, `addons.lua` the page for other addons, `profiles.lua` copies the profile of another addon and switches to it. Opens at the first login and with `/luim install`. |
 | `options/` | The settings window, one file per page. It is built when it is first opened. |
 | `ui/` | Self-contained UI toolkit, API in `ui/README.md`. **It must not know LUIm, Ace or LibStub** (a test checks this). `/luim ui` opens its gallery. |
