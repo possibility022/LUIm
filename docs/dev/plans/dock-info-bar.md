@@ -10,8 +10,8 @@
 - It can still be moved, as it can now.
 - The settings, or the installer, offer several ready-made arrangements of this bar to choose from.
 
-Not wanted: the owner first turned down three places: under the minimap as it was first described, on the dock itself, and shown only
-under the mouse. After other ideas the owner chose the minimap "for now".
+At first none of three proposals suited the owner (under the minimap, on the dock, shown only under the mouse); after other ideas
+they settled on the minimap for now.
 
 **Suggestion of the agent who wrote this, not yet approved:**
 
