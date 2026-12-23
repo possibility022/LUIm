@@ -134,6 +134,10 @@ and in PowerShell 7 on Linux.
 Needed: `luajit` and `luacheck`; `svn` for `libs.ps1` and Docker for the preview, see `README.md`. The tests load the real files and the real libraries on hand-written
 frames. Only oUF is a stand-in there, so check changes to the unit frames with `preview.ps1` too, also with `-Class`. Any luacheck warning fails the run: fix it, or add an inline `-- luacheck: ignore <code>` with the reason.
 
+Screenshots of the simulator are the slowest check, about 2 minutes each. Use them, but sparingly: finish a visible part and its tests first, collect
+corrections, and put several states into one run (`-ExecLua`). Check sizes, places and colors in `tests/`, not with pictures. As a guide: one run while
+building, one after the corrections, one at the end; more when a picture shows a real fault. The runs with `-Errors` before a merge stay.
+
 For every bug fix add a `Check(condition, "why")` to the closest file in `tests/`. New files there are picked up by themselves.
 
 Tests and the simulator do not know taint, secret values in real combat, or how it looks and feels in the game. Say what still
