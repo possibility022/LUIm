@@ -46,10 +46,12 @@ defaults.style = {
 local TEXT = {enabled = false, format = "", size = 15, point = "CENTER", relativePoint = "CENTER", x = 0, y = 0, width = 0, outline = "shared", color = "custom", custom = Color(1, 1, 1)}
 local AURAS = {
 	enabled = false, size = 26, count = 8, perRow = 8, spacing = 5, mine = false, x = 0, y = 30,
-	time = false, timeSize = 12, spiral = true, reverse = true, kind = true,
+	time = false, timeSize = 12, spiral = true, reverse = true, kind = true, countSize = 12, sort = "time",
 }
 -- An icon stands with one of its corners at the same corner of the frame.
 local function Icon(enabled, size, point, x, y) return {enabled = enabled, size = size, point = point, x = x, y = y} end
+-- A border in another color around the target of the player, where there are several frames.
+local MARK = {enabled = false, custom = Color(1, 1, 1)}
 local LEADER, ROLE, READY = Icon(true, 17, "TOPLEFT", 0, 10), Icon(true, 22, "TOPRIGHT", 15, 10), Icon(true, 20, "CENTER", 0, 0)
 
 local BASE = {
@@ -82,14 +84,16 @@ local RIGHT_TEXT = {enabled = true, size = 14, point = "RIGHT", relativePoint = 
 -- Units with casts and auras.
 local FULL = Merge(BASE, {
 	aggro = false,
-	portrait = {enabled = false, kind = "model", alpha = 0.5},
+	portrait = {enabled = false, kind = "model", alpha = 0.5, side = "LEFT"},
 	texts = {absorb = Merge(TEXT, {format = "exact", size = 12, custom = Color(0.5, 1, 0.5)})},
 	castbar = {
 		enabled = true, width = 200, height = 26, point = "BOTTOM", relativePoint = "TOP", x = 0, y = 20,
-		icon = true, iconSize = 28.5, iconGap = 13, color = "class", custom = Color(0.13, 0.59, 1), alpha = 0.68,
+		icon = true, iconSize = 28.5, iconGap = 13, side = "LEFT", color = "class", custom = Color(0.13, 0.59, 1), alpha = 0.68,
 		background = Color(0.15, 0.15, 0.15, 0.67), border = Color(0, 0, 0, 0.7), borderSize = 4,
 		name = true, size = 15, nameX = 5, nameY = 1, nameColor = Color(0.9, 0.9, 0.9),
-		time = true, timeSize = 13, timeX = -5, timeY = 1, timeColor = Color(0.9, 0.9, 0.9),
+		time = true, timeSize = 13, timeX = -5, timeY = 1, timeColor = Color(0.9, 0.9, 0.9), total = false,
+		-- Casts that were interrupted or failed, and for how many seconds they stay.
+		failColor = Color(0.8, 0.1, 0.1), hold = 0.6,
 		-- Casts that cannot be interrupted.
 		shielded = true, shieldText = true, shieldColor = Color(0.5, 0, 0, 0.1),
 		shieldBorder = false, shieldBorderColor = Color(0.13, 0.59, 1, 0.68),
@@ -138,11 +142,11 @@ units.player = Merge(MAIN, {
 	icons = {resting = Icon(true, 27, "TOPLEFT", -12, 13), combat = Icon(false, 27, "BOTTOMLEFT", -15, -30), ready = READY},
 	castbar = {latency = true, latencyColor = Color(0.11, 0.11, 0.11, 0.74), vehicle = false},
 	classpower = {enabled = true, height = 8, width = 0, spacing = 1, x = 0, y = 0.5},
-	mana = {enabled = true, height = 10, inside = true}, -- of druids in a form and the like
-	altpower = {enabled = false, height = 10}, -- of some quests and bosses
-	totems = {enabled = true, size = 24, spacing = 5},
+	mana = {enabled = true, height = 10, inside = true, x = 0, y = 0}, -- of druids in a form and the like
+	altpower = {enabled = false, height = 10, width = 0, x = 0, y = 0}, -- of some quests and bosses
+	totems = {enabled = true, size = 24, spacing = 5, x = 0, y = 0},
 	buffs = {point = "BOTTOMRIGHT", relativePoint = "BOTTOMLEFT", x = -9, y = 0, growX = "LEFT", growY = "DOWN"},
-	debuffs = {point = "BOTTOMLEFT", relativePoint = "TOPLEFT", x = 0, y = 20, growX = "RIGHT", growY = "UP", count = 16},
+	debuffs = {point = "BOTTOMLEFT", relativePoint = "TOPLEFT", x = 0, y = 20, growX = "RIGHT", growY = "UP", count = 16, dispel = false},
 })
 
 units.target = Merge(MAIN, {
@@ -155,13 +159,13 @@ units.target = Merge(MAIN, {
 	},
 	castbar = {y = 205},
 	buffs = {enabled = true, count = 32},
-	debuffs = {enabled = true, count = 32, dim = true},
+	debuffs = {enabled = true, count = 32, dim = true, dispel = false},
 })
 
 local SECONDARY = {width = 200, health = {color = "class"}, texts = {name = LEFT_TEXT, percent = RIGHT_TEXT}}
 units.targettarget = Merge(Merge(BASE, SECONDARY), {line = true, x = 435, y = -250})
 units.targettargettarget = Merge(Merge(BASE, SECONDARY), {line = true, enabled = false, x = 465, y = -285})
-units.focus = Merge(Merge(FULL, SECONDARY), {line = true, x = -435, y = -250, debuffs = {dim = true}})
+units.focus = Merge(Merge(FULL, SECONDARY), {line = true, x = -435, y = -250, debuffs = {dim = true, dispel = false}})
 units.focustarget = Merge(Merge(BASE, SECONDARY), {line = true, enabled = false, x = -465, y = -285})
 
 units.pet = Merge(Merge(FULL, TWO_BARS), {
@@ -173,24 +177,25 @@ units.pet = Merge(Merge(FULL, TWO_BARS), {
 units.pettarget = Merge(SMALL, {y = -160})
 
 local GROUP = Merge(Merge(FULL, TWO_BARS), {
-	width = 170, y = 100, spacing = 50, grow = "DOWN",
+	width = 170, y = 100, spacing = 50, grow = "DOWN", mark = MARK,
 	texts = {name = {size = 19, y = -20, width = 165, color = "class", outline = "OUTLINE"}, percent = {enabled = true, size = 16, y = 6}},
 	castbar = {width = 100, height = 20, icon = false, iconSize = 20, iconGap = 10, size = 12, timeSize = 12, shieldText = false},
 	debuffs = {enabled = true, size = 22},
 })
 units.party = Merge(GROUP, {
-	point = "LEFT", x = 150, showPlayer = false, inRaid = "small", fade = 0.5,
+	point = "LEFT", x = 150, showPlayer = false, inRaid = "small", order = "group", fade = 0.5,
 	icons = {
 		raid = {y = 10}, leader = LEADER, role = ROLE, ready = READY,
 	},
 	castbar = {point = "BOTTOMLEFT", relativePoint = "BOTTOMRIGHT", x = 10, y = 1},
-	debuffs = {point = "TOPLEFT", relativePoint = "TOPRIGHT", x = 9, y = 0, growX = "RIGHT", growY = "DOWN"},
+	debuffs = {point = "TOPLEFT", relativePoint = "TOPRIGHT", x = 9, y = 0, growX = "RIGHT", growY = "DOWN", dispel = false},
 })
 units.partypet = Merge(SMALL, {health = {color = "class"}, point = "TOPLEFT", relativePoint = "BOTTOMLEFT", x = -15, y = -10})
 units.partytarget = Merge(SMALL, {line = true, foot = 10, health = {height = 14}, texts = {name = {size = 12, point = "LEFT", relativePoint = "LEFT", x = 5, y = 5}}, enabled = false, point = "TOPLEFT", relativePoint = "BOTTOMRIGHT", x = 8, y = -8})
 
 units.raid = Merge(BASE, {
 	width = 77.5, point = "BOTTOMRIGHT", x = -28.5, y = 40.5, spacing = 4, groupSpacing = 4, groupsPerRow = 5, compact = true, fade = 0.5,
+	order = "group", mark = MARK, aggro = false,
 	labels = {enabled = true, size = 12, spacing = 6, custom = Color(1, 1, 1)},
 	health = {height = 26}, power = {enabled = true, height = 5},
 	texts = {name = {size = 12, width = 73, color = "class"}},
@@ -198,7 +203,11 @@ units.raid = Merge(BASE, {
 		raid = Icon(false, 14, "CENTER", 0, 4), leader = Icon(false, 14, "TOPLEFT", 0, 4), role = Icon(false, 14, "TOPRIGHT", 2, 2), ready = READY,
 	},
 	debuffs = Merge(AURAS, {
-		size = 14, count = 4, perRow = 4, point = "BOTTOMRIGHT", relativePoint = "BOTTOMRIGHT", x = -1, y = 1, growX = "LEFT", growY = "UP",
+		size = 14, count = 4, perRow = 4, point = "BOTTOMRIGHT", relativePoint = "BOTTOMRIGHT", x = -1, y = 1, growX = "LEFT", growY = "UP", dispel = false,
+	}),
+	-- Only the own ones: the marks of a healer on the others.
+	buffs = Merge(AURAS, {
+		size = 14, count = 3, perRow = 3, mine = true, point = "BOTTOMLEFT", relativePoint = "BOTTOMLEFT", x = 1, y = 1, growX = "RIGHT", growY = "UP",
 	}),
 })
 
@@ -208,7 +217,7 @@ units.maintanktargettarget = Merge(SMALL, {enabled = false, point = "TOPRIGHT", 
 
 local LEFT_DEBUFFS = {point = "TOPRIGHT", relativePoint = "TOPLEFT", x = -9, y = 0, growX = "LEFT", growY = "DOWN", mine = true}
 units.boss = Merge(FULL, {
-	width = 130, point = "TOPRIGHT", x = -25, y = -250, spacing = 6, grow = "DOWN",
+	width = 130, point = "TOPRIGHT", x = -25, y = -250, spacing = 6, grow = "DOWN", mark = MARK,
 	castbar = {enabled = false, width = 130, height = 16, point = "TOP", relativePoint = "BOTTOM", y = -4, icon = false, iconSize = 16, iconGap = 10, size = 12, timeSize = 12, shieldText = false},
 	debuffs = Merge(LEFT_DEBUFFS, {enabled = true}),
 })

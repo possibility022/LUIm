@@ -190,15 +190,28 @@ local function CreatePart(info, setting, title, note, create)
 	return {title = title, note = note, rows = make.Part(rows)}
 end
 
+local ORDERS = {{value = "group", text = L["As in the Group"]}, {value = "role", text = L["Tanks, Healers, Others"]}, {value = "name", text = L["By Name"]}}
+
+local function AddOffsets(make, row)
+	local x, y = make.Offsets(300)
+	row(x)
+	row(y)
+end
+
 -- Parts that only some units have.
 local function AddExtraSections(sections, info, defaults)
 	local function Add(setting, title, note, create)
 		if defaults[setting] then sections[#sections + 1] = CreatePart(info, setting, title, note, create) end
 	end
-	Add("altpower", L["Alternative power"], L["of some quests and bosses"], function(make, row) row(make.Slider(L["Height"], "height", 2, 40)) end)
+	Add("altpower", L["Alternative power"], L["of some quests and bosses"], function(make, row)
+		row(make.Slider(L["Height"], "height", 2, 40))
+		row(make.Slider(L["Own width"], "width", 0, 500, {desc = L["0 is the width of the frame."]}))
+		AddOffsets(make, row)
+	end)
 	Add("totems", L["Totems"], nil, function(make, row)
 		row(make.Slider(L["Size"], "size", 10, 60))
 		row(make.Slider(L["Spacing"], "spacing", 0, 30))
+		AddOffsets(make, row)
 	end)
 	Add("labels", L["Group numbers"], nil, function(make, row)
 		row(make.Slider(L["Size"], "size", 6, 30))
@@ -207,8 +220,13 @@ local function AddExtraSections(sections, info, defaults)
 	end)
 	Add("portrait", L["Portrait"], nil, function(make, row)
 		row(make.Dropdown(L["Kind"], "kind", PORTRAITS))
+		row(make.Dropdown(L["Side"], "side", HORIZONTAL, {
+			desc = L["Of a picture or an icon. A model fills the whole frame."],
+			disabled = function() return UnitFrames.db.profile.units[info.key].portrait.kind == "model" end,
+		}))
 		row(make.Slider(L["Opacity"], "alpha", 0.05, 1, {step = 0.05, percent = true}))
 	end)
+	Add("mark", L["Mark of your target"], L["a border in another color"], function(make, row) row(make.Color(L["Color"], "custom")) end)
 	if not info.suffix then
 		Add("fading", L["Fade outside of fights"], nil, function(make, row)
 			row(make.Slider(L["Opacity"], "alpha", 0, 1, {step = 0.05, percent = true}))
@@ -237,6 +255,7 @@ local function CreateFrameSections(info)
 	if defaults.inRaid then Add(make.Dropdown(L["In a raid"], "inRaid", PARTY_IN_RAID)) end
 	if defaults.spacing then Add(make.Slider(L["Spacing"], "spacing", 0, 150)) end
 	if defaults.grow then Add(make.Dropdown(L["Direction"], "grow", DIRECTIONS)) end
+	if defaults.order then Add(make.Dropdown(L["Order"], "order", ORDERS)) end
 	if defaults.groupsPerRow then
 		Add(make.Slider(L["Groups per row"], "groupsPerRow", 1, 8))
 		Add(make.Slider(L["Space between groups"], "groupSpacing", 0, 50))
@@ -325,9 +344,14 @@ local function CreateBarSections(info)
 			points.Toggle(L["Enabled"], "enabled"), points.Slider(L["Height"], "height", 2, 40),
 			points.Slider(L["Own width"], "width", 0, 500, {desc = L["0 is the width of the frame."]}), points.Slider(L["Spacing"], "spacing", 0, 10), x, y,
 		})}
+		local manaX, manaY = mana.Offsets(300)
+		local manaHeight = mana.Slider(L["Height"], "height", 2, 40)
+		-- Without a power bar it is never inside of one.
+		local function IsInside() return Find("mana")().inside and Find("power")().enabled end
+		for _, row in ipairs({manaHeight, manaX, manaY}) do row.disabled = IsInside end
 		sections[#sections + 1] = {title = L["Second resource"], note = L["mana of a druid in a form and the like"], rows = mana.Part({
 			mana.Toggle(L["Enabled"], "enabled"), mana.Toggle(L["Inside of the power bar"], "inside"),
-			mana.Slider(L["Height"], "height", 2, 40, {disabled = function() return Find("mana")().inside end}),
+			manaHeight, manaX, manaY,
 		})}
 	end
 	return sections
@@ -426,6 +450,10 @@ local function CreateCastbarSections(info)
 	local timeX, timeY = make.Offsets(100, "timeX", "timeY")
 	local border = make.Toggle(L["Own border color"], "shieldBorder")
 	local borderColor = make.Color(L["Border color"], "shieldBorderColor", {hasAlpha = true})
+	local failed = {title = L["Interrupted or failed casts"], rows = {
+		make.Color(L["Color"], "failColor", {disabled = Off}),
+		make.Slider(L["Seconds they stay"], "hold", 0, 3, {step = 0.1, disabled = Off}),
+	}}
 	local locked = Section(L["Casts that cannot be interrupted"], make.Toggle(L["Show them"], "shielded"), "shielded",
 		make.Color(L["Color on top"], "shieldColor", {hasAlpha = true}), make.Toggle(L["Say so on the bar"], "shieldText"), border, borderColor)
 	borderColor.disabled = function() return Off() or not Find().shielded or not Find().shieldBorder end
@@ -437,12 +465,19 @@ local function CreateCastbarSections(info)
 	return {
 		{title = L["Cast bar"], rows = bar},
 		{title = L["Position"], rows = place},
-		Section(L["Icon"], make.Toggle(L["Enabled"], "icon"), "icon", make.Slider(L["Size"], "iconSize", 8, 80), make.Slider(L["Distance"], "iconGap", 0, 60)),
+		Section(L["Icon"], make.Toggle(L["Enabled"], "icon"), "icon", make.Slider(L["Size"], "iconSize", 8, 80), make.Slider(L["Distance"], "iconGap", 0, 60),
+			make.Dropdown(L["Side"], "side", HORIZONTAL)),
 		Section(L["Name"], make.Toggle(L["Enabled"], "name"), "name", make.Slider(L["Size"], "size", 6, 40), make.Color(L["Color"], "nameColor"), nameX, nameY),
-		Section(L["Time"], make.Toggle(L["Enabled"], "time"), "time", make.Slider(L["Size"], "timeSize", 6, 40), make.Color(L["Color"], "timeColor"), timeX, timeY),
-		locked,
+		Section(L["Time"], make.Toggle(L["Enabled"], "time"), "time", make.Slider(L["Size"], "timeSize", 6, 40), make.Color(L["Color"], "timeColor"), timeX, timeY,
+			make.Toggle(L["With the whole time"], "total", {desc = L["Shows \"1.5 / 3.0\" instead of \"1.5\"."]})),
+		locked, failed,
 	}
 end
+
+local SORTS = {
+	{value = "time", text = L["Ends First"]}, {value = "timelast", text = L["Ends Last"]}, {value = "newest", text = L["Newest First"]},
+	{value = "oldest", text = L["Oldest First"]},
+}
 
 local function CreateAuraSections(info)
 	local sections = {}
@@ -458,12 +493,17 @@ local function CreateAuraSections(info)
 				make.Toggle(L["Color by kind"], "kind", {desc = L["The border shows magic, curses, diseases and poisons."] .. " " .. RELOAD}),
 				make.Toggle(L["Shade by time"], "spiral", {desc = L["The icon gets darker or brighter as the time runs out."] .. " " .. RELOAD}),
 				make.Toggle(L["Reverse the shade"], "reverse", {desc = RELOAD, disabled = function() return not Find().spiral end}),
-				 make.Slider(L["Size"], "size", 8, 60),
+				make.Slider(L["Size of the number"], "countSize", 6, 24, {desc = L["How often an aura is there."] .. " " .. RELOAD}),
+				make.Slider(L["Size"], "size", 8, 60),
 				make.Slider(L["Number"], "count", 1, 40), make.Slider(L["Per row"], "perRow", 1, 40), make.Slider(L["Spacing"], "spacing", -5, 20),
+				make.Dropdown(L["Order"], "sort", SORTS),
 				make.Dropdown(L["Horizontal direction"], "growX", HORIZONTAL), make.Dropdown(L["Vertical direction"], "growY", VERTICAL),
 				make.Dropdown(L["Own corner"], "point", POINTS), make.Dropdown(L["Corner of the frame"], "relativePoint", POINTS),
 				make.Slider(L["Horizontal"], "x", -300, 300), make.Slider(L["Vertical"], "y", -300, 300),
 			}
+			if UnitFrames.info.defaults.profile.units[info.key][id].dispel ~= nil then
+				table.insert(rows, 3, make.Toggle(L["Only what you can take away"], "dispel", {desc = L["Magic, curses, poisons and diseases that a spell of yours removes from friends. The game decides which."]}))
+			end
 			if UnitFrames.info.defaults.profile.units[info.key][id].dim ~= nil then
 				local function NotDimmed() return Find().mine or not Find().dim end
 				table.insert(rows, 3, make.Toggle(L["Dim those of others"], "dim", {

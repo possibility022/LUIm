@@ -180,6 +180,13 @@ local function PlaceRaid(headers, settings)
 	end
 end
 
+-- The header sorts by itself, also in a fight. It needs the order of the roles before it is told to go by them.
+local function Order(header, order)
+	header:SetAttribute("groupingOrder", "TANK,HEALER,DAMAGER,NONE")
+	header:SetAttribute("sortMethod", order == "name" and "NAME" or nil)
+	header:SetAttribute("groupBy", order == "role" and "ASSIGNEDROLE" or nil)
+end
+
 function UnitFrames:PlaceGroup(key)
 	local headers, settings = self.headers[key], self.db.profile.units[key]
 	local from, _, x, y = unpack(self.directions[settings.grow or "DOWN"])
@@ -190,6 +197,7 @@ function UnitFrames:PlaceGroup(key)
 		header:SetAttribute("xOffset", x * settings.spacing)
 		header:SetAttribute("yOffset", y * settings.spacing)
 		header:SetAttribute("point", from)
+		if settings.order then Order(header, settings.order) end
 		if key ~= "raid" then header:SetScale(settings.scale) end
 	end
 	if key == "raid" then PlaceRaid(headers, settings) else self.Place(headers[1], settings, self:GetAnchor(key), settings.scale) end

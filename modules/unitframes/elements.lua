@@ -376,7 +376,7 @@ function UnitFrames:ArrangeMana(frame, visible)
 	else
 		if settings.power.enabled then power:SetHeight(settings.power.height) end
 		mana:SetSize(settings.width, settings.mana.height)
-		mana:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -4)
+		mana:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", settings.mana.x, settings.mana.y - 4)
 	end
 end
 

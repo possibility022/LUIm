@@ -97,7 +97,7 @@ end
 local button = MakeButton(debuffs)
 Check(units.target.debuffs.kind and button.kindTexture.color[1] == 1 and not button.kindSettings.showWithoutDispelType, "an aura shows its kind, which the game colors")
 Check(button:GetWidth() == 26 and button.SetIconResult:GetWidth() == 22, "with an edge of 2")
-debuffs.look = {kind = false}
+debuffs.look = {kind = false, countSize = 20}
 Check(not rawget(MakeButton(debuffs), "kindSettings"), "unless that is turned off")
 debuffs.look = units.target.debuffs
 Check(own.calls.SetAuraGroupLayout.elementSpacing == 5, "auras are 5 apart")
@@ -450,6 +450,145 @@ module:StopPreview()
 Check(not Mover("Bosses") and not mover.scripts.OnUpdate, "the end of the preview ends it")
 ui.Update(0)
 
+-- ##### More to choose ###############################################################################################
+do
+	local fresh, _, freshUi, frames = Start()
+	local all = frames.db.profile.units
+	local function Apply() frames:Update() freshUi.Update(0) end
+	local me, target, member = frames.frames.player[1], frames.frames.target[1], frames.frames.raid[1]
+	local castbar, header, partyHeader = me.Castbar, frames.headers.raid[1], frames.headers.party[1]
+	local auras = target.debuffs
+
+	-- As it was before there were settings.
+	Check(castbar.iconHolder:GetRight() == castbar:GetLeft() - 13 and castbar.timeToHold == 0.6 and castbar.Time.binding.text == nil, "the cast bar is as before")
+	castbar:PostCastFail()
+	Check(castbar.barColor[1] == 0.8 and castbar.barColor[2] == 0.1, "with red for what failed")
+	Check(auras.groups[1].calls.SetAuraGroupFilterString == "HARMFUL|PLAYER" and auras.groups[2].calls.SetAuraGroupFilterString == "HARMFUL|!PLAYER", "so are the auras")
+	Check(auras.groups[1].calls.SetAuraGroupSortMethod == 5 and MakeButton(auras).SetApplicationCountResult.font.size == 12, "their order and their number")
+	Check(header.attributes.groupBy == nil and header.attributes.sortMethod == nil and partyHeader.attributes.groupBy == nil, "groups have the order of the game")
+	Check(not member.TargetIndicator and not member.elements.ThreatIndicator and not member.buffs, "the raid has no mark, no aggro and no buffs")
+	local totemLeft, totemBottom = me.Totems[1]:GetLeft(), me.Totems[1]:GetBottom()
+
+	-- Cast bar.
+	local cast = all.player.castbar
+	cast.side, cast.iconGap, cast.total, cast.hold, cast.failColor.b = "RIGHT", 0, true, 0, 1
+	Apply()
+	Check(castbar.iconHolder:GetLeft() == castbar:GetRight() and castbar.timeToHold == 0, "the icon can be on the right")
+	Check(castbar.Time.binding.text == "{} / {}" and castbar.Time.binding.parts[2].property == 4, "the time with the whole one")
+	castbar:PostCastInterrupted()
+	Check(castbar.barColor[3] == 1, "another color for what was interrupted")
+	local _, bar = frames.GetUnitArea(all, "player")
+	Check(Near(bar.right - bar.left, cast.width + cast.iconSize), "the installer knows about the icon")
+	cast.side, cast.total = "LEFT", false
+	Apply()
+	local _, left = frames.GetUnitArea(all, "player")
+	Check(castbar.Time.binding.text == "{}" and #castbar.Time.binding.parts == 1 and Near(left.left, bar.left - cast.iconSize), "and back")
+	frames:StartPreview()
+	cast.total = true
+	Apply()
+	Check(castbar.Time:GetText() == "1.5 / 3.0", "the example shows it")
+	frames:StopPreview()
+	Apply()
+
+	-- Auras.
+	local debuff = all.target.debuffs
+	for sort, wanted in pairs({time = {5, 0}, timelast = {5, 1}, oldest = {8, 0}, newest = {8, 1}, nonsense = {5, 0}}) do
+		debuff.sort = sort
+		Apply()
+		for _, group in ipairs(auras.groups) do
+			Check(group.calls.SetAuraGroupSortMethod == wanted[1] and group.second.SetAuraGroupSortMethod == wanted[2], "auras are sorted by " .. sort)
+		end
+	end
+	debuff.sort, debuff.dispel = "newest", true
+	Apply()
+	Check(auras.groups[1].calls.SetAuraGroupFilterString == "HARMFUL|RAID|PLAYER" and auras.groups[2].calls.SetAuraGroupFilterString == "HARMFUL|RAID|!PLAYER", "only what can be taken away")
+	debuff.countSize = 24
+	Check(MakeButton(auras).SetApplicationCountResult.font.size == 24, "with another size of the number")
+	all.raid.buffs.enabled = true
+	Apply()
+	Check(#member.buffs.groups == 1 and member.buffs.groups[1].calls.SetAuraGroupFilterString == "HELPFUL|PLAYER", "the raid can have the own buffs")
+
+	-- Groups.
+	all.raid.order, all.party.order = "role", "name"
+	Apply()
+	Check(header.attributes.groupBy == "ASSIGNEDROLE" and header.attributes.groupingOrder:find("^TANK"), "a raid by roles")
+	Check(partyHeader.attributes.sortMethod == "NAME" and partyHeader.attributes.groupBy == nil, "a party by names")
+	-- The header of the game asks for the order of the roles as soon as it is told to go by them.
+	header.attributes.groupBy, header.attributes.groupingOrder = nil, nil
+	local set = header.SetAttribute
+	function header:SetAttribute(name, value)
+		Check(name ~= "groupBy" or value == nil or self.attributes.groupingOrder, "the order of the roles is there first")
+		set(self, name, value)
+	end
+	Apply()
+	all.raid.order, all.party.order = "group", "group"
+	Apply()
+	Check(header.attributes.groupBy == nil and partyHeader.attributes.sortMethod == nil, "and back to the order of the game")
+
+	-- The mark of the target and aggro.
+	all.raid.mark.enabled, all.raid.mark.custom.b, all.raid.aggro = true, 0, true
+	Apply()
+	local mark = member.TargetIndicator
+	Check(member.elements.TargetIndicator and member.elements.ThreatIndicator and mark.pieces[1].color[3] == 0 and mark.fill.color[4] == 0, "a border marks the target")
+	Check(mark.points[1][4] == member.backdrop.points[1][4] - 2, "around the one that warns of aggro")
+	fresh.target = "raid1"
+	member.__unit = "raid1"
+	mark.Override(member)
+	Check(mark:IsShown() and mark.alpha == 1, "it is seen on the target")
+	fresh.target = "raid2"
+	mark.Override(member)
+	Check(mark.alpha == 0, "and not on others")
+	fresh.target = fresh.SECRET
+	mark.Override(member)
+	Check(#freshUi.errors == 0, "a secret is left to the game")
+	all.raid.mark.enabled = false
+	Apply()
+	Check(not member.elements.TargetIndicator, "it can be turned off")
+
+	-- Places of the parts of the player, at first and with the largest and the smallest values.
+	all.player.altpower.enabled, all.player.mana.inside = true, false
+	Apply()
+	local power, mana = me.AlternativePower, me.AdditionalPower
+	local powerLeft, powerTop, manaLeft, manaTop = power:GetLeft(), power:GetTop(), mana:GetLeft(), mana:GetTop()
+	Check(power:GetWidth() == all.player.width and powerLeft == me:GetLeft() and manaLeft == me:GetLeft(), "the second bars are as wide as the frame")
+	for _, shift in ipairs({-300, 300}) do
+		for _, part in ipairs({"totems", "mana", "altpower"}) do all.player[part].x, all.player[part].y = shift, shift end
+		all.player.altpower.width = 300 + shift
+		Apply()
+		Check(me.Totems[1]:GetLeft() == totemLeft + shift and me.Totems[1]:GetBottom() == totemBottom + shift, "totems can be moved by " .. shift)
+		Check(power:GetLeft() == powerLeft + shift and Near(power:GetTop(), powerTop + shift), "the alternative power too")
+		Check(mana:GetLeft() == manaLeft + shift and Near(mana:GetTop(), manaTop + shift), "and the second resource")
+		Check(power:GetWidth() == (shift < 0 and all.player.width or 600), "which can have a width of its own")
+	end
+	all.player.portrait.enabled, all.player.portrait.kind, all.player.portrait.side = true, "class", "RIGHT"
+	Apply()
+	Check(me.Portrait:GetRight() == me:GetRight(), "a picture can be on the right")
+	all.player.portrait.kind = "model"
+	Apply()
+	Check(me.Portrait:GetLeft() == me:GetLeft() and me.Portrait:GetWidth() == me:GetWidth(), "a model fills the frame")
+
+	fresh.units.enemy = {percent = 12.34}
+	Check(fresh.LUIm.oUF.Tags.Methods["luim:perhpwhole"]("enemy") == "12%" and fresh.LUIm.oUF.Tags.Methods["luim:statuswhole"]("enemy") == "12%", "a percentage without a fraction")
+
+	-- Another profile, and the module turned off.
+	fresh.LUIm.db:SetProfile("Other")
+	freshUi.Update(0)
+	Check(castbar.timeToHold == 0.6 and me.Totems[1]:GetLeft() == totemLeft and castbar.Time.binding.text == "{}" and not member.elements.ThreatIndicator, "another profile has its own")
+	Check(auras.groups[1].calls.SetAuraGroupSortMethod == 5 and not member.buffs:IsShown(), "for auras too")
+	fresh.LUIm.db:SetProfile("Default")
+	freshUi.Update(0)
+	Check(castbar.timeToHold == 0 and me.Totems[1]:GetLeft() == totemLeft + 300, "and back")
+	frames:SetEnabled(false)
+	freshUi.Update(0)
+	all.raid.mark.enabled, all.raid.order, all.player.castbar.side = true, "role", "RIGHT"
+	Apply()
+	Check(not member.elements.TargetIndicator and header.attributes.groupBy == nil, "nothing happens while the module is off")
+	frames:SetEnabled(true)
+	freshUi.Update(0)
+	Check(member.elements.TargetIndicator and header.attributes.groupBy == "ASSIGNEDROLE", "it follows when it is on again")
+	Check(#freshUi.errors == 0, "no errors: " .. tostring(freshUi.errors[1]))
+end
+
 -- ##### Module #######################################################################################################
 LUIm.db:SetProfile("Other")
 ui.Update(0)
@@ -488,6 +627,19 @@ for _, info in ipairs(module.units) do
 	end
 end
 Check(rows > 1500, "with many settings")
+window:OpenPage("unit:player", "bars")
+local function IsLocked(title, name)
+	for _, block in ipairs(window.pages.view.blocks) do
+		for _, entry in ipairs(block.entries) do
+			if entry.row and block.section.title == title and entry.row.nameText == name then return entry.row.spec.disabled() end
+		end
+	end
+end
+units.player.mana.inside, units.player.power.enabled = true, true
+Check(IsLocked("Second resource", "Horizontal") and IsLocked("Second resource", "Height"), "inside of the power bar it has no place of its own")
+units.player.power.enabled = false
+Check(not IsLocked("Second resource", "Horizontal") and not IsLocked("Second resource", "Height"), "without that bar it has one")
+units.player.power.enabled = true
 window:OpenPage("unit:player", "frame")
 for _, block in ipairs(window.pages.view.blocks) do
 	for _, entry in ipairs(block.entries) do

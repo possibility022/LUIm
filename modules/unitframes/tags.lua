@@ -10,7 +10,7 @@ local L = LUIm.L
 local UnitFrames = LUIm:GetModule("UnitFrames") ---@type LUImUnitFrames
 local Tags = LUIm.oUF.Tags
 
-local format, ipairs, issecretvalue = string.format, ipairs, issecretvalue
+local format, ipairs, issecretvalue, pairs = string.format, ipairs, issecretvalue, pairs
 local AbbreviateNumbers, UnitClass, UnitEffectiveLevel, UnitIsPlayer = AbbreviateNumbers, UnitClass, UnitEffectiveLevel, UnitIsPlayer
 local UnitHealth, UnitHealthMax, UnitHealthPercent = UnitHealth, UnitHealthMax, UnitHealthPercent
 local UnitIsConnected, UnitIsDead, UnitIsGhost = UnitIsConnected, UnitIsDead, UnitIsGhost
@@ -32,6 +32,7 @@ local HEALTH, POWER = "UNIT_HEALTH UNIT_MAXHEALTH", "UNIT_POWER_UPDATE UNIT_MAXP
 Add("hp", HEALTH, function(unit) return AbbreviateNumbers(UnitHealth(unit)) end)
 Add("maxhp", HEALTH, function(unit) return AbbreviateNumbers(UnitHealthMax(unit)) end)
 Add("perhp", HEALTH, function(unit) return format("%.1f%%", UnitHealthPercent(unit, true, PERCENT)) end)
+Add("perhpwhole", HEALTH, function(unit) return format("%.0f%%", UnitHealthPercent(unit, true, PERCENT)) end)
 Add("pp", POWER, function(unit) return AbbreviateNumbers(UnitPower(unit)) end)
 Add("maxpp", POWER, function(unit) return AbbreviateNumbers(UnitPowerMax(unit)) end)
 Add("perpp", POWER, function(unit) return format("%.0f%%", UnitPowerPercent(unit, nil, true, PERCENT)) end)
@@ -51,14 +52,16 @@ Add("pvptimer", "", function(unit)
 end)
 
 -- The percentage, or why there is none.
-Add("status", HEALTH .. " UNIT_CONNECTION PLAYER_FLAGS_CHANGED", function(unit)
-	if not UnitIsConnected(unit) then return L["Offline"] end
-	if UnitIsGhost(unit) then return L["Ghost"] end
-	if UnitIsDead(unit) then return L["Dead"] end
-	local away = UnitIsAFK(unit)
-	if not issecretvalue(away) and away then return L["Away"] end
-	return format("%.1f%%", UnitHealthPercent(unit, true, PERCENT))
-end)
+for name, percent in pairs({status = "%.1f%%", statuswhole = "%.0f%%"}) do
+	Add(name, HEALTH .. " UNIT_CONNECTION PLAYER_FLAGS_CHANGED", function(unit)
+		if not UnitIsConnected(unit) then return L["Offline"] end
+		if UnitIsGhost(unit) then return L["Ghost"] end
+		if UnitIsDead(unit) then return L["Dead"] end
+		local away = UnitIsAFK(unit)
+		if not issecretvalue(away) and away then return L["Away"] end
+		return format(percent, UnitHealthPercent(unit, true, PERCENT))
+	end)
+end
 
 -- ####################################################################################################################
 -- ##### Name and Level ###############################################################################################
@@ -154,6 +157,8 @@ UnitFrames.textFormats = {
 	percent = {
 		{value = "status", text = L["Percent, Dead or Offline"], tag = "{color}[luim:status]"},
 		{value = "percent", text = L["Percent"], tag = "{color}[luim:perhp]"},
+		{value = "statuswhole", text = L["Whole Percent, Dead or Offline"], tag = "{color}[luim:statuswhole]"},
+		{value = "percentwhole", text = L["Whole Percent"], tag = "{color}[luim:perhpwhole]"},
 	},
 	missing = Missing("[-$>missinghp]", "[-$>luim:missinghp]"),
 	power = Numbers("[curpp]", "[maxpp]", "[luim:pp]", "[luim:maxpp]", "[luim:perpp]"),

@@ -270,7 +270,8 @@ function UnitFrames.GetUnitArea(units, key)
 		Join(area, frame)
 		if castbar and castbar.enabled then
 			local bar = PlaceAt(castbar.screen and GetScreen() or frame, castbar.relativePoint, castbar, castbar.width * scale, castbar.height * scale, scale)
-			if castbar.icon then bar.left = bar.left - (castbar.iconGap + castbar.iconSize) * scale end
+			local icon = castbar.icon and (castbar.iconGap + castbar.iconSize) * scale or 0
+			if castbar.side == "RIGHT" then bar.right = bar.right + icon else bar.left = bar.left - icon end
 			if castbar.screen then screenCastbar = bar else Join(area, bar) end
 		end
 		for _, auras in ipairs({settings.buffs or false, settings.debuffs or false}) do
