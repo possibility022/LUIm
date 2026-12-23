@@ -568,9 +568,9 @@ do
 	installer.window:OpenPage("addons")
 	game.ui.Update(1)
 	local blocks = installer.window.pages.view.blocks
-	Check(blocks[3].entries[2].row.label:GetText():find("LUIm Default", 1, true), "the installer offers a copy for Prat")
-	blocks[3].entries[3].row.spec.set(true)
-	blocks[#blocks].entries[1].row.spec.buttons[1].onClick()
+	Check(blocks[1].entries[2].row.label:GetText():find("LUIm Default", 1, true), "the installer offers a copy for Prat")
+	blocks[1].entries[3].row.spec.set(true)
+	blocks[2].entries[1].row.spec.buttons[1].onClick()
 	game.ui.Update(1)
 	game.ui.Update(1)
 	CheckErrors(game, "setting it up")
@@ -589,8 +589,8 @@ do
 	prat.modules.Bubbles.db.profile.font = false
 	Check(not Hint(), "but not when Prat leaves their font alone")
 	prat.modules.Bubbles.db.profile.font, prat.modules.Bubbles.db.profile.fontsize = true, 12
-	blocks[3].entries[3].row.spec.set(true)
-	blocks[#blocks].entries[1].row.spec.buttons[1].onClick()
+	blocks[1].entries[3].row.spec.set(true)
+	blocks[2].entries[1].row.spec.buttons[1].onClick()
 	game.ui.Update(1)
 	Check(prat.modules.Bubbles.db.profile.fontsize == 12, "a size the player has chosen stays")
 	Check(saved.Prat_Editbox.profiles.Default == nil or saved.Prat_Editbox.profiles.Default.on == nil, "the profile of the player is unchanged")

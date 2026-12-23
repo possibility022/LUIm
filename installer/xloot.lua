@@ -42,7 +42,8 @@ end
 
 --- For the list in addons.lua.
 Installer.XLoot = {
-	name = "XLoot", saved = "XLootADB",
+	name = "XLoot", saved = "XLootADB", folder = "XLoot", address = "xloot",
+	adds = L["Windows for loot, for rolls and for what you and your group get, in place of those of the game."],
 	text = L["Windows for loot, for rolls and for what you and your group get, in place of those of the game. Here they get a modern look and a place right of the middle, and the list also tells about experience, reputation, honor, skills and money. What is looted by itself stays as you have it."],
 	change = Change, refresh = function() _G.XLoot:ApplyOptions(true) end,
 }

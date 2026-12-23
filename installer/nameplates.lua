@@ -68,7 +68,7 @@ local function IsSetUp(settings)
 	return true
 end
 
--- What the page says, or nil when there is nothing to say. What is installed counts before the client.
+-- What the page says, or nil when none of them is installed.
 local function Describe()
 	if FindSettings() then
 		return UNOFFICIAL.text, function()
@@ -83,9 +83,6 @@ local function Describe()
 		if not found and C_AddOns.DoesAddOnExist(kui.folder) then found = kui end
 	end
 	if found then return found.text, L["It is installed, but not loaded. It may be turned off in the list of addons."] end
-	-- Only for Forever: the released versions of the original are not made for the patch of Retail, so it is not suggested there.
-	if not LUIm.IsForever then return end
-	return UNOFFICIAL.text, L["It is not installed. LUIm works without it. You can get it at CurseForge."]
 end
 
 local function SetUp()
@@ -102,6 +99,9 @@ end
 --- For the list in addons.lua.
 Installer.Nameplates = {
 	name = "Kui Nameplates", describe = Describe, setUp = SetUp,
+	-- Only for Forever: the released versions of the original are not made for the patch of Retail, so none is suggested there.
+	suits = LUIm.IsForever, address = "kuinameplates-2-0",
+	adds = L["Nameplates in the style of Kui: \"KuiNameplates 2.0\", an unofficial addon for Forever. LUIm has no nameplates."],
 	isThere = function()
 		local settings = FindSettings()
 		return settings ~= nil and not IsSetUp(settings)

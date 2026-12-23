@@ -1,6 +1,6 @@
 # Plan: the installer suggests more addons
 
-**Status (2026-12-23): wanted by the owner, not started.**
+**Status (2026-12-23): written, not tried in the game.** What was built is at the end.
 
 **Wanted:** somewhere in the installer LUIm suggests other addons to install, for a better experience. For now it only suggests.
 
@@ -19,7 +19,17 @@ about the Kui nameplates.
 
 ## Candidates
 
-Suggestion of the agent who wrote this, not yet approved; addons the owner has or talked about: Bartender4 (action bars), Masque (look
+Suggestion of the agent who wrote this, approved since; addons the owner has or talked about: Bartender4 (action bars), Masque (look
 of the buttons), Prat (chat), XLoot (loot, see [xloot.md](xloot.md)), nameplates (see [nameplates.md](nameplates.md)).
 
-**Open, ask the owner:** which addons are on the list, and whether it is a page of its own or part of the page there is.
+## What was built
+
+- **Part of the page "Other Addons"**, not a page of its own: a list at its end with every addon LUIm can set up that is not installed. So it is empty and gone when all are there,
+  whoever takes the short way through the installer sees it too, and each addon is on one page before and after it was installed.
+- On the list: Bartender4, Masque, Prat, XLoot and, only in Forever, "KuiNameplates 2.0". The original Kui Nameplates has no release for the patch of Retail. The other four are
+  made for both clients, by their TOC files.
+- Each has a sentence and a button that shows its address at CurseForge, selected to be copied. The addresses were looked up on 2026-12-23. In code: `address`, `adds`, `folder` and `suits`
+  in `ADDONS` of `installer/addons.lua`; a new entry there needs them.
+- An addon that is installed but turned off is not suggested; the page says that it is turned off.
+
+To check in the game: the page without one of these addons, the button with the address and Ctrl+C, and an addon that is turned off in the list of addons.

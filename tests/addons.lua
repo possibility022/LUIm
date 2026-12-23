@@ -112,12 +112,25 @@ local function Start(options)
 	installer.window:OpenPage("addons")
 	game.ui.Update(1)
 	function game.Blocks() return installer.window.pages.view.blocks end
-	-- The part of the page for an addon, by its name. "button" is the last one, with the button that sets up only the addons.
+	-- The part of the page for an addon, by its name. "button" is the one with the button that sets up only the addons.
 	function game.Block(name)
-		if name == "button" then return game.Blocks()[#game.Blocks()] end
 		for _, block in ipairs(game.Blocks()) do
-			if block.section.title == name then return block end
+			if block.section.title == name or name == "button" and not block.section.title then return block end
 		end
+	end
+	-- The names of what is suggested, in order, and the dialog with the address of one of them.
+	function game.Suggested()
+		local names, block = {}, game.Block("More addons that go well with LUIm")
+		for i = 1, block and #block.entries or 0, 2 do names[#names + 1] = block.entries[i].row.spec.name end
+		return table.concat(names, ", ")
+	end
+	function game.GetAddress(name)
+		for _, entry in ipairs(game.Block("More addons that go well with LUIm").entries) do
+			if entry.row.spec.name == name then entry.row.spec.buttons[1].onClick() end
+		end
+		local options = game.LUIm.UI.Dialog.options
+		game.LUIm.UI:HideDialog()
+		return options.area.value
 	end
 	function game.Row(name, k)
 		local entry = game.Block(name).entries[k]
@@ -280,15 +293,16 @@ Check(wanted == "LUIm Mine", "a profile that belongs to a specialization is chan
 
 -- ##### Missing ######################################################################################################
 game, LUIm, installer = Start({masque = false, buffs = false})
-Check(game.Row("Masque", 3).spec.disabled() and not game.Row("Bartender4", 3).spec.disabled(), "a missing addon cannot be chosen")
-Check(game.Row("Masque", 2).label:GetText():find("not installed", 1, true) and game.Row("Masque", 1).label:GetText():find("Blizz Buffs", 1, true), "but is suggested")
+Check(not game.Block("Masque") and not game.Row("Bartender4", 3).spec.disabled(), "a missing addon cannot be chosen")
+Check(game.Suggested() == "Masque, Prat, XLoot", "but is suggested, unlike what is there: " .. game.Suggested())
+Check(game.GetAddress("Masque") == "https://www.curseforge.com/wow/addons/masque" and game.GetAddress("Prat") == "https://www.curseforge.com/wow/addons/prat-3-0", "with an address to copy")
 game.Choose("Bartender4")
-game.Choose("Masque")
 game.SetUp()
 Check(game.bartender.db:GetCurrentProfile() == "LUIm Mine" and game.env.MasqueDB == nil, "the other one is set up without it")
 game = Start({masque = false, bartender = false})
 installer = game.LUIm.Installer
-game.Choose("Bartender4")
+Check(game.Suggested() == "Bartender4, Masque, Prat, XLoot" and not game.Block("button"), "without any addon there are only suggestions")
+Check(game.Block("More addons that go well with LUIm") == game.Blocks()[#game.Blocks()], "at the end of the page")
 installer:Install()
 Check(#game.ui.errors == 0 and game.env.Bartender4DB == nil, "nothing happens when both are missing")
 game.env.MasqueDB = {}
@@ -406,13 +420,15 @@ for _, forever in ipairs({true, false}) do
 	local text = Nameplates(forever, {KuiNameplates = false, Kui_Nameplates_Core = true})
 	Check(text:find("changes the look", 1, true) and text:find("It is there", 1, true), on .. "the one that runs counts")
 end
-local text = Nameplates(true)
-Check(text and text:find("unofficial", 1, true) and text:find("not installed", 1, true) and text:find("CurseForge", 1, true), "Forever: a missing one is suggested")
+Check(not Nameplates(true) and game.Suggested() == "Prat, XLoot, Kui Nameplates", "Forever: a missing one is suggested")
+Check(game.GetAddress("Kui Nameplates"):find("addons/kuinameplates-2-0", 1, true), "which is the one for Forever")
 Check(game.Row("button", 1).spec.buttons[1].disabled(), "it is nothing to set up")
 game.Choose("Bartender4")
 game.SetUp()
 Check(not table.concat(game.printed):find("Kui", 1, true), "and is not set up with the others")
-Check(not Nameplates(false), "Retail: a missing one is not suggested")
+Check(not Nameplates(false) and game.Suggested() == "Prat, XLoot", "Retail: a missing one is not suggested")
+Nameplates(true, {["Prat-3.0"] = false, XLoot = false})
+Check(game.Suggested() == "Kui Nameplates" and #game.Block("Prat").entries == 2 and game.Row("XLoot", 2).label:GetText():find("not loaded", 1, true), "what is installed but turned off is not suggested")
 
 -- With its settings there it can be set up: they are overwritten, on a click and after a warning.
 local function Kui(settings)
