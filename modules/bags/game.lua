@@ -17,7 +17,8 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local Bags = LUIm:GetModule("Bags") ---@type LUImBags
 
-local C_Timer, CreateFrame, hooksecurefunc, InCombatLockdown, ipairs, pairs, type = C_Timer, CreateFrame, hooksecurefunc, InCombatLockdown, ipairs, pairs, type
+local C_Timer, CreateFrame, hooksecurefunc, InCombatLockdown, ipairs, next, pairs, type =
+	C_Timer, CreateFrame, hooksecurefunc, InCombatLockdown, ipairs, next, pairs, type
 
 -- ####################################################################################################################
 -- ##### Other Addons #################################################################################################
@@ -196,6 +197,29 @@ end
 function Bags:CloseGame()
 	wanted = false
 	self:FollowGame()
+end
+
+-- Vendor and bank, while LUIm has hidden the window of the game that would open the bags and close them again.
+local askers = {}
+local opened = false -- LUIm did it for one of them
+
+--- Open the bags for such a window.
+---@param module LUImModule
+function Bags:OpenFor(module)
+	askers[module] = true
+	if self.open then return self:ShowOwn() end
+	self:SetOpen(true)
+	opened = self.open == true
+end
+
+--- That window closes. The bags stay if they were open before, if another one of them needs them, or if the game has opened its own in the meantime: for a
+--- mailbox the player goes to straight from here, or by a key.
+---@param module LUImModule
+function Bags:CloseFor(module)
+	askers[module] = nil
+	if next(askers) or not opened then return end
+	opened = false
+	if self.open and not IsGameOpen() then self:CloseGame() end
 end
 
 -- ####################################################################################################################
