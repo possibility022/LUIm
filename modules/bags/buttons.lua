@@ -155,6 +155,12 @@ end
 ---@return Button? @ nothing for a place that came up in a fight; it gets its button afterwards
 function Bags.GetButton(item) return buttons[item.key] end
 
+--- Show an item at a plain button of LUIm, for items that are only remembered. The button may have shown another one before. Its item needs a key that
+--- no place has.
+---@param item LUImItem
+---@param button Button @ never one of the game
+function Bags.SetButton(item, button) buttons[item.key], owners[button] = button, item end
+
 --- The item a button stands for.
 ---@param button Frame?
 ---@return LUImItem?
@@ -165,6 +171,11 @@ local PARTS = {"icon", "Count", "IconBorder", "BattlepayItemTexture", "NewItemTe
 local function GetLook(button)
 	local look = looks[button]
 	if look then return look end
+	if not button.Cooldown then -- a plain one
+		look = Bags.CreateItemLook(button)
+		looks[button] = look
+		return look
+	end
 	-- What the game would draw makes room. These are its textures; none of them is asked for at a click.
 	for _, name in ipairs(PARTS) do
 		if button[name] then button[name]:SetAlpha(0) end
@@ -187,6 +198,7 @@ local function GetLook(button)
 end
 
 local function PaintCooldown(button, item)
+	if not button.Cooldown then return end -- a plain one
 	if not item.link then return button.Cooldown:Clear() end
 	local start, duration, enabled = _G.C_Container.GetContainerItemCooldown(item.bag, item.slot)
 	-- The game takes secret times only from its own code. Then the last one stays.

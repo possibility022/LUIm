@@ -71,9 +71,9 @@ local function Look(source, id)
 	if found then return found end
 	local api = _G.C_Item
 	local _, kind, subkind, place, icon, class, subclass = api.GetItemInfoInstant(source)
-	local name, _, quality, level, _, _, _, _, _, _, price = api.GetItemInfo(source)
+	local name, link, quality, level, _, _, _, _, _, _, price = api.GetItemInfo(source)
 	found = {
-		name = name, icon = icon, quality = quality, class = class or -1, subclass = subclass or -1, place = PLACES[place] or NOT_WORN,
+		name = name, link = link, icon = icon, quality = quality, class = class or -1, subclass = subclass or -1, place = PLACES[place] or NOT_WORN,
 		kinds = (kind or "") .. " " .. (subkind or ""), vendor = price and price > 0 and price or nil,
 		rank = GetRank(source), level = name and (api.GetDetailedItemLevelInfo(source) or level) or 0,
 	}
@@ -90,8 +90,10 @@ end
 ---@param item LUImItem @ with `link`, `id` or both
 function Bags:DescribeItem(item)
 	-- The links of pets and keystones are not those of items. The game describes only the cage of a pet; the name of the pet is in the link.
-	local isItem = item.link and item.link:find("|Hitem:", 1, true)
+	-- The part of a link that says which item it is does as well.
+	local isItem = item.link and (item.link:find("|Hitem:", 1, true) or item.link:find("^item:"))
 	local found = Look(isItem and item.link or item.id or item.link, item.id)
+	if isItem and found.link and not item.link:find("|H", 1, true) then item.link = found.link end
 	item.name = not isItem and item.link and item.link:match("|h%[(.-)%]|h") or found.name or item.name or ""
 	item.icon, item.quality = item.icon or found.icon, item.quality or found.quality
 	item.level, item.class, item.subclass, item.place, item.vendor = found.level, found.class, found.subclass, found.place, found.vendor
