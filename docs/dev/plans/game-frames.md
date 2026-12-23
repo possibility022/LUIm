@@ -1,7 +1,7 @@
 # Plan: small frames of the game
 
-**Status (2026-12-23): planned, no code is written.** The owner wants them in the look of LUIm; the details are proposed and approved. The old LUI had
-them in its modules "Mirror Bar" and "UI Elements".
+**Status (2026-12-23): written, not tried in the game** (`modules/gameframes/`). The owner wants them in the look of LUIm; the details are proposed and
+approved. The old LUI had them in its modules "Mirror Bar" and "UI Elements". "As it was built" below says what is different or was found.
 
 ## Timers: breath, fatigue, feign death
 
@@ -28,3 +28,33 @@ that LUIm has them as well.
 
 1. Timers. 2. A shared list of frames with their places, moved with `LUIm:CreateMover`. 3. The look of the eye. 4. Settings page and layouts.
 5. **In the game**: diving, a hunter, a queue, a battleground, a roll for loot, `/reload` in a fight.
+
+## As it was built
+
+Read in the code of both clients (Forever, and Retail 12.1.5 and 12.1.7), not tried in the game.
+
+- **Timers:** the bars of the game with another size, texture, color and font, and the time that is left written on them. `MirrorTimerContainer` is a system of
+  the Edit Mode in both clients, so LUIm does not move it. The colors are on the page "Colors". No `OnUpdate`: the text follows the value of the bar.
+- **The eye:** a dark square with the edge of the icons behind it. `QueueStatusButton` is a system of the Edit Mode in Forever and in Retail 12.1.7, so LUIm
+  does not move it either. Animations, glow and clicks are those of the game.
+- **Objectives at the top center:** at a place of LUIm by default, below the dock and its second bar. The game places this frame once and never again.
+- **Bars for capturing and rolls for loot:** can have a place of their own, but stay where the game has them by default. There the list of quests makes room for
+  the bars, and the rolls are above the action bars. Both are managed by a container of the game. LUIm takes them out after the game has put them in, with a hook
+  on `UpdateFrame` of the container; it calls no function of the game and writes none of its fields.
+- What appears during a fight stands where the game puts it. The bars for capturing move after the fight. A roll stays until the next one, so that its buttons
+  do not jump away under the mouse.
+- Left alone: rolls while `XLoot_Group` is loaded, whatever the module "UI Elements" of LUI moves, and any frame a later client gives to its Edit Mode.
+
+**Limits.** Only the game can lay out its containers again; calling that from LUIm would taint. So timers that run while their size is changed, and a bar for
+capturing that is given back while it is shown, are arranged anew the next time something there changes.
+
+**For the owner to decide:**
+
+- Timers start 100 below the top edge, and the objectives now 82 below it: both at once overlap. Move the timers in the Edit Mode, or the objectives elsewhere?
+- Should bars for capturing and rolls also move during a fight? The plan says outside of combat only.
+- Should bars for capturing and rolls have a place of LUIm by default?
+
+**To check in the game:** diving, fatigue and a hunter's feigned death (look, time, several at once, a new size); the timers and the eye in the Edit Mode; a
+queue, with the eye when a group is found; a battleground, with the score below the dock; a place with bars for capturing, with and without a place of their own,
+and the list of quests beside it; a roll for loot, with and without a place of its own, in a fight and outside; hiding the interface (Alt-Z) and showing it again; a vehicle;
+`/reload` in a fight; the module turned off; no "action blocked" in any of it.

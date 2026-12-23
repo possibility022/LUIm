@@ -6,11 +6,11 @@ Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plan
 [tooltip](plans/tooltip.md), [information in the dock](plans/dock-info.md), [friends and guild](plans/friends-guild.md),
 [buttons of addons](plans/addon-buttons.md), [chat](plans/chat.md), [damage meter](plans/damage-meter.md),
 [places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md) (the guild bank is open). Not started: [threat meter](plans/threat.md).
-Corrections that are open: [chat](plans/chat-fixes.md), [color of the experience bar](plans/dock-xp-color.md), [two icons for the bags](plans/dock-bags-icon.md), [place of the bar with information](plans/dock-info-bar.md), [an action the game blocks](plans/blocked-action.md) (set aside), [the look of the unit frames](plans/unitframes-look.md), [the dock over things of the game](plans/dock-battleground.md), [the window of the bags](plans/bags-window-fixes.md), [the chat in the installer](plans/installer-chat.md), [publishing](plans/publishing.md), [addons the installer suggests](plans/installer-addons.md), [the ways through the installer](plans/installer-paths.md), [the glow of things to use and Kui Nameplates in the installer](plans/npc-names-and-glow.md). Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md).
+Corrections that are open: [chat](plans/chat-fixes.md), [color of the experience bar](plans/dock-xp-color.md), [two icons for the bags](plans/dock-bags-icon.md), [place of the bar with information](plans/dock-info-bar.md), [an action the game blocks](plans/blocked-action.md) (set aside), [the look of the unit frames](plans/unitframes-look.md), [the window of the bags](plans/bags-window-fixes.md), [the chat in the installer](plans/installer-chat.md), [publishing](plans/publishing.md), [addons the installer suggests](plans/installer-addons.md), [the ways through the installer](plans/installer-paths.md), [the glow of things to use and Kui Nameplates in the installer](plans/npc-names-and-glow.md). Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md).
 Added on 2026-12-23, not started, from the modules of LUI that were missing: [list of quests](plans/quests.md),
-[small frames of the game](plans/game-frames.md), [menu for groups](plans/raid-menu.md),
+small frames of the game (written since, see below), [menu for groups](plans/raid-menu.md),
 small extras (written since, see below). New as well: [talking to characters](plans/dialogs.md), [XLoot in the installer](plans/xloot.md), [place and time of the buffs](plans/buffs.md). Not wanted: themes, the side pictures of LUI and panels behind the raid frames.
-Written, not tried in the game: [corrections for the layout "Compact"](plans/compact-layout.md), [friends, guild and clicks on the dock](plans/people-fixes.md), [the buttons of addons](plans/addon-buttons-fixes.md), [one window for all items](plans/one-items-window.md), [one window at the bank in Forever](plans/bank-window.md), [what follows from the owner's decisions](plans/follow-ups.md) about bags, vendor and damage meter, [sharing profiles](plans/profile-sharing.md), [small extras](plans/extras.md).
+Written, not tried in the game: [corrections for the layout "Compact"](plans/compact-layout.md), [friends, guild and clicks on the dock](plans/people-fixes.md), [the buttons of addons](plans/addon-buttons-fixes.md), [one window for all items](plans/one-items-window.md), [one window at the bank in Forever](plans/bank-window.md), [what follows from the owner's decisions](plans/follow-ups.md) about bags, vendor and damage meter, [sharing profiles](plans/profile-sharing.md), [small extras](plans/extras.md), [small frames of the game](plans/game-frames.md) and with them [the dock over things of the game](plans/dock-battleground.md).
 Next: [corrections for bags and dock](plans/bags-dock-fixes.md).
 Last of all, after every other plan: [three rounds for the settings of every module](plans/settings-rounds.md).
 
@@ -485,6 +485,10 @@ For the owner to decide:
 
 - "Hide error messages" hides all of them. Should "Inventory is full" and the like stay? That needs a list of numbers of messages.
 - "Hide messages about talents" also hides what a trainer teaches.
+
+Small frames of the game (2026-12-23): `modules/gameframes/`. The timers for breath, fatigue and feigned death and the eye of the group finder in the look of LUIm, objectives and scores
+at the top center below the dock, and places of the player for bars for capturing and rolls for loot. See [plans/game-frames.md](plans/game-frames.md), which has what was found in the
+code of the game, what was left out, the questions for the owner and what to check in the game. Checked offline and with the simulators of both clients only.
 
 ## The look of LUI's bars
 
