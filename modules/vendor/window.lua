@@ -246,7 +246,7 @@ end
 local function Repair(guild)
 	if not Vendor.GetRepairCost() then return end
 	if guild then _G.RepairAllItems(true) else _G.RepairAllItems() end
-	Vendor.PlaySound("ITEM_REPAIR")
+	LUIm.PlaySound("ITEM_REPAIR")
 end
 
 local function WriteRepair()
@@ -445,7 +445,7 @@ function Vendor:OpenWindow()
 	window:Show()
 	window.scroll:ScrollTo(0)
 	self:Refresh(true)
-	self.PlaySound("IG_CHARACTER_INFO_OPEN")
+	LUIm.PlaySound("IG_CHARACTER_INFO_OPEN")
 	-- The window of the game would open them. LUIm opens its own only.
 	Bags:OpenFor(self)
 end
@@ -460,6 +460,6 @@ function Vendor:CloseWindow()
 	_G.ResetCursor()
 	-- The question whether something is given back for what it has cost belongs to the vendor.
 	if _G.StaticPopup_Visible("CONFIRM_REFUND_TOKEN_ITEM") then _G.StaticPopup_Hide("CONFIRM_REFUND_TOKEN_ITEM") end
-	self.PlaySound("IG_CHARACTER_INFO_CLOSE")
+	LUIm.PlaySound("IG_CHARACTER_INFO_CLOSE")
 	Bags:CloseFor(self)
 end

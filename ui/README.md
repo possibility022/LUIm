@@ -117,7 +117,7 @@ Each has `frame`, `SetValue` (calls nothing back), `GetValue` and `SetEnabled`. 
 
 | Function | Options |
 |---|---|
-| `UI:CreateButton(parent, o)` | `text`, `style` (Plain, Primary, Danger, Link), `width`, `onClick`, `tooltip`; no value |
+| `UI:CreateButton(parent, o)` | `text`, `style` (Plain, Primary, Danger, Link), `width`, `height`, `onClick`, `tooltip`; no value |
 | `UI:CreateIconButton(parent, o)` | `icon`, `size`, `glyph`, `onClick`, `tooltip`; no value |
 | `UI:CreateToggle(parent, o)` | `value`, `onChange(checked)`, `tooltip` |
 | `UI:CreateInput(parent, o)` | `value`, `help`, `width`, `icon`, `maxLetters`, `align`, `numeric`, `min`, `max`, `format`, `parse`, `onChange(text)`, `onCommit(value)`, `onEnter`, `onEscape`, `onArrow`, `tooltip` |
