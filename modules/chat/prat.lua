@@ -54,6 +54,13 @@ function Chat:DescribePrat()
 	return list
 end
 
+--- Whether Prat sets the font and the size of the text in speech bubbles. LUIm does not touch them.
+---@return boolean
+function Chat:HasPratBubbles()
+	local module = FindModule("Bubbles")
+	return module ~= nil and module:IsEnabled() and module.db ~= nil and module.db.profile.font == true
+end
+
 local waiting = false
 
 local function Update()

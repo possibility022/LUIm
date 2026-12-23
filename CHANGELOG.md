@@ -19,7 +19,7 @@
   and formats, and settings for every part of the cast bar.
 - One look for all icons: a thick edge in the color of the kind, a black line and a small shadow. Auras, the icon of the cast bar and totems have
   it, and with the addon Masque there is a skin "LUIm" for action bars and your own buffs.
-- The installer can set up Bartender4, Masque and Prat to match, on copies of their profiles.
+- The installer can set up Bartender4, Masque and Prat to match, on copies of their profiles. In Prat the text in speech bubbles gets smaller, so that short words stay on one line.
 - The installer names Kui Nameplates for the nameplates: whether it is there, and in Forever where to get it.
 - The installer has arrangements for the bars of Bartender4: leave them where they are, few bars, rows and columns, three full rows, or blocks. Each has a picture, and the page says before
   what would overlap on your screen. Frames of bosses and arena enemies move aside for columns.

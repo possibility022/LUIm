@@ -50,6 +50,9 @@ end
 -- What the module "Chat" of LUIm does itself, see modules/chat/prat.lua. Everything else in Prat stays as the player had it.
 local STYLING = {"Editbox", "Buttons", "OriginalButtons"}
 local OFF = 2 -- as Prat writes it in its list of modules
+-- Prat writes the speech bubbles in the font of the chat, which is the one of LUIm, and in a size of its own, 14. That is wider than the room the game has made
+-- for the text, and the last letter of a short word goes to a second line.
+local BUBBLE_SIZE = 11
 
 local function LeaveLookToLUIm(get)
 	local settings = get()
@@ -58,6 +61,8 @@ local function LeaveLookToLUIm(get)
 		get("Prat_" .. name).on = false
 		settings.modules[name] = OFF
 	end
+	local bubbles = get("Prat_Bubbles")
+	bubbles.fontsize = bubbles.fontsize or BUBBLE_SIZE -- what is there was chosen by the player: Prat does not save its default
 end
 
 -- ####################################################################################################################
@@ -108,7 +113,7 @@ local ADDONS = {
 	},
 	{
 		name = "Prat", saved = "Prat3DB",
-		text = L["More for the chat: times, short names of channels, names in the color of the class, links and text to copy. LUIm only changes the look of the chat, so the two go well together. Here Prat stops styling the box to type into and the buttons beside the chat, which LUIm does. It is called \"Prat 3.0\" at CurseForge, Wago and WoWInterface. If something looks wrong afterwards, type /reload."],
+		text = L["More for the chat: times, short names of channels, names in the color of the class, links and text to copy. LUIm only changes the look of the chat, so the two go well together. Here Prat stops styling the box to type into and the buttons beside the chat, which LUIm does, and the text in speech bubbles gets smaller. It is called \"Prat 3.0\" at CurseForge, Wago and WoWInterface. If something looks wrong afterwards, type /reload."],
 		change = LeaveLookToLUIm, refresh = function() _G.Prat.Addon:UpdateProfile() end,
 	},
 	{name = "Kui Nameplates", describe = DescribeNameplates},
