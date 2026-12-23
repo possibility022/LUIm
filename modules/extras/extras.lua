@@ -4,6 +4,7 @@
 ---   messages.lua  the red error messages, and the lines in the chat about learned and unlearned spells
 ---   windows.lua   the size of the windows of the game
 ---   numbers.lua   font and size of the numbers above enemies, and the font of the scrolling text
+---   glow.lua      how things to use are marked in the world, which is a setting of the game and works without this module being on
 --- options.lua is the page in the settings.
 
 ---@class LUIm
@@ -25,7 +26,7 @@ local Extras = LUIm:NewModule("Extras", {
 			scrolling = false, scrollingFont = "LUIm Prototype",
 		},
 		-- What the settings of the game were before LUIm changed them. They belong to the computer and not to a profile.
-		global = {cvars = {}},
+		global = {cvars = {}, marks = {}}, -- numbers.lua, glow.lua
 	},
 	-- A little wider than the sliders, whose ends are not exact.
 	sharing = {

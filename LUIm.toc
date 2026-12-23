@@ -128,6 +128,7 @@ modules\extras\invite.lua
 modules\extras\messages.lua
 modules\extras\windows.lua
 modules\extras\numbers.lua
+modules\extras\glow.lua
 modules\extras\options.lua
 
 ### Installer ###
@@ -135,7 +136,9 @@ installer\installer.lua
 installer\pages.lua
 installer\profiles.lua
 installer\bartender.lua
+installer\nameplates.lua
 installer\addons.lua
+installer\game.lua
 
 ### Settings Window ###
 options\window.lua
