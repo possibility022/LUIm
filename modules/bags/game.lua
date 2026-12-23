@@ -173,6 +173,7 @@ local function Update()
 		self.taken = nil
 		ReturnFrames()
 	end
+	LUIm.callbacks:Fire("BagsChanged")
 	LUIm.callbacks:Fire("OptionsChanged")
 end
 

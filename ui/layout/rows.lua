@@ -611,7 +611,7 @@ Kinds.custom = {
 		row.control = nil
 	end,
 	Refresh = function(row)
-		if row.control.Refresh then row:Ask(row.control.Refresh, row.control) end
+		return row.control.Refresh and row:Ask(row.control.Refresh, row.control)
 	end,
 	Measure = function(row, spec, room, width)
 		if spec.name ~= nil then return end

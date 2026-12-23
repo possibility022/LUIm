@@ -84,7 +84,7 @@ Closing a window keeps what was typed too; if the setting has a `confirm`, the w
 | `textarea` | `help`, `height`, `readOnly` |
 | `buttons` | `buttons = {{text, style?, onClick, tooltip?, width?, disabled?, confirm?}}` |
 | `text` | `text`, `font` (a role of the theme, `"Body"` without it) |
-| `custom` | `create(parent)` returns `{frame, Measure = function(self, width) -> height?, Refresh?, SetEnabled?}`; `flush` drops the side margins. `create` can run more than once, see below |
+| `custom` | `create(parent)` returns `{frame, Measure = function(self, width) -> height?, Refresh?, SetEnabled?}`; `Refresh` returns `true` when the height is another one now; `flush` drops the side margins. `create` can run more than once, see below |
 | `break` | not a row: the next one starts a new line |
 
 `create` of a `custom` row runs once for the page, once more when the search shows the row, and again after `RebuildPage` or
