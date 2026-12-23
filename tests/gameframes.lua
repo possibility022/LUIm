@@ -265,18 +265,18 @@ do
 
 	settings.places.capture.own = true
 	module:Update()
-	Check(game.capture:GetParent() == env.UIParent and Near(game.capture:GetRight(), screen - 8) and Near(game.capture:GetTop(), top - 280), "a place of its own")
+	Check(game.capture:GetParent() == env.UIParent and Near(game.capture:GetRight(), screen - 8) and Near(game.capture:GetTop(), top - 312), "a place of its own")
 	game.Do(game.right.Layout, game.right)
-	Check(#game.right.row == 0 and Near(game.capture:GetTop(), top - 280), "the game arranges the others without it")
+	Check(#game.right.row == 0 and Near(game.capture:GetTop(), top - 312), "the game arranges the others without it")
 	Check(game.capture.ignoreFramePositionManager == nil and game.right.showing[game.capture], "and still knows it")
 	-- The interface is hidden and shown again, or the game adds it for another reason.
 	game.Do(game.right.UpdateFrame, game.right, game.capture)
-	Check(game.capture:GetParent() == env.UIParent and Near(game.capture:GetTop(), top - 280), "put back by the game, it comes to its place at once")
+	Check(game.capture:GetParent() == env.UIParent and Near(game.capture:GetTop(), top - 312), "put back by the game, it comes to its place at once")
 	game.ui.combat = true
 	game.Do(game.right.UpdateFrame, game.right, game.capture)
 	Check(game.capture:GetParent() == game.right, "but not in a fight")
 	game.EndCombat()
-	Check(game.capture:GetParent() == env.UIParent and Near(game.capture:GetTop(), top - 280), "then after it")
+	Check(game.capture:GetParent() == env.UIParent and Near(game.capture:GetTop(), top - 312), "then after it")
 	-- While its container is hidden, another parent would make the frame appear, and the game would do its work in the name of LUIm.
 	game.Do(game.right.UpdateFrame, game.right, game.capture)
 	settings.places.capture.own = false

@@ -6,7 +6,7 @@ Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plan
 [tooltip](plans/tooltip.md), [information in the dock](plans/dock-info.md), [friends and guild](plans/friends-guild.md),
 [buttons of addons](plans/addon-buttons.md), [chat](plans/chat.md), [damage meter](plans/damage-meter.md),
 [places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md) (the guild bank is open). Not started: [threat meter](plans/threat.md).
-Corrections that are open: [chat](plans/chat-fixes.md) (its place is a question for the owner), [color of the experience bar](plans/dock-xp-color.md), [place of the bar with information](plans/dock-info-bar.md), [an action the game blocks](plans/blocked-action.md) (set aside), [the chat in the installer](plans/installer-chat.md), [publishing](plans/publishing.md), [addons the installer suggests](plans/installer-addons.md), [the ways through the installer](plans/installer-paths.md), [the glow of things to use and Kui Nameplates in the installer](plans/npc-names-and-glow.md). Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md), [the window of the bags](plans/bags-window-fixes.md), [one icon for the bags](plans/dock-bags-icon.md), [the look of the unit frames](plans/unitframes-look.md).
+Corrections that are open: [chat](plans/chat-fixes.md) (its place is a question for the owner), [color of the experience bar](plans/dock-xp-color.md), [an action the game blocks](plans/blocked-action.md) (set aside), [the chat in the installer](plans/installer-chat.md), [publishing](plans/publishing.md), [addons the installer suggests](plans/installer-addons.md), [the ways through the installer](plans/installer-paths.md), [the glow of things to use and Kui Nameplates in the installer](plans/npc-names-and-glow.md). Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md), [the window of the bags](plans/bags-window-fixes.md), [one icon for the bags](plans/dock-bags-icon.md), [the look of the unit frames](plans/unitframes-look.md), [place of the bar with information](plans/dock-info-bar.md).
 Added on 2026-12-23 from the modules of LUI that were missing: the list of quests (written since, see below; scenarios, world quests and the like are open),
 small frames of the game and a menu for groups (written since, see below),
 small extras (written since, see below). New as well: talking to characters (written since, see below), [XLoot in the installer](plans/xloot.md), [place and time of the buffs](plans/buffs.md). Not wanted: themes, the side pictures of LUI and panels behind the raid frames.
@@ -406,7 +406,7 @@ On Retail it is only named when it is installed, because no release for 12.1 was
 
 Information in the dock (2026-12-22): twelve entries in `modules/dock/info.lua`, on the dock and on bars of their own, see
 [plans/dock-info.md](plans/dock-info.md). Free bag slots and durability are at the right end of the dock; gold, frames with latency, and saved instances
-on a second bar that follows the dock; the others are off. The bars are arranged with the mouse or on the page "Information" of the dock. Anything
+on a second bar below the minimap (since 2026-12-23, see [plans/dock-info-bar.md](plans/dock-info-bar.md)); the others are off. The bars are arranged with the mouse or on the page "Information" of the dock. Anything
 that is added with `Dock:AddEntry` can be moved the same way: with `enter` and `leave` instead of a tooltip it can open a panel, and without
 `value` it is only an icon. Specialization and loot are not there in Forever, which has no specializations to choose. Checked offline and in the
 simulator for both clients only.
@@ -432,7 +432,7 @@ To check in the game, in Forever first, with the top bar of the old LUI turned o
 - Arranging: within a bar, to another one, to a free place, a bar by its handle, all edges and corners, a column at the left and right edge, "Done".
   A fight that begins in the middle of a drag. Is an entry easy to hit, and is it clear where it will go?
 - Bars at another UI scale and on a small screen: sharp edges, nothing off the screen. Only under the mouse, without a background, with space between.
-- The second bar below the dock with and without the experience bar, and above it when the dock is at the bottom. Does it cover anything of the game?
+- The second bar, put below the dock, with and without the experience bar, and above it when the dock is at the bottom. Does it cover anything of the game?
 - A fight, `/reload` in a fight, another profile, the dock turned off: no "action blocked", and all bars go and come with it.
 
 Friends and guild in the dock (2026-12-22): two entries in `modules/dock/people.lua`, see [plans/friends-guild.md](plans/friends-guild.md). Each shows how

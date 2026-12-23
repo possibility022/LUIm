@@ -36,7 +36,8 @@ LUIm.Sharing.core.movedForBars = false -- it names a profile of another addon, s
 -- ##### Arrangements #################################################################################################
 -- ####################################################################################################################
 
-local COLUMN_SIZE = 0.95 -- twelve buttons have to fit between the minimap and the numbers above the raid frames
+local COLUMN_SIZE = 0.95 -- twelve buttons above each other, on the minimap of Compact
+local SHORT_SIZE = 0.89 -- they have to fit between the bar of the dock below the minimap and the numbers above the raid frames
 local COMPACT_SIZE = 0.75 -- two rows have to fit below the auras of the target
 
 -- point: of the screen. x, y: of the upper left corner of the buttons, from there. The size does not change these.
@@ -44,10 +45,10 @@ local function Row(x, y, size) return {point = "BOTTOM", x = x, y = y, size = si
 local function Block(x, y, size, rows) return {point = "BOTTOM", x = x, y = y, size = size, rows = rows} end
 
 -- Columns next to each other up to the right edge.
-local function AddColumns(places, ids, point, y)
+local function AddColumns(places, ids, point, y, size)
 	for i, id in ipairs(ids) do
-		local x = -SPACE - BUTTON * COLUMN_SIZE - (#ids - i) * (BUTTON + SPACE) * COLUMN_SIZE
-		places[id] = {point = point, x = x, y = y, size = COLUMN_SIZE, rows = ROW, column = true}
+		local x = -SPACE - BUTTON * size - (#ids - i) * (BUTTON + SPACE) * size
+		places[id] = {point = point, x = x, y = y, size = size, rows = ROW, column = true}
 	end
 	return places
 end
@@ -56,9 +57,9 @@ end
 local function Column(x, y) return {point = "RIGHT", x = x, y = y, size = 1, rows = ROW, column = true} end
 
 -- LUI has the minimap in the upper right corner and the raid in the lower one; the cast bar of the player is 155 above the lower edge.
-local function AtLUI(places, columns) return AddColumns(places, columns, "TOPRIGHT", -270) end
+local function AtLUI(places, columns) return AddColumns(places, columns, "TOPRIGHT", -302, SHORT_SIZE) end
 -- Compact has the minimap in the lower right corner. The frames of player and target begin 149 above the lower edge, with 220 between them.
-local function AtCompact(places, columns) return AddColumns(places, columns, "BOTTOMRIGHT", 875.25) end
+local function AtCompact(places, columns) return AddColumns(places, columns, "BOTTOMRIGHT", 875.25, COLUMN_SIZE) end
 
 --- {id, title, desc, places = {[layout] = {[bar] = place}}, visible = the columns do not fade}. Bars keep their numbers, so spells and keys stay. A bar without a place stays
 --- where it is; without `places` all of them do. The id is saved and never changes. Another arrangement is one more entry; tests/bars.lua

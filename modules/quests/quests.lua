@@ -33,7 +33,7 @@ local Sharing = LUIm.Sharing
 local Quests = LUIm:NewModule("Quests", {
 	title = L["Quests"], desc = L["The list of watched quests and achievements, with tabs, scrolling and buttons for the items of quests."],
 	defaults = {profile = {
-		-- To the left of the columns of action bars, in line with the frames of the bosses when those moved aside.
+		-- To the left of the columns of action bars, about in line with the frames of the bosses when those moved aside.
 		point = "TOPRIGHT", x = -221, y = -406, width = 250, height = 360, unlocked = false,
 		direction = "auto", tabs = true, scrolling = true, opacity = 0.3, fontSize = 13, levels = true,
 		items = true, itemSize = 28, spoken = true,

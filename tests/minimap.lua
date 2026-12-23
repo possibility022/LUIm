@@ -117,6 +117,31 @@ local function Snapshot(env)
 	return table.concat(list, "\n")
 end
 
+-- The bar with information of the dock is at the map, from the login on, and goes with it.
+do
+	local game, module = Start({before = function(game) game.env.GetMoney = function() return 12345 end end})
+	local dock, map = game.LUIm:GetModule("Dock"), game.env.Minimap
+	local bar = dock.bars[2]
+	local function AtMap() return math.abs(bar:GetTop() - (map:GetBottom() - 12)) < 0.51 and math.abs(bar:GetLeft() - map:GetLeft()) < 0.51 and Near(bar:GetWidth(), map:GetWidth()) end
+	Check(bar:IsVisible() and AtMap(), "below the map")
+	module.db.profile.size, module.db.profile.x = 200, -300
+	module:Update()
+	Check(AtMap() and map:GetWidth() == 200, "with its size and place")
+	module.db.profile.unlocked = true
+	module:Update()
+	game.ui.cursor = {500, 500}
+	game.ui.Run(module.mover, "OnDragStart")
+	game.ui.cursor = {400, 450}
+	game.ui.Update(0.01)
+	Check(AtMap() and module.db.profile.x == -400, "while it is dragged")
+	game.ui.Run(module.mover, "OnDragStop")
+	module:SetEnabled(false)
+	Check(Near(bar:GetTop(), dock.frame:GetBottom() - 6), "at the dock when the map belongs to the game again")
+	module:SetEnabled(true)
+	game.ui.Update(0)
+	Check(AtMap() and #game.ui.errors == 0, "and back")
+end
+
 for _, forever in ipairs({false, true}) do
 	local before
 	local game, module, client = Start({forever = forever, before = function(game) before = Snapshot(game.env) end})

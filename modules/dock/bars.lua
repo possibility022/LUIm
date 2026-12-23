@@ -17,8 +17,8 @@ local LUIm = select(2, ...)
 local Dock = LUIm:GetModule("Dock") ---@type LUImDock
 local Pixel, SetFont, KeepOnScreen = LUIm.UI.Pixel, LUIm.SetFont, LUIm.KeepOnScreen
 
-local CreateFrame, floor, ipairs, issecretvalue, max, pairs, select, tinsert, tremove, type =
-	CreateFrame, math.floor, ipairs, issecretvalue, math.max, pairs, select, table.insert, table.remove, type
+local CreateFrame, floor, ipairs, issecretvalue, max, min, pairs, select, tinsert, tremove, type =
+	CreateFrame, math.floor, ipairs, issecretvalue, math.max, math.min, pairs, select, table.insert, table.remove, type
 local InCombatLockdown = InCombatLockdown
 
 local HEIGHT = 26
@@ -26,7 +26,8 @@ local ICON, FONT, SPACE = 13, 11, 5 -- as on the switches; between the icon and 
 local PADDING = 8 -- at both ends of a cell
 local ICON_WIDTH = 28 -- of a cell without a value
 local SEPARATOR = 14
-local GAP = 6 -- between the dock and the bars that follow it
+local GAP = 6 -- between the dock or the map and the bars that follow it
+local LINE = 16 -- height of a bar that is a line at the top of the screen
 local SNAP = 12 -- this near to an edge of the screen a bar goes there
 local ABOVE = 20 -- frame levels of a protected button above its bar, as in the menu
 local UNKNOWN = "\226\128\147" -- a dash
@@ -81,10 +82,11 @@ end
 
 ---@class LUImDockBar
 ---@field entries string[]
----@field follow boolean @ below the dock, or above it in the lower half of the screen; otherwise at point, x and y as for LUIm.KeepOnScreen
+---@field follow boolean @ it has its place from something else, see `to`; otherwise it is at point, x and y as for LUIm.KeepOnScreen
+---@field to "dock"|"below"|"above"|"top"|"off" @ below the dock, or above it in the lower half of the screen; below or above the map; a line along the top of the screen; nowhere
 ---@field direction "auto"|"row"|"column" @ auto: a column at the left and right edge of the screen
 ---@field size number @ next to the scale of the dock
-local NEW_BAR = {follow = true, direction = "auto", size = 1, space = 0, background = true, hover = false, locked = false}
+local NEW_BAR = {follow = true, to = "dock", direction = "auto", size = 1, space = 0, background = true, hover = false, locked = false}
 
 local function CreateBar()
 	local bar = LUIm.Copy(NEW_BAR)
@@ -92,12 +94,13 @@ local function CreateBar()
 	return bar
 end
 
--- The bar that follows the dock, for entries that are there by default.
+-- The bar for entries that are not on the dock by default. It is below the map. One that was saved before there was a choice stays at the dock.
 local function GetFollower(arrangement)
 	for i = 2, #arrangement.bars do
 		if arrangement.bars[i].follow then return arrangement.bars[i] end
 	end
 	local bar = CreateBar()
+	bar.to = "below"
 	arrangement.bars[#arrangement.bars + 1] = bar
 	return bar
 end
@@ -132,6 +135,7 @@ do
 	local MOST = 40 -- bars, and entries on one of them
 	local RULES = {
 		point = Sharing.Point, x = Sharing.Place, y = Sharing.Place, size = Sharing.Scale, space = Sharing.Range(0, 100), direction = Sharing.OneOf("auto", "row", "column"),
+		to = Sharing.OneOf("dock", "below", "above", "top", "off"),
 	}
 	for key, value in pairs(NEW_BAR) do
 		if type(value) == "boolean" then RULES[key] = function(saved) if type(saved) == "boolean" then return saved end end end
@@ -200,6 +204,16 @@ function Dock:SetBar(index, key, value)
 	local bar = GetSaved().bars[index]
 	if not bar then return end
 	bar[key] = value
+	if self.enabled then self:Update() end
+end
+
+--- Give a bar one of the places that are ready made.
+---@param index number
+---@param to string @ see LUImDockBar
+function Dock:SetBarTo(index, to)
+	local bar = GetSaved().bars[index]
+	if not bar or index < 2 then return end
+	bar.follow, bar.to = true, to
 	if self.enabled then self:Update() end
 end
 
@@ -509,7 +523,8 @@ local function PlaceCell(cell, x, y, width, separated, space)
 	cell.x, cell.y = x, y
 	cell:ClearAllPoints()
 	cell:SetPoint("TOPLEFT", cell.bar, "TOPLEFT", x, -y)
-	cell:SetSize(width, HEIGHT)
+	local height = cell.bar.line and LINE or HEIGHT
+	cell:SetSize(width, height)
 	local unit = Pixel:Length(cell, 1)
 	cell.separator:ClearAllPoints()
 	if column then
@@ -517,7 +532,7 @@ local function PlaceCell(cell, x, y, width, separated, space)
 		cell.separator:SetSize(max(1, width - 2 * PADDING), unit)
 	else
 		cell.separator:SetPoint("CENTER", cell, "LEFT", -space / 2, 0)
-		cell.separator:SetSize(unit, SEPARATOR)
+		cell.separator:SetSize(unit, height - HEIGHT + SEPARATOR)
 	end
 	cell.separator:SetShown(separated)
 end
@@ -569,9 +584,10 @@ function Dock:CollectEntries()
 		self.bars[i] = frame
 		frame.cells = {}
 		frame.settings = i > 1 and bar or nil
+		local off = i > 1 and bar.follow and bar.to == "off"
 		for _, id in ipairs(bar.entries) do
 			local entry = self.entriesById[id]
-			if not wanted[id] and self:IsEntryAvailable(entry) then
+			if not off and not wanted[id] and self:IsEntryAvailable(entry) then
 				wanted[id] = true
 				local cell = self.entryCells[id] or CreateEntryCell(entry)
 				self.entryCells[id] = cell
@@ -659,7 +675,7 @@ function Dock:PlaceNativeButtons()
 			cell.button:SetFrameLevel(holder:GetFrameLevel() + 1)
 			cell.button:ClearAllPoints()
 			cell.button:SetPoint("TOPLEFT", holder, "TOPLEFT", cell.x, -cell.y)
-			cell.button:SetSize(cell:GetWidth(), HEIGHT)
+			cell.button:SetSize(cell:GetWidth(), cell:GetHeight())
 			cell.button:Show()
 			frame.hasButton = true
 			if frame ~= self.frame then PlaceHolder(frame) end
@@ -719,8 +735,33 @@ local function Measure(frame, column)
 	return length + spaces, HEIGHT
 end
 
+-- ##### Following ####################################################################################################
+
+-- Where the map of LUIm is: {left, bottom, right, top}. Nothing while the game has its own.
+local function GetMapArea()
+	local left, bottom, right, top = LUIm:GetModule("Minimap"):GetArea()
+	return left and {left, bottom, right, top}
+end
+
+-- What a bar follows now: "dock", "map" or "top". Without the map it is the dock.
+local function GetLeader(settings, map)
+	if not settings.follow then return end
+	if settings.to == "top" then return "top" end
+	return map and (settings.to == "below" or settings.to == "above") and "map" or "dock"
+end
+
+-- The place of a bar at the map: on the side that was chosen, or on the other one if there is only room for it there. `taken` is the space the ones
+-- before it have on each side.
+local function GetPlaceAtMap(map, to, height, taken)
+	local left, bottom, _, top = map[1], map[2], map[3], map[4]
+	local below, above = bottom - GAP - taken.below, UIParent:GetHeight() - top - GAP - taken.above
+	if to == "below" and below < height and above > below then to = "above" elseif to == "above" and above < height and below > above then to = "below" end
+	local y = to == "below" and below - height or top + GAP + taken.above
+	return "BOTTOMLEFT", left, y, to
+end
+
 -- The place of a bar that follows the dock. `taken` is the space the ones before it have.
-local function GetFollowingPlace(taken)
+local function GetPlaceAtDock(taken)
 	local scale, height = Dock.frame:GetScale(), UIParent:GetHeight()
 	local x, y = Dock:GetPlace()
 	if height + y > height / 2 then
@@ -748,48 +789,126 @@ local function PlaceBar(frame, point, x, y, width, height)
 	if frame.hasButton then PlaceHolder(frame) end
 end
 
+-- A thin line along the top of the screen. Its entries are in the middle, or if the dock is there too on its left: on the right the game has its buffs.
+-- Where the left is too narrow, or the map is there, they are on the right all the same.
+local function ArrangeLine(frame, map)
+	local scale, space = frame:GetScale(), frame.settings.space
+	local screen, edge = UIParent:GetWidth(), UIParent:GetHeight() - LINE * scale
+	local length = Measure(frame, false)
+	local x = (screen / scale - length) / 2
+	local dockX, dockY = Dock:GetPlace()
+	if dockY > -LINE * scale then
+		local dockWidth = Dock.frame:GetWidth() * Dock.frame:GetScale()
+		local left = (screen - dockWidth) / 2 + dockX
+		local free = map and map[4] > edge and map[1] < left and map[3] or 0
+		x = left / scale - GAP - length
+		if x * scale < free then x = min((left + dockWidth) / scale + GAP, screen / scale - length) end
+	end
+	x = floor(max(0, x))
+	frame.middle = (x + length / 2) * scale - screen / 2 -- of what is on it, where it goes when it is moved
+	for i, cell in ipairs(frame.cells) do
+		PlaceCell(cell, x, 0, cell.need, i > 1, space)
+		x = x + cell.need + space
+	end
+end
+
 --- Put all bars where they belong, but never off the screen. What is saved stays.
 function Dock:PlaceBars()
-	local taken = 0
+	local atDock, atTop, atMap = 0, 0, {below = 0, above = 0}
+	local map = GetMapArea()
 	for i = 2, #self.bars do
 		local frame, settings = self.bars[i], self.bars[i].settings
 		if settings and #frame.cells > 0 then
 			local scale = frame:GetScale()
 			local width, height = frame:GetWidth() * scale, frame:GetHeight() * scale
 			local point, x, y = settings.point, settings.x, settings.y
-			if settings.follow then
-				point, x, y = GetFollowingPlace(taken)
-				taken = taken + height + GAP
+			local leader = GetLeader(settings, map)
+			if leader == "map" then
+				local side
+				point, x, y, side = GetPlaceAtMap(map, settings.to, height, atMap)
+				x, y = Pixel:Snap(UIParent, x), Pixel:Snap(UIParent, y)
+				atMap[side] = atMap[side] + height + GAP
+			elseif leader == "top" then
+				point, x, y = "TOP", 0, -atTop
+				atTop = atTop + height
+			elseif leader then
+				point, x, y = GetPlaceAtDock(atDock)
+				atDock = atDock + height + GAP
 			end
-			if IsHeld(frame) then self:ArrangeOutOfCombat() else PlaceBar(frame, point, x, y, width, height) end
+			if IsHeld(frame) then
+				self:ArrangeOutOfCombat()
+			else
+				-- What is on the line gives way to the dock, which may have moved.
+				if leader == "top" then ArrangeLine(frame, map) end
+				PlaceBar(frame, point, x, y, width, height)
+				if leader == "top" then
+					frame.x = frame.middle
+					if frame.hasButton then self:PlaceNativeButtons() end
+				end
+			end
 		end
 	end
 end
 
-local function ArrangeBar(frame)
+-- In a row or a column, and the bar is as large as they are.
+local function ArrangeFree(frame)
 	local settings = frame.settings
-	if not settings or #frame.cells == 0 then return frame:Hide() end
 	local column, space = IsColumn(settings), settings.space
 	frame.column = column
-	frame:SetScale(Dock.db.profile.scale * settings.size)
 	frame:SetSize(Measure(frame, column))
-	Dock.ArrangeSurface(frame)
-	frame.backdrop:SetShown(settings.background)
-	frame.light:SetShown(settings.background)
-	for _, line in ipairs(frame.outline) do line:SetShown(settings.background) end
 	local x, y = 0, 0
 	for i, cell in ipairs(frame.cells) do
 		PlaceCell(cell, x, y, column and frame:GetWidth() or cell.need, i > 1, space)
 		if column then y = y + HEIGHT + space else x = x + cell.need + space end
 	end
+end
+
+-- As wide as the map, in as many rows as that takes; each of them is filled. An entry that is wider than the map is cut off.
+local function ArrangeAtMap(frame, width)
+	local cells, space, single = frame.cells, frame.settings.space, frame.settings.direction == "column"
+	local first, y = 1, 0
+	while cells[first] do
+		local last, length = first, cells[first].need
+		while not single and cells[last + 1] and length + space + cells[last + 1].need <= width do
+			last = last + 1
+			length = length + space + cells[last].need
+		end
+		local count, x = last - first + 1, 0
+		local spare = width - length
+		for i = first, last do
+			local n = i - first + 1
+			local cellWidth = cells[i].need + floor(spare * n / count + 0.5) - floor(spare * (n - 1) / count + 0.5)
+			if i == last then cellWidth = width - x end -- the size of the map does not have to be a whole number here
+			PlaceCell(cells[i], x, y, cellWidth, i > first, space)
+			x = x + cellWidth + space
+		end
+		first, y = last + 1, y + HEIGHT + space
+	end
+	frame:SetSize(width, y - space)
+end
+
+local function ArrangeBar(frame, map)
+	local settings = frame.settings
+	if not settings or #frame.cells == 0 then return frame:Hide() end
+	local scale, leader = Dock.db.profile.scale * settings.size, GetLeader(settings, map)
+	frame.column, frame.line = false, leader == "top"
+	frame:SetScale(scale)
+	frame:SetFrameStrata(frame.line and "BACKGROUND" or "MEDIUM") -- everything else at the top of the screen lies on the line
+	-- What is on a line gets its place together with the line, see PlaceBars.
+	if frame.line then frame:SetSize(UIParent:GetWidth() / scale, LINE) elseif leader == "map" then ArrangeAtMap(frame, (map[3] - map[1]) / scale) else ArrangeFree(frame) end
+	Dock.ArrangeSurface(frame)
+	frame.backdrop:SetShown(settings.background)
+	frame.light:SetShown(settings.background)
+	for _, line in ipairs(frame.outline) do line:SetShown(settings.background) end
 	frame:Show()
 	UpdateConcealed(frame)
 end
 
 --- Bring the bars beside the dock in line with what is on them. Works in combat too, but for one with a protected button that waits.
 function Dock:ArrangeBars()
+	local map = GetMapArea()
 	for i = 2, #self.bars do
-		if not IsHeld(self.bars[i]) then ArrangeBar(self.bars[i]) end
+		if not IsHeld(self.bars[i]) then ArrangeBar(self.bars[i], map) end
 	end
 	self:PlaceBars()
 	for _, frame in ipairs(self.bars) do
@@ -801,6 +920,15 @@ function Dock:ArrangeBars()
 	self:UpdateTicker()
 	self:PlaceNativeButtons()
 	self:UpdateArranging()
+end
+
+--- The map has come, gone, moved or changed its size.
+function Dock:OnMinimapChanged()
+	if not self.arranged then return end
+	for i = 2, #self.bars do
+		local settings = self.bars[i].settings
+		if settings and settings.follow and settings.to ~= "dock" and settings.to ~= "off" then return self:ArrangeBars() end
+	end
 end
 
 -- One side of the screen for a bar that begins at `from`: at an edge it is tied to that, and so it is in the outer thirds.
@@ -837,7 +965,7 @@ function Dock:MoveBar(index, x, y)
 	self:ArrangeBars()
 end
 
---- Set one side of the place of a bar by a number. It no longer follows the dock then.
+--- Set one side of the place of a bar by a number. It no longer follows anything then.
 ---@param index number
 ---@param axis "x"|"y"
 function Dock:SetBarPlace(index, axis, offset)
@@ -856,14 +984,27 @@ end
 -- ####################################################################################################################
 
 -- What the bars need on the screen, see core/layouts.lua. The other bars are taken from where they are now.
-function Dock.info.getAreas(add, settings)
+function Dock.info.getAreas(add, settings, getSettings)
 	local frame = Dock.frame
 	if not frame then return end
 	local width, height = frame:GetWidth() * settings.scale, frame:GetHeight() * settings.scale
 	local x, y = KeepOnScreen("TOP", settings.x, settings.y, width, height)
 	local left, top = (UIParent:GetWidth() - width) / 2 + x, UIParent:GetHeight() + y
 	add(Dock.info.title, left, top - height, left + width, top)
+	-- At the map a bar goes where that will be.
+	local Map = LUIm:GetModule("Minimap")
+	local map, taken = getSettings and GetMapArea() and {Map:GetPlaceOf(getSettings(Map))}, {below = 0, above = 0}
 	for i = 2, #Dock.bars do
-		if Dock.bars[i]:IsShown() then add(Dock.info.title, LUIm.GetArea(Dock.bars[i])) end
+		local bar = Dock.bars[i]
+		if bar:IsShown() then
+			local area = {LUIm.GetArea(bar)}
+			if map and area[1] and GetLeader(bar.settings, map) == "map" then
+				local size = area[4] - area[2]
+				local _, x, y, side = GetPlaceAtMap(map, bar.settings.to, size, taken)
+				taken[side] = taken[side] + size + GAP
+				area = {x, y, x + map[3] - map[1], y + size}
+			end
+			add(Dock.info.title, area[1], area[2], area[3], area[4])
+		end
 	end
 end

@@ -68,7 +68,7 @@ are the other two of that drawing. The names are proposed.
 
 - `installer/bartender.lua` has the list `ARRANGEMENTS`, `tests/bars.lua` measures every one with both layouts on both clients at 1920 x 1080. The page is still in
   `installer/addons.lua`. "Current" is the default, and with it and without the space Bartender4 is not touched at all.
-- **Columns have a scale of 0.95**, so they are 565 high and four are 185 wide. At full size they do not fit between the minimap (816 above the edge) and the numbers
+- (Since 2026-12-23 it is 0.89 with the layout "LUI", see [dock-info-bar.md](dock-info-bar.md).) **Columns have a scale of 0.95**, so they are 565 high and four are 185 wide. At full size they do not fit between the minimap (816 above the edge) and the numbers
   above the raid (240). "Blocks" has 0.95 everywhere, so that the left block stays clear of the chat at its usual place.
 - **Compact has places of its own**: two rows at a scale of 0.75 fit below the frames, and columns stand above the minimap. The third bar is a block of 3 x 4 between
   the frames of player and target. The right block is beside the auras of the target, so the two blocks are not symmetrical. Only the first line of the auras of the

@@ -26,12 +26,12 @@ local GameFrames = LUIm:NewModule("GameFrames", {
 		-- own: at this place and not where the game has it. The ids are those of places.lua.
 		places = {
 			objectives = {own = true, point = "TOP", x = 0, y = -82}, -- below the dock with its bars
-			capture = {own = false, point = "TOPRIGHT", x = -8, y = -280},
+			capture = {own = false, point = "TOPRIGHT", x = -8, y = -312}, -- below the minimap and the bar there
 			loot = {own = false, point = "BOTTOM", x = 0, y = 300},
 		},
 	}},
 	layouts = {
-		compact = {places = {capture = {point = "BOTTOMRIGHT", x = -35, y = 318}}}, -- the minimap is at the bottom there
+		compact = {places = {capture = {point = "BOTTOMRIGHT", x = -35, y = 344}}}, -- the minimap is at the bottom there
 	},
 	options = function(self) return self:CreateSections() end,
 	getAreas = function(add, settings)
