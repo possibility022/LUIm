@@ -1,6 +1,9 @@
 --- One size for the windows of the game. Only their scale is set, and only outside of fights; the game itself takes it into account when it puts windows
 --- side by side. No field of a window is written.
 ---
+--- Windows that are open when the size changes keep their places until one is opened or closed. LUIm does not ask the game to place them again
+--- (UpdateUIPanelPositions): called by an addon, that code of the game runs as the addon's and would taint what it writes.
+---
 --- Large windows, such as the one with the spells, are made to fit the screen by the game each time they open, which sets their scale anew. A secure hook
 --- on SetScale puts the one of the player back, as far as it fits. That way the place is right too, because the game asks for it afterwards.
 
@@ -36,22 +39,19 @@ local function GetLimit(window)
 	return min(UIParent:GetWidth() / (width + (panel.checkFitExtraWidth or EDGE)), UIParent:GetHeight() / (height + (panel.checkFitExtraHeight or EDGE)))
 end
 
--- Returns whether it changed.
 local function Apply(window)
 	local scale = GetScale()
 	-- The scale of the game may already be less than 1, so that the window fits.
 	scale = scale == 1 and scales[window] or min(scale, GetLimit(window))
-	if abs(window:GetScale() - scale) < 0.0001 then return false end
+	if abs(window:GetScale() - scale) < 0.0001 then return end
 	busy = true
 	window:SetScale(scale)
 	busy = false
-	return true
 end
 
 -- In a fight windows open as the game wants them. They are changed after it.
 function Extras:UpdateWindows()
 	if InCombatLockdown() or GetScale() == 1 and not next(scales) then return end
-	local moved = false
 	for _, name in ipairs(WINDOWS) do
 		local window = _G[name]
 		if window and window.IsForbidden and not window:IsForbidden() then
@@ -66,11 +66,9 @@ function Extras:UpdateWindows()
 					end)
 				end
 			end
-			if scales[window] and Apply(window) and window:IsShown() then moved = true end
+			if scales[window] then Apply(window) end
 		end
 	end
-	-- Places are counted in the scale of the window, so the game has to put the open ones side by side again. It does that in its own, secure code.
-	if moved and _G.UpdateUIPanelPositions then _G.UpdateUIPanelPositions() end
 end
 
 -- A window has to have its size before the game opens it, which is right after this.

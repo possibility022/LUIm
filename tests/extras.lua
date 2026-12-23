@@ -202,22 +202,17 @@ do
 	game, extras = Login()
 	local mail, map = CreateWindow("MailFrame", 338, 424), CreateWindow("WorldMapFrame", 600, 400)
 	local setScale, placed = mail.SetScale, 0
-	game.env.UpdateUIPanelPositions = function(window)
-		assert(window == nil and not game.ui.combat)
-		placed = placed + 1
-	end
+	game.env.UpdateUIPanelPositions = function() placed = placed + 1 end
 	mail:Hide()
 	map:Hide()
 	extras:Update()
 	Check(mail.SetScale == setScale, "no window is hooked while the size is the one of the game")
 	game.Set("windowScale", 0.8)
 	Check(Is(mail, 0.8) and Is(map, 1), "windows get the size, but not the map")
-	Check(placed == 0, "with all of them closed there is nothing to put in place")
 	mail:Show()
 	game.Set("windowScale", 0.9)
-	Check(placed == 1, "the game puts open windows in place again")
-	extras:Update()
-	Check(placed == 1, "but only after a change")
+	Check(Is(mail, 0.9), "an open window gets the new size too")
+	Check(placed == 0, "the game is not asked to place windows: called by an addon that taints them")
 	game.Set("windowScale", 0.8)
 	local spells = CreateWindow("PlayerSpellsFrame", 600, 400)
 	game.ui.Fire("ADDON_LOADED", "SomethingElse")

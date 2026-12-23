@@ -46,8 +46,8 @@ Read in Blizzard's interface code of both clients, which is alike in all of this
   A macro that turns them off for one spell and on again afterwards does not bring them back while the extra is on.
 - **Messages about talents:** by the texts of the client in its language, as in the old LUI. The lines about a spell from a trainer are the same and go too: whether the
   talents changed cannot be told from a line, and which event comes first is not known. The game keeps secret messages away from filters by itself.
-- **Scale of windows:** a list of 43 windows by name. The game takes the scale into account when it puts windows side by side, and is asked to do so again
-  (`UpdateUIPanelPositions`) when an open one changes. Large ones, such as the spells and the
+- **Scale of windows:** a list of 43 windows by name. The game takes the scale into account when it puts windows side by side. It is not asked to do so again for
+  open windows (`UpdateUIPanelPositions`), because that code would then run as the addon's and taint; they move at the next opening or closing. Large ones, such as the spells and the
   professions, get a new scale from the game each time they open; a secure hook on their `SetScale` puts the wanted one back. No window gets larger than the screen.
   In a fight nothing is changed, so a large window that is first opened there has the size of the game until the fight is over.
   Left out on purpose: the map (it calculates with its own size), the window for loot (its size is in the Edit Mode) and the bank (nothing should touch `BankFrame`).
