@@ -122,7 +122,7 @@ end
 -- ##### The page #####################################################################################################
 local game, LUIm, installer, unitframes = Start()
 local cards = game.Cards()
-Check(#cards == 4 and cards[1].item.id == "current", "there are several arrangements, the present one first")
+Check(#cards == 5 and cards[1].item.id == "current", "there are several arrangements, the present one first")
 Check(cards[1].edge and installer.Bartender.isChosen() == false and game.Row(4, 1).spec.buttons[1].disabled(), "which is the default and nothing to set up")
 for _, card in ipairs(cards) do
 	Check(card.item.title and #card.item.desc > 10 and card.canvas.used > 90, "each has a sentence and a picture with bars: " .. card.item.id)
@@ -134,7 +134,7 @@ Check(game.bartender.db:GetCurrentProfile() == "Mine" and game.bartender.updates
 Check(LUIm.db.profile.movedForBars == false and unitframes.db.profile.units.boss.x == -25, "nor moves a frame")
 CheckOriginal(game, "without a choice")
 
--- The space alone moves nothing. Here another bar begins where the first one ends.
+-- With the space alone a bar keeps its middle. Here another bar begins where the first one ends.
 local beside = Copy(SAVED)
 beside.namespaces.ActionBars.profiles.Mine.actionbars[2] = At("BOTTOM", 266.5, 68)
 game, LUIm, installer, unitframes = Start({saved = beside})
@@ -144,11 +144,63 @@ installer.window:RefreshPage()
 Check(game.Fit():find("Bar 1 and Bar 2", 1, true), "but they would with the space, which is said: " .. game.Fit())
 game.SetUp()
 local actionbars = game.bartender.db:GetNamespace("ActionBars").profile.actionbars
-Check(actionbars[1].padding == 5 and actionbars[1].position.x == -273.5 and actionbars[1].position.y == 68 and actionbars[4].position.y == 261.5, "the bars stay with the space")
+Check(actionbars[1].padding == 5 and actionbars[1].position.x == -301 and actionbars[1].position.y == 68, "a row gets longer to both sides")
+Check(actionbars[4].position.x == -49 and actionbars[4].position.y == 289, "and a column up and down")
 Check(actionbars[3].visibility.always and unitframes.db.profile.units.boss.x == -25 and not LUIm.db.profile.movedForBars, "and so does everything else")
 CheckOriginal(game, "with the space", beside)
 
+-- ##### The middle of a bar ##########################################################################################
+-- Two of the settings LUIm finds: what is not in them has its default in Bartender4, such as a space of 2.
+local function SpaceOut(bar, x, y, more)
+	local middle = Copy(SAVED)
+	local config = {version = 3, WoW10Layout = true, position = {point = "CENTER", x = x, y = y}}
+	for key, value in pairs(more or {}) do config[key] = value end
+	if more and more.position then
+		config.position = Copy(more.position)
+		config.position.point, config.position.x, config.position.y = "CENTER", x, y
+	end
+	if type(bar) == "string" then middle.namespaces[bar] = {profiles = {Mine = config}} else middle.namespaces.ActionBars.profiles.Mine.actionbars[bar] = config end
+	game, LUIm, installer, unitframes = Start({saved = middle})
+	game.bartender:UpdateModuleConfigs()
+	local before = {game.bartender.GetArea(bar)}
+	game.Row(1, 3).spec.set(true)
+	installer.window:RefreshPage()
+	game.SetUp()
+	return before, {game.bartender.GetArea(bar)}
+end
+for _, growth in ipairs({"RIGHT", "LEFT"}) do
+	for _, vertical in ipairs({"DOWN", "UP"}) do
+		local old, new = SpaceOut(1, 100, 50, {rows = 3, position = {scale = 0.8, growHorizontal = growth, growVertical = vertical}})
+		local why = growth .. " " .. vertical
+		Check(Near(new[3] - new[1] - (old[3] - old[1]), 3 * 3 * 0.8) and Near(new[4] - new[2] - (old[4] - old[2]), 2 * 3 * 0.8), "a block gets wider and higher: " .. why)
+		Check(Near(new[1] + new[3], old[1] + old[3]) and Near(new[2] + new[4], old[2] + old[4]), "around its middle: " .. why)
+	end
+end
+local old, new = SpaceOut(1, -960 + 4 - 5 + 1, 0, {padding = 0})
+Check(Near(old[1], 4.5) and Near(new[1], old[1]) and Near(new[3] - old[3], 55), "a bar at the left edge keeps that: " .. old[1])
+old, new = SpaceOut(1, 960 - 12 * 45 - 5, 0, {padding = 0})
+Check(old[3] > 1910 and Near(new[3], old[3]) and Near(new[1], old[1] - 55), "one at the right edge gets longer to the left")
+old, new = SpaceOut(1, 960 - 12 * 45 - 25, 0, {padding = 0})
+Check(old[3] < 1900 and Near(new[3], old[3]), "also where only the longer one would not fit")
+old, new = SpaceOut(1, 0, -540 + 12 * 45 + 5, {rows = 12, padding = 0})
+Check(old[2] < 10 and Near(new[2], old[2]) and Near(new[4] - old[4], 55), "a column at the lower edge grows up")
+old, new = SpaceOut(1, 0, 0, {padding = 5})
+Check(Near(old[1], new[1]) and Near(old[2], new[2]), "a bar that has the space already does not move")
+old, new = SpaceOut(1, 0, 0, {padding = 9})
+Check(Near(new[1] + new[3], old[1] + old[3]) and new[1] > old[1], "nor does the middle when the space gets smaller")
+old, new = SpaceOut("StanceBar", 0, 0)
+Check(#old == 4 and Near(new[1] + new[3], old[1] + old[3]) and new[1] < old[1], "the small bars do the same")
+SpaceOut("BagBar", 0, 0)
+Check(Near(game.bartender.db:GetNamespace("BagBar").profile.position.x, -9) and game.bartender.db:GetNamespace("BagBar").profile.padding == 5, "and the seven bags")
+local place = Copy(game.bartender.db:GetNamespace("BagBar").profile.position)
+local first = Copy(game.bartender.db:GetNamespace("ActionBars").profile.actionbars)
+game.Row(1, 3).spec.set(true)
+game.SetUp()
+Check(Same(place, game.bartender.db:GetNamespace("BagBar").profile.position) and Same(first, game.bartender.db:GetNamespace("ActionBars").profile.actionbars), "nothing moves the second time")
+Check(first[2].position.x == nil and first[7].position.x == nil, "a bar without a place gets none")
+
 -- ##### Every arrangement with every layout ##########################################################################
+local text
 local function Overlap(a, b)
 	return math.min(a[3], b[3]) - math.max(a[1], b[1]) > 0.01 and math.min(a[4], b[4]) - math.max(a[2], b[2]) > 0.01
 end
@@ -236,6 +288,37 @@ for _, forever in ipairs({false, true}) do
 		end
 	end
 end
+
+-- The places of the owner. On a screen of 1080 units they are over the minimap and below the auras of the target, and stay all the same.
+for _, height in ipairs({1080, 1440}) do
+	game, LUIm, installer, unitframes = Start({height = height, width = height / 9 * 16, scale = 768 / height})
+	local text = game.Install("compact", "full")
+	actionbars = game.bartender.db:GetNamespace("ActionBars").profile.actionbars
+	for id, place in pairs({[1] = {-301.5, 50.5}, [6] = {-301.5, 100.5}, [5] = {-301.5, 150.5}, [13] = {-143, 261.5}, [3] = {-96, 261.5}, [4] = {-49, 261.5}}) do
+		local bar = actionbars[id]
+		Check(bar.position.x == place[1] and bar.position.y == place[2] and bar.position.point == (place[1] == -301.5 and "BOTTOM" or "RIGHT") and bar.position.scale == 1 and bar.padding == 5,
+			"bar " .. id .. " has the place of the owner")
+	end
+	local found = {}
+	for _, id in ipairs(BARS.rows) do
+		local rect = {game.bartender.GetArea(id)}
+		Check(rect[1] >= 0 and rect[2] >= 0 and rect[3] <= game.env.UIParent:GetWidth() + 0.01, "on the screen: " .. id)
+		for _, other in ipairs(BARS.rows) do Check(other == id or not Overlap(rect, {game.bartender.GetArea(other)}), "full rows: " .. id .. " and " .. other) end
+		for _, frame in ipairs(GetFrames()) do
+			if frame.name == "minimap" then frame = {game.env.UIParent:GetWidth() - 291, 42, game.env.UIParent:GetWidth() - 29, 304, name = "minimap"} end
+			if Overlap(rect, frame) then found[#found + 1] = id .. " " .. frame.name end
+		end
+	end
+	Check(table.concat(found, ", ") == (height == 1080 and "13 minimap, 3 minimap, 4 minimap" or ""), "full rows in Compact at " .. height .. ": " .. table.concat(found, ", "))
+	for _, name in ipairs({"Bar 13 and Minimap", "Bar 5 and Target", "Bar 6 and Target"}) do
+		Check((text:find(name, 1, true) ~= nil) == (height == 1080), "the page says it before at " .. height .. ": " .. name .. ": " .. text)
+	end
+	Check(game.bartender.db:GetNamespace("PetBar").profile.position.x == -653 - 9 * 3 / 2, "the pet bar stays where it is")
+	CheckOriginal(game, "full rows")
+end
+game, LUIm, installer, unitframes = Start()
+text = game.Install("lui", "full")
+Check(text:find("^On your screen with the layout \"LUI\": everything fits"), "with the layout LUI they fit: " .. text)
 
 -- ##### Sizes that are worked out ####################################################################################
 -- What the page compares is worked out from settings; here it is measured against the frames.
@@ -335,10 +418,10 @@ game, LUIm, installer, unitframes = Start()
 game.SetUp("few")
 local before = Copy(game.bartender.db:GetNamespace("ActionBars").profile.actionbars)
 local updates = game.bartender.updates
-local text = game.Install("compact")
+text = game.Install("compact")
 units = unitframes.db.profile.units
 Check(text:find("overlap", 1, true) and text:find("Minimap", 1, true), "that the columns do not fit the other layout is said before: " .. text)
-Check(units.boss.x == -221 and units.player.x == -230, "another layout does not put the bosses below the columns")
+Check(units.boss.x == -221 and units.player.x == -235, "another layout does not put the bosses below the columns")
 Check(game.bartender.updates == updates and Same(before, game.bartender.db:GetNamespace("ActionBars").profile.actionbars), "\"Current\" moves no bar of the copy either")
 Check(game.Row(1, 6).label:GetText():find("Few bars", 1, true) and game.Row(1, 6).label:GetText():find("\"Mine\"", 1, true), "the page says what is installed and how to go back")
 game.SetUp("few")
@@ -396,8 +479,8 @@ game.Row(1, 3).spec.set(true)
 game.SetUp()
 actionbars = game.bartender.db:GetNamespace("ActionBars").profile.actionbars
 Check(game.bartender.db:GetCurrentProfile() == "LUIm Mine" and actionbars[1].padding == 5, "the space is added in the copy that is there")
-Check(actionbars[1].position.x == -273.5 and actionbars[3].position.point == "RIGHT" and actionbars[3].position.scale == 1 and actionbars[3].visibility.always and actionbars[3].fadeout, "without bringing the arrangement back")
-Check(game.bartender.db:GetNamespace("PetBar").profile.position.x == -653 and unitframes.db.profile.units.boss.x == -25, "nor its other bars and frames")
+Check(actionbars[1].position.x == -301 and actionbars[3].position.y == 289 and actionbars[3].position.point == "RIGHT" and actionbars[3].position.scale == 1 and actionbars[3].visibility.always and actionbars[3].fadeout, "without bringing the arrangement back")
+Check(game.bartender.db:GetNamespace("PetBar").profile.position.x == -653 - 9 * 3 / 2 and unitframes.db.profile.units.boss.x == -25, "nor its other bars and frames")
 CheckOriginal(game, "with \"Current\" after an arrangement")
 
 -- Columns fade again with an arrangement that leaves that alone.
@@ -447,7 +530,7 @@ Check(text:find("Bar 1 and Bar 14", 1, true) and not text:find("pet", 1, true), 
 game.SetUp()
 actionbars = game.bartender.db:GetNamespace("ActionBars").profile.actionbars
 Check(actionbars[1].scale == nil and actionbars[1].position.relPoint == nil and Near(game.bartender.GetArea(1), 662.5), "an old kind of place leaves nothing behind")
-Check(actionbars[14].position.x == 0 and actionbars[14].enabled and actionbars[4].buttons == 6, "other bars and the number of buttons stay")
+Check(actionbars[14].position.x == -2.5 and actionbars[14].enabled and actionbars[4].buttons == 6, "other bars and the number of buttons stay")
 Check(game.bartender.db:GetNamespace("PetBar").profile.enabled == false and not game.bartender.GetArea("PetBar"), "a bar that was off stays off")
 CheckOriginal(game, "from an old version", saved)
 

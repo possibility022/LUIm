@@ -42,6 +42,7 @@ local Meter = LUIm:NewModule("DamageMeter", {
 		-- What editmode.lua has done for this character: the names of its layout, of the one before, and of the one to look for after the reload.
 		char = {}},
 	options = function(self) return self:CreateSections() end,
+	layouts = {compact = {neon = "none"}},
 })
 
 Meter.windows = {}

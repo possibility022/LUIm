@@ -13,7 +13,8 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local Installer = LUIm.Installer ---@type LUImInstaller
 
-local ceil, concat, GetNumShapeshiftForms, ipairs, min, next, pairs, type = math.ceil, table.concat, GetNumShapeshiftForms, ipairs, math.min, next, pairs, type
+local ceil, concat, GetNumShapeshiftForms, ipairs, max, min, next, pairs, setmetatable, type =
+	math.ceil, table.concat, GetNumShapeshiftForms, ipairs, math.max, math.min, next, pairs, setmetatable, type
 local GetFractions = LUIm.GetFractions
 
 local SAVED = "Bartender4DB"
@@ -50,9 +51,12 @@ local function AddColumns(places, ids, point, y)
 	return places
 end
 
+-- A column at the right edge in its full size, as high on every screen, seen from its middle.
+local function Column(x, y) return {point = "RIGHT", x = x, y = y, size = 1, rows = ROW, column = true} end
+
 -- LUI has the minimap in the upper right corner and the raid in the lower one; the cast bar of the player is 155 above the lower edge.
 local function AtLUI(places, columns) return AddColumns(places, columns, "TOPRIGHT", -270) end
--- Compact has the minimap in the lower right corner. The frames of player and target begin 149 above the lower edge, with 210 between them.
+-- Compact has the minimap in the lower right corner. The frames of player and target begin 149 above the lower edge, with 220 between them.
 local function AtCompact(places, columns) return AddColumns(places, columns, "BOTTOMRIGHT", 875.25) end
 
 --- {id, title, desc, places = {[layout] = {[bar] = place}}, visible = the columns do not fade}. Bars keep their numbers, so spells and keys stay. A bar without a place stays
@@ -84,6 +88,18 @@ local ARRANGEMENTS = {
 				[1] = Row(-223.125, 38.75, COMPACT_SIZE), [6] = Row(-223.125, 76.25, COMPACT_SIZE), [5] = Block(-73.125, 189.75, COMPACT_SIZE, 3),
 				PetBar = Block(-354.375, 53.75, COMPACT_SIZE, 2), StanceBar = Block(226.875, 53.75, COMPACT_SIZE, 2),
 			}, {13, 3, 4}),
+		},
+	},
+	{
+		-- The places of the owner in "Compact", kept as they are: on a screen that is 1080 units high the columns reach over the minimap, and the auras of the
+		-- target over the rows. The page says it before.
+		id = "full", title = L["Three full rows"], desc = L["Three rows in their full size in the middle and three columns at the right edge. Made for a large screen with the layout \"Compact\"."],
+		places = {
+			lui = AtLUI({[1] = Row(-297.5, 50, 1), [6] = Row(-297.5, 100, 1), [5] = Row(-297.5, 150, 1)}, {13, 3, 4}),
+			compact = {
+				[1] = Row(-297, 48.5, 1), [6] = Row(-297, 98.5, 1), [5] = Row(-297, 148.5, 1),
+				[13] = Column(-139, 259), [3] = Column(-92, 259), [4] = Column(-45, 259),
+			},
 		},
 	},
 	{
@@ -178,12 +194,34 @@ local function GetRect(bar, count, button)
 	return {left = left, bottom = bottom, right = left + width, top = bottom + height, count = count, perRow = perRow, step = (button + space) * size, button = button * size}
 end
 
+local AT_EDGE = 10 -- a bar this close to an edge of the screen stands at it
+
+-- Where one side of a bar has to begin after a change of its length: as far from its middle as the other one, or from the edge it stands at.
+local function GetStart(from, to, length, screen)
+	local growth = length - (to - from)
+	local reach = max(growth / 2, AT_EDGE) -- the middle would push it over the edge
+	local first, last = from <= reach, screen - to <= reach
+	if first and not last then return from end
+	if last and not first then return to - length end
+	return from - growth / 2
+end
+
+-- How far a bar has to move when its space becomes SPACE. Bartender4 would leave its first button where it is.
+local function GetShift(bar, count, button)
+	if bar.padding == SPACE then return 0, 0 end
+	local before = GetRect(bar, count, button)
+	if not before then return 0, 0 end
+	local after = GetRect({padding = SPACE, rows = bar.rows, position = bar.position}, count, button)
+	return GetStart(before.left, before.right, after.right - after.left, UIParent:GetWidth()) - after.left,
+		GetStart(before.bottom, before.top, after.top - after.bottom, UIParent:GetHeight()) - after.bottom
+end
+
 -- ####################################################################################################################
 -- ##### Changes in the Copy ##########################################################################################
 -- ####################################################################################################################
 
--- Everything WritePlace and WriteActionBar change, and the fading.
-local PLACED = {"position", "rows", "scale", "version", "WoW10Layout", "enabled", "visibility", "flyoutDirection", "fadeout"}
+-- Everything WritePlace and WriteActionBar change, the fading, and the space, which a place depends on.
+local PLACED = {"padding", "position", "rows", "scale", "version", "WoW10Layout", "enabled", "visibility", "flyoutDirection", "fadeout"}
 
 local function CopyPlace(to, from)
 	for _, key in ipairs(PLACED) do to[key] = type(from[key]) == "table" and LUIm.Copy(from[key]) or from[key] end
@@ -218,6 +256,32 @@ local function UpdateFading(bar, id, visible, faded)
 	end
 end
 
+-- A saved bar lacks everything that has its default.
+local function GetDefaults(namespace)
+	local found = Installer.FindDatabase(SAVED):GetNamespace(namespace, true)
+	local defaults = found and found.defaults and found.defaults.profile
+	return defaults and defaults.actionbars and defaults.actionbars["**"] or defaults
+end
+
+-- Give a bar the space without a place of its own: its middle stays. Places from old versions mean something else, and a bar without one gets it later.
+local function WriteSpace(bar, defaults, count, button)
+	local position = bar.position
+	if defaults and position and position.x and position.y and bar.version == _G.Bartender4.CONFIG_VERSION then
+		local x, y = GetShift({
+			padding = bar.padding or defaults.padding, rows = bar.rows or defaults.rows, position = setmetatable(LUIm.Copy(position), {__index = defaults.position}),
+		}, count or min(bar.buttons or defaults.buttons, ROW), button)
+		position.x, position.y = position.x + x, position.y + y
+	end
+	bar.padding = SPACE
+end
+
+local function CountSmallButtons(name)
+	if name == "PetBar" then return PET_BUTTONS end
+	if name == "StanceBar" then return GetNumShapeshiftForms() end
+	local module = _G.Bartender4:GetModule(name, true)
+	return module and module.button_count or 0
+end
+
 local function Change(get, exists, id)
 	local settings = get("ActionBars")
 	settings.actionbars = settings.actionbars or {}
@@ -231,18 +295,26 @@ local function Change(get, exists, id)
 		arrangements[copy] = nil
 	end
 	local faded = arrangements[copy] and arrangements[copy].faded or {}
+	local defaults = GetDefaults("ActionBars")
 	-- A bar can be missing in the settings, because everything in it has its default.
 	for _, bar in ipairs(_G.Bartender4:GetModule("ActionBars").LIST_ACTIONBARS) do
 		settings.actionbars[bar] = settings.actionbars[bar] or {}
-		settings.actionbars[bar].padding = SPACE
+		local saved = settings.actionbars[bar]
 		if places and places[bar] then
-			WriteActionBar(settings.actionbars[bar], places[bar])
-			UpdateFading(settings.actionbars[bar], bar, places[bar].column and GetArrangement(id).visible, faded)
+			saved.padding = SPACE
+			WriteActionBar(saved, places[bar])
+			UpdateFading(saved, bar, places[bar].column and GetArrangement(id).visible, faded)
+		else
+			WriteSpace(saved, defaults, nil, BUTTON)
 		end
 	end
 	for _, name in ipairs(SINGLE_BARS) do
-		get(name).padding = SPACE
-		if places and places[name] then WritePlace(get(name), places[name]) end
+		if places and places[name] then
+			get(name).padding = SPACE
+			WritePlace(get(name), places[name])
+		else
+			WriteSpace(get(name), GetDefaults(name), CountSmallButtons(name), SMALL_BUTTON)
+		end
 	end
 	if places then arrangements[copy] = {id = id, layout = layout, faded = faded} end
 end
@@ -254,7 +326,7 @@ end
 local ASIDE = {"boss", "arena"}
 
 local function Overlap(a, b)
-	return min(a.right, b.right) - TOUCHING >= math.max(a.left, b.left) and min(a.top, b.top) - TOUCHING >= math.max(a.bottom, b.bottom)
+	return min(a.right, b.right) - TOUCHING >= max(a.left, b.left) and min(a.top, b.top) - TOUCHING >= max(a.bottom, b.bottom)
 end
 
 -- The columns of an arrangement and how much of the screen they take from the right.
@@ -266,7 +338,7 @@ local function GetColumns(places)
 			WritePlace(bar, place)
 			local rect = GetRect(bar, ROW, BUTTON)
 			columns[#columns + 1] = rect
-			reach = math.max(reach, ceil(UIParent:GetWidth() - rect.left + SPACE))
+			reach = max(reach, ceil(UIParent:GetWidth() - rect.left + SPACE))
 		end
 	end
 	return columns, reach
@@ -370,16 +442,19 @@ end
 local function GetBars(id, layout, spaced)
 	local bars, places = {}, GetPlaces(id, layout) or {}
 	local function Add(settings, title, place, count, button)
-		local bar = {
-			position = settings.position, rows = settings.rows, padding = (spaced or next(places)) and SPACE or settings.padding,
-		}
+		local bar = {position = settings.position, rows = settings.rows, padding = settings.padding}
+		local x, y = 0, 0
 		if place then
-			bar.position = nil
+			bar.position, bar.padding = nil, SPACE
 			WritePlace(bar, place)
+		elseif spaced or next(places) then
+			x, y = GetShift(bar, count, button)
+			bar.padding = SPACE
 		end
 		local rect = GetRect(bar, count, button)
 		if not rect then return end
 		rect.title = title
+		rect.left, rect.right, rect.bottom, rect.top = rect.left + x, rect.right + x, rect.bottom + y, rect.top + y
 		bars[#bars + 1] = rect
 	end
 	local actionbars, module = GetSettings("ActionBars"), _G.Bartender4:GetModule("ActionBars")
@@ -458,7 +533,7 @@ local function DescribeChoice()
 	elseif installed then
 		return L["\"Current\" leaves the bars where they are now; \"%s\" was installed last. Choose that again after a change of the layout. To get your own places back, choose the profile \"%s\" in Bartender4."]:format(GetArrangement(installed.id).title, source or "?")
 	end
-	return L["\"Current\" moves nothing. The space makes the bars longer, so they could reach their neighbors: it is only added if you turn it on above."]
+	return L["\"Current\" leaves the bars where they are. The space makes them longer to both sides, so they could reach their neighbors: it is only added if you turn it on above."]
 end
 
 -- ####################################################################################################################
@@ -506,7 +581,7 @@ end
 Installer.Bartender = {
 	name = "Bartender4", saved = SAVED,
 	text = L["Action bars. LUIm can give the buttons a space of 5, like its other icons have it, and choose places for the bars. Both are separate."],
-	toggle = L["Space of 5 between the buttons"], toggleDesc = L["Twelve buttons get longer by up to 55. An arrangement other than \"Current\" always has it."],
+	toggle = L["Space of 5 between the buttons"], toggleDesc = L["Twelve buttons get longer by up to 55, to both sides of their middle. An arrangement other than \"Current\" always has it."],
 	onToggle = function(wanted) chosen.spaced = wanted end,
 	isChosen = IsMoving,
 	rows = function()

@@ -35,9 +35,9 @@ local Bags = LUIm:NewModule("Bags", {
 	}},
 	options = function(self) return self:CreateSections() end,
 	pages = function(self) return self:CreateGroupPages() end,
-	-- Left of the minimap, which is in that corner there. The window comes and goes, so it needs no room of its own on the screen: there is no
+	-- Left of the minimap, which is in that corner there, and above its lower half. The window comes and goes, so it needs no room of its own on the screen: there is no
 	-- `getAreas`, and it is not in the picture of a layout.
-	layouts = {compact = {x = -300, y = 48}},
+	layouts = {compact = {x = -615, y = 217}},
 })
 
 Bags.items = {}
