@@ -5,7 +5,7 @@ Technical rules are in `AGENTS.md`. Update this file when a decision is made or 
 Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plans/minimap.md),
 [tooltip](plans/tooltip.md), [information in the dock](plans/dock-info.md), [friends and guild](plans/friends-guild.md),
 [buttons of addons](plans/addon-buttons.md), [chat](plans/chat.md), [damage meter](plans/damage-meter.md),
-[places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md) (the vendor, the bank and what is where are open). Not started: [threat meter](plans/threat.md).
+[places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md) (the bank and what is where are open). Not started: [threat meter](plans/threat.md).
 Corrections that are open: none. Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md).
 Added on 2026-12-23, not started, from the modules of LUI that were missing: [list of quests](plans/quests.md),
 [small frames of the game](plans/game-frames.md), [menu for groups](plans/raid-menu.md), [sharing profiles](plans/profile-sharing.md),
@@ -315,6 +315,21 @@ To check in the game, in Forever first, **with BetterBags turned off** and `/con
 - Prices with Auctionator: the order after a click, the line in the tooltip, and after a new scan.
 - Tidying with the button. A cooldown, a quest item, junk, new items. The search with letters that have accents.
 - BetterBags on again: only its bags are there. LUIm's bags turned off without another addon: those of the game are back, also without `/reload`.
+
+Vendor (2026-12-23): `modules/vendor/`, stage 2 of [plans/bags.md](plans/bags.md): the goods as a list or as icons, buying, buying back, repairing, junk, and what the
+vendor does by itself (all off by default). How it works and what is different from the plan is in "Stage 2, as it was built" there.
+
+- The window of the game stays open under a hidden frame. The owner allowed that workaround for this window only.
+- Left out: a menu on the items in the bags for the lists, favorites of the bags (there are none), and `SellAllJunkItems`, which knows no exceptions.
+
+To check in the game, in Forever first, **with BetterBags turned off** and `/console taintLog 1`:
+
+- Opening a vendor: only LUIm's window and the bags. Closing with its button, Escape, another window of the game, walking away: each time the visit ends, the
+  bags close and the next vendor opens. Also in a fight. No "action blocked" when an item is used afterwards.
+- A right click on an item in the bags **sells** it while a vendor is open and **uses** it afterwards. Items that can still be given back: the question of the game comes.
+- Buying one, several, more than a stack, limited goods, with a special currency. Buying back. Laying an item down on the goods. Repairing all, one item, with the guild.
+- First with cheap things, each switch alone: junk with an exception, repairs with a limit, restocking of water or arrows. Leaving in the middle. Holding Shift.
+- Turned off in the settings, the window of the game is back in its place. With BetterBags on, its window is there and nothing of LUIm's.
 
 Places for the bars of Bartender4 (2026-12-23): `installer/bartender.lua`, arrangements to choose from on the page "Other Addons" of the installer, see
 [plans/action-bars.md](plans/action-bars.md), which also has the open questions and what to check in the game. "Current" is the default and moves nothing. The others
