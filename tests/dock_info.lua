@@ -639,6 +639,114 @@ do
 	Check(List(dock, 2) == "gold performance instances" and #game.ui.errors == 0, "also afterwards")
 end
 
+-- ##### The entry that opens the bags ################################################################################
+for _, forever in ipairs({false, true}) do
+	local clicks, rule = 0, nil
+	local game, dock, client = Start({forever = forever, prepare = function(game)
+		local env = game.env
+		local button = env.CreateFrame("Button", "MainMenuBarBackpackButton", env.UIParent)
+		button:SetScript("OnClick", function() clicks = clicks + 1 end)
+		env.MicroButtonTooltipText = function(text, action) return text .. " (" .. action .. ")" end
+		env.Enum.GameRule = {BagsUIDisabled = 7}
+		env.C_GameRules = {IsGameRuleActive = function(asked) return asked == rule end}
+	end})
+	local ui, env = game.ui, game.env
+	local cell = dock.entryCells.bags
+	local function Edges(region)
+		local scale = region:GetEffectiveScale()
+		return region:GetLeft() * scale, region:GetBottom() * scale, region:GetRight() * scale, region:GetTop() * scale
+	end
+	-- The button is exactly above the entry, and neither parent nor anchor of the bar: that would protect the bar.
+	local function CheckButton(why)
+		local button, bar = cell.button, cell.bar
+		Check(button and button:IsVisible() and cell:IsVisible(), why .. ": there is a button")
+		local a, b = {Edges(button)}, {Edges(cell)}
+		for i = 1, 4 do Check(Near(a[i], b[i]), why .. ": exactly above the entry: " .. a[i] .. " " .. b[i]) end
+		Check(button:GetFrameLevel() > cell:GetFrameLevel() and button:GetAttribute("clickbutton") == env.MainMenuBarBackpackButton, why .. ": above it, for the button of the game")
+		Check(button.protected and not bar.protected and not cell.protected and not dock.frame.protected, why .. ": nothing else is protected")
+		local before = clicks
+		ui.Click(button)
+		Check(clicks == before + 1, why .. ": a click arrives")
+	end
+	CheckButton("on the dock")
+	ui.Enter(cell.button)
+	local lines = env.GameTooltip.lines
+	Check(cell.hover:IsShown() and lines[1] == "Free bag slots (TOGGLEBACKPACK)" and lines[#lines] == "Click to open or close the bags.", "the tooltip says the key and what a click does: " .. table.concat(lines, ", "))
+	ui.Leave(cell.button)
+	Check(not cell.hover:IsShown() and not env.GameTooltip:IsShown(), "gone with the mouse")
+
+	-- On another bar: a row, a column, with a size of its own, moved.
+	dock:MoveEntry("bags", 2)
+	CheckButton("on the second bar")
+	Check(cell.button:GetParent() ~= dock.holder, "it is no longer on the dock")
+	dock:SetBar(2, "size", 1.3)
+	CheckButton("larger")
+	dock:SetBar(2, "direction", "column")
+	CheckButton("a column")
+	dock:MoveBar(2, 300, 300)
+	CheckButton("moved")
+	dock:SetBar(2, "hover", true)
+	Check(dock.bars[2]:GetAlpha() == 0, "only there under the mouse")
+	cell.button.hovered = true
+	ui.Enter(cell.button)
+	cell.hovered = true
+	cell:GetScript("OnEnter")(cell)
+	Check(dock.bars[2]:GetAlpha() == 1, "the button brings it back")
+	cell.hovered = nil
+	ui.Leave(cell.button)
+	dock:SetBar(2, "hover", false)
+	dock:MoveEntry("bags", "new")
+	dock:MoveEntry("gold", 3)
+	CheckButton("on a third bar, which follows the dock")
+
+	-- In a fight the bar with the button stays exactly as it is; the others go on.
+	local left, width = dock.bars[3]:GetLeft(), dock.bars[3]:GetWidth()
+	StartCombat(game)
+	client.money = 999999990000
+	dock:RefreshEntry(dock.entriesById.gold)
+	Check(dock.bars[3]:GetLeft() == left and dock.bars[3]:GetWidth() == width, "a longer value does not move the button away")
+	CheckButton("in a fight")
+	EndCombat(game)
+	Check(dock.bars[3]:GetWidth() > width, "afterwards there is room for it")
+	CheckButton("after the fight")
+
+	-- Turned off in a fight: what takes clicks can still be seen, and goes with the end of the fight.
+	StartCombat(game)
+	dock:SetEnabled(false)
+	Check(cell.button:IsVisible() == dock.bars[3]:IsVisible() and dock.bars[3]:GetAlpha() == 1 and not dock.bars[2]:IsVisible(), "no button without something to see")
+	EndCombat(game)
+	Check(not cell.button:IsVisible() and not dock.bars[3]:IsVisible(), "both are gone")
+	dock:SetEnabled(true) ui.Update(0)
+	CheckButton("on again")
+
+	-- Any entry can name a button of the game, also a second one on the same bar.
+	local other = env.CreateFrame("Button", "SomethingMicroButton", env.UIParent)
+	local opened = 0
+	other:SetScript("OnClick", function() opened = opened + 1 end)
+	dock.entriesById.gold.native = function() return other end
+	dock:Update()
+	CheckButton("beside another one")
+	local gold = dock.entryCells.gold
+	Check(gold.button ~= cell.button and Near(gold.button:GetWidth(), gold:GetWidth()) and Near(gold.button:GetTop(), gold:GetTop()), "a button of its own")
+	ui.Click(gold.button)
+	Check(opened == 1 and dock:IsClickable(dock.entriesById.gold), "which clicks what the entry names")
+	dock.entriesById.gold.native = nil
+	dock:Update()
+	Check(not gold.button:IsVisible(), "and goes with it")
+
+	-- Off, and without bags.
+	dock:MoveEntry("bags", "off")
+	Check(not cell.button:IsVisible() and not cell:IsVisible(), "an entry that is off leaves no button")
+	dock:MoveEntry("bags", 1)
+	CheckButton("back on the dock")
+	rule = 7
+	dock:Update()
+	Check(cell:IsVisible() and not cell.button:IsVisible(), "where the game has no bags there is nothing to click")
+	ui.Enter(cell)
+	Check(env.GameTooltip.lines[1] == "Free bag slots" and not table.concat(env.GameTooltip.lines, ";"):find("Click", 1, true), "and the tooltip does not say so")
+	Check(#ui.errors == 0, ui.errors[1])
+end
+
 -- ##### Arranging with the mouse #####################################################################################
 do
 	local game, dock = Start()

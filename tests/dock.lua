@@ -243,6 +243,7 @@ for _, forever in ipairs({false, true}) do
 
 	local settings = dock.menu[#dock.menu]
 	Check(settings.entry.id == "settings" and not dock.menuButtons.settings, "the settings are LUIm's own, nothing protected")
+	Check(settings.icon:GetTexture():find("settings", 1, true), "with a gear")
 	ui.Click(settings)
 	Check(LUIm.Options.window and LUIm.Options.window:IsShown(), "and open")
 	LUIm.Options:Toggle()
