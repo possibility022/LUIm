@@ -46,7 +46,7 @@ Read in the code and the documentation of the game on 2026-12-23, the same in bo
 | Ready check, countdown, everyone an assistant | addons only outside of fights, some of them more often | secure buttons click those of the game's raid manager, which also works while that is hidden |
 | Roles | no limit is documented | the same, so that it follows the game |
 | Party into raid and back | addons only outside of fights; the game has no single button | called by LUIm, dimmed in a fight |
-| Leave | no limit is documented | the second click within five seconds leaves. The group of a dungeon is left with the button of the game, which asks itself if it is not finished. LUIm enables that button, because the game only does so while it can be seen |
+| Leave | no limit is documented | the second click within five seconds leaves. Not offered in the group of a dungeon or battleground: the button of the game is disabled while it cannot be seen, and enabling it would be a workaround (open question for the owner) |
 | Come and go with the group | a state driver does it at any time | so it also works in a fight |
 | Fold, unfold, move, arrange | not in a fight | in a fight the menu stays as it was when it began; the tooltip of the handle and the settings say so |
 
@@ -70,7 +70,7 @@ which stay in the raid manager; leaving a battleground or an arena, which has it
 2. Signs on a target and marks on the ground, left and right click, in a fight and outside; "No Sign" with the right button takes all signs away.
 3. As leader, assistant and member, in a party and in a raid: only what is allowed is there, and it changes with the rank.
 4. Ready check, roles, countdown, everyone an assistant, in a fight too; to raid and to party outside.
-5. Leave with two clicks, and the group of a dungeon with the question of the game.
+5. Leave with two clicks; in the group of a dungeon there is no such button.
 6. Drag it by the handle and by the background, lock it, reload: place and folding are kept.
 7. A click on the handle in a fight does nothing, without a message about a blocked action.
 8. Hide the raid manager of the game, change the group, and turn the option off again. The raid frames of the game, if they are used, stay as they are.

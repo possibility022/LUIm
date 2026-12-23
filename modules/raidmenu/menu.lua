@@ -54,23 +54,19 @@ RaidMenu.Is = Is
 ---@field mark boolean
 ---@field roles boolean
 ---@field convert boolean
----@field leave string? @ "group" or "instance"
+---@field leave boolean? @ not the group of a dungeon or battleground, see COMMANDS
 
 --- What the player may do now. Without a group it is what a member of a party may, so that the menu is ready if one is joined in a fight.
 ---@return LUImRaidMenuRights
 local function GetRights()
-	if RaidMenu:IsPreview() then return {raid = true, lead = true, leader = true, mark = true, roles = true, convert = true, leave = "group"} end
+	if RaidMenu:IsPreview() then return {raid = true, lead = true, leader = true, mark = true, roles = true, convert = true, leave = true} end
 	local rights = {raid = Is(_G.IsInRaid), leader = Is(_G.UnitIsGroupLeader, "player")}
 	rights.lead = rights.leader or rights.raid and Is(_G.UnitIsGroupAssistant, "player")
 	rights.mark = not rights.raid or rights.lead
 	rights.roles = rights.lead and not Is(_G.HasLFGRestrictions) and not Is(_G.UnitInBattleground, "player")
 	local instance = Is(_G.IsInGroup, _G.LE_PARTY_CATEGORY_INSTANCE)
 	rights.convert = rights.leader and not instance and Is(_G.C_PartyInfo and _G.C_PartyInfo.AllowedToDoPartyConversion, not rights.raid)
-	if not instance then
-		rights.leave = "group"
-	elseif _G.PartyUtil and Is(_G.PartyUtil.CanLeaveInstance) then
-		rights.leave = "instance"
-	end
+	rights.leave = not instance
 	return rights
 end
 
@@ -92,13 +88,12 @@ end
 
 -- The first click only asks.
 local function Leave(cell)
-	if cell:GetAttribute("type") then return end -- the button of the game did it
 	local now = GetTime()
 	if cell.asked and now - cell.asked < TOO_SOON then return end
 	if cell.asked and now - cell.asked <= ASK_AGAIN then
 		cell.asked = nil
 		RaidMenu:PaintMenu()
-		if not RaidMenu:IsPreview() and GetRights().leave == "group" and Is(_G.IsInGroup) then _G.C_PartyInfo.LeaveParty(_G.LE_PARTY_CATEGORY_HOME) end
+		if not RaidMenu:IsPreview() and GetRights().leave and Is(_G.IsInGroup) then _G.C_PartyInfo.LeaveParty(_G.LE_PARTY_CATEGORY_HOME) end
 		return
 	end
 	cell.asked = now
@@ -121,9 +116,10 @@ local COMMANDS = {
 		desc = L["Turns the party into a raid, or a raid with up to five players into a party. Not in fights."]},
 	{id = "assistants", title = L["All Assist"], desc = L["Makes everybody in the raid an assistant, or takes it back."], button = "everyoneIsAssistButton",
 		may = function(rights) return rights.raid and rights.leader end, isOn = function() return Is(_G.IsEveryoneAssistant) end},
-	{id = "leave", click = Leave, may = function(rights) return rights.leave ~= nil end,
-		title = function(rights) return rights.leave == "instance" and L["Leave Instance"] or L["Leave"] end,
-		desc = L["Leaves the group, after a second click. The group of a dungeon or battleground is left as with the button of the game, which asks if it is not finished."]},
+	-- Not for the group of a dungeon or battleground: the game keeps its button for that disabled while it cannot be seen, and enabling it would be a way
+	-- around the game that the owner has not allowed.
+	{id = "leave", click = Leave, may = function(rights) return rights.leave end, title = L["Leave"],
+		desc = L["Leaves the group, after a second click. The group of a dungeon or battleground is left in the way of the game."]},
 }
 
 -- ####################################################################################################################
@@ -291,11 +287,6 @@ function RaidMenu:ArrangeMenu()
 	for _, cell in ipairs(menu.commands) do
 		local command = cell.command
 		local native = command.button and GetGameButton(command.button)
-		if command.id == "leave" and rights.leave == "instance" then
-			native = _G.CompactRaidFrameManagerLeaveInstanceGroupButton
-			-- The game does this only while the button can be seen, by the same rule. Until then it would ignore the click.
-			if native then native:Enable() end
-		end
 		cell:SetAttribute("type", native and not self:IsPreview() and "click" or nil)
 		cell:SetAttribute("clickbutton", native)
 		if settings.commands and command.may(rights) and (native or not command.button) then

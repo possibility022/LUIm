@@ -148,7 +148,7 @@ for _, forever in ipairs({false, true}) do
 		{"9 9 Ready Check,Roles,Countdown,All Assist,Leave", size = 12, raid = true, leader = true},
 		{"9 9 Ready Check,Roles,Countdown,To Party,All Assist,Leave", size = 4, raid = true, leader = true},
 		{"9 9 Ready Check,Countdown,To Raid,Leave", size = 4, leader = true, restricted = true},
-		{"9 9 Ready Check,Countdown,Leave Instance", size = 5, leader = true, restricted = true, instance = true},
+		{"9 9 Ready Check,Countdown", size = 5, leader = true, restricted = true, instance = true},
 		{"9 9 Ready Check,Countdown,All Assist", size = 12, raid = true, leader = true, instance = true, battleground = 1},
 		{PARTY, size = 3, leader = true, secret = true},
 	}) do
@@ -209,8 +209,8 @@ for _, forever in ipairs({false, true}) do
 	ui.Click(leave)
 	Check(game.Took() == "", "there is no group to leave any more")
 	game.Join({size = 5, instance = true})
-	ui.Click(leave)
-	Check(game.Took() == "leave instance" and leave.label:GetText() == "Leave Instance", "the group of an instance is left by the button of the game")
+	Check(not leave:IsShown(), "the group of an instance is left in the way of the game")
+	Check(not game.env.CompactRaidFrameManagerLeaveInstanceGroupButton:IsEnabled(), "and its button stays as the game has it")
 
 	-- ##### In a fight #############################################################################################
 	game.Join({size = 4, leader = true})
