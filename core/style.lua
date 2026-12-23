@@ -228,23 +228,58 @@ end
 -- ##### Icons ########################################################################################################
 -- ####################################################################################################################
 
--- An icon has an edge of 2 in its frame. Around the frame follow a black line of 1 and a small shadow, which ends 3 outside.
+-- An icon has an edge in its frame. Around the frame follow a black line of 1 and a small shadow, which ends 3 outside.
 -- core/masque.lua gives the action buttons the same look.
-local ICON_EDGE, ICON_CROP = 2, 0.08
 local ICON_BACKDROP = {padding = 3, edge = 4, inset = 2}
 
---- Give a frame the look of an icon. The edge is black, which is the fill of the backdrop.
+-- edge: thickness; crop: what is cut off the picture on each side, as a part of it; shadow: its opacity.
+LUIm.defaults.profile.icons = {edge = 2, crop = 0.08, shadow = 1}
+
+local Range = LUIm.Sharing.Range
+LUIm.Sharing.core.edge, LUIm.Sharing.core.crop, LUIm.Sharing.core.shadow = Range(0, 4), Range(0, 0.2), Range(0, 1)
+
+---@class LUImIcon
+---@field icon Texture
+---@field owner Frame
+---@field backdrop LUImBackdrop
+---@field inside number
+
+local icons = {} ---@type LUImIcon[] @ those that follow a change of the settings
+
+--- The settings of the icons: edge, crop and shadow. Never keep the table: it is another one after a change of the profile.
+---@return table
+function LUIm:GetIconLook() return self.db.profile.icons end
+
+local function DressIcon(entry)
+	local look, icon, owner = LUIm:GetIconLook(), entry.icon, entry.owner
+	local edge, crop = look.edge + entry.inside, look.crop
+	icon:SetPoint("TOPLEFT", owner, "TOPLEFT", edge, -edge)
+	icon:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", -edge, edge)
+	icon:SetTexCoord(crop, 1 - crop, crop, 1 - crop)
+	entry.backdrop:SetBorderColor(0, 0, 0, look.shadow)
+end
+
+--- Give a frame the look of an icon. The edge is black, which is the fill of the backdrop. A picture that gets other coordinates later has
+--- to be painted again after the callback "IconsChanged".
 ---@param owner Frame
+---@param inside number? @ space between the edge and the picture
+---@param fixed boolean? @ it may not be touched any more, so it does not follow a change of the settings
 ---@return Texture icon @ the picture, still empty
 ---@return LUImBackdrop backdrop
-function LUIm:CreateIcon(owner)
-	local backdrop = self:CreateBackdrop(owner, ICON_BACKDROP)
-	local icon = owner:CreateTexture(nil, "ARTWORK")
-	icon:SetPoint("TOPLEFT", owner, "TOPLEFT", ICON_EDGE, -ICON_EDGE)
-	icon:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", -ICON_EDGE, ICON_EDGE)
-	icon:SetTexCoord(ICON_CROP, 1 - ICON_CROP, ICON_CROP, 1 - ICON_CROP)
-	return icon, backdrop
+function LUIm:CreateIcon(owner, inside, fixed)
+	local entry = {icon = owner:CreateTexture(nil, "ARTWORK"), owner = owner, backdrop = self:CreateBackdrop(owner, ICON_BACKDROP), inside = inside or 0}
+	DressIcon(entry)
+	if not fixed then icons[#icons + 1] = entry end
+	return entry.icon, entry.backdrop
 end
+
+local function DressIcons()
+	for _, entry in ipairs(icons) do DressIcon(entry) end
+	LUIm.callbacks:Fire("IconsChanged")
+end
+
+--- Bring all icons in line with the settings. Some are on protected buttons, so in combat this waits for its end.
+function LUIm:UpdateIcons() self:RunOutOfCombat(DressIcons) end
 
 --- The colored edge of an icon, for the ones that need it. It is white: color it with SetVertexColor, or let the game do it.
 ---@param owner Frame @ one that LUIm:CreateIcon was called for

@@ -127,6 +127,34 @@ local edge = LUIm:CreateIconEdge(button)
 Check(Is(edge, 100, 100, 26, 26) and edge.color[1] == 1, "the edge can have a color")
 Check(edge.layer == "BORDER" and edge.subLevel > (shadow.pieces[1].subLevel or 0) and icon.layer == "ARTWORK", "above the shadow and below the picture")
 
+-- ##### Settings of the icons ########################################################################################
+do
+	local look = LUIm:GetIconLook()
+	Check(look.edge == 2 and look.crop == 0.08 and look.shadow == 1 and shadow.pieces[1].color[4] == 1, "the icons look as they did without settings")
+	local apart, apartShadow = LUIm:CreateIcon(button, 2)
+	local fixed = LUIm:CreateIcon(button, nil, true)
+	Check(Is(apart, 104, 104, 18, 18), "a picture can keep away from the edge")
+	local heard = 0
+	LUIm.RegisterCallback(look, "IconsChanged", function() heard = heard + 1 end)
+	look.edge, look.crop, look.shadow = 0, 0, 0
+	LUIm:UpdateIcons()
+	Check(Is(icon, 100, 100, 26, 26) and icon.coord[1] == 0 and icon.coord[2] == 1 and shadow.pieces[1].color[4] == 0 and heard == 1, "the smallest values")
+	Check(shadow.fill.color[4] == 1 and Is(shadow.fill, 99, 99, 28, 28), "the black line stays")
+	look.edge, look.crop, look.shadow = 4, 0.2, 0.5
+	LUIm:UpdateIcons()
+	Check(Is(icon, 104, 104, 18, 18) and icon.coord[3] == 0.2 and icon.coord[4] == 0.8 and shadow.pieces[8].color[4] == 0.5, "the largest ones")
+	Check(Is(apart, 106, 106, 14, 14) and apartShadow.pieces[1].color[4] == 0.5, "also with a space")
+	Check(Is(fixed, 102, 102, 22, 22), "one that may not be touched stays")
+	Check(Is(LUIm:CreateIcon(button), 104, 104, 18, 18), "a new icon has them at once")
+	LUIm.db:SetProfile("Other")
+	Check(Is(icon, 102, 102, 22, 22) and shadow.pieces[1].color[4] == 1, "another profile has its own")
+	ui.combat = true
+	LUIm.db:SetProfile("Default")
+	Check(Is(icon, 102, 102, 22, 22), "icons can be on protected buttons, so nothing changes in a fight")
+	game.EndCombat()
+	Check(Is(icon, 104, 104, 18, 18), "but afterwards")
+end
+
 -- ##### Bars #########################################################################################################
 local bar = LUIm:CreateBar(owner)
 Check(bar.barTexture == LUIm:GetMedia("statusbar", "LUIm Gradient") and bar.empty:GetTexture() == bar.barTexture, "a bar has a texture, also where it is empty")

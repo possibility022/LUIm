@@ -17,6 +17,7 @@ local CreateFrame, GetTime, InCombatLockdown, ipairs, issecretvalue, max, min, t
 
 local PAD, GAP = 8, 4
 local MARK = 22
+local SIGN_SPACE = 2 -- around the sign of a mark on the ground
 local COLUMNS = 9 -- eight signs, and none
 local COMMAND_COLUMNS, COMMAND_HEIGHT = 3, 20
 local WIDTH = COLUMNS * MARK + (COLUMNS - 1) * GAP
@@ -153,10 +154,10 @@ local function CreateCell(tooltip)
 end
 
 -- The star in an attribute stands for any key that is held.
-local function CreateMark(kind, picture, tooltip)
+local function CreateMark(kind, picture, tooltip, inside)
 	local cell = CreateCell(tooltip)
 	cell:SetSize(MARK, MARK)
-	cell.icon = LUIm:CreateIcon(cell)
+	cell.icon = LUIm:CreateIcon(cell, inside)
 	cell.icon:SetTexture(picture)
 	cell:SetAttribute("type", kind)
 	cell:SetAttribute("*action2", "clear")
@@ -187,15 +188,13 @@ local function CreateGroundMark(entry)
 	local cell = CreateMark("worldmarker", SIGN .. entry.sign, function()
 		return L["%s on the Ground"]:format(_G["RAID_TARGET_" .. entry.sign]), L["Click, then click the place on the ground. If it is there already, the click takes it away."],
 			L["Right click: take it away."]
-	end)
+	end, SIGN_SPACE)
 	-- The color is what is seen on the ground, and tells this row from the other one.
 	LUIm:CreateIconEdge(cell):SetVertexColor(entry[1], entry[2], entry[3])
 	local fill = cell:CreateTexture(nil, "BORDER", nil, 2)
-	fill:SetPoint("TOPLEFT", cell, "TOPLEFT", 2, -2)
-	fill:SetPoint("BOTTOMRIGHT", cell, "BOTTOMRIGHT", -2, 2)
+	fill:SetPoint("TOPLEFT", cell.icon, "TOPLEFT", -SIGN_SPACE, SIGN_SPACE)
+	fill:SetPoint("BOTTOMRIGHT", cell.icon, "BOTTOMRIGHT", SIGN_SPACE, -SIGN_SPACE)
 	fill:SetColorTexture(entry[1] * 0.3, entry[2] * 0.3, entry[3] * 0.3)
-	cell.icon:SetPoint("TOPLEFT", cell, "TOPLEFT", 4, -4)
-	cell.icon:SetPoint("BOTTOMRIGHT", cell, "BOTTOMRIGHT", -4, 4)
 	cell:SetAttribute("marker", entry.ground)
 	cell:SetAttribute("*action1", "toggle")
 	return cell

@@ -171,6 +171,10 @@ Check(math.abs(skin.Icon.Width * 45 / 36 - 42) < 0.001 and math.abs(skin.Icon.Au
 local r, g, b = LUIm:GetAccent()
 Check(skin.Checked.Color[1] == r and skin.Checked.Color[2] == g and skin.Checked.Aura.Color[3] == b, "the active button has the accent")
 Check(not next(game.masque.reskinned), "nothing is drawn again that has another skin")
+Check(skin.Icon.TexCoords[1] == 0.08 and skin.Icon.Aura.TexCoords[4] == 0.92, "the picture is cut like all icons")
+LUIm:GetIconLook().crop = 0.2
+LUIm:UpdateIcons()
+Check(skin.Icon.TexCoords[1] == 0.2 and skin.Icon.TexCoords[2] == 0.8 and skin.Icon.Aura.TexCoords[4] == 0.8, "also after a change")
 
 -- ##### Nothing without a choice #####################################################################################
 game, LUIm, installer = Start()
