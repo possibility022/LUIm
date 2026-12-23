@@ -588,7 +588,8 @@ end
 
 --- See ADDONS in addons.lua.
 Installer.Bartender = {
-	name = "Bartender4", saved = SAVED,
+	name = "Bartender4", saved = SAVED, folder = "Bartender4", address = "bartender4",
+	adds = L["Action bars that you can place, size and fade as you like. LUIm has no action bars of its own, and can arrange those of Bartender4 around its layouts."],
 	text = L["Action bars. LUIm can give the buttons a space of 5, like its other icons have it, and choose places for the bars. Both are separate."],
 	toggle = L["Space of 5 between the buttons"], toggleDesc = L["Twelve buttons get longer by up to 55, to both sides of their middle. An arrangement other than \"Current\" always has it."],
 	onToggle = function(wanted) chosen.spaced = wanted end,

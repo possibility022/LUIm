@@ -93,7 +93,7 @@ function module:OnProfileChanged() self:Update() end   -- still on, but every se
 - Something to install that is not a setting of a module gets a page: `LUIm.Installer:AddPage(page)`, see `installer/installer.lua`.
 - Another arrangement of the action bars is an entry in `ARRANGEMENTS` in `installer/bartender.lua`, with places for each layout. `tests/bars.lua` checks
   that nothing overlaps; add its id there. A new layout needs places in every arrangement.
-- Another addon to set up is an entry in `ADDONS` in `installer/addons.lua`. Its settings are only changed through
+- Another addon to set up is an entry in `ADDONS` in `installer/addons.lua`. With `folder`, `address` and `adds` it is suggested while it is not installed. Its settings are only changed through
   `Installer.UseProfileCopy`, see `installer/profiles.lua`.
 - `enabled = false` in the table makes a module start turned off. The state is kept per profile.
 - A setting that is an empty table by default, or can be something else than its default, needs a rule in `sharing = {...}`, or it is missing in the text of an

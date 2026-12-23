@@ -1,6 +1,7 @@
 --- The page of the installer for other addons: Bartender4 (see bartender.lua) and Masque, so that action buttons and buffs look like the icons of
 --- LUIm, and Prat, so that it leaves the look of the chat to LUIm. XLoot is in xloot.lua.
---- It works on copies of their profiles, see profiles.lua, and only when the player chooses it.
+--- It works on copies of their profiles, see profiles.lua, and only when the player chooses it. Those that are not installed are suggested at the end, with their address: an
+--- addon cannot install another one.
 --- KuiNameplates has no profiles. The owner allowed for this addon only that its settings are overwritten, see nameplates.lua.
 --- Another addon for bags can make room for the bags of LUIm. That needs a reload, so it is the last thing "Install" does.
 
@@ -13,7 +14,7 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local Installer = LUIm.Installer ---@type LUImInstaller
 
-local InCombatLockdown, ipairs, pairs = InCombatLockdown, ipairs, pairs
+local C_AddOns, InCombatLockdown, ipairs, pairs = C_AddOns, InCombatLockdown, ipairs, pairs
 
 -- ####################################################################################################################
 -- ##### Masque #######################################################################################################
@@ -69,15 +70,16 @@ end
 -- ##### Setting Up ###################################################################################################
 -- ####################################################################################################################
 
--- saved: the saved variable. change: see Installer.UseProfileCopy. refresh: shows changes in a profile that is in use already.
+-- saved: the saved variable. folder: of the addon. adds: what a suggestion says about it. address: its page at CurseForge. suits: false when the addon is not made for this client. change: see Installer.UseProfileCopy. refresh: shows changes in a profile that is in use already.
 -- More of its own: toggle, the name of the switch. onToggle: hears of it. rows: a function for more rows. isChosen: whether something in those is chosen. take: returns
 -- that choice, for `change` and `finish`, and forgets it. finish: what is left to do when the profile is in use.
--- An addon without profiles has `describe`, which returns its texts or functions for them, or nothing to leave it off the page. With `isThere`, which says whether it can be set up now, it also
+-- An addon without profiles has `describe`, which returns its texts or functions for them, or nothing when it is not installed. With `isThere`, which says whether it can be set up now, it also
 -- has `setUp`, which does it, and `toggle`.
 local ADDONS = {
 	Installer.Bartender,
 	{
-		name = "Masque", saved = "MasqueDB",
+		name = "Masque", saved = "MasqueDB", folder = "Masque", address = "masque",
+		adds = L["The look of buttons: your action bars get the thick edge that the icons of LUIm have. With \"Masque Skinner: Blizz Buffs\" your own buffs get it too."],
 		text = function()
 			local text = L["The look of buttons. The action bars of Bartender4 and your own buffs and debuffs get the skin of LUIm, all others keep theirs."]
 			if C_AddOns.IsAddOnLoaded("BlizzBuffsFacade") then return text end
@@ -86,8 +88,9 @@ local ADDONS = {
 		change = ChooseSkin, refresh = function() LUIm:RefreshMasque() end,
 	},
 	{
-		name = "Prat", saved = "Prat3DB",
-		text = L["More for the chat: times, short names of channels, names in the color of the class, links and text to copy. LUIm only changes the look of the chat, so the two go well together. Here Prat stops styling the box to type into and the buttons beside the chat, which LUIm does, and the text in speech bubbles gets smaller. It is called \"Prat 3.0\" at CurseForge, Wago and WoWInterface. If something looks wrong afterwards, type /reload."],
+		name = "Prat", saved = "Prat3DB", folder = "Prat-3.0", address = "prat-3-0",
+		adds = L["More for the chat: times, short names of channels, names in the color of the class, links and text to copy. At CurseForge it is called \"Prat 3.0\"."],
+		text = L["More for the chat: times, short names of channels, names in the color of the class, links and text to copy. LUIm only changes the look of the chat, so the two go well together. Here Prat stops styling the box to type into and the buttons beside the chat, which LUIm does, and the text in speech bubbles gets smaller. If something looks wrong afterwards, type /reload."],
 		change = LeaveLookToLUIm, refresh = function() _G.Prat.Addon:UpdateProfile() end,
 	},
 	Installer.XLoot,
@@ -154,11 +157,10 @@ end
 -- ##### Page #########################################################################################################
 -- ####################################################################################################################
 
-local function IsMissing(addon) return Installer.FindDatabase(addon.saved) == nil end
+local ADDRESS = "https://www.curseforge.com/wow/addons/"
 
 local function DescribeProfile(addon)
 	local db = Installer.FindDatabase(addon.saved)
-	if not db then return L["It is not installed or turned off. LUIm works without it, but goes well with it."] end
 	local current, name, exists = db:GetCurrentProfile(), Installer.GetCopyName(addon.saved)
 	if name == current then return L["The profile \"%s\" is in use."]:format(name) end
 	if exists then return L["The copy \"%s\" is there already and is used again. Your profile \"%s\" does not change."]:format(name, current) end
@@ -176,7 +178,7 @@ local function CreateToggle(addon)
 	return {
 		kind = "toggle", name = addon.toggle or L["Set up %s"]:format(addon.name), desc = addon.toggleDesc, wide = true,
 		-- A choice further down can include this one.
-		disabled = function() return not addon.isThere and IsMissing(addon) or not chosen[addon.name] and IsChosen(addon) end,
+		disabled = function() return not chosen[addon.name] and IsChosen(addon) end,
 		get = function() return IsChosen(addon) end,
 		set = function(wanted)
 			chosen[addon.name] = wanted or nil
@@ -191,15 +193,30 @@ local function CreateSetupRows(addon)
 		{kind = "text", text = function() return DescribeProfile(addon) end},
 		CreateToggle(addon),
 	}
-	for _, row in ipairs(addon.rows and addon.rows() or {}) do
-		row.hidden = function() return IsMissing(addon) end
-		rows[#rows + 1] = row
-	end
+	for _, row in ipairs(addon.rows and addon.rows() or {}) do rows[#rows + 1] = row end
 	return rows
 end
 
+local function ShowAddress(addon)
+	LUIm.UI:ShowDialog(Installer.window, {
+		title = addon.name, text = L["Copy this address with Ctrl+C and open it in your browser. After installing an addon the game has to be started again."],
+		area = {value = ADDRESS .. addon.address}, buttons = {{text = L["Done"], style = "Primary"}},
+	})
+end
+
+local function CreateSuggestions(addons)
+	if #addons == 0 then return end
+	local rows = {}
+	for _, addon in ipairs(addons) do
+		rows[#rows + 1] = {kind = "buttons", name = addon.name, wide = true, buttons = {{text = L["Show the Address"], onClick = function() ShowAddress(addon) end}}}
+		rows[#rows + 1] = {kind = "text", text = addon.adds}
+	end
+	return {title = L["More addons that go well with LUIm"], note = L["None of them is needed. What is installed can be set up here."], rows = rows}
+end
+
 local function CreateSections()
-	local sections = {}
+	local sections, missing = {}, {}
+	local canSetUp = false
 	for _, addon in ipairs(ADDONS) do
 		local rows
 		if addon.describe then
@@ -211,22 +228,31 @@ local function CreateSections()
 				local toggle = CreateToggle(addon)
 				toggle.hidden = function() return not addon.isThere() end
 				rows[#rows + 1] = toggle
+				canSetUp = canSetUp or addon.isThere()
 			end
-		else
+		elseif Installer.FindDatabase(addon.saved) then
 			rows = CreateSetupRows(addon)
+			canSetUp = true
+		elseif C_AddOns.DoesAddOnExist(addon.folder) then
+			rows = {{kind = "text", text = addon.adds}, {kind = "text", text = L["It is installed, but not loaded. It may be turned off in the list of addons."]}}
 		end
-		if rows then sections[#sections + 1] = {title = addon.name, rows = rows} end
+		if rows then
+			sections[#sections + 1] = {title = addon.name, rows = rows}
+		elseif addon.suits ~= false then
+			missing[#missing + 1] = addon
+		end
 	end
 	sections[#sections + 1] = CreateBagsSection()
 	-- "Install" replaces the settings of LUIm too.
-	sections[#sections + 1] = {rows = {{kind = "buttons", buttons = {{
+	sections[#sections + 1] = canSetUp and {rows = {{kind = "buttons", buttons = {{
 		text = L["Set up only these addons"], tooltip = L["Leaves the layout and the modules of LUIm as they are."],
 		disabled = IsNothingChosen,
 		onClick = function()
 			SetUpChosen()
 			Installer.window:RefreshPage()
 		end,
-	}}}}}
+	}}}}} or nil
+	sections[#sections + 1] = CreateSuggestions(missing)
 	return sections
 end
 

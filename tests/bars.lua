@@ -69,6 +69,12 @@ local function Start(options)
 	game.ui.Update(1)
 	local view = installer.window.pages.view
 	function game.Row(i, k) return view.blocks[i].entries[k].row end
+	function game.Button()
+		for _, block in ipairs(view.blocks) do
+			local spec = block.entries[1].row.spec
+			if spec.kind == "buttons" and spec.buttons[1].text == "Set up only these addons" then return spec.buttons[1] end
+		end
+	end
 	function game.Cards()
 		for _, object in pairs(view.customs) do if object.cards[1].item.places == nil and object.cards[1].item.id == "current" then return object.cards end end
 		error("there are no arrangements")
@@ -80,7 +86,7 @@ local function Start(options)
 	function game.Fit() return game.Row(1, 7).label:GetText() end
 	function game.SetUp(id)
 		if id then game.Choose(id) end
-		game.Row(#view.blocks, 1).spec.buttons[1].onClick()
+		game.Button().onClick()
 		game.ui.Update(1)
 		Check(#game.ui.errors == 0, "without errors: " .. tostring(game.ui.errors[1]))
 	end
@@ -123,7 +129,7 @@ end
 local game, LUIm, installer, unitframes = Start()
 local cards = game.Cards()
 Check(#cards == 5 and cards[1].item.id == "current", "there are several arrangements, the present one first")
-Check(cards[1].edge and installer.Bartender.isChosen() == false and game.Row(#installer.window.pages.view.blocks, 1).spec.buttons[1].disabled(), "which is the default and nothing to set up")
+Check(cards[1].edge and installer.Bartender.isChosen() == false and game.Button().disabled(), "which is the default and nothing to set up")
 for _, card in ipairs(cards) do
 	Check(card.item.title and #card.item.desc > 10 and card.canvas.used > 90, "each has a sentence and a picture with bars: " .. card.item.id)
 end
