@@ -6,7 +6,7 @@ Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plan
 [tooltip](plans/tooltip.md), [information in the dock](plans/dock-info.md), [friends and guild](plans/friends-guild.md),
 [buttons of addons](plans/addon-buttons.md), [chat](plans/chat.md), [damage meter](plans/damage-meter.md),
 [places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md) (the guild bank is open). Not started: [threat meter](plans/threat.md).
-Corrections that are open: [chat](plans/chat-fixes.md), [color of the experience bar](plans/dock-xp-color.md), [two icons for the bags](plans/dock-bags-icon.md), [place of the bar with information](plans/dock-info-bar.md), [an action the game blocks](plans/blocked-action.md) (set aside), [the look of the unit frames](plans/unitframes-look.md), [the window of the bags](plans/bags-window-fixes.md), [the chat in the installer](plans/installer-chat.md), [publishing](plans/publishing.md), [addons the installer suggests](plans/installer-addons.md), [the ways through the installer](plans/installer-paths.md), [the glow of things to use and Kui Nameplates in the installer](plans/npc-names-and-glow.md). Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md).
+Corrections that are open: [chat](plans/chat-fixes.md), [color of the experience bar](plans/dock-xp-color.md), [two icons for the bags](plans/dock-bags-icon.md), [place of the bar with information](plans/dock-info-bar.md), [an action the game blocks](plans/blocked-action.md) (set aside), [the look of the unit frames](plans/unitframes-look.md), [the chat in the installer](plans/installer-chat.md), [publishing](plans/publishing.md), [addons the installer suggests](plans/installer-addons.md), [the ways through the installer](plans/installer-paths.md), [the glow of things to use and Kui Nameplates in the installer](plans/npc-names-and-glow.md). Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md), [the window of the bags](plans/bags-window-fixes.md).
 Added on 2026-12-23 from the modules of LUI that were missing: the list of quests (written since, see below; scenarios, world quests and the like are open),
 small frames of the game and a menu for groups (written since, see below),
 small extras (written since, see below). New as well: talking to characters (written since, see below), [XLoot in the installer](plans/xloot.md), [place and time of the buffs](plans/buffs.md). Not wanted: themes, the side pictures of LUI and panels behind the raid frames.
@@ -351,7 +351,7 @@ To check in the game, in Forever first, **with BetterBags turned off** and `/con
 - Buying one, several, more than a stack, limited goods, with a special currency. Buying back. Laying an item down on the goods. Repairing all, one item, with the guild.
 - First with cheap things, each switch alone: junk with an exception, repairs with a limit, restocking of water or arrows. Leaving in the middle. Holding Shift.
 - Favorites: mark a gray item and one of the list "sell as well", then sell junk with the button and by itself: both stay. While marking is on, a click must neither use nor
-  pick up an item; afterwards items can be used as before, also in a fight. The star in the bank, and the group in the settings of the bags.
+  pick up an item; afterwards items can be used as before, also in a fight. The star in the bank, and the group in the bags.
 - Turned off in the settings, the window of the game is back in its place. With BetterBags on, its window is there and nothing of LUIm's.
 
 Bank (2026-12-23): `modules/bank/`, stage 3 of [plans/bags.md](plans/bags.md): all tabs of the bank in one window like the one of the bags. On Retail
@@ -386,7 +386,7 @@ warband. Numbers in the tooltip. "Stage 4, as it was built" in the plan has the 
 
 To check in the game, in Forever first, **BetterBags may stay on**:
 
-- After the login, a few seconds later: `/luim items` shows the bags and what is worn. After opening the bank once: the bank, also away from it, with the time.
+- After the login, a few seconds later: `/luim items` shows the bags. After opening the bank once: the bank, also away from it, with the time.
 - The tooltip of an item: the numbers are right, also after looting, selling, mailing and in a fight. No line where there is nothing. Beside the lines of other addons.
 - **After loading screens** (flight, dungeon, hearthstone), a `/reload` and a logout right after a change: nothing is missing in the window, and what was mailed or sold right
   before the logout is gone. The order of events at a logout and at closing the bank could only be read, not tried.
