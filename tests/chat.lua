@@ -567,7 +567,7 @@ do
 	local blocks = installer.window.pages.view.blocks
 	Check(blocks[3].entries[2].row.label:GetText():find("LUIm Default", 1, true), "the installer offers a copy for Prat")
 	blocks[3].entries[3].row.spec.set(true)
-	blocks[4].entries[1].row.spec.buttons[1].onClick()
+	blocks[#blocks].entries[1].row.spec.buttons[1].onClick()
 	game.ui.Update(1)
 	game.ui.Update(1)
 	CheckErrors(game, "setting it up")
