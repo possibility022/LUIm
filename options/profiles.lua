@@ -79,7 +79,7 @@ local function Describe()
 		L["Modules that are on: %s."]:format(#modules > 0 and concat(modules, ", ") or L["none"]),
 	}
 	if content.trades then
-		lines[#lines + 1] = L["It also has settings for what LUIm sells, repairs and buys by itself. They are left out unless you want them. Only take them over from somebody you trust."]
+		lines[#lines + 1] = L["It also has settings for what LUIm sells, repairs and buys by itself, or for whom it invites to a group. They are left out unless you want them. Only take them over from somebody you trust."]
 	end
 	return concat(lines, "\n")
 end
@@ -136,7 +136,7 @@ local function CreateImportSection()
 				get = function() return import.name end, set = function(name) import.name = name end,
 			},
 			{
-				kind = "toggle", name = L["Sell, repair and buy by itself"], desc = L["Take over these settings of the vendor too, with the lists of items."],
+				kind = "toggle", name = L["What LUIm does by itself"], desc = L["Take over these settings too: selling, repairing and buying with the lists of items, and inviting by a word."],
 				hidden = function() return HasNoContent() or not import.content.trades end,
 				get = function() return import.trusted end, set = function(trusted) import.trusted = trusted end,
 			},

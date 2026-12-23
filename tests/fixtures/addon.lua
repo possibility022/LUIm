@@ -69,10 +69,14 @@ return function(options)
 	env.GetGameTime = function() return 12, 0 end
 	env.GetServerTime = function() return 0 end
 	env.GetCVarBool = function() return false end
+	local loggedIn = false
+	env.IsLoggedIn = function() return loggedIn end
 	env.C_UIFileAsset = setmetatable({}, {__index = function() return function() return true end end})
 	env.C_AddOns = {GetAddOnMetadata = function(addon, field) return addon == "LUIm" and field == "Version" and "0.1.0" or nil end}
 	-- No other addon is there unless a test says otherwise.
 	env.C_AddOns.DoesAddOnExist = function() return false end
+	env.C_AddOns.IsAddOnLoadable = function() return false, "MISSING" end
+	env.UnitGUID = function() return "Player-1-me" end
 	env.C_AddOns.IsAddOnLoaded = function() return false end
 	env.LOCALIZED_CLASS_NAMES_MALE = {MAGE = "Magier"}
 	env.CLASS_SORT_ORDER = options.forever and {"WARRIOR", "MAGE"}
@@ -99,6 +103,7 @@ return function(options)
 	function game.Login()
 		ui.Fire("ADDON_LOADED", "SomethingElse")
 		ui.Fire("ADDON_LOADED", "LUIm")
+		loggedIn = true
 		ui.Fire("PLAYER_LOGIN")
 	end
 	function game.EndCombat()

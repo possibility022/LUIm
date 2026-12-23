@@ -55,6 +55,9 @@
 - Chat: the windows stand on one see-through panel. The tabs appear under the mouse and for a new whisper, with a line in the accent color below the
   active one, and the box to type into takes their place while you type. Background, font and tabs can be changed, and what the addon Prat styles is
   left to it.
+- Extras, all off at first: inviting whoever whispers a word (friends and guild members only, unless you allow everybody), hiding the red error messages, hiding the lines about learned
+  and unlearned spells, one scale for the windows of the game, and font, size, gravity and duration of the numbers above enemies, with a font for the scrolling text. While the addon
+  NiceDamage is on, the numbers are left to it.
 - Damage meter: the one of the game in a new look, with the text above a thin line in the color of the class on a see-through panel with a neon line. Time, list
   and buttons appear under the mouse. Background, neon line, icons and text can be changed; height, spacing and numbers
   belong to the Edit Mode of the game, where LUIm can set them on a click, in a layout of its own (new, reloads the interface).

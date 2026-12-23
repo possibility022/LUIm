@@ -45,4 +45,5 @@ This is a workaround (rule 6): it empties data that other addons and the game us
 ## What is left
 
 The game's own numbers above the enemies count only the player's damage and leave the meter alone, but do not scroll in one place. They are
-settings (CVars), off in the owner's Forever. LUIm does not change them.
+settings (CVars), off in the owner's Forever. LUIm does not turn them on or off. Since 2026-12-23 it can change their font, size, gravity and duration, see
+[extras.md](extras.md).

@@ -62,7 +62,8 @@ The owner allowed this on 2026-12-22 and made it the rule for all addons: LUIm o
 ## Limits
 
 - Messages can be secret in combat. LUIm does not read, change or filter them, and does not replace the functions that handle them, as
-  ElvUI does. Short channel names, times, links and copying therefore stay with Prat.
+  ElvUI does. The one exception, decided by the owner, is the extra that hides the lines about learned and unlearned spells: a filter of the game for system
+  messages only, registered while it is on (`modules/extras/messages.lua`, [extras.md](extras.md)). Short channel names, times, links and copying therefore stay with Prat.
 - The game draws a background of its own behind each window (the owner has 16 %). Only one of the two may show, or the panel gets darker
   than 30 %. Found: its textures are hidden with `Hide`. The game only changes their color and alpha and never shows them again, so the saved
   setting of the window stays as it is and counts again when the module is off.
