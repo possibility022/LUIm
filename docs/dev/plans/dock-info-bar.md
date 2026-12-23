@@ -13,9 +13,9 @@
 At first none of three proposals suited the owner (under the minimap, on the dock, shown only under the mouse); after other ideas
 they settled on the minimap for now.
 
+**Decided by the owner (2026-12-23):** by default the bar is below the minimap. Above the minimap is one more arrangement to choose.
+
 **Suggestion of the agent who wrote this, not yet approved:**
 
-- By default right below the minimap, as wide as the map, going with it when the map is moved or resized.
-- Ready-made arrangements: below the minimap; a thin line at the top edge of the screen; below the dock as now; off.
-
-**Open, ask the owner:** which arrangements to offer, and whether "at the minimap" means below it, above it or beside it.
+- At the minimap the bar is as wide as the map and goes with it when the map is moved or resized.
+- Further arrangements next to these two: a thin line at the top edge of the screen; below the dock as now; off.
