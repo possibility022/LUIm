@@ -1,6 +1,7 @@
 # Plan: corrections for the chat
 
-**Status (2026-12-23): reported by the owner from the game, not started.** The plan it corrects: [chat.md](chat.md).
+**Status (2026-12-23): the speech bubbles are written, not confirmed in the game. The delay of the tabs is the game's own and stays. The place of the
+chat is left out: a question for the owner.** See the end. The plan it corrects: [chat.md](chat.md).
 
 ## The tabs appear late
 
@@ -58,3 +59,42 @@ word "thanks" the last letter goes to a second line.
 - If the game offers no clean way to change the bubbles, rule 6 of `AGENTS.md` applies.
 
 **Open:** whether the smaller size of the chat should be done by LUIm, or whether the setting of the game is enough.
+
+## What was found and built
+
+Read in the code of the client (branch `forever`) and of Prat, not tried in the game.
+
+### The tabs
+
+The delay is the game's own and stays, as decided. `FCF_OnUpdate` waits until the mouse has rested over the chat for 0.2 seconds without moving, and then fades the tabs in within
+0.15 seconds. The hidden box to type into has no part in it: the game compares the place of the mouse with the edges of the window and does not ask what lies there.
+
+### The place: left out, a question for the owner
+
+No way to do it cleanly was found:
+
+- The main window belongs to the Edit Mode. Its `SetPoint` and `ClearAllPoints` are functions of the game that write into tables of the Edit Mode. Called by LUIm they would taint them.
+  The game would also put the window back at the next change of a layout.
+- The game also keeps the window 32 from the left and from the bottom edge, for the buttons on the left and for the box that is below the text in its own look. This is why
+  it cannot be dragged into the corner. Even a layout with another place would be pushed back by this, unless LUIm changes that distance too (`SetClampRectInsets`), again after
+  every change of the Edit Mode.
+
+**Question:** may LUIm write the place of the chat into its own layout of the Edit Mode, on a click and with a reload as for the damage meter, and set the
+distance to 0 by itself? That is two exceptions, and nobody has tried whether the second one holds.
+
+Without LUIm: in the Edit Mode the chat can be dragged down to 32 from the bottom edge. The presets of the game in Forever have it at 145.
+
+### The speech bubbles
+
+- It is Prat. Its part "Bubbles" writes them in the font of the main chat window, which is the one of LUIm, in a size of its own: 14, while the game has 13 in its own font. The game has
+  made the bubble for its own font. So the last letter probably has no room; the widths were not measured.
+- **Built:** when the installer sets Prat up, the copy of the profile gets the size 11, unless another one was chosen. The page of the chat says that the size is
+  set in Prat. LUIm itself does not touch the bubbles.
+- In the owner's game the profile "LUIm Default" of Prat already has 11, probably set by hand. A character with another profile of Prat still has 14.
+
+The size of the chat text was not changed, see "Open" above.
+
+To check in the game:
+
+- A short word such as "thanks" in a speech bubble stays on one line, with size 11.
+- The page "Other Addons" of the installer with Prat for a character that still uses "Default": afterwards the bubbles are smaller.
