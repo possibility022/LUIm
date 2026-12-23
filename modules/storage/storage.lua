@@ -1,4 +1,4 @@
---- All items: what every character of the account carries, wears and has in the bank, and the bank of the warband. This file has the settings and what is
+--- All items: what every character of the account carries and has in the bank, and the bank of the warband. This file has the settings and what is
 --- saved. reader.lua reads what the character in play has, tooltip.lua writes the numbers into the tooltips, options.lua has the page in the settings. The
 --- window of the bags shows and searches all of it, see modules/bags/places.lua and elsewhere.lua.
 ---
@@ -6,12 +6,13 @@
 ---
 --- What is saved is in the part of the database for the whole account, not in a profile: a change, a reset or a copy of the profile leaves it alone.
 ---
----   global.characters["Name - Realm"] = {class, seen, money, bags = contents, worn = contents, bank = {[bag] = contents}, bankSeen}
+---   global.characters["Name - Realm"] = {class, seen, money, bags = contents, bank = {[bag] = contents}, bankSeen}
 ---   global.account = {money, bank = {[bag] = contents}, bankSeen}
 ---
 --- `contents` is {[key] = number of them}. The key is the id of the item, or a part of its link if there is more to know about it, see reader.lua. Without
 --- `bags` or `bankSeen` nothing is known, which is not the same as nothing in it. The file can come from an earlier version or be damaged: everything is
---- checked once, when it is first needed, and what does not fit is dropped.
+--- checked once, when it is first needed, and what does not fit is dropped. So is `worn`, which an earlier version saved: what a character wears is of no
+--- interest here.
 
 -- ####################################################################################################################
 -- ##### Setup and Locals #############################################################################################
@@ -43,7 +44,7 @@ local ACCOUNT = Storage.ACCOUNT
 function Storage:HasItems()
 	local container, item = _G.C_Container, _G.C_Item
 	return type(container) == "table" and type(container.GetContainerItemInfo) == "function" and type(item) == "table"
-		and type(item.GetItemInfoInstant) == "function" and type(_G.GetInventoryItemLink) == "function"
+		and type(item.GetItemInfoInstant) == "function"
 end
 
 -- ####################################################################################################################
@@ -93,7 +94,7 @@ local function CheckCharacter(name, record)
 	if type(name) ~= "string" or name == ACCOUNT or type(record) ~= "table" then return end
 	CheckBank(record)
 	record.seen, record.class = Number(record.seen), type(record.class) == "string" and record.class or nil
-	record.bags, record.worn = CheckContents(record.bags), CheckContents(record.worn)
+	record.bags, record.worn = CheckContents(record.bags), nil
 	return record
 end
 
@@ -120,7 +121,6 @@ end
 
 local function CountRecord(record, owner, sign)
 	if record.bags then Count(record.bags, owner, sign) end
-	if record.worn then Count(record.worn, owner, sign) end
 	for _, contents in pairs(record.bank or {}) do Count(contents, owner, sign) end
 end
 
@@ -197,7 +197,7 @@ end
 
 --- What is in a place. The tabs of a bank are put together.
 ---@param owner string
----@param place "bags"|"worn"|"bank"
+---@param place "bags"|"bank"
 ---@return table<number|string, number>? contents @ only to be read. Nothing if it is not known, which is not the same as empty
 ---@return number? time @ of the last look, 0 if that is not known
 function Storage:GetContents(owner, place)
@@ -247,7 +247,7 @@ end
 
 --- Save what is in a place.
 ---@param owner string
----@param place "bags"|"worn"|"bank"
+---@param place "bags"|"bank"
 ---@param contents table<number|string, number> @ belongs to the database from now on
 ---@param bag number? @ of the bank
 ---@return boolean changed

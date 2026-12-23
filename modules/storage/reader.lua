@@ -1,6 +1,6 @@
---- Reads what the character in play carries, wears and has in the bank, and saves it.
+--- Reads what the character in play carries and has in the bank, and saves it.
 ---
---- - What is carried and worn is read when nothing has changed for a moment, and not in a fight.
+--- - What is carried is read when nothing has changed for a moment, and not in a fight.
 --- - The bank can only be read while it is open. A tab that has changed is read in the next picture, kept here, and saved together with the rest or when
 ---   the bank closes. The functions of the client are enough for that: the window of the game is not touched, not even asked.
 --- - What was known stays when a place cannot be read, when something in it is secret, and during a loading screen: the client takes the items away
@@ -93,28 +93,6 @@ local function ReadCarried()
 	return contents, complete
 end
 
-local LAST_WORN = 19
-
--- Also the tools of professions on Retail: they come behind the rest, before the bags.
-local function GetLastWorn()
-	local ask = _G.C_Container.ContainerIDToInventoryID
-	local first = type(ask) == "function" and ask(1)
-	return type(first) == "number" and max(LAST_WORN, first - 1) or LAST_WORN
-end
-
-local function ReadWorn()
-	local contents, complete = {}, true
-	for slot = 0, GetLastWorn() do -- the first one is for arrows
-		local link, id = _G.GetInventoryItemLink("player", slot), _G.GetInventoryItemID("player", slot)
-		if issecretvalue(link) or link or issecretvalue(id) or id then
-			local known = Add(contents, link, id, slot == 0 and _G.GetInventoryItemCount("player", slot) or 1)
-			if known == nil then return end
-			complete = complete and known
-		end
-	end
-	return contents, complete
-end
-
 -- ####################################################################################################################
 -- ##### Doubt ########################################################################################################
 -- ####################################################################################################################
@@ -166,21 +144,15 @@ end
 local function SaveOwn(leaving)
 	local owner, changed, again = Storage:GetOwn(), false, false
 	local record = Storage:GetRecord(owner)
-	for place, Read in pairs({bags = ReadCarried, worn = ReadWorn}) do
-		local contents, complete = Read()
-		if contents then
-			local believed
-			if leaving then
-				believed = complete and next(contents) ~= nil
-			else
-				believed = IsBelieved(place, contents, complete, record and record[place])
-			end
-			if believed then
-				changed = Storage:Save(owner, place, contents) or changed
-			else
-				again = true
-			end
+	local contents, complete = ReadCarried()
+	if contents then
+		local believed
+		if leaving then
+			believed = complete and next(contents) ~= nil
+		else
+			believed = IsBelieved("bags", contents, complete, record and record.bags)
 		end
+		if believed then changed = Storage:Save(owner, "bags", contents) else again = true end
 	end
 	record = Storage:GetRecord(owner)
 	if record then
@@ -407,7 +379,7 @@ local EVENTS = {
 		end
 	end,
 	BAG_CONTAINER_UPDATE = OnTabsChanged, BANK_TABS_CHANGED = OnTabsChanged, PLAYERBANKSLOTS_CHANGED = OnTabsChanged,
-	PLAYER_EQUIPMENT_CHANGED = OnChange, PLAYER_MONEY = OnChange,
+	PLAYER_MONEY = OnChange,
 	ACCOUNT_MONEY = function() QueueBank() end,
 	BANKFRAME_OPENED = OpenBank, BANKFRAME_CLOSED = CloseBank,
 	LOADING_SCREEN_ENABLED = OnLeaveWorld, PLAYER_LEAVING_WORLD = OnLeaveWorld,

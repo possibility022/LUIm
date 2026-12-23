@@ -22,8 +22,8 @@ local ACCOUNT = Storage.ACCOUNT
 local DELAY = 0.3 -- seconds after the last letter
 local SLICE = 250 -- items the game is asked about in one picture
 local MOST, ROWS = 100, 10 -- lines, and how many of them can be seen at once
-local WIDTH, PAD, HEAD, BAR = 400, 10, 22, 14
-local ROW, ROW_ICON = 30, 24
+local WIDTH, WIDER, PAD, HEAD, BAR = 400, 16, 10, 22, 14 -- WIDER for every size of the font above the usual one
+local ROW_ICON, USUAL = 28, 12
 local GAP = 6 -- between the window and the list
 local ABOVE = 40 -- levels of the list above the window. It may lie over it on a small screen
 
@@ -121,8 +121,7 @@ local found, sum, places = 0, 0, 0 -- entries, items with their stacks, and plac
 local function Counts(entry, settings, owner, place, own)
 	if entry.owner == owner and entry.place == place then return false end -- it is shown
 	if entry.owner ~= own and entry.owner ~= ACCOUNT and not settings.searchOthers then return false end
-	if entry.place == "bank" and not settings.searchBanks then return false end
-	return entry.place ~= "worn" or settings.searchWorn
+	return entry.place ~= "bank" or settings.searchBanks
 end
 
 local function CollectHits()
@@ -210,9 +209,11 @@ end
 local list -- the frame
 local rows = {}
 
+-- A line has the name of the item and below it, over the whole width, where it is: the name of a character with its realm is long.
+local function GetRowHeight(fontSize) return max(ROW_ICON + 8, 2 * fontSize + 12) end
+
 local function CreateRow()
 	local row = CreateFrame("Button", nil, list.scroll.child)
-	row:SetHeight(ROW)
 	row.light = row:CreateTexture(nil, "BACKGROUND")
 	row.light:SetAllPoints(row)
 	row.light:SetColorTexture(1, 1, 1, 0.08)
@@ -225,16 +226,15 @@ local function CreateRow()
 		row[name] = row:CreateFontString(nil, "ARTWORK")
 		row[name]:SetWordWrap(false)
 	end
-	row.where:SetPoint("RIGHT", row, "RIGHT", -4, 0)
-	row.where:SetWidth(118)
-	row.where:SetJustifyH("RIGHT")
-	row.count:SetPoint("RIGHT", row.where, "LEFT", -8, 0)
-	row.count:SetWidth(40)
+	row.count:SetPoint("BOTTOMRIGHT", row, "RIGHT", -4, 1)
 	row.count:SetJustifyH("RIGHT")
 	row.count:SetTextColor(0.9, 0.9, 0.9)
-	row.name:SetPoint("LEFT", row.holder, "RIGHT", 9, 0)
-	row.name:SetPoint("RIGHT", row.count, "LEFT", -6, 0)
+	row.name:SetPoint("BOTTOMLEFT", row, "LEFT", ROW_ICON + 12, 1)
+	row.name:SetPoint("BOTTOMRIGHT", row.count, "BOTTOMLEFT", -6, 0)
 	row.name:SetJustifyH("LEFT")
+	row.where:SetPoint("TOPLEFT", row, "LEFT", ROW_ICON + 12, -1)
+	row.where:SetPoint("TOPRIGHT", row, "RIGHT", -4, -1)
+	row.where:SetJustifyH("LEFT")
 	row:SetScript("OnEnter", function()
 		row.light:Show()
 		Bags.ShowSaved(row, described[row.entry.key])
@@ -251,13 +251,15 @@ local function CreateRow()
 end
 
 local function DrawRow(index, entry, fontSize)
-	local row = rows[index] or CreateRow()
+	local row, height = rows[index] or CreateRow(), GetRowHeight(fontSize)
 	rows[index], row.entry = row, entry
+	row:SetHeight(height)
 	row:ClearAllPoints()
-	row:SetPoint("TOPLEFT", list.scroll.child, "TOPLEFT", 0, -(index - 1) * ROW)
-	row:SetPoint("TOPRIGHT", list.scroll.child, "TOPRIGHT", -BAR, -(index - 1) * ROW)
+	row:SetPoint("TOPLEFT", list.scroll.child, "TOPLEFT", 0, -(index - 1) * height)
+	row:SetPoint("TOPRIGHT", list.scroll.child, "TOPRIGHT", -BAR, -(index - 1) * height)
 	Bags.SizeItemLook(row.look, ROW_ICON, fontSize)
-	for _, name in ipairs({"name", "count", "where"}) do LUIm.SetFont(row[name], fontSize) end
+	for _, name in ipairs({"name", "count"}) do LUIm.SetFont(row[name], fontSize) end
+	LUIm.SetFont(row.where, fontSize - 1)
 	local item = described[entry.key]
 	Bags.PaintItem(row.look, item)
 	row.name:SetText(item.loaded and item.name or L["Item %d"]:format(item.id))
@@ -275,7 +277,6 @@ local function CreateList(window)
 	window.list = list
 	list:Hide()
 	list:SetFrameLevel(window.frame:GetFrameLevel() + ABOVE)
-	list:SetWidth(WIDTH)
 	list:SetClampedToScreen(true)
 	window:MakeMovable(list)
 	list.panel = LUIm:CreatePanel(list)
@@ -312,6 +313,8 @@ local shownSearch -- what the list was drawn for
 local function DrawList(window, reading)
 	if not list then CreateList(window) end
 	local settings, shown = Bags.db.profile, min(found, MOST)
+	local row = GetRowHeight(settings.fontSize)
+	list:SetWidth(WIDTH + max(0, settings.fontSize - USUAL) * WIDER)
 	list.panel:SetOpacity(max(settings.opacity, 0.8)) -- it can lie over other things
 	LUIm.SetFont(list.title, settings.fontSize + 1)
 	LUIm.SetFont(list.status, settings.fontSize)
@@ -321,9 +324,9 @@ local function DrawList(window, reading)
 	list.empty:SetText(reading and L["The names of the items are being read..."] or found == 0 and L["Nothing found."] or "")
 	for i = 1, shown do DrawRow(i, hits[i], settings.fontSize) end
 	for i = shown + 1, #rows do rows[i]:Hide() end
-	list:SetHeight(2 * PAD + HEAD + max(1, min(shown, ROWS)) * ROW)
+	list:SetHeight(2 * PAD + HEAD + max(1, min(shown, ROWS)) * row)
 	PlaceList(window.frame)
-	list.scroll:SetContentHeight(shown * ROW)
+	list.scroll:SetContentHeight(shown * row)
 	if shownSearch ~= window.search then list.scroll:ScrollTo(0) end
 	shownSearch = window.search
 	list:Show()

@@ -90,9 +90,8 @@ local function CreateSearchSection(self)
 		Row(self, "toggle", L["Search elsewhere"], "searchElsewhere", {desc = L["Beyond what the window shows."], disabled = function() return not self:HasPlaces() end}),
 		Row(self, "toggle", L["Other characters"], "searchOthers", {disabled = IsOff}),
 		Row(self, "toggle", L["Banks"], "searchBanks", {disabled = IsOff}),
-		Row(self, "toggle", L["Worn items"], "searchWorn", {disabled = IsOff}),
 		Row(self, "dropdown", L["The number counts"], "searchCount", {items = {{value = "items", text = L["Items"]}, {value = "places", text = L["Places"]}},
-			desc = L["Items: with their stacks added up. Places: the bags, the bank and what is worn of a character are one each."], disabled = IsOff}),
+			desc = L["Items: with their stacks added up. Places: the bags and the bank of a character are one each."], disabled = IsOff}),
 		Row(self, "dropdown", L["The list unfolds"], "searchUnfold", {items = {{value = "click", text = L["By a click"]}, {value = "auto", text = L["By itself"]}},
 			desc = L["By itself: when there is nothing in what the window shows."], disabled = IsOff}),
 	}}
@@ -192,6 +191,6 @@ end
 function Bags:CreateGroupPages()
 	return {{title = L["Contents"], pages = {
 		{id = "bags:groups", title = L["Groups"], desc = L["A click on the title of a group in the window folds it."], sections = CreateGroupSections},
-		{id = "bags:favorites", title = L["Favorites"], desc = L["LUIm never sells them, neither as junk nor from a list. Selling by hand stays possible."], sections = CreateFavoriteSections},
+		{id = "bags:favorites", title = L["Favorites"], desc = L["LUIm never sells them, neither as junk nor from a list. Selling by hand stays possible. In the bags they have a group of their own."], sections = CreateFavoriteSections},
 	}}}
 end

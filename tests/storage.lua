@@ -19,12 +19,7 @@ local function Start(options)
 	if options.name then env.UnitNameUnmodified = function() return options.name end env.UnitName = env.UnitNameUnmodified end
 	env.GetServerTime = function() return client.now end
 	env.date = function(form, time) return time and "day " .. time or os.date(form) end
-	env.GetInventoryItemLink = function(_, slot)
-		if client.worn[slot] == "secret" then return game.SECRET end
-		return client.worn[slot] and Bags.Link(client.worn[slot])
-	end
-	env.GetInventoryItemID = function(_, slot) return client.worn[slot] end
-	env.GetInventoryItemCount = function() return 200 end
+	env.GetInventoryItemID = function(_, slot) return client.worn[slot] == "secret" and game.SECRET or client.worn[slot] end
 	env.C_Item.GetItemCount = function(id, bank, _, _, account)
 		local counts = client.counts[id] or {0, 0, 0}
 		if counts == "secret" then return game.SECRET end
@@ -147,7 +142,7 @@ for _, forever in ipairs({true, false}) do
 		local env, ui = game.env, game.ui
 		Check(storage.enabled and storage:GetRecord(OWN) == nil, "nothing is saved at the login: the client may not have the items yet")
 		client.Wait()
-		Check(Write(storage:GetContents(OWN, "bags")) == "4x7 6x20" and Write(storage:GetContents(OWN, "worn")) == "2x1", "what is carried and worn, the same items added up, with another addon for bags on: "
+		Check(Write(storage:GetContents(OWN, "bags")) == "4x7 6x20" and storage:GetRecord(OWN).worn == nil and storage:GetCounts(HELM) == nil, "what is carried, but not what is worn, the same items added up, with another addon for bags on: "
 			.. Write(storage:GetContents(OWN, "bags")))
 		Check(storage:GetRecord(OWN).money == 1234567 and storage:GetRecord(OWN).class == "MAGE", "money and class")
 		Check(storage:GetContents(OWN, "bank") == nil and Write(storage:GetContents("account", "bank")) == "unknown", "the bank is not known, which is not the same as empty")
@@ -167,35 +162,33 @@ for _, forever in ipairs({true, false}) do
 		Check(client.reads == 0 and Write(storage:GetContents(OWN, "bags")) == "4x7", "not in a fight")
 		game.EndCombat() client.Wait()
 		Check(Write(storage:GetContents(OWN, "bags")) == "11x1 4x7", "after it")
-		local askID, askLink = env.GetInventoryItemID, env.GetInventoryItemLink
-		env.GetInventoryItemID = function(unit, slot) return askID(unit, slot) or 0 end
-		ui.Fire("PLAYER_EQUIPMENT_CHANGED", 1, false)
-		client.Wait()
-		Check(Write(storage:GetContents(OWN, "worn")) == "2x1" and storage:GetCounts(0) == nil, "a place the client gives the item 0 for is empty")
-		env.GetInventoryItemLink = function(unit, slot) return slot == 5 and "|Hitem:0::::::::5|h[]|h" or askLink(unit, slot) end
-		ui.Fire("PLAYER_EQUIPMENT_CHANGED", 1, false)
-		for _ = 1, 8 do client.Wait() end
-		Check(Write(storage:GetContents(OWN, "worn")) == "2x1" and storage:GetCounts(0) == nil, "a link without an item is not saved")
-		env.GetInventoryItemID, env.GetInventoryItemLink = askID, askLink
-		client.worn[1] = "secret"
-		ui.Fire("PLAYER_EQUIPMENT_CHANGED", 1, false) client.Wait()
-		Check(Write(storage:GetContents(OWN, "worn")) == "2x1", "what is secret is not saved, and what was known stays")
-		client.worn[1] = HELM
+		local ask = env.C_Container.GetContainerItemInfo
+		for _, empty in ipairs({{itemID = 0}, {itemID = 0, hyperlink = "|Hitem:0::::::::5|h[]|h"}}) do
+			env.C_Container.GetContainerItemInfo = function(bag, slot) if slot == 5 then return empty end return ask(bag, slot) end
+			ui.Fire("BAG_UPDATE", 0)
+			for _ = 1, 8 do client.Wait() end
+			Check(Write(storage:GetContents(OWN, "bags")) == "11x1 4x7" and storage:GetCounts(0) == nil, "a place the client gives the item 0 for is empty")
+		end
+		env.C_Container.GetContainerItemInfo = ask
+		client.bags[0][5] = {id = SWORD, link = game.SECRET}
+		ui.Fire("BAG_UPDATE", 0) client.Wait()
+		Check(Write(storage:GetContents(OWN, "bags")) == "11x1 4x7", "what is secret is not saved, and what was known stays")
+		client.bags[0][5] = nil
 		told = 0
 		ui.Fire("BAG_UPDATE", 0) client.Wait()
 		Check(told == 0, "nothing new, nobody is told")
 
 		-- A loading screen: the client takes everything away and brings it back in pieces.
 		local backpack = client.bags[0]
-		client.bags[0], client.worn = {size = 6, family = 0}, {}
+		client.bags[0] = {size = 6, family = 0}
 		ui.Fire("BAG_UPDATE", 0)
 		ui.Fire("LOADING_SCREEN_ENABLED")
 		client.Wait()
 		Check(Write(storage:GetContents(OWN, "bags")) == "11x1 4x7", "during a loading screen nothing is read")
 		ui.Fire("PLAYER_LEAVING_WORLD") ui.Fire("PLAYER_ENTERING_WORLD") ui.Fire("LOADING_SCREEN_DISABLED")
 		client.Wait(5)
-		Check(Write(storage:GetContents(OWN, "bags")) == "11x1 4x7" and Write(storage:GetContents(OWN, "worn")) == "2x1", "bags that are suddenly empty are not believed")
-		client.bags[0], client.worn = {size = 0}, {[1] = HELM}
+		Check(Write(storage:GetContents(OWN, "bags")) == "11x1 4x7", "bags that are suddenly empty are not believed")
+		client.bags[0] = {size = 0}
 		client.Wait(5)
 		Check(Write(storage:GetContents(OWN, "bags")) == "11x1 4x7", "and a character without a backpack never")
 		client.bags[0] = backpack
@@ -402,6 +395,13 @@ for _, forever in ipairs({true, false}) do
 		Check(client.Lines({id = RUBY}) == "In the warband bank | 9; Player - Realm | 1; Together | 10", "no line for zero, and the warband counts once: " .. client.Lines({id = RUBY}))
 		client.counts[ORE] = {2, 0, 0}
 		Check(client.Lines({id = ORE}) == "Carried | 2" and client.Lines({id = 12}) == "", "one line needs no sum, nothing no line")
+		-- The game counts what is worn as well.
+		client.counts[HELM], client.worn[11], client.worn[12] = {1, 0, 0}, TOOTH, TOOTH
+		client.counts[TOOTH] = {5, 2, 0}
+		Check(client.Lines({id = HELM}) == "" and client.Lines({id = TOOTH}) == "Carried | 3; In the bank | 2; Together | 5", "what is worn does not count: " .. client.Lines({id = TOOTH}))
+		client.worn[11] = "secret"
+		Check(client.Lines({id = TOOTH}):find("Carried | 4", 1, true), "nor does a secret do harm")
+		client.counts[TOOTH], client.worn[11], client.worn[12] = nil, nil, nil
 		for _, data in ipairs({game.SECRET, {}, {id = game.SECRET}, {id = "5"}, {id = 0}, {id = 82800}}) do Check(client.Lines(data) == "", "nothing without an item") end
 		Check(client.Lines(nil) == "", "nor without data")
 		client.counts[BREAD] = "secret"
@@ -439,7 +439,7 @@ for _, forever in ipairs({true, false}) do
 		local window = bags.window
 		Check(bags:IsOwn() and Shown(bags) == "Bread" and window.title:GetText() == "Bags" and window.status:GetText():find("free$"), "the key opens the own bags, as ever: " .. window.status:GetText())
 		Check(Click(1), "with the buttons of the game")
-		Check(window.choice.frame:IsVisible() and window.places.selected == "bags" and Texts(window.places.tabs) == "Bags, Worn, Bank", "and a line with the places: " .. Texts(window.places.tabs))
+		Check(window.choice.frame:IsVisible() and window.places.selected == "bags" and Texts(window.places.tabs) == "Bags, Bank", "and a line with the places: " .. Texts(window.places.tabs))
 		Check(Texts(window.choice.items()) == TWIN .. ", " .. OWN .. ", Warband bank", "whom one can choose: " .. Texts(window.choice.items()))
 		Bags.CheckWindow(Check, game, window, bags.db.profile)
 		local height, left, top = window.frame:GetHeight(), window.places.frame:GetLeft(), window.places.frame:GetTop()
@@ -459,12 +459,10 @@ for _, forever in ipairs({true, false}) do
 		Check(window.columns == 14 and window.frame:GetWidth() == 14 * 41 - 5 + 20, "it follows the settings at once")
 		bags.db.profile.columns = 8
 		bags:Update()
-		window.places.onSelect("worn")
-		Check(Shown(bags) == "Iron Helm" and window.sections[1].items[1].bound, "what it wears, which nobody can sell in the auction house")
 		window.choice.options.onChange("account")
 		Check(Shown(bags) == "Ruby x9" and #window.places.tabs == 1 and window.title:GetText() == "Warband bank", "the bank of the warband")
 		window.choice.options.onChange(OWN)
-		Check(bags.place == "worn" and window.places.selected == "worn" and Shown(bags) == "Iron Helm" and #window.places.tabs == 3, "back at a character its place is still the one chosen last")
+		Check(bags.place == "bank" and window.places.selected == "bank" and Shown(bags) == "Zweihänder" and #window.places.tabs == 2, "back at a character its place is still the one chosen last")
 		window.places.onSelect("bags")
 		Check(Shown(bags) == "Bread x7, Ruby", "its bags: " .. Shown(bags))
 		Bags.CheckWindow(Check, game, window, bags.db.profile)
@@ -499,8 +497,8 @@ for _, forever in ipairs({true, false}) do
 		window.choice.options.onChange(TWIN)
 		Check(bags:IsOwn() and Shown(bags):find("Copper Ore x2", 1, true) and Real() > 0 and window.tools[3]:IsVisible(), "back in a fight, the own bags are up to date: " .. Shown(bags))
 		Check(Click(1) and Click(4), "and every click finds its place")
-		window.places.onSelect("worn")
-		Check(Real() == 0 and window.remembered.empty:GetText() == "" and Shown(bags) == "Iron Helm", "away and back again")
+		window.places.onSelect("bank")
+		Check(Real() == 0 and window.remembered.empty:GetText() ~= "" and Shown(bags) == "", "away and back again")
 		window.places.onSelect("bags")
 		Check(Click(4) and Click(1) and window.title:GetText() == "Bags", "the buttons can be used as before")
 		game.EndCombat()
@@ -581,7 +579,7 @@ for _, forever in ipairs({true, false}) do
 		bags:Refresh(true)
 		Check(folded.crafting, "which can be folded again")
 		folded.crafting = nil
-		window.places.onSelect("worn")
+		window.places.onSelect("bank")
 		Check(not spot:IsVisible(), "until something else is shown")
 		window.places.onSelect("bags")
 		window:Search("bread") Wait()
@@ -595,14 +593,14 @@ for _, forever in ipairs({true, false}) do
 
 		-- What counts.
 		window:Search("iron") Wait()
-		Check(select(2, More()) == "+2 elsewhere", "worn by both: " .. select(2, More()))
+		Check(not More(), "what is worn is not searched")
+		storage:Save(TWIN, "bank", {[HELM] = 1}, 6) storage:Save(OWN, "bags", {[HELM] = 1, [BREAD] = 7, [RUBY] = 1}) storage:GetRecord(TWIN).bankSeen = 5
+		storage:Tell() Wait()
+		Check(select(2, More()) == "+2 elsewhere", "both have one: " .. select(2, More()))
 		settings.searchOthers = false
 		bags:Update()
 		Check(select(2, More()) == "+1 elsewhere", "without the others")
-		settings.searchOthers, settings.searchWorn = true, false
-		bags:Update()
-		Check(not More(), "without what is worn")
-		settings.searchWorn = true
+		settings.searchOthers = true
 		window:Search("ruby") Wait()
 		settings.searchBanks = false
 		bags:Update()
@@ -619,6 +617,23 @@ for _, forever in ipairs({true, false}) do
 		bags:Update()
 		Check(not More() and not Found(bags) and Dark() ~= "", "turned off only the window is searched")
 		settings.searchElsewhere, settings.searchUnfold = true, "click"
+		-- Where an item is can be read in full, with the longest names and every size of the font.
+		local LONG = "Abcdefghijkl - Conquest of the Horde"
+		storage:Save(LONG, "bank", {[RUBY] = 12345}, 6) storage:GetRecord(LONG).bankSeen = 5
+		storage:Save("Abcdefghijkl - Realm", "bags", {[BREAD] = 1})
+		storage:Tell()
+		bags.unfolded = true
+		for size = 8, 20 do
+			settings.fontSize = size
+			bags:Update()
+			local _, lines = Found(bags)
+			local line = lines[1]
+			Check(line.where:GetText() == LONG .. ", Bank" and line.where:GetUnboundedStringWidth() <= line.where:GetRight() - line.where:GetLeft(), "font size " .. size .. ": it says where: " .. line.where:GetText())
+			Check(line.where:GetTop() <= line.name:GetBottom() and line.where:GetBottom() >= line:GetBottom() and line.name:GetTop() <= line:GetTop() and line.name:GetRight() <= line.count:GetLeft(), "below the name, in its row")
+			Check(lines[2]:GetTop() == line:GetBottom(), "one row below the other")
+		end
+		storage:Forget(LONG) storage:Forget("Abcdefghijkl - Realm")
+		settings.fontSize, bags.unfolded = 12, nil
 		-- The narrowest window: the number alone, and nothing on anything else.
 		settings.columns, settings.size, settings.space = 6, 24, 2
 		window:Search("bread")
@@ -649,7 +664,7 @@ for _, forever in ipairs({true, false}) do
 		Check(not window.frame:IsVisible() and not bags.open, "Escape closes it")
 		Slash("items Iron helm")
 		client.Wait(1)
-		Check(window.input:GetText() == "Iron helm" and Found(bags) == "Iron Helm 1 Player - Elsewhere, Worn; Iron Helm 1 Player - Realm, Worn", "with a text it searches, and the list is there: " .. tostring(Found(bags)))
+		Check(window.input:GetText() == "Iron helm" and Found(bags) == "Iron Helm 1 Player - Elsewhere, Bank; Iron Helm 1 Player - Realm, Bags", "with a text it searches, and the list is there: " .. tostring(Found(bags)))
 		env.ToggleAllBags() Next()
 		Check(not bags.open, "the key closes that too")
 		env.ToggleAllBags() Next()
@@ -661,7 +676,7 @@ for _, forever in ipairs({true, false}) do
 		window.places.onSelect("bags")
 		storage:Forget(OWN)
 		Check(bags:IsOwn() and storage:GetName(TWIN) == "Player" and Real() > 0 and window.title:GetText() == "Bags" and Shown(bags):find("Bread", 1, true), "forgotten while it is shown, the own bags are there")
-		window.places.onSelect("worn")
+		window.places.onSelect("bank")
 		storage:SetEnabled(false)
 		Check(bags.open and bags:IsOwn() and not window.choice.frame:IsVisible() and not window.places.frame:IsVisible() and not More() and not Found(bags) and window.strip == 0,
 			"without the module the window has the own bags, and no line")
@@ -746,7 +761,7 @@ for _, forever in ipairs({true, false}) do
 		client.Wait()
 		Check(Write(storage:GetContents(OWN, "bags")) == "4x7 6x20", "a damaged file: what can be read again is there")
 		if type(damage) == "table" and damage.old then
-			Check(Write(storage:GetContents("A - B", "worn")) == "2x1" and storage:GetContents("A - B", "bags") == nil and Write(storage:GetContents("A - B", "bank")) == "4x2", "what is whole is kept")
+			Check(storage:GetRecord("A - B").worn == nil and storage:GetCounts(HELM) == nil and storage:GetContents("A - B", "bags") == nil and Write(storage:GetContents("A - B", "bank")) == "4x2", "what is whole is kept, except for what is worn")
 			Check(client.Lines({id = BREAD}):find("A | 2", 1, true) and client.Lines({id = BREAD}):find("NoRealm | 1", 1, true), "and counted: " .. client.Lines({id = BREAD}))
 		end
 		local bags = game.LUIm:GetModule("Bags")
@@ -813,7 +828,7 @@ for _, forever in ipairs({true, false}) do
 		bags.DrawElsewhere = Count
 		local _, rows = Found(bags)
 		Check(#rows == 100 and window.list.status:GetText():find("^100 of %d+$"), "only so many rows are made: " .. #rows)
-		Check(rows[1]:GetHeight() == 30 and rows[1]:GetRight() <= window.list.scroll.bar:GetLeft() and window.list:GetHeight() < 400, "beside the bar")
+		Check(rows[1]:GetHeight() == 36 and rows[1]:GetRight() <= window.list.scroll.bar:GetLeft() and window.list:GetHeight() < 410, "beside the bar")
 		window.list.scroll:ScrollTo(1500)
 		storage:Tell()
 		Check(window.list.scroll:GetOffset() == 1500 and #select(2, Found(bags)) == 100, "the list stays where it is when something changes: " .. window.list.scroll:GetOffset())
@@ -941,7 +956,7 @@ for _, forever in ipairs({true, false}) do
 			for columns = 6, 24, 3 do
 				profile.columns, profile.size, profile.space = columns, size, 2
 				for _, owner in ipairs({storage:GetOwn(), "account"}) do
-					for _, place in ipairs(owner == "account" and {"bank"} or {"bags", "worn"}) do
+					for _, place in ipairs(owner == "account" and {"bank"} or {"bags", "bank"}) do
 						bags:Update()
 						bags:ShowPlace(owner, place)
 						local why = columns .. " of " .. size .. ", " .. owner .. " " .. place

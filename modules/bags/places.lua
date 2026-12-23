@@ -1,5 +1,5 @@
---- What the window of the bags shows: the own bags, which can be used, or something that is only remembered, see modules/storage/: the bags, the worn items
---- and the bank of any character, and the bank of the warband. A line below the title has the choice of the character and the places.
+--- What the window of the bags shows: the own bags, which can be used, or something that is only remembered, see modules/storage/: the bags and
+--- the bank of any character, and the bank of the warband. A line below the title has the choice of the character and the places.
 ---
 --- The own bags have the buttons of the game. Everything else has plain ones of LUIm in an area of its own, which only show a tooltip and a link. While that
 --- area is shown the one with the buttons of the game is hidden as a whole, as when the window closes; nothing is done to the buttons, so it may happen in a
@@ -35,8 +35,8 @@ local PALE = 0.8
 local FIRST_KEY = 10 ^ 7 -- for the remembered items; the keys of places are smaller
 local LATE = 0.2 -- seconds in which names that arrive are gathered
 
-Bags.PLACES = {"bags", "worn", "bank"}
-Bags.PLACE_TITLES = {bags = L["Bags"], worn = L["Worn"], bank = L["Bank"]}
+Bags.PLACES = {"bags", "bank"}
+Bags.PLACE_TITLES = {bags = L["Bags"], bank = L["Bank"]}
 
 -- ####################################################################################################################
 -- ##### What Is Shown ################################################################################################
@@ -51,7 +51,7 @@ function Bags:HasPlaces() return Storage.enabled and Storage:HasItems() end
 function Bags:IsOwn() return self.taken == true and self.place == "bags" and self.owner == Storage:GetOwn() end
 
 --- The place that is shown. The warband has one only; `place` stays what was chosen for a character, for the way back.
----@return "bags"|"worn"|"bank"
+---@return "bags"|"bank"
 function Bags:GetShownPlace() return self.owner == ACCOUNT and "bank" or self.place end
 
 --- Every time the window opens it begins with the own bags.
@@ -308,7 +308,6 @@ function Bags:DrawPlace()
 		items[index], shown[index] = item, item
 		self.DescribeSaved(item, key, count)
 		item.key = FIRST_KEY + index
-		item.bound = place == "worn" -- of the others it is not known; the price of the auction house stays
 		self.SetButton(item, GetButton(area, index))
 	end
 	local sections = self.Arrange(shown, self.db.profile)
@@ -348,7 +347,7 @@ end
 
 --- Show a place, and light up an item in it.
 ---@param owner string
----@param place "bags"|"worn"|"bank"
+---@param place "bags"|"bank"
 ---@param key (number|string)? @ see Storage.Pack
 function Bags:ShowPlace(owner, place, key)
 	if not self.open then return end
