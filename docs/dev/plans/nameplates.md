@@ -1,12 +1,14 @@
 # Plan: nameplates
 
+**Changed since:** the installer can set up KuiNameplates (Forever), see [npc-names-and-glow.md](npc-names-and-glow.md). The entry is in `installer/nameplates.lua`.
+
 **Status (2026-12-23): written**, in `installer/addons.lua`, tested offline in `tests/addons.lua`; not tried in a game. Decided by the owner: for now LUIm
 suggests the addon Kui Nameplates and has no nameplates of its own.
 
 What was built differs from the plan in one point, on Retail: **the addon is not suggested there.** The newest release of the original that could be
 found is 2.29.20 of 2025-07-08, made for patch 11.x. Its source (github.com/kesava-wow/kuinameplates2) names the interfaces 120107 and 16001 since the
 end of 2026, but no release with that was found. So the page only has the entry on Retail when the addon is installed. Once a release for 12.1 is out,
-remove the `IsForever` line in `DescribeNameplates`.
+remove the `IsForever` line in `Describe` in `installer/nameplates.lua`.
 
 For the owner to decide: as the original names Forever's interface in its source too, a release of it may later be the better one to suggest there.
 
@@ -29,8 +31,8 @@ There are two addons:
 
 ## Limits
 
-- **LUIm changes no settings of the Forever version.** It has no profiles, so there can be no copy whose name starts with `LUIm`, see rule 3 in
-  `AGENTS.md`. The player sets the look in the addon.
+- The Forever version has no profiles, so there can be no copy whose name starts with `LUIm`. The owner allowed that its settings are overwritten, see rule 3 in
+  `AGENTS.md`.
 - The nameplates therefore do not get the look of LUIm: no icons from [icons.md](icons.md), no neon line, no accent.
 - Its license is "all rights reserved": copy nothing.
 

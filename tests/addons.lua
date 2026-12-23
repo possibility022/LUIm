@@ -80,6 +80,7 @@ local function Start(options)
 	game.env.LUImDB.global = options.global
 	if options.bartender ~= false then game.bartender = AddBartender(game, Copy(options.bartender or BARTENDER)) end
 	loaded.BlizzBuffsFacade = options.buffs ~= false
+	if options.prepare then options.prepare(game.env) end
 	game.LoadAddon()
 	game.Login()
 	Check(#game.ui.errors == 0, "LUIm starts beside them: " .. tostring(game.ui.errors[1]))
@@ -317,7 +318,7 @@ Check(not pcall(installer.UseProfileCopy, "MasqueDB", function() error("broken")
 local function Nameplates(forever, kui)
 	game, LUIm, installer = Start({forever = forever, kui = kui})
 	if #game.Blocks() == 4 then return end
-	Check(#game.Blocks() == 5 and #game.Blocks()[4].entries == 2, "the nameplates have two texts and nothing to choose")
+	Check(#game.Blocks() == 5 and game.Row(4, 3) == nil, "the nameplates have two texts and nothing to choose")
 	return game.Row(4, 1).label:GetText() .. " | " .. game.Row(4, 2).label:GetText()
 end
 for _, forever in ipairs({true, false}) do
@@ -338,5 +339,43 @@ game.Choose(1)
 game.SetUp()
 Check(not table.concat(game.printed):find("Kui", 1, true), "and is not set up with the others")
 Check(not Nameplates(false), "Retail: a missing one is not suggested")
+
+-- With its settings there it can be set up: they are overwritten, on a click and after a warning.
+local function Kui(settings)
+	game, LUIm, installer = Start({forever = true, kui = {KuiNameplates = true}, prepare = function(env) env.KuiNameplatesForeverDB = settings end})
+	game.commands = {}
+	game.env.SlashCmdList.KUINAMEPLATESFOREVER = function(text) game.commands[#game.commands + 1] = text end
+	return settings
+end
+local function Mine()
+	return {font = "arial", nameSize = 18, nameOnly = false, auraWidth = 20, minimapButton = true, width = 200, minimapAngle = 77, maxDistance = 60, thinCast = true,
+		hiddenAuras = {renew = {name = "Renew"}}, seenAuras = {wrack = {id = 5}}, unknown = "x"}
+end
+local mine = Kui(Mine())
+Check(#game.Blocks()[4].entries == 3 and game.Row(4, 2).label:GetText():find("overwritten and cannot be brought back", 1, true), "what happens is said before")
+Check(game.Row(4, 3).spec.get() == false and game.Row(5, 1).spec.buttons[1].disabled() and Same(mine, Mine()), "it is not chosen by itself, and nothing is touched")
+game.Choose(1)
+game.SetUp()
+installer:Install()
+Check(Same(mine, Mine()) and #game.commands == 0, "nor when others are set up, or LUIm is installed")
+mine = Kui(Mine())
+game.Choose(4)
+Check(Same(mine, Mine()), "nor by choosing it alone")
+game.SetUp()
+Check(mine.font == "francois" and mine.nameSize == 11 and mine.nameOnly == true and mine.auraWidth == 24 and mine.minimapButton == false and mine.width == 132, "it has the settings then")
+Check(mine.minimapAngle == 77 and mine.maxDistance == 60 and mine.hiddenAuras.renew and mine.seenAuras.wrack and mine.unknown == "x" and mine.titleSize == nil, "the rest stays, and nothing is added")
+Check(table.concat(game.commands, ",") == "fontface francois" and game.env.KuiNameplatesForeverDB == mine, "and the addon draws anew")
+Check(game.Row(4, 3) == nil and game.Row(4, 2).label:GetText():find("already", 1, true), "there is nothing more to do")
+mine = Kui(Mine())
+game.Choose(4)
+game.ui.combat = true
+game.SetUp()
+Check(Same(mine, Mine()), "not in a fight")
+game.EndCombat()
+Check(mine.font == "francois" and #game.ui.errors == 0, "but after it")
+mine = Mine()
+mine.nameSize = "large"
+Kui(mine)
+Check(game.Row(4, 3) == nil and game.Row(4, 2).label:GetText():find("It is there", 1, true), "an unknown version is left alone")
 
 print("Addon checks passed: " .. passed)

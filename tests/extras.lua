@@ -340,6 +340,102 @@ do
 	NoErrors(game)
 end
 
+-- ##### Things to Use ################################################################################################
+local MARKS = {graphicsOutlineMode = "1", raidGraphicsOutlineMode = "1", outlineModeShowLootEffectWhenDisabled = "0",
+	SoftTargetInteract = "1", SoftTargetInteractArc = "0", SoftTargetInteractRange = "10.000000", SoftTargetIconInteract = "1", SoftTargetIconGameObject = "0", SoftTargetLowPriorityIcons = "0"}
+local function AddMarks(_, game) for name, value in pairs(MARKS) do game.cvars[name] = value end end
+local function SameMarks(game) for name, value in pairs(MARKS) do if game.cvars[name] ~= value then return false end end return true end
+do
+	local game, extras = Login(nil, AddMarks)
+	local cvars, saved = game.cvars, extras.db.global.marks
+	Check(extras:HasMarks("glow") and extras:HasMarks("icon") and extras:GetMark("glow") == "outline" and extras:GetMark("icon") == "usual", "how the game is set")
+	Check(game.setCVars == 0 and not extras:HasOldMarks(), "nothing changes by itself")
+	extras:SetMark("glow", "outline")
+	Check(game.setCVars == 0 and cvars.graphicsOutlineMode == "1", "what is there already is not chosen again")
+	extras:SetMark("glow", "sparkles")
+	Check(cvars.graphicsOutlineMode == "0" and cvars.raidGraphicsOutlineMode == "0" and cvars.outlineModeShowLootEffectWhenDisabled == "1" and extras:GetMark("glow") == "sparkles", "sparkles")
+	Check(saved.graphicsOutlineMode == "1" and saved.SoftTargetInteract == nil and cvars.SoftTargetInteract == "1", "only what was chosen")
+	extras:SetMark("glow", "none")
+	Check(extras:GetMark("glow") == "none" and saved.graphicsOutlineMode == "1" and saved.outlineModeShowLootEffectWhenDisabled == nil, "what was there first is remembered")
+	extras:SetMark("glow", "outline")
+	Check(cvars.graphicsOutlineMode == "2" and extras:GetMark("glow") == "outline", "an outline")
+	extras:SetMark("icon", "far")
+	Check(cvars.SoftTargetInteract == "3" and cvars.SoftTargetInteractRange == "60" and cvars.SoftTargetIconGameObject == "1" and extras:GetMark("icon") == "far", "the icon")
+	extras:SetMark("icon", "none")
+	Check(extras:GetMark("icon") == "none" and #extras:GetMarkItems("icon") == 3, "none")
+	cvars.SoftTargetIconGameObject = "1"
+	Check(extras:GetMark("icon") == "other" and #extras:GetMarkItems("icon") == 4, "something else")
+
+	-- What another choice had widened does not stay behind an icon that is gone.
+	cvars.SoftTargetIconGameObject = "0"
+	Check(tonumber(cvars.SoftTargetInteractRange) == 10 and cvars.SoftTargetInteract == "1" and cvars.SoftTargetInteractArc == "0", "None: the search is as before")
+	-- All of the values count.
+	extras:SetMark("glow", "sparkles")
+	cvars.raidGraphicsOutlineMode = "2"
+	Check(extras:GetMark("glow") == "other", "outlines in raids are not only sparkles")
+	extras:SetMark("glow", "sparkles")
+	Check(cvars.raidGraphicsOutlineMode == "0" and extras:GetMark("glow") == "sparkles", "and can be corrected")
+	-- In a fight the last choice counts, also when it is the one that is set.
+	game.ui.combat = true
+	extras:SetMark("glow", "none")
+	extras:SetMark("glow", "sparkles")
+	extras:SetMark("icon", "far")
+	extras:SetMark("icon", "usual")
+	local before = game.setCVars
+	game.EndCombat()
+	Check(extras:GetMark("glow") == "sparkles" and extras:GetMark("icon") == "usual" and game.setCVars <= before + 3, "the last choice counts")
+
+	-- Neither a profile nor the module touches them.
+	local count = game.setCVars
+	game.LUIm.db:SetProfile("Second")
+	extras:SetEnabled(false)
+	Check(game.setCVars == count and extras:HasOldMarks(), "they belong to no profile")
+	game.ui.combat = true
+	extras:RestoreMarks()
+	Check(game.setCVars == count and table.concat(game.printed):find("after the fight", 1, true), "not in a fight")
+	game.EndCombat()
+	Check(SameMarks(game) and not extras:HasOldMarks(), "everything is back")
+	NoErrors(game)
+end
+do
+	-- A client that keeps its value, and one that does not have all of them.
+	local game, extras = Login(nil, function(env, game)
+		AddMarks(env, game)
+		env.C_CVar.SetCVar = function() return false end
+	end)
+	extras:SetMark("glow", "sparkles")
+	Check(table.concat(game.printed):find("did not take over", 1, true), "a refusal is said")
+	Check(not extras:HasOldMarks(), "and nothing is there to bring back")
+	-- What cannot be brought back is not forgotten.
+	extras.db.global.marks.graphicsOutlineMode = "2"
+	extras:RestoreMarks()
+	Check(extras.db.global.marks.graphicsOutlineMode == "2" and #game.printed >= 2, "a refused way back is said and stays possible")
+	game.cvars.SoftTargetInteractArc = nil
+	Check(extras:HasMarks("glow") and not extras:HasMarks("icon"), "what is not there is not offered")
+	extras:SetMark("icon", "far")
+	NoErrors(game)
+end
+do
+	-- The installer.
+	local game, extras = Login(nil, AddMarks)
+	local installer = game.LUIm.Installer
+	installer:Show()
+	installer.window:OpenPage("game")
+	game.ui.Update(1)
+	local function Row(i) return installer.window.pages.view.blocks[1].entries[i].row end
+	Check(Row(3).spec.name == "Sparkles in place of outlines" and Row(3).spec.get() == false and Row(4).spec.get() == false, "nothing is chosen at first")
+	installer:Install()
+	Check(game.setCVars == 0 and SameMarks(game), "so nothing changes")
+	installer:Show()
+	Row(3).spec.set(true)
+	Check(game.setCVars == 0, "nor before the click on Install")
+	installer:Install()
+	Check(extras:GetMark("glow") == "sparkles" and extras:GetMark("icon") == "usual" and extras:HasOldMarks(), "what was chosen is set")
+	Check(Row(3).spec.disabled() and Row(3).spec.get(), "and is on")
+	installer:Install()
+	NoErrors(game)
+end
+
 -- ##### Settings #####################################################################################################
 do
 	local game, extras = Login()

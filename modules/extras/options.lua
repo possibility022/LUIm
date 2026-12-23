@@ -30,6 +30,26 @@ local function MissingRow(on, key)
 	}
 end
 
+local function MarkRow(kind, name, desc)
+	return {
+		kind = "dropdown", name = name, desc = desc, items = function() return Extras:GetMarkItems(kind) end,
+		hidden = function() return not Extras:HasMarks(kind) end,
+		get = function() return Extras:GetMark(kind) end,
+		set = function(id) if id ~= "other" then Extras:SetMark(kind, id) end end,
+	}
+end
+
+local function CreateMarkSection()
+	return {title = L["Things to use"], note = L["Settings of the game, for all profiles. LUIm changes them only when you choose something here."], rows = {
+		MarkRow("glow", L["Glow"], L["How the game marks things to use and to loot. \"Outline\" is the setting \"Outline Mode\" in the graphics options of the game. \"Sparkles\" turns it off and lets them sparkle like loot instead."]),
+		MarkRow("icon", L["Icon above the nearest one"], L["The game shows an icon above what the key for interacting would use. At first it does so only with a gamepad."]),
+		{kind = "buttons", hidden = function() return not Extras:HasMarks("glow") and not Extras:HasMarks("icon") end, buttons = {{
+			text = L["Back to How It Was"], tooltip = L["Brings back what the game had before LUIm changed it for the first time."],
+			disabled = function() return not Extras:HasOldMarks() end, onClick = function() Extras:RestoreMarks() end,
+		}}},
+	}}
+end
+
 function Extras:CreateSections()
 	return {
 		{title = L["Invite by a word"], rows = {
@@ -63,5 +83,6 @@ function Extras:CreateSections()
 			FontRow(L["Font"], "scrolling", "scrollingFont"),
 			MissingRow("scrolling", "scrollingFont"),
 		}},
+		CreateMarkSection(),
 	}
 end

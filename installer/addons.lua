@@ -1,7 +1,7 @@
 --- The page of the installer for other addons: Bartender4 (see bartender.lua) and Masque, so that action buttons and buffs look like the icons of
 --- LUIm, and Prat, so that it leaves the look of the chat to LUIm.
 --- It works on copies of their profiles, see profiles.lua, and only when the player chooses it.
---- Kui Nameplates is only named: LUIm has no nameplates and changes nothing of that addon.
+--- KuiNameplates has no profiles. The owner allowed for this addon only that its settings are overwritten, see nameplates.lua.
 --- Another addon for bags can make room for the bags of LUIm. That needs a reload, so it is the last thing "Install" does.
 
 -- ####################################################################################################################
@@ -66,40 +66,14 @@ local function LeaveLookToLUIm(get)
 end
 
 -- ####################################################################################################################
--- ##### Nameplates ###################################################################################################
--- ####################################################################################################################
-
--- Two addons of different authors share the name, by their folders.
-local UNOFFICIAL = {
-	folder = "KuiNameplates",
-	text = L["Nameplates in the style of Kui: \"KuiNameplates (Forever)\", an unofficial addon. LUIm has no nameplates and changes no settings of it. Its own are under /kui."],
-}
-local ORIGINAL = {
-	folder = "Kui_Nameplates_Core",
-	text = L["Kui Nameplates changes the look of nameplates. LUIm has no nameplates of its own and changes no settings of it."],
-}
-
--- What the page says, or nil when there is nothing to say. What is installed counts before the client.
-local function DescribeNameplates()
-	local found
-	for _, kui in ipairs({UNOFFICIAL, ORIGINAL}) do
-		if C_AddOns.IsAddOnLoaded(kui.folder) then return kui.text, L["It is there. There is nothing to set up."] end
-		if not found and C_AddOns.DoesAddOnExist(kui.folder) then found = kui end
-	end
-	if found then return found.text, L["It is installed, but not loaded. It may be turned off in the list of addons."] end
-	-- Only for Forever: the released versions of the original are not made for the patch of Retail, so it is not suggested there.
-	if not LUIm.IsForever then return end
-	return UNOFFICIAL.text, L["It is not installed. LUIm works without it. You can get it at CurseForge."]
-end
-
--- ####################################################################################################################
 -- ##### Setting Up ###################################################################################################
 -- ####################################################################################################################
 
 -- saved: the saved variable. change: see Installer.UseProfileCopy. refresh: shows changes in a profile that is in use already.
 -- More of its own: toggle, the name of the switch. onToggle: hears of it. rows: a function for more rows. isChosen: whether something in those is chosen. take: returns
 -- that choice, for `change` and `finish`, and forgets it. finish: what is left to do when the profile is in use.
--- An addon with nothing to set up has only `name` and `describe`, which returns its two texts, or nothing to leave it off the page.
+-- An addon without profiles has `describe`, which returns its texts or functions for them, or nothing to leave it off the page. With `isThere`, which says whether it can be set up now, it also
+-- has `setUp`, which does it, and `toggle`.
 local ADDONS = {
 	Installer.Bartender,
 	{
@@ -116,12 +90,13 @@ local ADDONS = {
 		text = L["More for the chat: times, short names of channels, names in the color of the class, links and text to copy. LUIm only changes the look of the chat, so the two go well together. Here Prat stops styling the box to type into and the buttons beside the chat, which LUIm does, and the text in speech bubbles gets smaller. It is called \"Prat 3.0\" at CurseForge, Wago and WoWInterface. If something looks wrong afterwards, type /reload."],
 		change = LeaveLookToLUIm, refresh = function() _G.Prat.Addon:UpdateProfile() end,
 	},
-	{name = "Kui Nameplates", describe = DescribeNameplates},
+	Installer.Nameplates,
 }
 
 local chosen = {} -- by the name of the addon
 
 local function SetUp(addon, choice)
+	if addon.setUp then return addon.setUp() end
 	local db = Installer.FindDatabase(addon.saved)
 	if not db then return end
 	local before = db:GetCurrentProfile()
@@ -196,20 +171,24 @@ local function IsNothingChosen()
 	return true
 end
 
+local function CreateToggle(addon)
+	return {
+		kind = "toggle", name = addon.toggle or L["Set up %s"]:format(addon.name), desc = addon.toggleDesc, wide = true,
+		-- A choice further down can include this one.
+		disabled = function() return not addon.isThere and IsMissing(addon) or not chosen[addon.name] and IsChosen(addon) end,
+		get = function() return IsChosen(addon) end,
+		set = function(wanted)
+			chosen[addon.name] = wanted or nil
+			if addon.onToggle then addon.onToggle(wanted) end
+		end,
+	}
+end
+
 local function CreateSetupRows(addon)
 	local rows = {
 		{kind = "text", text = addon.text},
 		{kind = "text", text = function() return DescribeProfile(addon) end},
-		{
-			kind = "toggle", name = addon.toggle or L["Set up %s"]:format(addon.name), desc = addon.toggleDesc, wide = true,
-			-- A choice further down can include this one.
-			disabled = function() return IsMissing(addon) or not chosen[addon.name] and IsChosen(addon) end,
-			get = function() return IsChosen(addon) end,
-			set = function(wanted)
-				chosen[addon.name] = wanted or nil
-				if addon.onToggle then addon.onToggle(wanted) end
-			end,
-		},
+		CreateToggle(addon),
 	}
 	for _, row in ipairs(addon.rows and addon.rows() or {}) do
 		row.hidden = function() return IsMissing(addon) end
@@ -223,8 +202,15 @@ local function CreateSections()
 	for _, addon in ipairs(ADDONS) do
 		local rows
 		if addon.describe then
-			local text, state = addon.describe()
-			if text then rows = {{kind = "text", text = text}, {kind = "text", text = state}} end
+			for i, text in ipairs({addon.describe()}) do
+				rows = rows or {}
+				rows[i] = {kind = "text", text = text}
+			end
+			if rows and addon.isThere then
+				local toggle = CreateToggle(addon)
+				toggle.hidden = function() return not addon.isThere() end
+				rows[#rows + 1] = toggle
+			end
 		else
 			rows = CreateSetupRows(addon)
 		end
@@ -244,6 +230,6 @@ local function CreateSections()
 end
 
 Installer:AddPage({
-	id = "addons", title = L["Other Addons"], desc = L["LUIm can set up addons that go with it. It works on copies of their profiles."],
+	id = "addons", title = L["Other Addons"], desc = L["LUIm can set up addons that go with it. It works on copies of their profiles, unless it says otherwise."],
 	sections = CreateSections, install = SetUpChosen, finish = ReplaceBags,
 })
