@@ -1,6 +1,7 @@
 # Plan: publish LUIm for the addon managers
 
-**Status (2026-12-23): wanted by the owner, not started.**
+**Status (2026-12-23): the preparation for CurseForge is built, nothing is published.** No account, project, tag, release or secret
+exists. The research is at the end; support for other platforms is reported there and not built.
 
 **Wanted:**
 
@@ -9,29 +10,84 @@
 - LUIm supports CurseForge and WowUp ("WoW App" in the owner's words, as understood by the agent who wrote this).
 - Research other addon managers and installers, and support them too.
 
-## What is there today
+## What was built
 
-- `.pkgmeta` for the BigWigs packager: folder name `LUIm`, the libraries, the files left out, `manual-changelog: CHANGELOG.md`.
-- `LUIm.toc`: interface for Retail and Forever, title, notes, a fixed version `0.1.0`.
-- No build pipeline, no license file, no project on any platform.
+- `.github/workflows/build.yml`: every push runs `tools/libs.ps1` and `tests/run.ps1` (tests and luacheck) on Ubuntu. A tag
+  also runs the BigWigs packager after them. The workflow may only read the repository; both actions are pinned to a commit
+  (`actions/checkout` 7.0.1, `BigWigsMods/packager` 2.7.0).
+- `.pkgmeta`: the changelog is uploaded as Markdown. The rest was there already.
+- `LUIm.toc`: `## Version: @project-version@`, which the packager replaces with the tag, and `## Category: UI Overhaul`. A working
+  tree, so also an install with `tools/deploy.ps1`, shows the version "dev" (`LUIm.GetVersion()` in `core/init.lua`).
+- Left out, each needs a decision or an account: `## Author`, `## IconTexture`, `## X-Curse-Project-ID`, `## X-Wago-ID`,
+  `## X-WoWI-ID`, a license file.
 
-## To do
+Checked on 2026-12-23 in an Ubuntu 24.04 container on a fresh clone: the libraries are fetched, all tests and luacheck pass, and
+the packager (with `-d`, no upload, on a tag that existed only in that clone) builds one zip for both clients without the files for
+developers. One of the two runs failed because `repos.wowace.com` answered with error 500 to the packager; the next one passed.
+A failed build for that reason only needs to be run again.
 
-Suggestion of the agent who wrote this, not yet approved. Check every point against the documentation of the platform or tool first.
+## To release on CurseForge (the owner)
 
-- **Research:** CurseForge, WowUp, Wago Addons, WoWInterface and whatever else players use: where each takes addons from (its own
-  platform or GitHub releases), what it needs in the TOC and the release, whether it installs required addons, and whether it knows
-  Forever. Report to the owner before building for more than CurseForge.
-- **Required addon:** SharedMedia, see [unitframes-look.md](unitframes-look.md). The managers shall install it together with LUIm; check
-  that with the first release, in the CurseForge app and in WowUp.
-- **TOC:** author, icon, category, the ids of the projects, and the version filled in by the packager.
-- **Pipeline:** GitHub Actions: tests and luacheck on every push; on a tag the packager builds and uploads a release for both clients.
-  The tokens of the platforms are secrets of the repository, set by the owner, never in a file.
-- **Project pages:** description and pictures. No picture with names or chat of real players.
+1. Decide on the license and on the font Prototype, see the questions below.
+2. Make the account and the project. It asks for a name, a one-line summary, a logo (PNG, 1:1, at least 400 x 400), a category, a
+   description and a license; a moderator looks at it
+   ([submission guide](https://support.curseforge.com/support/solutions/articles/9000199552-project-submission-guide-and-tips)).
+3. Put `## X-Curse-Project-ID: <number>` into `LUIm.toc`.
+4. Make an API token on the page for them at authors.curseforge.com
+   ([Upload API](https://support.curseforge.com/support/solutions/articles/9000197321-curseforge-upload-api)) and save it on GitHub
+   as the secret `CF_API_TOKEN` (Settings, Secrets and variables, Actions).
+5. Write the version and date into `CHANGELOG.md`, then push a tag. A tag with "alpha" or "beta" in it makes a file of that kind,
+   every other one a release.
+
+A tag before steps 3 and 4 builds, uploads nothing and says so in a warning of the run.
 
 ## Open, for the owner, before the first release
 
-- **License.** The README says it is chosen later. The platforms ask for one.
-- **The font Prototype** is free for personal use only. Find out whether it may be published with LUIm; if not, another default font.
-- **Accounts** on the platforms are made by the owner.
-- Which name the author has on the platforms.
+- **License.** The README says it is chosen later. CurseForge wants one on the project page, and it is what moderation looks at.
+- **The font Prototype.** `media/fonts/Prototype.txt` says "free for personal use" and asks to be passed on with the font. It
+  gives no permission to publish it as a part of an addon, and CurseForge wants a license or explicit permission for work of others
+  ([moderation policies](https://support.curseforge.com/support/solutions/articles/9000197279-moderation-policies)). Suggestion:
+  ask the author, or make another font the default and leave Prototype out of the package.
+- **The author's name** on the platforms and in `## Author`.
+- **An icon** for the list of addons (`## IconTexture`) and a logo for the project pages.
+- **Versions:** tags as `v0.1.0` or `0.1.0`? The first one as a beta?
+- **Other platforms**, see below.
+- **Project pages:** description and pictures. No picture with names or chat of real players.
+
+## Research (2026-12-23)
+
+Read from the pages and the source code named; nothing was tried with an account.
+
+| | Takes addons from | Needs | Installs SharedMedia with LUIm | Forever |
+|---|---|---|---|---|
+| CurseForge (site and app) | its own projects | project id, token, license | the file names it as required; that the app then installs it is not confirmed by CurseForge itself | yes (game version 1.60.1) |
+| WowUp-CF | CurseForge | nothing more | yes by its code, to be tried | yes, since 2.24 |
+| WowUp (the other edition) | Wago, GitHub releases, others, not CurseForge | a Wago project, or GitHub releases | from Wago: no, its code knows no required addons there | yes |
+| Wago Addons | its own projects | `## X-Wago-ID`, secret `WAGO_API_TOKEN` | not documented | yes |
+| WoWInterface | its own site | `## X-WoWI-ID`, secret `WOWI_API_TOKEN` | not documented | the site lists 1.60.1, but the packager skips Forever there |
+| instawow | CurseForge, Wago, WoWInterface, GitHub and others | nothing more | not found out | not found out |
+
+- **WowUp** comes in two editions, and only WowUp-CF has CurseForge
+  ([README](https://github.com/WowUp/WowUp/blob/master/README.md)). So the plan of CurseForge alone reaches the CurseForge app and
+  WowUp-CF, not the other WowUp. Required addons: `installDependencies` in
+  [addon.service.ts](https://github.com/WowUp/WowUp/blob/master/wowup-electron/src/app/services/addons/addon.service.ts); the Wago
+  provider returns an empty list of them
+  ([wago-addon-provider.ts](https://github.com/WowUp/WowUp/blob/master/wowup-electron/app/services/addon-providers/wago-addon-provider.ts)).
+  Forever: [releases](https://github.com/WowUp/WowUp/releases) 2.24.0 and 2.24.1.
+- **GitHub releases:** WowUp picks the zip for Forever by the `release.json` that the packager attaches
+  ([github-addon-provider.ts](https://github.com/WowUp/WowUp/blob/master/wowup-electron/app/services/addon-providers/github-addon-provider.ts)).
+  It needs `GITHUB_OAUTH` for the packager and `contents: write` in the workflow. Cheap to add, and no account. The player has to
+  enter the address of the repository, and SharedMedia does not come with it.
+- **Wago:** the packager uploads there with an id and a token
+  ([docs](https://docs.wago.io/bigwigs-packager)); its [game data](https://addons.wago.io/api/data/game) has Forever 1.60.1.
+  Whether SharedMedia is on Wago was not found out.
+- **WoWInterface:** its [list of versions](https://api.wowinterface.com/addons/compatible.json) has 1.60.1 "Forever", but
+  [the packager 2.7.0](https://github.com/BigWigsMods/packager/blob/v2.7.0/release.sh) says it does not support it and uploads the
+  zip for Retail only. Suggestion: leave this site out.
+- **The packager** takes Forever from an interface number `16...` and uploads one zip for both clients. It skips a platform
+  without an id or a token without failing.
+- **SharedMedia** has a [CurseForge project](https://www.curseforge.com/wow/addons/sharedmedia) (id 14638) with a Forever file, and
+  its 3.1.3 declares interface 16001.
+- **TOC:** [format](https://warcraft.wiki.gg/wiki/TOC_format), [categories](https://warcraft.wiki.gg/wiki/Addon_Categories).
+
+Still to check with the first release: that the CurseForge app and WowUp-CF install SharedMedia along with LUIm, in both clients.

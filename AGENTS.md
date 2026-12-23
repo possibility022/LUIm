@@ -16,6 +16,7 @@ unit frames, protected frames or the TOC file.
 | Path | What it is |
 |---|---|
 | `LUIm.toc` | Manifest and **file load order**. Every new `.lua`/`.xml` file must be added. |
+| `.pkgmeta`, `.github/workflows/build.yml` | The package for CurseForge and the build on GitHub: tests on every push, the BigWigs packager on a tag. See `docs/dev/plans/publishing.md`. The version is `LUIm.GetVersion()`. |
 | `core/init.lua` | The addon's private table, also the global `LUIm`; client flags, texts `L`, `LUIm.Call`, `LUIm.Reload`, `LUIm.PlaySound(name)`, callbacks. |
 | `core/text.lua` | Numbers and money as texts: `LUIm.WriteNumber(value)`, `LUIm.WriteMoney(copper, short)`. `LUIm.HasWord(text, word)`: whether a word stands in a text by itself. |
 | `core/combat.lua` | `LUIm:RunOutOfCombat(func, ...)` |
