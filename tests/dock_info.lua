@@ -681,6 +681,15 @@ for _, forever in ipairs({false, true}) do
 		ui.Click(button)
 		Check(clicks == before + 1, why .. ": a click arrives")
 	end
+	-- The menu has the bags too, but only while the entry is nowhere.
+	local function InMenu()
+		for _, shown in ipairs(dock.menu) do
+			if shown.entry.id == "bags" then return dock.menuButtons.bags:IsVisible() and dock.menuButtons.bags:GetAttribute("clickbutton") == env.MainMenuBarBackpackButton end
+		end
+		Check(not dock.menuButtons.bags or not dock.menuButtons.bags:IsVisible(), "no button without an icon")
+		return false
+	end
+	Check(not InMenu(), "one icon for the bags, not two")
 	CheckButton("on the dock")
 	ui.Enter(cell.button)
 	local lines = env.GameTooltip.lines
@@ -691,6 +700,7 @@ for _, forever in ipairs({false, true}) do
 	-- On another bar: a row, a column, with a size of its own, moved.
 	dock:MoveEntry("bags", 2)
 	CheckButton("on the second bar")
+	Check(not InMenu(), "nor is it in the menu while it is on another bar")
 	Check(cell.button:GetParent() ~= dock.holder, "it is no longer on the dock")
 	dock:SetBar(2, "size", 1.3)
 	CheckButton("larger")
@@ -750,8 +760,26 @@ for _, forever in ipairs({false, true}) do
 	-- Off, and without bags.
 	dock:MoveEntry("bags", "off")
 	Check(not cell.button:IsVisible() and not cell:IsVisible(), "an entry that is off leaves no button")
+	Check(InMenu(), "but then the bags are in the menu")
+	local before = clicks
+	ui.Click(dock.menuButtons.bags)
+	Check(clicks == before + 1, "where a click opens them")
+	game.LUIm.db:SetProfile("Other") ui.Update(0)
+	Check(not InMenu() and cell:IsVisible(), "another profile has the entry")
+	game.LUIm.db:SetProfile("Default") ui.Update(0)
+	Check(InMenu() and not cell:IsVisible() and dock.db.profile.arrangement.off.bags, "what was saved stays")
+	StartCombat(game)
 	dock:MoveEntry("bags", 1)
+	Check(InMenu(), "in a fight the menu stays as it is")
+	EndCombat(game)
+	Check(not InMenu(), "and follows afterwards")
 	CheckButton("back on the dock")
+	local ask = env.C_Container.GetContainerNumFreeSlots
+	env.C_Container.GetContainerNumFreeSlots = nil
+	dock:Update()
+	Check(InMenu() and not cell:IsVisible(), "a client that cannot count them has the button in the menu")
+	env.C_Container.GetContainerNumFreeSlots = ask
+	dock:Update()
 	rule = 7
 	dock:Update()
 	Check(cell:IsVisible() and not cell.button:IsVisible(), "where the game has no bags there is nothing to click")

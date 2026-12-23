@@ -1,4 +1,5 @@
---- The menu of the dock: the buttons of the game's micro menu, the bags and the settings of LUIm.
+--- The menu of the dock: the buttons of the game's micro menu and the settings of LUIm. The bags are only in it while the entry "Free bag slots", which
+--- opens them too, is on no bar, see info.lua.
 ---
 --- The windows belong to the game and are only opened by its own buttons, which the protected buttons of the dock click with
 --- `clickbutton`. Opened by a function call from here they would be tainted, and parts of them blocked. That is why the button of
@@ -83,6 +84,9 @@ function Dock.GetBagButton()
 	return _G.MainMenuBarBackpackButton
 end
 
+-- Whether "Free bag slots" is on a bar: it shows more and does the same.
+local function HasBagEntry() return Dock:FindEntry("bags") ~= "off" and Dock:IsEntryAvailable(Dock.entriesById.bags) end
+
 local function ByIndex(a, b) return a.native.layoutIndex < b.native.layoutIndex end
 
 --- What the menu has now. The game numbers the buttons it put into its own menu and leaves out what its rules forbid, so both the
@@ -99,7 +103,7 @@ function Dock:GetMenu()
 	end
 	sort(menu, ByIndex)
 	bags.native = self.GetBagButton()
-	if bags.native then menu[#menu + 1] = bags end
+	if bags.native and not HasBagEntry() then menu[#menu + 1] = bags end
 	menu[#menu + 1] = settings
 	return menu
 end

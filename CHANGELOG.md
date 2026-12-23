@@ -32,7 +32,7 @@
 - Information on the dock: free bag slots and durability, and on a second bar gold, frames and latency, and saved instances. Mail, move speed, memory of the
   addons, currencies, specialization, loot and equipment set can be turned on. Everything can be dragged to another place, to another bar or to a
   bar of its own, which becomes a column at the left and right edge of the screen; or it is set on the page "Information" of the dock. A click on the free bag slots
-  opens and closes the bags, one on durability the character. Durability pulses while items are low, faster and in red while one is broken; the limit can be changed.
+  opens and closes the bags; while that entry is off the menu of the dock has a button for them. A click on durability opens the character. Durability pulses while items are low, faster and in red while one is broken; the limit can be changed.
 - Friends and guild on the dock: how many are online, and a list of them under the mouse or by a click, with level, zone, note and rank, the message of the
   day, and friends in other games. A click on a name whispers, with Alt it invites. A click on the number opens the window of the game.
 - A switch "Threat" in the dock while Omen 3 - Reforged or Forever Meter is there: it shows and hides the window of the meter, with a choice on the page of the dock when both are.
