@@ -1,5 +1,9 @@
---- The bank: everything in it in one window like the one of the bags, sorted into groups, beside the window of the game. This file has the settings,
---- reads the bank and follows the window of the game; window.lua draws, options.lua is the page in the settings.
+--- The bank: everything in it in one window like the one of the bags, sorted into groups. This file has the settings, reads the bank and follows the window
+--- of the game; window.lua draws, places.lua has the places for bags and what else the player can do with the bank itself, game.lua hides the window of the
+--- game, options.lua is the page in the settings.
+---
+--- Where the client has a bank of the warband, on Retail, the window of the game stands beside this one. Where it has none, in Forever, it is only
+--- hidden, see game.lua: `Bank.taken`.
 ---
 --- How a click finds its way. A right click on an item in the bags, and on one in this window, ends in the code of the game with
 --- `C_Container.UseContainerItem(bag, slot, nil, BankFrame:GetActiveBankType())`: with a bank open the item is put into it or taken out, otherwise it
@@ -8,9 +12,10 @@
 --- more until a `/reload`. `bankType` is written by `BankPanel:SetBankType`, which runs when the window of the game is shown and at a click on its tabs. So:
 ---
 --- - Never call `SetBankType`, `SetTab`, `SelectTab` or `Reset` of these frames, and never show, hide or move them: showing runs their scripts, and
----   those write the fields. That is why the window of the game stays where it is, and why it decides which bank is shown and where a right click puts
----   something. LUIm asks it, which writes nothing, and hears of a change through `hooksecurefunc`.
---- - Buying tabs, money, depositing everything and tidying stay in the window of the game, with its questions. LUIm moves nothing.
+---   those write the fields. That is why the window of the game decides which bank is shown and where a right click puts something. LUIm asks it, which
+---   writes nothing, and hears of a change through `hooksecurefunc`. The one exception is in game.lua: it is laid under a hidden frame while it is closed.
+--- - Buying tabs, money, depositing everything and tidying stay in the window of the game, with its questions. Where that one is hidden, places.lua has what
+---   the player needs of it. LUIm moves, buys and tidies nothing without a click.
 --- - Before something that could still be given back to a vendor is put into the bank of the warband, the window of the game asks. The buttons of
 ---   LUIm's window would not, see UpdateShield in window.lua.
 ---
@@ -34,6 +39,8 @@ local C_Timer, hooksecurefunc, InCombatLockdown, ipairs, issecretvalue, pairs, t
 ---@field tab number? @ the only tab that is shown, as the number of its bag; otherwise all of them
 ---@field dismissed boolean? @ the player has closed the window, and it stays closed for this visit
 ---@field open boolean?
+---@field taken boolean? @ the window of the game is hidden, and there is only this one, see game.lua
+---@field left boolean? @ LUIm has ended the visit, and the window of the game does not know it yet
 local Bank = LUIm:NewModule("Bank", {
 	title = L["Bank"], desc = L["All tabs of the bank in one window, sorted into groups like the bags, with a search."],
 	defaults = {profile = {
@@ -43,7 +50,8 @@ local Bank = LUIm:NewModule("Bank", {
 		groups = {favorite = false, new = false, quest = true, equipment = true, use = true, crafting = true},
 		groupOrder = {"new", "quest", "equipment", "use", "crafting", "rest", "keys", "junk", "free"},
 		junk = true, free = "one", folded = {},
-		-- To the right of the window of the game, which is wider on Retail, and its tabs.
+		window = "luim", -- or "game": its window is there too. It only counts where there is a choice, see Bank:HasChoice
+		-- To the right of the window of the game, which is wider on Retail, and its tabs. Where that one is hidden, see Bank:GetDefaultPlace.
 		point = "TOPLEFT", x = LUIm.IsRetail and 810 or 640, y = -116, locked = false,
 	}},
 	options = function(self) return self:CreateSections() end,
@@ -110,9 +118,12 @@ end
 -- ##### Drawing ######################################################################################################
 -- ####################################################################################################################
 
--- As with the bags: by the code of the game nothing here is protected. Should a client see that differently, it waits.
+-- As with the bags: by the code of the game nothing here is protected. Should a client see that differently, it waits. So does the first visit, because
+-- buttons are not made in a fight; but not where this is the only window: there the items come after the fight.
 local function IsBlocked()
-	return InCombatLockdown() and (not Bank.window or Bank.window.frame:IsProtected())
+	if not InCombatLockdown() then return false end
+	if not Bank.window then return not Bank.taken end
+	return Bank.window.frame:IsProtected()
 end
 
 local waiting = false
@@ -197,7 +208,7 @@ local changed = false -- since the last picture, something in a bank
 
 local function Run()
 	queued = false
-	Bank:FollowGame()
+	Bank:FollowAll()
 end
 
 -- Many things change at once when a bank is opened or items are moved: they are handled together, in the next picture. By then the window of the game
@@ -239,8 +250,15 @@ local EVENTS = {
 		Queue()
 	end,
 	BANK_TABS_CHANGED = OnTabsChanged, BANK_TAB_SETTINGS_UPDATED = OnTabsChanged, BAG_CONTAINER_UPDATE = OnTabsChanged,
-	ITEM_LOCK_CHANGED = function(_, _, bag, slot)
-		if slot and dirty[bag] ~= nil then Bags:UpdateLock(bag, slot) end
+	-- Another bag in a place for one. The items in it are told about by the others.
+	PLAYERBANKSLOTS_CHANGED = function()
+		if not Bank.taken then return end
+		changed = true
+		Queue()
+	end,
+	ITEM_LOCK_CHANGED = function(self, _, bag, slot)
+		-- How the game names the place of a bag here is not known, so all of them are looked at. There are few.
+		if slot and dirty[bag] ~= nil then Bags:UpdateLock(bag, slot) else self:UpdatePlaceLocks() end
 	end,
 	GET_ITEM_INFO_RECEIVED = function(_, _, id, success)
 		-- Also items that are not shown: they may be a moment later.
@@ -258,7 +276,8 @@ local function Arrive(self)
 	wipe(dirty)
 	changed = true
 	for event, handler in pairs(EVENTS) do self:RegisterEvent(event, handler) end
-	if hooked then return end
+	if self.taken then self:BeginVisit() end
+	if hooked or self.taken then return end -- the bank never changes in a window that is hidden
 	hooked = true
 	hooksecurefunc(_G.BankPanel, "SetBankType", Queue)
 end
@@ -268,11 +287,12 @@ local function Leave(self)
 	wipe(dirty)
 	changed = false
 	self.dismissed, self.items = nil, nil
+	if self.taken then self:EndVisit() end
 end
 
 -- The bank that is open in the window of the game.
 local function GetGameKind()
-	if not Bank.enabled or not Bags.taken then return end
+	if not Bank.enabled or not Bags.taken or Bank.left then return end
 	local frame = _G.BankFrame
 	return frame:IsShown() and frame:GetActiveBankType() or nil
 end
@@ -295,6 +315,12 @@ function Bank:FollowGame()
 	end
 end
 
+--- The same, and take the window of the game or give it back if that is due.
+function Bank:FollowAll()
+	self:FollowGame()
+	self:UpdateGame()
+end
+
 ---@param open boolean
 function Bank:SetOpen(open)
 	if open == (self.open or false) then return end
@@ -309,8 +335,12 @@ function Bank:SetOpen(open)
 	end
 end
 
---- The player closes the window. The one of the game stays, and with it the visit.
+--- The player closes the window. If the one of the game is there it stays, and with it the visit.
 function Bank:Dismiss()
+	if self.taken then
+		self.left = true
+		return self:FollowGame()
+	end
 	self.dismissed = true
 	self:SetOpen(false)
 end
@@ -340,21 +370,34 @@ end
 
 --- Bring everything up to date after a change of the settings.
 function Bank:Update()
+	self:UpdateGame()
 	if not self.window then return end
 	self.window:Paint()
 	self:Refresh(true)
+end
+
+local function IsBanker(kind)
+	local kinds = _G.Enum.PlayerInteractionType
+	return kinds ~= nil and kind ~= nil and (kind == kinds.Banker or kind == kinds.CharacterBanker or kind == kinds.AccountBanker)
 end
 
 function Bank:OnEnable()
 	if not self:HasBank() then return end
 	LUIm.RegisterCallback(self, "ColorsChanged", "Update")
 	LUIm.RegisterCallback(self, "FavoritesChanged", function() self:Refresh() end)
-	LUIm.RegisterCallback(self, "BagsChanged", "FollowGame") -- the ones of LUIm came or went
+	LUIm.RegisterCallback(self, "BagsChanged", "FollowAll") -- the ones of LUIm came or went
 	-- By these the game opens and closes its own window. They come for vendors and mailboxes too, but asking the window costs nothing.
-	self:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", Queue)
+	self:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", function(_, _, kind)
+		if IsBanker(kind) then self.left = nil end -- the next visit
+		Queue()
+	end)
 	self:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", Queue)
-	self:FollowGame()
+	self:FollowAll()
 end
 
-function Bank:OnDisable() self:FollowGame() end
-function Bank:OnProfileChanged() self:Update() end
+function Bank:OnDisable() self:FollowAll() end
+
+function Bank:OnProfileChanged()
+	self:FitPlace()
+	self:Update()
+end

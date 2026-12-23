@@ -4,14 +4,15 @@ local function Check(value, why) assert(value, why) passed = passed + 1 end
 local Load, Bags = dofile("tests/fixtures/addon.lua"), dofile("tests/fixtures/bags.lua")
 local BREAD, ORE, TOOTH, RUBY, SWORD, HELM = 4, 6, 7, 11, 1, 2
 local CHARACTER, ACCOUNT = 0, 2
+local PLACES = -2 -- the bag whose items are the bags in the bank
 
 -- The bank of the client and the code of its window. Whatever LUIm does to that window beyond asking it is an error: `playing` is on only while the
--- code of the game runs.
+-- code of the game runs. The one thing LUIm may do is to lay it under another frame, while it is closed and outside of a fight.
 local function Banker(game, client)
 	local env, ui = game.env, game.ui
 	local first = game.forever and 15 or 12
 	local bank = {tabs = {[CHARACTER] = {}, [ACCOUNT] = {}}, viewable = {[CHARACTER] = true, [ACCOUNT] = true}, locked = {}, money = 5000000, first = first,
-		moved = 0, refundable = {}}
+		moved = 0, refundable = {}, closed = 0, picked = {}, sorted = {}, next = {tabCost = 25000, canAfford = true}, bags = {}}
 	local playing = 0
 	local function Play(func, ...)
 		playing = playing + 1
@@ -24,14 +25,48 @@ local function Banker(game, client)
 		FetchPurchasedBankTabData = function(kind) return bank.tabs[kind] end,
 		FetchBankLockedReason = function(kind) return bank.locked[kind] end,
 		FetchDepositedMoney = function() return bank.money end,
-		PurchaseBankTab = Never, AutoDepositItemsIntoBank = Never, DepositMoney = Never, WithdrawMoney = Never, CloseBankFrame = Never,
+		PurchaseBankTab = Never, AutoDepositItemsIntoBank = Never, DepositMoney = Never, WithdrawMoney = Never,
+		CloseBankFrame = function()
+			assert(playing > 0 or bank.IsHidden(), "LUIm ends a visit that the window of the game ends")
+			bank.closed = bank.closed + 1
+			bank.Leave()
+		end,
+		CanViewBank = function(kind) return kind == CHARACTER or not game.forever or bank.warband == true end,
+		ShouldUsePlayerBagsInBank = function() return game.forever == true end,
+		HasMaxBankTabs = function() return bank.next == nil end,
+		FetchNextPurchasableBankTabData = function() return bank.next end,
 	}
-	env.C_Container.SortBank, env.C_Container.UseContainerItem, env.C_Container.PickupContainerItem = Never, Never, Never
+	env.C_XMLUtil = {GetTemplateInfo = function(name) return name == "BankPanelPurchaseButtonScriptTemplate" and not bank.noTemplate and {} or nil end}
+	env.C_Container.UseContainerItem = Never
+	env.C_Container.SortBank = function(kind) assert(bank.IsHidden() and bank.clicked) bank.sorted[#bank.sorted + 1] = kind end
+	env.C_Container.PickupContainerItem = function(bag, slot)
+		assert(bank.IsHidden() and bank.clicked and bag == PLACES and not ui.combat, "only places for bags, at a click")
+		bank.picked[#bank.picked + 1] = slot
+	end
+	-- The places for bags are a bag of their own. The first one, which is the bank itself, is not in use.
+	env.Enum.BagIndex.Characterbanktab, env.Enum.BagIndex.CharacterBankTab_1 = PLACES, 6
+	client.bags[PLACES] = {size = 0, family = 0}
+	env.Enum.PlayerInteractionType = {Merchant = 5, Banker = 8, MailInfo = 17}
 	env.C_Cursor = {GetCursorItem = function() return bank.cursor end}
 	env.C_Item.CanBeRefunded = function(place) return place.refundable == true end
 
+	-- A template of the game makes buttons with a click of its own.
+	local CreateFrame = env.CreateFrame
+	env.CreateFrame = function(kind, name, parent, template)
+		local made = CreateFrame(kind, name, parent, template)
+		if template == "BankPanelPurchaseButtonScriptTemplate" then
+			assert(not bank.buy, "one is enough")
+			bank.buy = made
+			made.attributes = {}
+			function made:SetAttribute(key, value) self.attributes[key] = value end
+			made:SetScript("OnClick", function(self) bank.asked = self.attributes.overrideBankType end)
+			bank.click = made:GetScript("OnClick")
+		end
+		return made
+	end
+
 	local function Guard(frame)
-		for _, name in ipairs({"Show", "Hide", "SetShown", "SetParent", "SetAlpha", "SetPoint", "ClearAllPoints", "SetScript", "HookScript", "EnableMouse"}) do
+		for _, name in ipairs({"Show", "Hide", "SetShown", "SetAlpha", "SetPoint", "ClearAllPoints", "SetScript", "HookScript", "EnableMouse"}) do
 			local method = frame[name]
 			frame[name] = function(...)
 				assert(playing > 0, "LUIm calls " .. name .. " of the window of the game")
@@ -39,10 +74,33 @@ local function Banker(game, client)
 			end
 		end
 	end
-	local frame, panel = env.CreateFrame("Frame", "BankFrame", env.UIParent), env.CreateFrame("Frame", "BankPanel", env.UIParent)
+	local frame, panel = env.CreateFrame("Frame", "BankFrame", env.UIParent), nil
+	panel = env.CreateFrame("Frame", "BankPanel", frame)
 	frame:Hide()
+	frame.strata, frame.level = "MEDIUM", 7
+	-- What its scripts do. Below a hidden frame they do not run.
+	frame:SetScript("OnShow", function()
+		assert(playing > 0, "the scripts of the window ran for an addon")
+		panel:SetBankType(bank.opening or CHARACTER)
+		env.OpenAllBags(frame)
+	end)
+	frame:SetScript("OnHide", function()
+		assert(playing > 0, "the scripts of the window ran for an addon")
+		env.CloseAllBags(frame)
+		env.C_Bank.CloseBankFrame()
+	end)
 	Guard(frame)
 	Guard(panel)
+	for _, name in ipairs({"SetParent", "SetFrameStrata", "SetFrameLevel"}) do
+		local method = frame[name]
+		panel[name] = function() error("LUIm calls " .. name .. " of the panel") end
+		frame[name] = function(...)
+			assert(game.forever and not frame:IsShown() and not ui.combat, "the window of the game is moved while it is open, or in a fight")
+			return method(...)
+		end
+	end
+	function bank.IsHidden() return frame:GetParent() ~= env.UIParent end
+	panel.bankType = CHARACTER -- it chooses its first tab as it is made
 	function panel:SetBankType(kind)
 		assert(playing > 0, "LUIm calls SetBankType")
 		self.bankType = kind
@@ -57,7 +115,7 @@ local function Banker(game, client)
 		local fields = {}
 		for _, one in ipairs({frame, panel}) do
 			for key, value in pairs(one) do
-				if type(value) ~= "table" and key ~= "SetBankType" then fields[#fields + 1] = tostring(key) .. "=" .. tostring(value) end
+				if type(value) ~= "table" and key ~= "SetBankType" and key ~= "shown" then fields[#fields + 1] = tostring(key) .. "=" .. tostring(value) end
 			end
 		end
 		table.sort(fields)
@@ -66,22 +124,25 @@ local function Banker(game, client)
 
 	function bank.Select(kind) Play(function() panel:SetBankType(kind) end) ui.Update(0) end
 	function bank.Open(kind)
+		bank.opening = kind
+		bank.there = true
 		-- The client tells everybody; LUIm may hear of it before the window of the game is open.
 		ui.Fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 8)
-		Play(function()
-			frame:Show()
-			panel:SetBankType(kind or CHARACTER)
-			env.OpenAllBags(frame)
-		end)
+		Play(function() frame:Show() end)
 		ui.Update(0)
 	end
-	function bank.Close()
-		Play(function() frame:Hide() env.CloseAllBags(frame) end)
+	-- The visit is over, and the client tells everybody.
+	function bank.Leave()
+		if not bank.there then return end
+		bank.there = false
 		-- Away from the bank the client knows nothing about it.
 		bank.away = {}
 		for bag = 6, 25 do bank.away[bag], client.bags[bag] = client.bags[bag], nil end
 		ui.Fire("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", 8)
+		if not bank.deaf and frame:IsShown() then Play(function() frame:Hide() end) end -- as HideUIPanel does
 	end
+	-- Escape, or another window that needs the room.
+	function bank.Close() if frame:IsShown() then Play(function() frame:Hide() end) end end
 	function bank.Return()
 		for bag, content in pairs(bank.away) do client.bags[bag] = content end
 		bank.away = nil
@@ -113,7 +174,14 @@ local function Start(options)
 	game.Login()
 	game.ui.Update(0)
 	game.ui.Update(0)
-	return game, client, bank, game.LUIm:GetModule("Bank"), game.LUIm:GetModule("Bags")
+	local module, bags = game.LUIm:GetModule("Bank"), game.LUIm:GetModule("Bags")
+	if bank and not options.alone then
+		-- Both windows, as there always are on Retail.
+		module.db.profile.window = "game"
+		module:Update()
+		assert(not bank.IsHidden(), "the window of the game is back")
+	end
+	return game, client, bank, module, bags
 end
 
 local function Shown(module, bags)
@@ -528,7 +596,7 @@ for _, forever in ipairs({true, false}) do
 			for _, id in ipairs(order) do if not seen[id] then seen[id], count = true, count + 1 end end
 			Check(#order == 10 and count == 10, "each group is there once")
 		end
-		Check(module.db.profile.x == module.info.defaults.profile.x, "the position is back")
+		Check(module.db.profile.x == module:GetDefaultPlace().x and module.db.profile.x > 600, "the position is back, beside the window of the game")
 		Check(bags.db.profile.size == 36 and bags.db.profile.columns == 8 and bags.db.profile.x == bags.info.defaults.profile.x, "the bags keep their own settings")
 		Check(#game.ui.errors == 0, "no errors: " .. tostring(game.ui.errors[1]))
 	end
@@ -580,6 +648,308 @@ for _, forever in ipairs({true, false}) do
 		Check(not bags:IsOwn() and bags.place == "bank" and not module.open, "away from the banker it is what is remembered")
 		Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
 	end
+end
+
+-- ####################################################################################################################
+-- ##### Only One Window ##############################################################################################
+-- ####################################################################################################################
+
+do
+	local game, _, bank, module = Start({alone = true})
+	Check(not bank.IsHidden() and not module.taken and not module:HasChoice(), "on Retail the window of the game stays where it is")
+	bank.Open()
+	Check(bank.frame:IsVisible() and module.window.frame:IsVisible() and not module:CanTidy() and not bank.buy, "with everything that belongs to it")
+	local hidden = module:CreateSections()[2].hidden
+	Check(hidden(), "and there is nothing to choose")
+	Check(#game.ui.errors == 0, "no errors: " .. tostring(game.ui.errors[1]))
+end
+
+local function StartAlone(options)
+	options.forever, options.alone = true, true
+	local game, client, bank, module, bags = Start(options)
+	local ui = game.ui
+	-- What the player does. Only then may something move.
+	local function Do(func, ...)
+		bank.clicked = true
+		func(...)
+		bank.clicked = false
+	end
+	return game, client, bank, module, bags, ui, Do
+end
+
+do
+	local game, client, bank, module, bags, ui, Do = StartAlone({})
+	local env = game.env
+	local function Next() ui.Update(0) end
+	Check(module.taken and bank.IsHidden() and not module.window, "the window of the game is hidden, and nothing is made before the first visit")
+	Check(module.db.profile.x == 16, "LUIm's window stands in its place")
+	local before = bank.Snapshot()
+	local set = rawget(bank.panel, "SetBankType")
+	bank.Open()
+	local window = module.window
+	Check(window.frame:IsVisible() and bank.frame:IsShown() and not bank.frame:IsVisible() and bags.window.frame:IsVisible(), "one window, and the bags")
+	Check(module.kind == CHARACTER and Shown(module, bags):find("Iron Helm", 1, true) and window.title:GetText() == "Bank", "the own bank is in it: " .. Shown(module, bags))
+	Check(bank.frame:GetActiveBankType() == CHARACTER, "a right click in the bags puts things into it")
+	Check(bank.Snapshot() == before and rawget(bank.panel, "SetBankType") == set, "nothing that a click reads was written")
+	for _, item in ipairs(module.items) do
+		local button = bags.GetButton(item)
+		if button and button:IsVisible() then
+			ui.Click(button)
+			Check(client.used[#client.used] == item.bag .. ":" .. item.slot, "a click on an item is the one of the game")
+		end
+	end
+	Bags.CheckWindow(Check, game, window, module.db.profile)
+
+	-- Every way to leave ends the visit once.
+	bank.Close() Next() Next()
+	Check(bank.closed == 1 and not window.frame:IsVisible() and not bags.window.frame:IsVisible() and not module.kind, "Escape: " .. bank.closed)
+	bank.Return() bank.Open()
+	Check(window.frame:IsVisible(), "the next visit")
+	ui.Click(window.tools[1]) Next() Next()
+	Check(bank.closed == 2 and not window.frame:IsVisible() and not bags.window.frame:IsVisible() and not bank.frame:IsShown() and not module.left, "its button: " .. bank.closed)
+	bank.Return() bank.Open()
+	bank.Leave() Next() Next()
+	Check(bank.closed == 3 and not window.frame:IsVisible() and not bank.frame:IsShown(), "walking away: " .. bank.closed)
+	-- Bags that were open before stay open.
+	bank.Return()
+	env.ToggleAllBags() Next()
+	Check(bags.open, "the bags are open")
+	bank.Open()
+	ui.Click(window.tools[1]) Next()
+	Check(bags.open and bank.closed == 4, "and stay open after the visit")
+	env.ToggleAllBags() Next()
+	-- Should the game not close its window for any reason, the next visit is one all the same.
+	bank.Return() bank.Open()
+	bank.deaf = true
+	ui.Click(window.tools[1]) Next()
+	Check(not window.frame:IsVisible() and bank.frame:IsShown() and bank.closed == 5, "the game has not closed its window")
+	bank.Return() bank.Open()
+	Check(window.frame:IsVisible(), "the next visit is there")
+	ui.Click(window.tools[1]) Next()
+	ui.Fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 5) Next()
+	Check(not window.frame:IsVisible(), "a vendor is not one")
+	bank.Return() bank.Open()
+	bank.deaf = nil
+
+	-- Straight from here to a mailbox: the game opens the bags for that while the bank still closes.
+	bank.Close()
+	env.OpenAllBags(env.UIParent)
+	Next() Next()
+	Check(not window.frame:IsVisible() and bags.open, "the bags stay for the mailbox")
+	env.CloseAllBags(env.UIParent) Next()
+	Check(not bags.open, "and close with it")
+	-- And to a vendor of LUIm, or from one.
+	bank.Return() bank.Open()
+	local vendor = {}
+	bank.Close()
+	bags:OpenFor(vendor) Next()
+	Check(not module.open and bags.open, "a vendor keeps them too")
+	bank.Return() bank.Open()
+	bags:CloseFor(vendor)
+	Check(module.open and bags.open, "and leaves them to the bank")
+	bank.Close() Next()
+	Check(not bags.open, "the last one closes them")
+	bank.Return() bank.Open()
+
+	-- What the bags look for is here.
+	module.tab = 6
+	Check(module:ComeForward(CHARACTER, "ore") and window.search == "ore" and not module.tab, "a search leads into this window")
+	Check(not module:ComeForward(ACCOUNT, "ore"), "but not for a bank that is not there")
+	window.input:SetValue("", true) window:Search("")
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+
+	-- The places for bags.
+	client.bags[PLACES] = {size = 0, family = 0, [2] = {id = HELM}}
+	bank.Buy(CHARACTER, 3, 0)
+	ui.Fire("BANK_TABS_CHANGED", CHARACTER) Next()
+	local tabs = Tabs(module)
+	Check(#tabs == 4 and tabs[2].title == "Gear" and not tabs[2].slot, "the bank itself is no place for a bag")
+	Check(tabs[3].title == "Iron Helm" and tabs[3].slot == 2 and tabs[3].icon.texture == 200 and tabs[3].text:find("2 of 4 free", 1, true), "the bag in a place, with its room: " .. tabs[3].text)
+	Check(tabs[4].title == "Place for a bag" and tabs[4].slot == 3 and not tabs[4].icon.texture, "a place without one")
+	Check(tabs[4].edge:IsVisible() and not tabs[2].edge:IsVisible(), "which can be seen")
+	ui.Click(tabs[3])
+	Check(module.tab == 7 and #bank.picked == 0, "a click shows what is in a bag")
+	client.hand = "a bag"
+	Do(ui.Click, tabs[4])
+	Check(bank.picked[1] == 3 and module.tab == 7, "with a bag at the mouse it puts that in")
+	ui.Click(tabs[2])
+	Check(#bank.picked == 1 and module.tab == 6, "but not into the bank itself")
+	Do(ui.Run, tabs[3], "OnReceiveDrag")
+	client.hand = nil
+	Do(ui.Run, tabs[3], "OnDragStart")
+	Check(#bank.picked == 3 and bank.picked[3] == 2, "laid on it and dragged out")
+	Do(ui.Run, tabs[2], "OnDragStart")
+	Check(#bank.picked == 3, "the bank itself stays")
+	client.bags[PLACES][2].locked = true
+	ui.Fire("ITEM_LOCK_CHANGED", PLACES, 2)
+	Check(tabs[3].icon.gray and not tabs[4].icon.gray, "a bag that is being moved is gray")
+	client.bags[PLACES][2] = nil
+	client.reads = 0
+	ui.Fire("PLAYERBANKSLOTS_CHANGED", 2) Next()
+	Check(tabs[3].title == "Place for a bag" and client.reads < 4, "it is gone, and nothing else was read: " .. client.reads)
+	ui.combat = true
+	ui.Run(tabs[3], "OnDragStart")
+	Check(#bank.picked == 3 and game.printed[#game.printed]:find("Not in a fight", 1, true), "not in a fight")
+	game.EndCombat()
+	ui.Click(tabs[1])
+
+	-- Buying.
+	local buy = bank.buy
+	Check(buy:IsVisible() and buy:GetLeft() > Tabs(module)[4]:GetRight() and buy:GetTop() == Tabs(module)[4]:GetTop(), "a plus behind the places")
+	Check(buy:GetScript("OnClick") == bank.click, "its click is the one of the game")
+	ui.Click(buy)
+	Check(bank.asked == CHARACTER, "which asks for this bank")
+	for key in pairs(buy) do Check(key ~= "info" and key ~= "icon" and key ~= "edge", "nothing of LUIm is in its fields") end
+	ui.Enter(buy) ui.Leave(buy)
+	bank.next = nil
+	ui.Fire("BANK_TABS_CHANGED", CHARACTER) Next()
+	Check(not buy:IsVisible() and #Tabs(module) == 4, "nothing more to buy")
+	-- A new character has nothing, not even the first place, which is free.
+	bank.next, bank.tabs[CHARACTER] = {tabCost = 0, canAfford = true}, {}
+	ui.Fire("BANK_TABS_CHANGED", CHARACTER) Next()
+	Check(buy:IsVisible() and #Tabs(module) == 0 and window.empty:GetText():find("first one is free", 1, true), "the first place: " .. window.empty:GetText())
+	Check(buy:GetBottom() >= window.view:GetTop(), "above the items")
+	Do(function() module:Tidy() end)
+	Check(#bank.sorted == 0, "nothing to tidy")
+	bank.noTemplate = true
+	ui.Fire("BANK_TABS_CHANGED", CHARACTER) Next()
+	Check(not buy:IsVisible(), "no button without the one of the game")
+	bank.noTemplate = nil
+	env.BANK_LOCKED_REASON_BANK_DISABLED = "The bank is closed today."
+	bank.locked[CHARACTER] = 2
+	ui.Fire("BANK_TABS_CHANGED", CHARACTER) Next()
+	Check(window.empty:GetText() == "The bank is closed today.", "the words of the game for a locked bank")
+	bank.locked[CHARACTER] = 9
+	ui.Fire("BANK_TABS_CHANGED", CHARACTER) Next()
+	Check(window.empty:GetText() == "This bank cannot be used now.", "or others")
+	bank.locked[CHARACTER] = nil
+	bank.next = {tabCost = 5, canAfford = false}
+	bank.Buy(CHARACTER, 1, 8)
+	ui.Fire("BANK_TABS_CHANGED", CHARACTER) Next()
+	Check(#Tabs(module) == 2 and Tabs(module)[2].title == "Bank" and buy:IsVisible(), "a single place, and the next one")
+
+	-- Tidying.
+	local tidy = window.tools[4]
+	Check(tidy:IsVisible(), "a button to tidy")
+	Do(ui.Click, tidy)
+	Check(#bank.sorted == 1 and bank.sorted[1] == CHARACTER, "the player wants no question")
+	env.GetCVarBool = function(name) return name == "bankConfirmTabCleanUp" end
+	Do(ui.Click, tidy)
+	Check(#bank.sorted == 1, "or one")
+	local dialog = game.LUIm.UI.Dialog
+	Do(ui.Click, dialog.buttons[2].frame)
+	Check(#bank.sorted == 2, "then after a yes")
+	Do(ui.Click, tidy)
+	bank.Close() Next()
+	Check(#bank.sorted == 2 and not dialog.frame:IsVisible(), "the question ends with the visit")
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+	Check(bank.moved == 0 and bank.Snapshot() == before, "nothing else was moved, and still nothing was written")
+end
+
+-- The setting, the module, the bags, and what the client says at the bank.
+do
+	local game, client, bank, module, bags, ui = StartAlone({})
+	local function Next() ui.Update(0) end
+	local choice = module:CreateSections()[2]
+	Check(not choice.hidden() and module:CreateSections()[3].hidden(), "it can be chosen")
+	bank.Open()
+	local window = module.window
+	choice.rows[1].set("game")
+	Check(module.taken and bank.IsHidden() and window.frame:IsVisible() and bank.closed == 0, "during a visit nothing changes")
+	Check(module.db.profile.x == 16, "and the window stays where it is")
+	bank.Close() Next()
+	Check(module.db.profile.x == 640, "from now on it stands beside the other one")
+	Check(not module.taken and not bank.IsHidden() and bank.frame:GetFrameLevel() == 7 and bank.frame:GetFrameStrata() == "MEDIUM", "it is back in its place")
+	bank.Return() bank.Open()
+	Check(bank.frame:IsVisible() and window.frame:IsVisible() and not window.tools[4]:IsVisible() and not (bank.buy and bank.buy:IsVisible()), "both, each with what belongs to it")
+	choice.rows[1].set("luim")
+	Check(not bank.IsHidden() and bank.frame:IsVisible() and module.db.profile.x == 640, "and again not during a visit")
+	bank.Close() Next()
+	Check(bank.IsHidden() and bank.closed == 2 and module.db.profile.x == 16, "hidden again")
+	module.db.profile.x = 3
+	for _, row in ipairs(bags.CreatePositionSection(module).rows) do if row.kind == "buttons" then row.buttons[1].onClick() end end
+	Check(module.db.profile.x == 16, "the position is back")
+	game.LUIm.db:SetProfile("Other")
+	Check(module.db.profile.x == 16, "in another profile it stands there too")
+	game.LUIm.db:SetProfile("Default")
+	module.db.profile.x = 77
+	choice.rows[1].set("game") choice.rows[1].set("luim")
+	Check(module.db.profile.x == 77, "where the player has put it, it stays")
+
+	-- Off during a visit: without LUIm's window there would be none.
+	bank.Return() bank.Open()
+	module:SetEnabled(false) Next()
+	Check(bank.closed == 3 and not window.frame:IsVisible() and not bank.IsHidden() and not bank.frame:IsShown(), "turned off the visit is over, and the window of the game is back")
+	bank.Return() bank.Open()
+	Check(bank.frame:IsVisible() and not window.frame:IsVisible(), "at the next one")
+	module:SetEnabled(true) Next()
+	Check(window.frame:IsVisible() and bank.frame:IsVisible() and not module.taken, "on again it waits")
+	bank.Close() Next()
+	Check(module.taken, "for the end of the visit")
+	bank.Return() bank.Open()
+	bags:SetEnabled(false) Next() Next()
+	Check(not module.taken and not bank.IsHidden() and not window.frame:IsVisible(), "without the bags of LUIm there is the window of the game")
+	bags:SetEnabled(true) Next()
+	Check(module.taken, "and with them it is hidden")
+
+	-- Off in a fight: the window of the game cannot be given back, and there is none for this visit.
+	bank.Return()
+	local closed = bank.closed
+	ui.combat = true
+	module:SetEnabled(false)
+	bank.Open()
+	Check(module.taken and not window.frame:IsVisible(), "no window")
+	bank.Close() Next()
+	Check(bank.closed == closed + 1, "but the visit is ended")
+	bank.Return() bank.Open()
+	game.EndCombat() Next()
+	Check(bank.closed == closed + 2 and not module.taken and not bank.IsHidden() and not bank.frame:IsShown(), "after the fight the window of the game is back for the next one")
+	module:SetEnabled(true) Next()
+	Check(module.taken, "on again")
+
+	-- In a fight.
+	bank.Return()
+	ui.combat = true
+	module.db.profile.window = "game"
+	module:Update()
+	Check(module.taken and bank.IsHidden(), "in a fight it is not moved")
+	bank.Open()
+	Check(window.frame:IsVisible(), "a visit in a fight")
+	game.EndCombat()
+	Check(module.taken, "during a visit the end of the fight changes nothing")
+	bank.Close() Next()
+	Check(not module.taken, "after it")
+	module.db.profile.window = "luim"
+	module:Update()
+	Check(module.taken and #ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+
+	-- The client has a bank of the warband after all.
+	bank.Return()
+	bank.warband = true
+	bank.Open()
+	Check(window.frame:IsVisible() and bank.IsHidden(), "this visit goes on")
+	bank.Close() Next()
+	bank.warband = nil -- away from the bank it does not say so
+	Check(not module.taken and not bank.IsHidden() and choice.hidden(), "from the next one on there are both")
+	Check(#ui.errors == 0 and bank.moved == 0, "no errors: " .. tostring(ui.errors[1]))
+end
+
+-- The first visit in a fight: here LUIm's window is the only one.
+do
+	local game, _, bank, module, bags, ui = StartAlone({})
+	ui.combat = true
+	bank.Open()
+	Check(module.window.frame:IsVisible() and #ui.errors == 0, "it opens, without the items")
+	game.EndCombat() ui.Update(0)
+	Check(Shown(module, bags):find("Iron Helm", 1, true), "they come after the fight")
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+end
+-- Another addon for bags.
+do
+	local _, _, bank, module = StartAlone({prepare = function(client) client.addons.BetterBags = true end})
+	Check(not module.taken and not bank.IsHidden(), "with another addon for bags the window of the game is left alone")
+	bank.Open()
+	Check(bank.frame:IsVisible() and bank.closed == 0, "and is there")
 end
 
 print("Bank checks passed: " .. passed)

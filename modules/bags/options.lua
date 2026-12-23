@@ -27,7 +27,7 @@ end
 
 local function ResetPosition(module)
 	-- The place in the layout that was installed, or else the default.
-	local place = LUIm:GetLayoutSettings(module, LUIm.db.profile.layout or "")
+	local place = module.GetDefaultPlace and module:GetDefaultPlace() or LUIm:GetLayoutSettings(module, LUIm.db.profile.layout or "")
 	local settings = module.db.profile
 	settings.point, settings.x, settings.y = place.point, place.x, place.y
 	module:Update()

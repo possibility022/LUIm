@@ -447,17 +447,11 @@ function Vendor:OpenWindow()
 	self:Refresh(true)
 	self.PlaySound("IG_CHARACTER_INFO_OPEN")
 	-- The window of the game would open them. LUIm opens its own only.
-	if not Bags.open then
-		Bags:SetOpen(true)
-		self.visit.bags = Bags.open
-	else
-		Bags:ShowOwn()
-	end
+	Bags:OpenFor(self)
 end
 
 --- The visit is over. Also what the window of the game does when it closes.
----@param visit LUImVendorVisit
-function Vendor:CloseWindow(visit)
+function Vendor:CloseWindow()
 	if not self.open then return end
 	self.open, self.list = nil, nil
 	for event in pairs(EVENTS) do self:UnregisterEvent(event) end
@@ -467,5 +461,5 @@ function Vendor:CloseWindow(visit)
 	-- The question whether something is given back for what it has cost belongs to the vendor.
 	if _G.StaticPopup_Visible("CONFIRM_REFUND_TOKEN_ITEM") then _G.StaticPopup_Hide("CONFIRM_REFUND_TOKEN_ITEM") end
 	self.PlaySound("IG_CHARACTER_INFO_CLOSE")
-	if visit.bags and Bags.open then Bags:CloseGame() end
+	Bags:CloseFor(self)
 end

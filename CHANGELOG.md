@@ -41,8 +41,9 @@
   those of the auction house with the addon Auctionator, or else of a vendor. With a search, your money, and a button that lets the game tidy the
   real bags. While another addon shows the bags, such as BetterBags, LUIm leaves them alone; a button in the settings and a choice in the installer turn that addon off
   for the character and reload the interface.
-- Bank: all tabs in one window like the one of the bags, with groups, orders and a search, beside the window of the game. It shows the bank you have open there, your
-  own or that of the warband.
+- Bank: all tabs in one window like the one of the bags, with groups, orders and a search. In WoW: Forever it is the only window at the bank, with places for
+  your bags, buying the next one and tidying; a setting brings the window of the game back. On Retail it is beside that window and shows the bank you have open there,
+  your own or that of the warband.
 - All items: the tooltip of an item says how many you carry, how many are in the bank and which other characters have some. The window of the bags shows the bank from anywhere and the
   bags, bank, worn items and money of your other characters, and its search says how much there is elsewhere, and where. It opens with `/luim items` too, also beside other addons for bags.
   Characters can be forgotten, and remembering can be turned off.

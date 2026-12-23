@@ -83,7 +83,9 @@ modules\bags\game.lua
 modules\bags\lists.lua
 modules\bags\options.lua
 modules\bank\bank.lua
+modules\bank\places.lua
 modules\bank\window.lua
+modules\bank\game.lua
 modules\bank\options.lua
 modules\vendor\vendor.lua
 modules\vendor\goods.lua

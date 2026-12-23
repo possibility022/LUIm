@@ -20,7 +20,6 @@ local C_Timer, ipairs, issecretvalue = C_Timer, ipairs, issecretvalue
 
 ---@class LUImVendorVisit @ one for each time a vendor is opened; what is delayed asks whether it is still the same
 ---@field skip boolean @ the player held Shift: nothing happens by itself
----@field bags boolean? @ LUIm opened the bags for it
 ---@field work table? @ see automatic.lua
 
 ---@class LUImVendor : LUImModule
@@ -96,7 +95,7 @@ function Vendor:EndVisit()
 	if not visit then return end
 	self.visit = nil
 	self:FinishWork(visit)
-	self:CloseWindow(visit)
+	self:CloseWindow()
 end
 
 --- The player closes the vendor. The hidden window of the game cannot end the visit, so LUIm has to say it, once.
