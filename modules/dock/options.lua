@@ -10,10 +10,16 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local Dock = LUIm:GetModule("Dock") ---@type LUImDock
 
-local format, ipairs = string.format, ipairs
+local floor, format, ipairs = math.floor, string.format, ipairs
 
 local DIRECTIONS = {
 	{value = "auto", text = L["Automatic"]}, {value = "row", text = L["Row"]}, {value = "column", text = L["Column"]},
+}
+
+-- The arrangements of a bar that are ready made, and a place of its own.
+local PLACES = {
+	{value = "below", text = L["Below the minimap"]}, {value = "above", text = L["Above the minimap"]}, {value = "top", text = L["Line at the top of the screen"]},
+	{value = "dock", text = L["Below the dock"]}, {value = "free", text = L["Own place"]}, {value = "off", text = L["Off"]},
 }
 
 -- What the last sections are about.
@@ -26,7 +32,11 @@ local function GetChosenBar()
 	return bars[chosenBar], chosenBar
 end
 
-local function GetBarName(index) return index == 1 and L["Dock"] or format(L["Bar %d"], index - 1) end
+local function GetBarName(index)
+	if index == 1 then return L["Dock"] end
+	local bar = Dock:GetArrangement().bars[index]
+	return format(bar.follow and bar.to == "off" and L["Bar %d (off)"] or L["Bar %d"], index - 1)
+end
 
 local function GetBars()
 	local items = {}
@@ -103,7 +113,7 @@ local function CreateBarSections()
 	local function IsDock() return select(2, GetChosenBar()) == 1 end
 	local function Get(key) return function() return GetChosenBar()[key] end end
 	local function Set(key) return function(value) Dock:SetBar(select(2, GetChosenBar()), key, value) end end
-	-- Where the bar really is while it follows the dock.
+	-- Where the bar really is while it follows something.
 	local function GetPlace(axis)
 		return function()
 			local bar, index = GetChosenBar()
@@ -131,6 +141,18 @@ local function CreateBarSections()
 		Row("dropdown", L["Bar"], {items = GetBars, hidden = Shown,
 			get = function() return (select(2, GetChosenBar())) end,
 			set = function(index) chosenBar = index Refresh() end}),
+		Row("dropdown", L["Place"], {items = PLACES,
+			desc = L["At the minimap the bar is as wide as the map and goes with it; without the minimap of LUIm it is at the dock. If there is no room on one side, it is on the other. \"Own place\" is where it is now, and can also be reached by dragging the bar while you arrange."],
+			get = function()
+				local bar = GetChosenBar()
+				return bar.follow and bar.to or "free"
+			end,
+			set = function(place)
+				local bar, index = GetChosenBar()
+				-- For a place of its own it stays where it is.
+				if place ~= "free" then Dock:SetBarTo(index, place) elseif bar.follow then Dock:SetBarPlace(index, "x", floor(GetPlace("x")() + 0.5)) end
+				Refresh()
+			end}),
 		Row("dropdown", L["Order"], {items = GetEntries, hidden = Shown, desc = L["Choose an entry of this bar and move it."],
 			get = GetChosenEntry, set = function(id) chosenEntry = id end}),
 		{kind = "buttons", buttons = {
@@ -145,13 +167,6 @@ local function CreateBarSections()
 		Row("toggle", L["Only under the mouse"], {desc = L["The bar is invisible until the mouse is there."], get = Get("hover"), set = Set("hover")}),
 		Row("toggle", L["Lock position"], {desc = L["The bar has no handle while you arrange with the mouse. Its entries can still be moved."],
 			get = Get("locked"), set = Set("locked")}),
-		Row("toggle", L["Follow the dock"], {desc = L["The bar is below the dock, or above it when the dock is in the lower half of the screen."],
-			get = Get("follow"), set = function(follow)
-				local bar, index = GetChosenBar()
-				-- Without the dock it stays where it is.
-				if follow then Dock:SetBar(index, "follow", true) else Dock:SetBarPlace(index, "x", GetPlace("x")() or bar.x) end
-				Refresh()
-			end}),
 		Row("slider", L["Horizontal"], {min = -2500, max = 2500, step = 1, get = GetPlace("x"), set = SetPlace("x")}),
 		Row("slider", L["Vertical"], {min = -1500, max = 1500, step = 1, get = GetPlace("y"), set = SetPlace("y")}),
 		{kind = "buttons", hidden = IsDock, buttons = {{text = L["Remove Bar"], tooltip = L["Its entries go back to the dock."],

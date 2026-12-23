@@ -65,7 +65,8 @@ function LUIm:SetLayout(id)
 end
 
 --- What the modules need on the screen. A module tells it with `info.getAreas(add, settings)`: it calls `add(title, left, bottom, right, top)`
---- in units of UIParent from the bottom left, and leaves out what has no place.
+--- in units of UIParent from the bottom left, and leaves out what has no place. What stands beside another module gets the settings of that one
+--- with the third argument, `getSettings(module)`.
 ---@param isWanted fun(module: LUImModule): boolean
 ---@param getSettings fun(module: LUImModule): table
 ---@return table[] areas @ {title, left, bottom, right, top}
@@ -75,7 +76,7 @@ function LUIm:GetAreas(isWanted, getSettings)
 		if left then areas[#areas + 1] = {title = title, left = left, bottom = bottom, right = right, top = top} end
 	end
 	for _, module in ipairs(self.modules) do
-		if module.info.getAreas and isWanted(module) then self.Call(module.info.getAreas, Add, getSettings(module)) end
+		if module.info.getAreas and isWanted(module) then self.Call(module.info.getAreas, Add, getSettings(module), getSettings) end
 	end
 	return areas
 end

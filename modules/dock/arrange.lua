@@ -12,11 +12,12 @@ local L = LUIm.L
 local UI = LUIm.UI
 local Dock = LUIm:GetModule("Dock") ---@type LUImDock
 
-local CreateFrame, InCombatLockdown, ipairs, pairs = CreateFrame, InCombatLockdown, ipairs, pairs
+local CreateFrame, InCombatLockdown, ipairs, max, min, pairs = CreateFrame, InCombatLockdown, ipairs, math.max, math.min, pairs
 
 local HANDLE = 16 -- how wide the handle of a bar is
 local MARGIN = 4 -- how far beside a bar an entry still falls on it
 local MARKER = 3 -- the line where an entry would go
+local EPSILON = 0.01
 local ABOVE = 10 -- frame levels of what can be used above of what is only covered
 
 -- ####################################################################################################################
@@ -54,11 +55,14 @@ local function FindTarget(x, y)
 		if frame:IsShown() then left, bottom, width, height = GetRect(frame) end
 		if width > 0 and x >= left - MARGIN and x <= left + width + MARGIN and y >= bottom - MARGIN and y <= bottom + height + MARGIN then
 			target = i
+			y = max(bottom, min(bottom + height, y)) -- a little beside the bar it is still in its first or last row
 			local last
 			for _, cell in ipairs(frame.cells) do
 				if cell ~= dragged then
 					local middleX, middleY = GetMiddle(cell)
-					if frame.column and y > middleY or not frame.column and x < middleX then
+					local _, cellBottom, _, cellHeight = GetRect(cell)
+					local inRow = y >= cellBottom - EPSILON and x < middleX or y > cellBottom + cellHeight + EPSILON
+					if frame.column and y > middleY or not frame.column and inRow then
 						before = cell.info.id
 						return ShowMarker(cell, frame.column and "TOP" or "LEFT", frame.column)
 					end
@@ -171,11 +175,17 @@ local function CreateCover(cell)
 	return cover
 end
 
+-- The middle of a bar. Of a line along the screen it is the one of its entries.
+local function GetBarMiddle(frame)
+	local x, y = GetMiddle(frame)
+	return frame.line and x + frame.middle or x, y
+end
+
 -- The handle is a mover of its own beside the bar, or behind it where there is no room before it.
 local function CreateHandle(index)
 	local frame = Dock.bars[index]
 	local handle = CreateFrame("Frame", nil, frame)
-	handle.mover = LUIm:CreateMover(handle, function() return GetMiddle(frame) end, function(x, y) Dock:MoveBar(index, x, y) end)
+	handle.mover = LUIm:CreateMover(handle, function() return GetBarMiddle(frame) end, function(x, y) Dock:MoveBar(index, x, y) end)
 	handle.mover.text:SetText(index - 1) -- the number it has in the settings
 	return handle
 end
@@ -185,7 +195,13 @@ local function PlaceHandle(frame)
 	local left, bottom, _, height = GetRect(frame)
 	local size = HANDLE * frame:GetScale()
 	handle:ClearAllPoints()
-	if frame.column then
+	if frame.line then
+		-- Before or behind its entries, which begin somewhere on it.
+		local cells = frame.cells
+		local ahead = cells[1].x >= HANDLE
+		handle:SetPoint(ahead and "RIGHT" or "LEFT", cells[ahead and 1 or #cells], ahead and "LEFT" or "RIGHT", 0, 0)
+		handle:SetSize(HANDLE, frame:GetHeight())
+	elseif frame.column then
 		local above = bottom + height + size <= UIParent:GetHeight()
 		handle:SetPoint(above and "BOTTOM" or "TOP", frame, above and "TOP" or "BOTTOM", 0, 0)
 		handle:SetSize(frame:GetWidth(), HANDLE)

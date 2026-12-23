@@ -31,12 +31,9 @@ local Map = LUIm:NewModule("Minimap", {
 		compact = {point = "BOTTOMRIGHT", x = -35, y = 48},
 	},
 	getAreas = function(add, settings)
+		local left, bottom, right, top = LUIm:GetModule("Minimap"):GetPlaceOf(settings)
 		local outside = settings.corners and CORNERS or 0
-		local x, y = KeepOnScreen(settings.point, settings.x, settings.y, settings.size, settings.size)
-		local fromLeft, fromBottom = LUIm.GetFractions(settings.point)
-		local left = fromLeft * (UIParent:GetWidth() - settings.size) + x
-		local bottom = fromBottom * (UIParent:GetHeight() - settings.size) + y
-		add(L["Minimap"], left - outside, bottom - outside, left + settings.size + outside, bottom + settings.size + outside)
+		add(L["Minimap"], left - outside, bottom, right + outside, top)
 	end,
 	drawLayout = function(canvas, settings)
 		local scale = canvas.scale
@@ -96,6 +93,24 @@ local function GetPlace()
 	return KeepOnScreen(settings.point, settings.x, settings.y, settings.size, settings.size)
 end
 
+--- Where the map is with these settings, for what stands above or below it: the neon corners are part of the height, but not of the width.
+---@param settings table
+---@return number left, number bottom, number right, number top @ in units of UIParent from the bottom left
+function Map:GetPlaceOf(settings)
+	local size, outside = settings.size, settings.corners and CORNERS or 0
+	local x, y = KeepOnScreen(settings.point, settings.x, settings.y, size, size)
+	local fromLeft, fromBottom = LUIm.GetFractions(settings.point)
+	local left, bottom = fromLeft * (UIParent:GetWidth() - size) + x, fromBottom * (UIParent:GetHeight() - size) + y
+	return left, bottom - outside, left + size, bottom + size + outside
+end
+
+--- The same for the map as it is now. Nothing while the game has it. The callback MinimapChanged tells when this is something else.
+function Map:GetArea()
+	if self.taken then return self:GetPlaceOf(self.db.profile) end
+end
+
+local function Announce() LUIm.callbacks:Fire("MinimapChanged") end
+
 --- Put the map where the settings say, but never off the screen. What is saved stays.
 function Map:Place()
 	local point = self.db.profile.point
@@ -110,6 +125,7 @@ local function Move(x, y)
 	if x == settings.x and y == settings.y then return end
 	settings.x, settings.y = x, y
 	Map:Place()
+	Announce()
 end
 
 --- Show the cover the map is dragged with while it is unlocked, and not in combat.
@@ -124,7 +140,10 @@ local function Arrange()
 	local self = Map
 	self.waiting = nil
 	if not self.enabled then
-		if self.taken then self:GiveBack() end
+		if self.taken then
+			self:GiveBack()
+			Announce()
+		end
 		return
 	end
 	if not self.taken and not self:Take() then return end
@@ -136,6 +155,7 @@ local function Arrange()
 	self:ArrangeTexts()
 	self:Paint()
 	self:UpdateMover()
+	Announce()
 end
 
 --- Bring everything up to date, after the fight if there is one.

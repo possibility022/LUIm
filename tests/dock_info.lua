@@ -1089,13 +1089,18 @@ do
 	Row("Bar").set(1)
 	Check(Row("Direction").hidden() and Items(Row("Order")) == "Free bag slots,Durability,Mail", "the dock has only an order")
 	Row("Bar").set(2)
-	Check(not Row("Direction").hidden() and Row("Follow the dock").get() and Near(Row("Vertical").get(), -38), "the place it has below the dock: " .. Row("Vertical").get())
-	Row("Follow the dock").set(false)
-	Check(not Row("Follow the dock").get() and Row("Vertical").get() == -38 and Row("Horizontal").get() == 0, "it stays there")
+	Check(not Row("Direction").hidden() and Row("Place").get() == "below" and Near(Row("Vertical").get(), -38), "without the map, the place it has below the dock: " .. Row("Vertical").get())
+	Row("Place").set("free")
+	Check(Row("Place").get() == "free" and Row("Vertical").get() == -38 and Row("Horizontal").get() == 0, "it stays there")
 	Row("Vertical").set(-300)
 	Check(Near(dock.bars[2]:GetTop(), game.env.UIParent:GetHeight() - 300), "moved by a number")
-	Row("Follow the dock").set(true)
-	Check(Near(Row("Vertical").get(), -38), "and follows again")
+	Row("Place").set("dock")
+	Check(Near(Row("Vertical").get(), -38) and Saved(game).arrangement.bars[2].to == "dock", "and follows again")
+	Row("Place").set("off")
+	Check(not dock.bars[2]:IsVisible() and not dock.entriesById.performance.running and Items(Row("Bar")) == "Dock,Bar 1 (off)", "off, and it says so")
+	Check(Items(Row("Order")) == "Frames and latency,Saved instances", "its entries are kept")
+	Row("Place").set("below")
+	Check(List(dock, 2) == "performance instances", "and come back")
 	for _, change in ipairs({{"Direction", "column"}, {"Size", 1.2}, {"Space between the entries", 3}, {"Background", false}, {"Only under the mouse", true}, {"Lock position", true}}) do
 		Row(change[1]).set(change[2])
 		Check(Row(change[1]).get() == change[2], change[1])
@@ -1141,6 +1146,154 @@ do
 	Check(#game.ui.errors == 0, game.ui.errors[1])
 	dock:SetEnabled(true)
 	Check(List(dock, 3) == "gold" and dock.bars[3]:GetScale() == 2, "the settings count later")
+end
+
+-- ##### Beside the Map ###############################################################################################
+-- The map of LUIm with a stand-in for the one of the game; the real one is in tests/minimap.lua.
+local function AddMap(game, changes)
+	local map = game.LUIm:GetModule("Minimap")
+	for key, value in pairs(changes or {}) do map.db.profile[key] = value end
+	map.taken = true
+	game.LUIm.callbacks:Fire("MinimapChanged")
+	return map
+end
+-- Rows without gaps, each as wide as the bar, and nothing cut off.
+local function CheckRows(dock, index, width, rows, why)
+	local frame = dock.bars[index]
+	local scale, space, y, right = frame:GetScale(), frame.settings.space, 0, nil
+	local count = 0
+	for i, cell in ipairs(frame.cells) do
+		if right and Near(right, frame:GetRight()) then y, right = y + 26 + space, nil end
+		if not right then count = count + 1 end
+		Check(Near(cell:GetLeft(), right and right + space or frame:GetLeft()) and Near(frame:GetTop() - cell:GetTop(), y), why .. ": in its place, " .. i)
+		Check(cell:GetWidth() >= cell.need - 0.01 or Near(cell:GetWidth(), frame:GetWidth()), why .. ": wide enough")
+		Check(cell.separator:IsShown() == (right ~= nil), why .. ": lines only between them")
+		right = cell:GetRight()
+	end
+	Check(Near(right, frame:GetRight()) and count == rows and Near(frame:GetHeight(), y + 26), why .. ": all rows are full: " .. count)
+	Check(Near(frame:GetWidth() * scale, width), why .. ": as wide as the map: " .. frame:GetWidth() * scale)
+end
+do
+	local game, dock = Start()
+	local ui, LUIm = game.ui, game.LUIm
+	local screen, height = game.env.UIParent:GetWidth(), game.env.UIParent:GetHeight()
+	local map = AddMap(game)
+	local bar = dock.bars[2]
+	Check(not Saved(game).arrangement, "by default, nothing is saved")
+	CheckRows(dock, 2, 250, 1, "below the map")
+	Check(Middling(bar:GetRight(), screen - 8) and Middling(bar:GetTop(), height - 258 - 12), "below its neon corners")
+	map.db.profile.corners = false
+	LUIm.callbacks:Fire("MinimapChanged")
+	Check(Middling(bar:GetTop(), height - 258 - 6), "without them nearer")
+	AddMap(game, {size = 170, corners = true})
+	CheckRows(dock, 2, 170, 2, "a small map")
+	dock.db.profile.scale = 1.3
+	dock:Update()
+	CheckRows(dock, 2, 170, 3, "a scale")
+	dock.db.profile.scale = 1
+	dock:SetBar(2, "space", 4)
+	CheckRows(dock, 2, 170, 2, "with space")
+	dock:SetBar(2, "space", 0)
+	dock:SetBar(2, "direction", "column")
+	CheckRows(dock, 2, 170, 3, "as a column")
+	dock:SetBar(2, "direction", "auto")
+
+	-- The side.
+	AddMap(game, {size = 250})
+	dock:SetBarTo(2, "above")
+	Check(Middling(bar:GetTop(), height - 270), "no room above a map at the top: " .. bar:GetTop())
+	AddMap(game, {point = "BOTTOMRIGHT", x = -35, y = 48})
+	Check(Middling(bar:GetBottom(), 48 + 250 + 12) and Middling(bar:GetRight(), screen - 35), "above it")
+	dock:SetBarTo(2, "below")
+	Check(Middling(bar:GetTop(), 48 - 12), "below it")
+	AddMap(game, {y = 20})
+	Check(Middling(bar:GetBottom(), 20 + 250 + 12), "no room below")
+	AddMap(game, {point = "CENTER", x = 0, y = 0})
+	dock:MoveEntry("gold", "new")
+	dock:SetBarTo(3, "below")
+	Check(Middling(bar:GetTop(), height / 2 - 125 - 12) and Middling(dock.bars[3]:GetTop(), bar:GetBottom() - 6), "two of them")
+
+	-- What it takes on the screen, with the map where a layout puts it.
+	local function Area(layout)
+		local found
+		for _, area in ipairs(LUIm:GetAreas(function(module) return module == dock end, function(module)
+			return layout and LUIm:GetLayoutSettings(module, layout) or module.db.profile
+		end)) do found = found or area.right - area.left == 250 and area end
+		return found
+	end
+	Check(Middling(Area().top, height / 2 - 137) and Middling(Area("compact").top, 36) and Middling(Area("lui").right, screen - 8), "what it needs: " .. Area("compact").top)
+
+	-- Without the map it goes to the dock; one that was saved for the dock never leaves it.
+	map.taken = false
+	LUIm.callbacks:Fire("MinimapChanged")
+	Check(Near(bar:GetTop(), dock.frame:GetBottom() - 6), "without the map")
+	CheckBar(dock, 2, false, "without the map")
+	Check(#ui.errors == 0, ui.errors[1])
+end
+do
+	local game, dock = Start({savedVariables = {profileKeys = {}, namespaces = {Dock = {profiles = {Default = {arrangement = {
+		bars = {{entries = {"bags"}}, {entries = {"gold"}, follow = true}, {entries = {"mail"}, follow = false, point = "CENTER", x = 5, y = 7}}, off = {}}}}}}}})
+	AddMap(game)
+	Check(Near(dock.bars[2]:GetTop(), dock.frame:GetBottom() - 6) and dock:GetArrangement().bars[2].to == "dock", "a saved bar stays at the dock")
+	Check(Middling(dock.bars[3]:GetTop(), game.env.UIParent:GetHeight() / 2 + 7 + 13), "or at its own place")
+	Check(List(dock, 2):find("^gold") and #dock.bars == 3, "and entries that are new there go to it")
+end
+
+-- ##### A Line at the Top ############################################################################################
+do
+	local game, dock = Start()
+	local ui, screen, height = game.ui, game.env.UIParent:GetWidth(), game.env.UIParent:GetHeight()
+	local bar = dock.bars[2]
+	local cells = bar.cells
+	local function CheckLine(why)
+		cells = bar.cells
+		Check(Near(bar:GetWidth(), screen) and Near(bar:GetHeight(), 16) and Near(bar:GetTop(), height) and Near(bar:GetLeft(), 0), why .. ": along the top")
+		for i, cell in ipairs(cells) do
+			Check(Near(cell:GetHeight(), 16) and Near(cell:GetWidth(), cell.need) and (i == 1 or Near(cell:GetLeft(), cells[i - 1]:GetRight())), why .. ": in a row")
+		end
+	end
+	dock:SetBarTo(2, "top")
+	CheckLine("at the top")
+	Check(bar:GetFrameStrata() == "BACKGROUND" and cells[3]:GetRight() <= dock.frame:GetLeft() - 5 and cells[1]:GetLeft() >= 0, "beside the dock")
+	AddMap(game, {size = 400, point = "TOPLEFT", x = 20})
+	Check(cells[1]:GetLeft() >= dock.frame:GetRight() + 5 and cells[3]:GetRight() <= screen, "on its other side if the map is there")
+	dock.db.profile.y = -200
+	dock:Place()
+	CheckLine("alone")
+	Check(math.abs(cells[1]:GetLeft() + cells[3]:GetRight() - screen) <= 2, "in the middle if the dock is not there")
+	-- It can still be dragged away.
+	dock:SetArranging(true)
+	Check(bar.handle.mover:IsVisible() and Near(bar.handle:GetRight(), cells[1]:GetLeft()), "a handle before its entries")
+	local x, y = bar.handle.mover.get()
+	Check(math.abs(x - screen / 2) <= 1 and Near(y, height - 8), "it is dragged by their middle")
+	dock:MoveBar(2, 600, 300)
+	Check(Near(bar:GetHeight(), 26) and bar:GetFrameStrata() == "MEDIUM" and bar:GetWidth() < 400 and dock:GetArrangement().bars[2].follow == false, "a usual bar again")
+	dock:SetArranging(false)
+	dock:SetBarTo(2, "top")
+	dock:SetBarPlace(2, "y", -50)
+	Check(math.abs(bar:GetLeft() + bar:GetWidth() / 2 - screen / 2) <= 1 and Middling(bar:GetTop(), height - 50), "a place by a number")
+	Check(#ui.errors == 0, ui.errors[1])
+end
+
+-- ##### Arranging in Rows ############################################################################################
+do
+	local game, dock = Start()
+	AddMap(game, {size = 170, point = "CENTER", x = 0, y = 0})
+	dock:SetArranging(true)
+	local ui, cells = game.ui, dock.bars[2].cells
+	local function DropAt(cell, x, y)
+		ui.cursor = {x, y}
+		cell.cover:GetScript("OnDragStart")(cell.cover)
+		cell.cover:GetScript("OnDragStop")(cell.cover)
+	end
+	local second = cells[2]
+	Check(second:GetTop() < cells[1]:GetBottom() + 0.01, "the second entry is in the second row")
+	DropAt(cells[3], second:GetLeft() + 1, second:GetBottom() + 13)
+	Check(List(dock, 2) == "gold instances performance", "to the start of the second row: " .. List(dock, 2))
+	cells = dock.bars[2].cells
+	DropAt(cells[3], cells[1]:GetLeft() + 1, cells[1]:GetTop() + 2)
+	Check(List(dock, 2) == "performance gold instances", "to the start of the first one, a little above it: " .. List(dock, 2))
+	Check(#ui.errors == 0, ui.errors[1])
 end
 
 print("Dock information checks passed: " .. passed)

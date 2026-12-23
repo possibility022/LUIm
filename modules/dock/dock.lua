@@ -564,6 +564,7 @@ function Dock:OnEnable()
 	self:WatchPeople()
 	LUIm.RegisterCallback(self, "ColorsChanged", "OnColorsChanged")
 	LUIm.RegisterCallback(self, "ModulesChanged", "Update")
+	LUIm.RegisterCallback(self, "MinimapChanged", "OnMinimapChanged")
 	self.frame:Show()
 	if self.arranged then self:SetBarsShown(true) end -- in combat they have their old form until the end
 	self:Update()

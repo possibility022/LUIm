@@ -275,6 +275,15 @@ for _, forever in ipairs({false, true}) do
 			Check(text:find("everything fits", 1, true) and not text:find("overlap", 1, true) or text:find("With \"Set up only", 1, true) and text:find("%w+\": everything fits"), id .. " is said to fit " .. layout .. ": " .. text)
 			Check(LUIm.db.profile.layout == layout and game.bartender.db:GetCurrentProfile() == "LUIm Mine", "it is installed in the copy")
 			local bars = CheckPlaces(id, layout)
+			-- The bar with information goes to the map when that is there. The page knows it before, wherever the map is now.
+			local map, dock = LUIm:GetModule("Minimap"), LUIm:GetModule("Dock")
+			map.taken = true
+			game.env.GetMoney = function() return 12345 end -- so that there is something on it
+			dock:Update()
+			Check(dock.bars[2]:IsShown() and dock.bars[2].settings.to == "below" and Near(dock.bars[2]:GetWidth() * dock.bars[2]:GetScale(), 250), "the bar is at the map")
+			CheckPlaces(id, layout)
+			installer.window:RefreshPage()
+			Check(not game.Fit():find("Dock", 1, true), "and the page finds it free: " .. game.Fit())
 			actionbars = game.bartender.db:GetNamespace("ActionBars").profile.actionbars
 			for _, bar in ipairs({1, 3, 4, 5, 6, 13}) do Check(actionbars[bar].padding == 5 and actionbars[bar].WoW10Layout, "with the space") end
 			Check(actionbars[3].fadeout == (id ~= "few") and actionbars[2].enabled == false, "columns that are always there, and no bar that was off")
@@ -386,32 +395,32 @@ Check(Near(raid.right, 1891.5) and Near(raid.bottom, 40.5) and Near(raid.left, 1
 game, LUIm, installer, unitframes = Start()
 units = unitframes.db.profile.units
 game.SetUp("few")
-Check(units.boss.x == -221 and units.arena.x == -346 and unitframes.frames.boss[1]:GetRight() == 1920 - 221, "bosses and arena enemies stand left of the four columns")
+Check(units.boss.x == -209 and units.arena.x == -334 and unitframes.frames.boss[1]:GetRight() == 1920 - 209, "bosses and arena enemies stand left of the four columns")
 Check(units.boss.y == -250 and units.player.x == -200 and units.raid.x == -28.5, "nothing else moves")
 game.SetUp("blocks")
-Check(units.boss.x == -78 and units.arena.x == -203, "with one column they move from their own place, not from the last one")
+Check(units.boss.x == -76 and units.arena.x == -201, "with one column they move from their own place, not from the last one")
 game.SetUp("few")
 game.SetUp("few")
-Check(units.boss.x == -221, "twice does not move them twice")
+Check(units.boss.x == -209, "twice does not move them twice")
 
 -- A place set by hand.
 units.boss.x, units.boss.y = -500, -300
 game.SetUp("rows")
-Check(units.boss.x == -500 and units.boss.y == -300 and units.arena.x == -298, "a place that was set by hand meanwhile stays")
+Check(units.boss.x == -500 and units.boss.y == -300 and units.arena.x == -290, "a place that was set by hand meanwhile stays")
 game, LUIm, installer, unitframes = Start()
 units = unitframes.db.profile.units
 units.boss.x, units.arena.point, units.arena.x = -30, "LEFT", 100
 game.SetUp("few")
-Check(units.boss.x == -226 and units.arena.x == 100, "only what the columns would cover moves")
+Check(units.boss.x == -214 and units.arena.x == 100, "only what the columns would cover moves")
 local mine = game.bartender.db
 mine:SetProfile("Mine")
 game.ui.Update(1)
 Check(units.boss.x == -30 and LUIm.db.profile.movedForBars == false and unitframes.frames.boss[1]:GetRight() == 1890, "with the old profile in Bartender4 it is back where the player had it")
 mine:SetProfile("LUIm Mine")
-Check(units.boss.x == -226, "and moves again with the copy")
+Check(units.boss.x == -214, "and moves again with the copy")
 units.boss.y = -260
 mine:SetProfile("Mine")
-Check(units.boss.x == -226 and units.boss.y == -260, "but not when the player moved it since")
+Check(units.boss.x == -214 and units.boss.y == -260, "but not when the player moved it since")
 
 -- The layout replaces the settings of LUIm, while the bars stay.
 game, LUIm, installer, unitframes = Start()
@@ -421,7 +430,7 @@ local updates = game.bartender.updates
 text = game.Install("compact")
 units = unitframes.db.profile.units
 Check(text:find("overlap", 1, true) and text:find("Minimap", 1, true), "that the columns do not fit the other layout is said before: " .. text)
-Check(units.boss.x == -221 and units.player.x == -235, "another layout does not put the bosses below the columns")
+Check(units.boss.x == -209 and units.player.x == -235, "another layout does not put the bosses below the columns")
 Check(game.bartender.updates == updates and Same(before, game.bartender.db:GetNamespace("ActionBars").profile.actionbars), "\"Current\" moves no bar of the copy either")
 Check(game.Row(1, 6).label:GetText():find("Few bars", 1, true) and game.Row(1, 6).label:GetText():find("\"Mine\"", 1, true), "the page says what is installed and how to go back")
 game.SetUp("few")
@@ -504,18 +513,18 @@ end
 game, LUIm, installer, unitframes = Start({height = 1440, width = 2560, scale = 768 / 1440})
 game.SetUp("few")
 game.Install("compact")
-Check(select(2, game.bartender.GetArea(5)) > 600 and unitframes.db.profile.units.boss.x == -221, "bosses are clear of the columns that are there, not of those of the new layout")
+Check(select(2, game.bartender.GetArea(5)) > 600 and unitframes.db.profile.units.boss.x == -209, "bosses are clear of the columns that are there, not of those of the new layout")
 
 -- Another profile of LUIm, and another arrangement meanwhile.
 game, LUIm, installer, unitframes = Start()
 game.SetUp("few")
 LUIm.db:SetProfile("Second")
 game.ui.Update(1)
-Check(unitframes.db.profile.units.boss.x == -221, "bosses move in every profile of LUIm")
+Check(unitframes.db.profile.units.boss.x == -209, "bosses move in every profile of LUIm")
 game.SetUp("blocks")
 LUIm.db:SetProfile("Default")
 game.ui.Update(1)
-Check(unitframes.db.profile.units.boss.x == -78, "for the arrangement that is there")
+Check(unitframes.db.profile.units.boss.x == -76, "for the arrangement that is there")
 
 -- ##### What the player had ##########################################################################################
 local saved = Copy(SAVED)
@@ -586,7 +595,7 @@ game.ui.Update(1)
 Check(game.bartender.updates == 0 and unitframes.db.profile.units.boss.x == -25 and game.bartender.db:GetCurrentProfile() == "Mine", "nothing moves in combat")
 game.EndCombat()
 game.ui.Update(1)
-Check(game.bartender.db:GetCurrentProfile() == "LUIm Mine" and unitframes.db.profile.units.boss.x == -221 and #game.ui.errors == 0, "but after it: " .. tostring(game.ui.errors[1]))
+Check(game.bartender.db:GetCurrentProfile() == "LUIm Mine" and unitframes.db.profile.units.boss.x == -209 and #game.ui.errors == 0, "but after it: " .. tostring(game.ui.errors[1]))
 CheckPlaces("few", "lui")
 
 -- ##### Modules that are off #########################################################################################
