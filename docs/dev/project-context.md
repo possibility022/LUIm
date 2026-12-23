@@ -10,8 +10,8 @@ Corrections that are open: none. Made, but not confirmed in the game: [dock](pla
 Added on 2026-12-23, not started, from the modules of LUI that were missing: [list of quests](plans/quests.md),
 [small frames of the game](plans/game-frames.md), [menu for groups](plans/raid-menu.md), [sharing profiles](plans/profile-sharing.md),
 [small extras](plans/extras.md). New as well: [talking to characters](plans/dialogs.md). Not wanted: themes, the side pictures of LUI and panels behind the raid frames.
-Written, not tried in the game: [what follows from the owner's decisions](plans/follow-ups.md) about bags, vendor and damage meter.
-Next: [the buttons of addons](plans/addon-buttons-fixes.md), [friends, guild and clicks on the dock](plans/people-fixes.md), [corrections for bags and dock](plans/bags-dock-fixes.md), then [corrections for the layout "Compact"](plans/compact-layout.md), [one window for all items](plans/one-items-window.md) and [one window at the bank in Forever](plans/bank-window.md).
+Written, not tried in the game: [corrections for the layout "Compact"](plans/compact-layout.md), [what follows from the owner's decisions](plans/follow-ups.md) about bags, vendor and damage meter.
+Next: [the buttons of addons](plans/addon-buttons-fixes.md), [friends, guild and clicks on the dock](plans/people-fixes.md), [corrections for bags and dock](plans/bags-dock-fixes.md), then [one window for all items](plans/one-items-window.md) and [one window at the bank in Forever](plans/bank-window.md).
 Last of all, after every other plan: [three rounds for the settings of every module](plans/settings-rounds.md).
 
 Looked into and dropped: [scrolling combat text](plans/combat-text.md).
@@ -118,6 +118,9 @@ The installer is written (2026-12-22). The owner installed "Compact" with it in 
 - Retail, and `/luim install` in combat.
 - Whether it comes back by itself after it was closed, and stays away after "Not Now".
 - "Compact" puts frames 371 units below the middle. On a screen with a UI scale near 1 that is below its edge.
+
+Since 2026-12-23 the cast bars of player and target in "Compact" are alike and mirror each other, and so do the frames; profiles with the old values are changed once, see
+[plans/compact-layout.md](plans/compact-layout.md), which has what overlaps with the owner's arrangement of the bars, and what to check in the game.
 
 "Compact" on purpose differs from the old settings. The bars of the player are as high as the ones of the target (30 and 10, not 20 and 20).
 Health and power touch and share one shading, "LUIm Flat" and "LUIm Flat Lower", drawn for LUIm in place of "Armory" and about as dark as
@@ -385,7 +388,7 @@ To check in the game, in Forever first, **BetterBags may stay on**:
 - Forgetting a character, and turning off remembering.
 
 Places for the bars of Bartender4 (2026-12-23): `installer/bartender.lua`, arrangements to choose from on the page "Other Addons" of the installer, see
-[plans/action-bars.md](plans/action-bars.md), which also has the open questions and what to check in the game. "Current" is the default and moves nothing. The others
+[plans/action-bars.md](plans/action-bars.md), which also has the open questions and what to check in the game. "Current" is the default and moves nothing; with the space alone every bar keeps its middle or the edge it stands at. The others
 write places into the copy of the profile and move the frames of bosses and arena enemies out of the way of columns; both can be taken back. Modules tell with
 `info.getAreas` what they need on the screen, so the page can name what would overlap before anything is installed. `tests/bars.lua` measures every arrangement with
 both layouts at 1920 x 1080. In the simulator for Forever the real Bartender4 put its buttons where the tests expect them; nothing was tried in the game.

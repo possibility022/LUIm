@@ -1,6 +1,22 @@
 # Plan: corrections for the layout "Compact"
 
-**Status (2026-12-23): reported by the owner, not started.** Details marked "proposed" are approved.
+**Status (2026-12-23): built, not tried in the game.** Details marked "proposed" are approved.
+
+As built:
+
+- A profile is brought up to date by `UnitFrames:UpdateProfile` (`modules/unitframes/layouts.lua`) when it is first used, marked with `mirrored` in the settings of the module. The place of the
+  frame and the cast bar are looked at separately. A frame whose height or tie was changed counts as moved, even with the old `x = -230`.
+- The arrangement is called "Three full rows" (`id = "full"`). The six bars get exactly the values from the owner's profile; the bars for the pet and stances have no place in it and stay where they are.
+  In "LUI" it has the same three rows and columns as "Rows and columns".
+- **What overlaps, and was not moved:** on a screen that is 1080 units high the three columns end about 100 lower than the upper edge of the minimap, and the auras of the target hang over the
+  two upper rows. At 1440 units nothing overlaps. At 1200 (a UI scale of 0.64 at 1440 pixels) the columns do by about 40 and the lower line of auras by 5. The page of the installer says it before.
+- A bar keeps its middle, or the edge of the screen when it is closer to that than 10 or than half of what it grows. Bars with a place from a version of Bartender4 that is
+  older than its own conversion are left alone. "Current" used on a copy with an arrangement takes the old space along, so those bars keep their middle too.
+
+## Questions for the owner
+
+- The columns were 55 shorter before the space came, and grew only down. With the middle kept they would stand 27.5 higher (`y = 289`): at 1200 units they would then reach 13 over the minimap instead of 40, at `y = 302` not at all. Should they move?
+- The pet bar of the owner's profile (`BOTTOM`, `x = -653`, `y = 34`) reaches over the frame of the pet in "Compact" (`x = -442`). Is that seen in the game, and should one of them move?
 
 ## 1. The cast bar of the player mirrors the one of the target
 
