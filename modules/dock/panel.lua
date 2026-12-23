@@ -158,7 +158,7 @@ local function Enter(entry, cell)
 	if panel.cell == cell then return end
 	GameTooltip:SetOwner(cell, Dock.GetTooltipAnchor(cell.bar))
 	GameTooltip:SetText(entry.title, 1, 1, 1)
-	GameTooltip:AddLine(L["Click to open."], nil, nil, nil, true)
+	GameTooltip:AddLine(Dock:IsClickable(entry) and L["Left-click for the list, right-click for the window of the game."] or L["Click to open."], nil, nil, nil, true)
 	GameTooltip:Show()
 end
 
@@ -177,10 +177,18 @@ local function Stop(entry)
 	if current and current.cell.info == entry then current:Close() end
 end
 
---- Add an entry that opens a panel, under the mouse or by a click. Its `enter`, `leave`, `click` and `stop` are given here.
+-- The window of the game is open now, and nothing should lie over it.
+local function Used(entry)
+	GameTooltip:Hide()
+	Stop(entry)
+end
+
+--- Add an entry that opens a panel, under the mouse or by a click. Its `enter`, `leave`, `click` and `stop` are given here. With `native` a click
+--- goes to that button of the game; when the panel opens by a click, only the right one does.
 ---@param entry LUImDockPanelEntry
 function Dock:AddPanelEntry(entry)
 	entry.enter, entry.leave, entry.click, entry.stop = Enter, Leave, Click, Stop
+	entry.split, entry.used = entry.byClick, Used
 	self:AddEntry(entry)
 end
 

@@ -16,7 +16,7 @@ return function(options)
 	local env = setmetatable({}, {__index = _G})
 	env._G = env
 	local frames, timers, errors = {}, {}, {}
-	local ui = {env = env, frames = frames, errors = errors, cursor = {0, 0}, mouseDown = false, brokenFonts = {}}
+	local ui = {env = env, frames = frames, errors = errors, cursor = {0, 0}, mouseDown = false, brokenFonts = {}, protectedNames = {}}
 
 	-- Run something the way the client runs scripts.
 	local function Isolated(handler, ...)
@@ -87,7 +87,11 @@ return function(options)
 		return l, b, rw, rh
 	end
 	function Region:NaturalSize()
-		if self.kind == "FontString" then return self:GetStringWidth(), self:GetStringHeight() end
+		if self.kind == "FontString" then
+			-- With a width of its own a text is as wide as that, whatever is in it.
+			local fixed = self.width and self.width > 0
+			return fixed and self.width or (self.text or ""):find("|K", 1, true) and self:GetDrawnWidth() or self:GetStringWidth(), self:GetStringHeight()
+		end
 		return self.width or 0, self.height or 0
 	end
 	function Region:GetWidth() local _, _, w = Rect(self) return w or (self:NaturalSize()) end
@@ -226,6 +230,28 @@ return function(options)
 		Region[name] = function() end
 	end
 
+	-- Animations: only what they were told, and whether they run. A hidden frame has none that run.
+	function Region:CreateAnimationGroup()
+		local group = {owner = self, list = {}}
+		function group:SetLooping(kind) self.looping = kind end
+		function group:CreateAnimation(kind)
+			local animation = {kind = kind}
+			for _, name in ipairs({"Target", "FromAlpha", "ToAlpha", "Smoothing", "Duration"}) do
+				animation["Set" .. name] = function(_, value) animation[name:sub(1, 1):lower() .. name:sub(2)] = value end
+			end
+			self.list[#self.list + 1] = animation
+			return animation
+		end
+		function group:Play()
+			assert(self.owner:IsVisible(), "nobody sees this animation")
+			self.playing = true
+		end
+		function group:Stop() self.playing = false end
+		function group:IsPlaying() return self.playing == true end
+		self.animations = group
+		return group
+	end
+
 	-- Textures.
 	local function Child(self, kind, layer)
 		local region = New(kind, self)
@@ -301,7 +327,13 @@ return function(options)
 	function Region:SetHideCountdownNumbers() end
 	function Region:SetShadowColor() end
 	function Region:SetShadowOffset() end
-	function Region:GetUnboundedStringWidth() return Length(self.text or "") * FontSize(self) / 2 end
+	-- A protected name, |K...|k, has no width for those who ask for the one of the text. Only what is drawn has it, with the name behind it.
+	function Region:GetUnboundedStringWidth() return Length((self.text or ""):gsub("|K.-|k", "")) * FontSize(self) / 2 end
+	function Region:GetDrawnWidth()
+		local text = (self.text or ""):gsub("|H.-|h", ""):gsub("|h", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|K(.-)|k", ui.protectedNames)
+		return Length(text) * FontSize(self) / 2
+	end
+	function Region:IsTruncated() return not self.wrap and (self.width or 0) > 0 and self:GetDrawnWidth() > self.width end
 	function Region:GetStringWidth()
 		local natural = self:GetUnboundedStringWidth()
 		if self.width and self.width > 0 then return math.min(self.width, natural) end
@@ -513,21 +545,26 @@ return function(options)
 	end
 	ui.Run = Run
 	-- The button goes down over a frame: everyone who listens hears of it before the frame does.
-	function ui.Press(frame)
+	function ui.Press(frame, button)
+		button = button or "LeftButton"
 		assert(frame:IsVisible(), "the player cannot reach a hidden frame")
 		local hovered = frame.hovered
 		frame.hovered = true
-		ui.Fire("GLOBAL_MOUSE_DOWN", "LeftButton")
+		ui.Fire("GLOBAL_MOUSE_DOWN", button)
 		if picker:IsVisible() then ui.CancelColor() end
 		frame.hovered = hovered
-		if frame:IsVisible() then Run(frame, "OnMouseDown", "LeftButton") end
+		if frame:IsVisible() then Run(frame, "OnMouseDown", button) end
 	end
 	function ui.Enter(frame) frame.hovered = true Run(frame, "OnEnter") end
 	function ui.Leave(frame) frame.hovered = false Run(frame, "OnLeave") end
-	function ui.Click(frame)
-		ui.Press(frame)
-		if frame:IsVisible() then Run(frame, "OnMouseUp", "LeftButton") end
-		if frame:IsVisible() and frame.enabled then Run(frame, "OnClick", "LeftButton") end
+	function ui.Click(frame, button)
+		button = button or "LeftButton"
+		ui.Press(frame, button)
+		if frame:IsVisible() then Run(frame, "OnMouseUp", button) end
+		if frame:IsVisible() and frame.enabled then
+			Run(frame, "OnClick", button)
+			Script(frame, "PostClick", button, false)
+		end
 	end
 	-- Who gets a click at a place of the screen, in units of UIParent: the frame that is on top. Two at the same height are an error, as the client
 	-- does not say which of them it is. `root` is the window that is in front: only what belongs to it counts.
