@@ -216,6 +216,14 @@ function LUIm:CreateNeonLine(parent)
 	return neon
 end
 
+--- Give a texture the glow of the neon lines, for behind a thin colored line that is not one itself. The texture has to reach about 8 beyond
+--- that line at the top and at the bottom; its ends are cut straight.
+---@param texture Texture
+function LUIm.SetNeonGlow(texture)
+	texture:SetTexture(NEON_FILE)
+	texture:SetTexCoord(NEON_MIDDLE / NEON_SIZE, NEON_END / NEON_SIZE, 0, NEON_HEIGHT / NEON_SIZE)
+end
+
 -- ####################################################################################################################
 -- ##### Icons ########################################################################################################
 -- ####################################################################################################################

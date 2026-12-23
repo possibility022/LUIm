@@ -38,3 +38,5 @@
 - Chat: the windows stand on one see-through panel. The tabs appear under the mouse and for a new whisper, with a line in the accent color below the
   active one, and the box to type into takes their place while you type. Background, font and tabs can be changed, and what the addon Prat styles is
   left to it.
+- Damage meter: the one of the game in a new look, with the text above a thin line in the color of the class on a see-through panel with a neon line. Time, list
+  and buttons appear under the mouse. Background, neon line, icons and text can be changed; height, spacing and numbers stay in the Edit Mode of the game.

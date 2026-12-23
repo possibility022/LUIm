@@ -4,8 +4,7 @@ Read this first when you take over work on LUIm. It holds the goal, the decision
 Technical rules are in `AGENTS.md`. Update this file when a decision is made or a stage is finished.
 Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plans/minimap.md),
 [tooltip](plans/tooltip.md), [information in the dock](plans/dock-info.md), [friends and guild](plans/friends-guild.md),
-[buttons of addons](plans/addon-buttons.md), [chat](plans/chat.md). Not started: [threat meter](plans/threat.md),
-[damage meter](plans/damage-meter.md),
+[buttons of addons](plans/addon-buttons.md), [chat](plans/chat.md), [damage meter](plans/damage-meter.md). Not started: [threat meter](plans/threat.md),
   [places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md).
 Corrections that are open: none. Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md).
 Added on 2026-12-23, not started, from the modules of LUI that were missing: [list of quests](plans/quests.md),
@@ -120,7 +119,7 @@ Health and power touch and share one shading, "LUIm Flat" and "LUIm Flat Lower",
 the "Flat" of SharedMedia, which the owner liked. The focus is placed from the middle of the screen, and the shards of warlocks stay above the frame.
 
 Stage 4 has started with the dock (2026-12-22): `modules/dock/`. The panel behind the chat came with the chat;
-the one behind the meters is still open. The switches are Chat, Damage and Group; the mock-up's Threat comes with the integration of a threat addon.
+the one behind the damage meter with that. The switches are Chat, Damage and Group; the mock-up's Threat comes with the integration of a threat addon.
 Damage sets the CVar `damageMeterEnabled`, the switch of the game's own settings.
 
 The owner tried a first version in Forever: the switches seemed to work, the tiles were too big. Mock-ups for the game are drawn for a
@@ -269,6 +268,31 @@ To check in the game, in Forever first, with the chat module of the old LUI turn
   of LUIm, everything else of Prat is as before, also after `/reload`. The old profile in Prat brings its box back.
 - The font has no Asian letters: names and texts with them may show as boxes. If that happens, choose another font.
 - Turned off: everything of the game is back, also without `/reload`.
+
+The damage meter (2026-12-23): `modules/damagemeter/`, the meter of the game as thin lines in the colors of the classes, with the text above them, see
+[plans/damage-meter.md](plans/damage-meter.md). How it works:
+
+- Everything belongs to the game, which calculates with secret values in a fight. LUIm only calls methods of the frames themselves (points, fonts,
+  textures) and hooks the functions that arrange and color an entry. It neither reads a value nor calls a function that changes a setting.
+- The look does not depend on the style or the icons chosen in the Edit Mode. Height, spacing and numbers do come from there. By default entries are 16
+  high there, and the text is made smaller to fit. The settings page says what to set.
+- The spells of one player keep their icons, because the tooltip of a spell opens there. That window is darker, because it opens above other things.
+- The title stays when the window is minimized or was made to ignore the mouse.
+
+For the owner to decide: how height, spacing and numbers get into the Edit Mode, see step 2 of the plan. Setting them directly would taint the frames.
+
+Checked offline with stand-ins for secret values, and in the simulator for both clients with the sample list of the Edit Mode only.
+
+To check in the game, in Forever first, after setting the height of the bars to about 23 and the padding to 6 in the Edit Mode:
+
+- A fight alone and in a group: names, numbers and lines follow, no Lua errors, no taint (`/console taintLog 1`). The glow ends where the line ends.
+- All kinds of lists: healing, interrupts, deaths (a click opens the recap), damage taken by enemies. The own entry at the lower or upper edge of a long
+  list can be read. Scrolling, also in a fight. With a scroll bar the numbers are not cut off at the right (the simulator draws them so).
+- The title: it comes over the entries, the edge and the wheel, stays while a menu is open, and goes. Minimized and back. "Make uninteractable" and back.
+- The window for one player, by a click and with Shift; tooltips on the icons of its spells; changing its size.
+- A second and a third window: new, moved, resized, hidden and shown again, also after `/reload`.
+- The Edit Mode: height, padding, text size and transparency follow at once. "Edit Mode" and all other entries in the menu behind the wheel still work.
+- The switch in the dock with the module on and off. Turned off: everything of the game is back, also without `/reload`.
 
 Information in the dock (2026-12-22): twelve entries in `modules/dock/info.lua`, on the dock and on bars of their own, see
 [plans/dock-info.md](plans/dock-info.md). Free bag slots and durability are at the right end of the dock; gold, frames with latency, and saved instances

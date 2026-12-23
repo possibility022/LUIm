@@ -67,6 +67,9 @@ modules\chat\prat.lua
 modules\chat\tabs.lua
 modules\chat\box.lua
 modules\chat\options.lua
+modules\damagemeter\damagemeter.lua
+modules\damagemeter\entries.lua
+modules\damagemeter\options.lua
 
 ### Installer ###
 installer\installer.lua
