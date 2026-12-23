@@ -57,6 +57,9 @@
   left to it.
 - Small frames of the game: the bars for breath, fatigue and feigned death and the eye of the group finder in the look of LUIm. Objectives and scores at the top center stand below
   the dock, and the bars for capturing and the rolls for loot can have a place of their own. While the addon XLoot shows the rolls, they are left to it.
+- Group menu: a small handle in a group or raid, which unfolds the signs for your target, the marks on the ground, ready check, roles, countdown, party or raid, everybody an assistant,
+  and leaving, which takes two clicks. Only what you may do is there. It can be dragged and locked, and can take the place of the game's raid manager. In a fight it stays as it was when
+  the fight began, because the game does not let it be folded or unfolded then.
 - Extras, all off at first: inviting whoever whispers a word (friends and guild members only, unless you allow everybody), hiding the red error messages, hiding the lines about learned
   and unlearned spells, one scale for the windows of the game, and font, size, gravity and duration of the numbers above enemies, with a font for the scrolling text. While the addon
   NiceDamage is on, the numbers are left to it.
