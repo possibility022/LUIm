@@ -510,6 +510,10 @@ list of the game could not be used: it sets its size and place again all the tim
 a quest cannot be opened. See [plans/quests.md](plans/quests.md), which has why and how, what was left out, the questions for the owner and what to check in the game. Checked offline and
 with the simulators of both clients only.
 
+Settings, round 1 (2026-12-23), see [plans/settings-rounds.md](plans/settings-rounds.md): unit frames and icons. The tables with what can be changed, what is missing and what is
+left for the next round are at the end of [plans/unitframes-look.md](plans/unitframes-look.md), which also has what to check in the game, and of [plans/icons.md](plans/icons.md).
+Checked offline and with the simulators only.
+
 ## The look of LUI's bars
 
 Values of the player frame in LUI Exte, which `core/style.lua` has as defaults (sources there:

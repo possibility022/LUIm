@@ -1,6 +1,7 @@
 # Plan: three rounds for the settings of every module
 
-**Status (2026-12-23): planned, comes last**, after all other plans are built. The owner wants three rounds over every module, so that a player can fit a large part
+**Status (2026-12-23): round 1 has begun.** Written: unit frames ([table](unitframes-look.md)) and icons ([table](icons.md)). Next: dock, minimap, tooltip, chat; then the
+other modules; then the core pages and the installer. It comes after all other plans are built. The owner wants three rounds over every module, so that a player can fit a large part
 of the elements to their own needs. How the rounds are divided is proposed.
 
 ## Goal

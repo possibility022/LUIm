@@ -106,7 +106,7 @@ Sources: [Secret Values](https://warcraft.wiki.gg/wiki/Secret_Values),
   `sortMethod`, `sortDirection`, `initializeFrame`, `templateNames`.
 - AuraButtons have forbidden aspects: no script handlers, mixin hooks, event registration or reparenting. Style them through
   `SetAuraBorder`, `SetDurationText`, `SetApplicationCount`, `SetIcon`, pandemic animations and so on.
-- Filters: `HELPFUL`, `HARMFUL`, `PLAYER`, `DISPELLABLE`, `IMPORTANT`; `!` negates (`!PLAYER`).
+- Filters: `HELPFUL`, `HARMFUL`, `PLAYER`, `RAID` (debuffs the player can dispel), `DISPELLABLE` (whoever can), `IMPORTANT`; `!` negates (`!PLAYER`).
 - `SecureAuraHeaderTemplate` was removed from Mainline.
 - Other 12.1.x changes worth knowing: `Frame:SetOnUpdateMode`, `CreateFrameWithOptions`, the native pixel rounding
   `SetRoundLayoutToNearestPixel`, the new Lua helpers (`math.clamp/round/lerp`, `string.startswith/contains`,
