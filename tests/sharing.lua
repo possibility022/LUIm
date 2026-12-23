@@ -151,7 +151,7 @@ do
 	local game, LUIm = Start()
 	local Sharing = LUIm.Sharing
 	local text = Sharing.Export()
-	Check(#text < 300 and Write(Open(text)) == Write({name = "Default", version = "0.1.0", core = {}, modules = {UnitFrames = {mirrored = true}}}), "without changes there is next to nothing in it: " .. Write(Open(text)))
+	Check(#text < 300 and Write(Open(text)) == Write({name = "Default", version = "0.1.0", core = {}, modules = {UnitFrames = {mirrored = true, flat = true}}}), "without changes there is next to nothing in it: " .. Write(Open(text)))
 
 	-- Characters, realms and friends, wherever they are saved.
 	local storage = LUIm:GetModule("Storage").db.global

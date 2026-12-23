@@ -40,6 +40,9 @@ local brokenPlayer = broken.LUIm:GetModule("UnitFrames").frames.player[1]
 Check(#broken.ui.errors > 0 and brokenPlayer.attributes.unit == "player" and brokenPlayer.watched, "a frame with an error can still be clicked")
 
 -- ##### Settings #####################################################################################################
+for _, frame in ipairs({player, module.frames.raid[40], module.frames.boss[5]}) do
+	Check(frame.Health.barTexture == LUIm:GetMedia("statusbar", "Flat") and (frame.key == "boss" or frame.Power.barTexture == frame.Health.barTexture), "the bars are flat: " .. frame.key)
+end
 units.player.width, units.player.power.enabled = 300, false
 Update("player")
 Check(player:GetWidth() == 300 and player:GetHeight() == 31 and player.Health:GetWidth() == 300 and not player.elements.Power, "size and power can be changed")
@@ -128,7 +131,7 @@ ui.Update(0)
 Check(player:GetWidth() == 250 and units.player.health.color == "custom" and units.target.debuffs.count == 3, "one unit can be reset")
 module:Reset()
 ui.Update(0)
-Check(player.Health.barTexture:find("gradient") and units.target.debuffs.count == 3, "or the style")
+Check(player.Health.barTexture:find("flat") and units.target.debuffs.count == 3, "or the style")
 Check(module.info.defaults.profile.units.player.width == 250 and module.info.defaults.profile.style.borderColor.r == 0, "the defaults are not touched")
 Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
 
@@ -389,10 +392,10 @@ end
 module:SetOwnStyle("target", true)
 units.target.style.healthTexture = "LUIm Smooth"
 Update("target")
-Check(module.frames.target[1].Health.barTexture:find("smooth") and player.Health.barTexture:find("gradient"), "a unit can have its own style")
+Check(module.frames.target[1].Health.barTexture:find("smooth") and player.Health.barTexture:find("flat"), "a unit can have its own style")
 module:SetOwnStyle("target", false)
 ui.Update(0)
-Check(module.frames.target[1].Health.barTexture:find("gradient"), "and give it up")
+Check(module.frames.target[1].Health.barTexture:find("flat"), "and give it up")
 units.player.texts.health.size, units.player.castbar.height = 40, 50
 local place = units.target.x
 module:CopySettings("player", "target")
