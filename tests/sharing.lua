@@ -47,8 +47,12 @@ local function Open(text) return api.DeserializeCBOR(api.DecompressString(api.De
 -- ##### The rules ####################################################################################################
 do
 	local _, LUIm = Start()
+	local PLACES = {x = true, y = true, nameX = true, nameY = true, timeX = true, timeY = true}
 	local function CheckDefaults(where, defaults, rules)
 		for key, default in pairs(defaults) do
+			if type(default) == "number" then
+				Check(rules[key] or LUIm.Sharing.common[key] or PLACES[key], ("%s.%s is a number that is no place: say in `sharing` how large it can be"):format(where, tostring(key)))
+			end
 			if type(default) == "table" and rules[key] == nil then
 				Check(next(default) ~= nil, ("%s.%s is empty by default: say in `sharing` what may be in it, or false"):format(where, tostring(key)))
 				CheckDefaults(where .. "." .. tostring(key), default, rules)
@@ -240,7 +244,7 @@ do
 		},
 		modules = {
 			Unknown = {a = 1}, Minimap = 5, Storage = {characters = {["A - B"] = {}}, own = false, global = {characters = {}}},
-			Bags = {columns = 1e9, size = 0, point = "NOWHERE", order = "a|Tb|t", x = 1 / 0, y = 0 / 0, folded = {quest = 5, use = true}, favorites = {[1.5] = true, text = true, [25] = true, [-1] = true}, groupOrder = "new"},
+			Bags = {columns = 1e9, size = 0, space = -36, point = "NOWHERE", order = "a|Tb|t", x = 1 / 0, y = 0 / 0, folded = {quest = 5, use = true}, favorites = {[1.5] = true, text = true, [25] = true, [-1] = true}, groupOrder = "new"},
 			UnitFrames = {units = {player = {width = -5, scale = 0, grow = "X", buffs = {count = 100000, enabled = true}}, party = {inRaid = "hide; show"}, nobody = {enabled = true}}, style = {font = ("f"):rep(5000)}},
 			Dock = {arrangement = {bars = {{entries = {"bags", "bags", "unknown", 5}}, {entries = {"gold", "bags"}, follow = false, size = 1000, x = 5, hover = 1}, "x"}, off = {unknown = true, mail = true}}},
 		},
@@ -268,13 +272,14 @@ do
 end
 
 -- Possible values at their limits, and words that mean nothing: the addon has to live with them.
+local opened = 0
 for seed = 1, 12 do
 	local random = seed * 7919
 	local function Random(most)
 		random = (random * 16807) % 2147483647
 		return random % most + 1
 	end
-	local NUMBERS = {0, 1, -1, 0.5, 2, 40, 100, 400, 2000, 5000, -5000, 0.05, 1.5, 8, 1 / 0, 0 / 0, 1e300}
+	local NUMBERS = {0, 1, 6, -5, -1, -36, -100, 0.5, 2, 40, 100, 400, 2000, 5000, -5000, 0.05, 1.5, 8, 1 / 0, 0 / 0, 1e300}
 	local WORDS = {"", "nonsense", "TOP", "BOTTOMRIGHT", "class", "player", "target", "focus", "pet", "UP", "LEFT", "both", "%s", "[luim:level]", "all", "none", "custom"}
 	local function Disturb(settings)
 		for key, value in pairs(settings) do
@@ -287,18 +292,37 @@ for seed = 1, 12 do
 			end
 		end
 	end
-	local game, LUIm = Start({forever = seed % 2 == 0})
+	-- With bags that have something in them, because their window looks for a width that fits.
+	local game = Addon({forever = seed % 2 == 0, files = false})
+	local client = dofile("tests/fixtures/bags.lua").Client(game)
+	for bag = 0, 4 do
+		client.bags[bag].size = 30
+		for slot = 1, 25 do client.bags[bag][slot] = {id = (bag * 25 + slot) % 12 + 1} end
+	end
+	game.LoadAddon()
+	game.Login()
+	local LUIm = game.LUIm
 	local content = {core = LUIm.Copy(LUIm.defaults.profile), modules = {}}
 	Disturb(content.core)
 	for _, module in ipairs(LUIm.modules) do
 		content.modules[module.name] = LUIm.Copy(module.info.defaults.profile)
 		Disturb(content.modules[module.name])
 	end
+	content.core.modules = {Bags = true}
 	LUIm.Sharing.LONGEST_TEXT = 1e6
 	content = LUIm.Sharing.Read(Forge(content))
 	Check(not LUIm.Sharing.Create(content, "Odd", true), "it is a profile")
 	LUIm.db:SetProfile("Odd")
+	game.ui.Update(0)
 	NoErrors(game, "a profile with odd values, seed " .. seed)
+	if LUIm:GetModule("Bags").taken then
+		game.env.ToggleAllBags()
+		game.ui.Update(0)
+		game.ui.Update(0)
+		opened = opened + (LUIm:GetModule("Bags").window.frame:IsVisible() and 1 or 0)
+		NoErrors(game, "and with the bags open, seed " .. seed)
+		game.env.ToggleAllBags()
+	end
 	LUIm:GetModule("UnitFrames"):StartPreview()
 	LUIm:GetModule("UnitFrames"):StopPreview()
 	LUIm.Options:Toggle()
@@ -308,6 +332,8 @@ for seed = 1, 12 do
 	LUIm.db:SetProfile("Default")
 	NoErrors(game, "there is a way back, seed " .. seed)
 end
+
+Check(opened > 3, "the bags were open in some of them: " .. opened)
 
 -- ##### Names of new profiles ########################################################################################
 do

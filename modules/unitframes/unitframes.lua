@@ -29,7 +29,6 @@ local UnitFrames = LUIm:NewModule("UnitFrames", {
 	sharing = {
 		extras = {"relativePoint"}, -- of a unit, once the player chose the frame it is tied to
 		grow = OneOf("UP", "DOWN", "LEFT", "RIGHT"), growX = OneOf("LEFT", "RIGHT"), growY = OneOf("UP", "DOWN"), inRaid = OneOf("never", "small", "always"),
-		spacing = LUIm.Sharing.Range(-5, 200), groupSpacing = LUIm.Sharing.Range(0, 200),
 	},
 	options = function(self) return self:CreateStyleSections() end,
 	pages = function(self) return self:CreateUnitPages() end,

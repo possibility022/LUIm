@@ -165,8 +165,7 @@ function Input:Paint()
 end
 
 function Input:PaintHelp()
-	-- While a long text is pasted this runs very often, so it does not ask for the text itself.
-	self.help:SetShown(self.box:GetNumLetters() == 0)
+	self.help:SetShown(self.box:GetText() == "")
 end
 
 ---@return any @ the committed value: a number with `numeric`, else a text
@@ -368,7 +367,8 @@ end
 
 function TextArea:Fit()
 	self.scroll:SetContentHeight(self.box:GetHeight() + 2 * self.pad)
-	self.help:SetShown(self.box:GetText() == "")
+	-- While a long text is pasted this runs very often, so it does not ask for the text itself.
+	self.help:SetShown(self.box:GetNumLetters() == 0)
 end
 
 ---@return string

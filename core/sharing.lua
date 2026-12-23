@@ -38,7 +38,7 @@ local PREFIX = "LUIm"
 Sharing.LONGEST_TEXT = 50000
 --- The longest name AceDB accepts, in letters.
 Sharing.LONGEST_NAME = 50
-local LARGEST = 500000 -- bytes of the data
+local LARGEST = 500000 -- bytes of the data; the client unpacks all of it first, so what limits that is the length of the text
 local MOST = 10000 -- entries of a list
 local LONGEST_WORD = 100 -- bytes
 
@@ -115,10 +115,14 @@ Sharing.Place = Range(-5000, 5000)
 local COMMON = {
 	point = Sharing.Point, relativePoint = Sharing.Point, outline = OneOf("", "OUTLINE", "THICKOUTLINE", "shared"),
 	r = Part, g = Part, b = Part, a = Part, alpha = Part, opacity = Part, boxOpacity = Part, empty = Part, emptyAlpha = Part, fade = Part, dimBrightness = Part,
-	scale = Sharing.Scale, size = Range(1, 400), width = Range(0, 2000), height = Range(1, 2000),
-	fontSize = Range(1, 100), timeSize = Range(1, 100), iconSize = Range(1, 100), borderSize = Range(1, 50), padding = Range(1, 50),
+	scale = Sharing.Scale, size = Range(6, 400), width = Range(0, 2000), height = Range(1, 2000), foot = Range(0, 100),
+	-- With no space, or a negative one, a window of items would never be done with looking for a width: the size is always more than what is taken away.
+	space = Range(0, 100), spacing = Range(-5, 200), groupSpacing = Range(0, 200), iconGap = Range(0, 200),
+	fontSize = Range(6, 100), timeSize = Range(6, 100), iconSize = Range(6, 100), borderSize = Range(1, 50), padding = Range(1, 50),
 	columns = Range(1, 40), count = Range(1, 40), perRow = Range(1, 40), groupsPerRow = Range(1, 8),
 }
+
+Sharing.common = COMMON
 
 --- The rules for the settings that are not in a module. Each file adds the ones for what it owns.
 Sharing.core = {}

@@ -55,7 +55,7 @@ local Bank = LUIm:NewModule("Bank", {
 		-- To the right of the window of the game, which is wider on Retail, and its tabs. Where that one is hidden, see Bank:GetDefaultPlace.
 		point = "TOPLEFT", x = LUIm.IsRetail and 810 or 640, y = -116, locked = false,
 	}},
-	sharing = {groupOrder = Sharing.List(Sharing.Word, 40), folded = Sharing.Map(Sharing.Word, Sharing.Yes)},
+	sharing = {height = Sharing.Range(100, 2000), groupOrder = Sharing.List(Sharing.Word, 40), folded = Sharing.Map(Sharing.Word, Sharing.Yes)},
 	options = function(self) return self:CreateSections() end,
 	pages = function(self) return self:CreatePages() end,
 	-- The window comes and goes, so it needs no room of its own on the screen.
