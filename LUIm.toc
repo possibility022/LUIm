@@ -137,6 +137,7 @@ installer\installer.lua
 installer\pages.lua
 installer\profiles.lua
 installer\bartender.lua
+installer\xloot.lua
 installer\nameplates.lua
 installer\addons.lua
 installer\game.lua

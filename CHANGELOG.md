@@ -23,6 +23,7 @@
 - The installer can set up Bartender4, Masque and Prat to match, on copies of their profiles. In Prat the text in speech bubbles gets smaller, so that short words stay on one line.
 - The installer names Kui Nameplates for the nameplates: whether it is there, and in Forever where to get it. It can set up KuiNameplates (Forever). That addon has no
   profiles, so your settings of it are overwritten; the page says so before.
+- The installer can set up XLoot, on a copy of its profile: a modern look, places right of the middle, and more in its list. What is looted by itself stays as you have it.
 - The time below your buffs and debuffs has the font of the other numbers of LUIm. Font and size can be changed, or the font of the game kept.
 - Things to use can sparkle, have an outline or neither, and an icon can show the nearest one. These are settings of the game: LUIm changes them only when you choose
   something, and can bring back what was there before.

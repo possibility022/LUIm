@@ -123,7 +123,7 @@ end
 local game, LUIm, installer, unitframes = Start()
 local cards = game.Cards()
 Check(#cards == 5 and cards[1].item.id == "current", "there are several arrangements, the present one first")
-Check(cards[1].edge and installer.Bartender.isChosen() == false and game.Row(4, 1).spec.buttons[1].disabled(), "which is the default and nothing to set up")
+Check(cards[1].edge and installer.Bartender.isChosen() == false and game.Row(#installer.window.pages.view.blocks, 1).spec.buttons[1].disabled(), "which is the default and nothing to set up")
 for _, card in ipairs(cards) do
 	Check(card.item.title and #card.item.desc > 10 and card.canvas.used > 90, "each has a sentence and a picture with bars: " .. card.item.id)
 end
