@@ -17,7 +17,7 @@ local Installer = {pages = {}}
 LUIm.Installer = Installer
 
 --- Add a page. Call it while the addon loads.
----@param page table @ a page of the UI toolkit, see ui/README.md, with `install = function()` in addition: it writes the choices of the page to the settings. The pages run in their order, and the modules are told afterwards
+---@param page table @ a page of the UI toolkit, see ui/README.md, with `install = function()` in addition: it writes the choices of the page to the settings. The pages run in their order, and the modules are told afterwards. `finish = function()` is for what comes last of all, such as a reload
 function Installer:AddPage(page)
 	self.pages[#self.pages + 1] = page
 end
@@ -31,6 +31,9 @@ function Installer:Install()
 	LUIm:ApplyProfile()
 	if self.window then self.window:Hide() end
 	LUIm:Print(L["Installed. /luim opens the settings, /luim install brings the installer back."])
+	for _, page in ipairs(self.pages) do
+		if page.finish then LUIm.Call(page.finish) end
+	end
 end
 
 -- Settings that somebody may have made are not replaced without a question.

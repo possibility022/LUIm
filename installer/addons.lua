@@ -2,6 +2,7 @@
 --- LUIm, and Prat, so that it leaves the look of the chat to LUIm.
 --- It works on copies of their profiles, see profiles.lua, and only when the player chooses it.
 --- Kui Nameplates is only named: LUIm has no nameplates and changes nothing of that addon.
+--- Another addon for bags can make room for the bags of LUIm. That needs a reload, so it is the last thing "Install" does.
 
 -- ####################################################################################################################
 -- ##### Setup and Locals #############################################################################################
@@ -143,6 +144,32 @@ local function SetUpChosen()
 end
 
 -- ####################################################################################################################
+-- ##### Bags #########################################################################################################
+-- ####################################################################################################################
+
+local replaceBags = false
+
+local function CreateBagsSection()
+	local bags = LUIm:GetModule("Bags") ---@type LUImBags
+	if #bags:GetOthers() == 0 then return end
+	local function IsOff() return not Installer.IsModuleChosen(bags) end
+	return {title = L["Bags"], rows = {
+		{kind = "text", text = function() return bags:DescribeReplacing() end},
+		{
+			kind = "toggle", name = L["Use the bags of LUIm"], wide = true, disabled = IsOff,
+			desc = L["This is done last, by \"Install\" only. The module \"Bags\" has to be chosen."],
+			get = function() return replaceBags and not IsOff() end, set = function(wanted) replaceBags = wanted end,
+		},
+	}}
+end
+
+local function ReplaceBags()
+	local bags = LUIm:GetModule("Bags") ---@type LUImBags
+	if replaceBags and bags:IsWanted() then bags:ReplaceOthers() end
+	replaceBags = false
+end
+
+-- ####################################################################################################################
 -- ##### Page #########################################################################################################
 -- ####################################################################################################################
 
@@ -198,6 +225,7 @@ local function CreateSections()
 		end
 		if rows then sections[#sections + 1] = {title = addon.name, rows = rows} end
 	end
+	sections[#sections + 1] = CreateBagsSection()
 	-- "Install" replaces the settings of LUIm too.
 	sections[#sections + 1] = {rows = {{kind = "buttons", buttons = {{
 		text = L["Set up only these addons"], tooltip = L["Leaves the layout and the modules of LUIm as they are."],
@@ -212,5 +240,5 @@ end
 
 Installer:AddPage({
 	id = "addons", title = L["Other Addons"], desc = L["LUIm can set up addons that go with it. It works on copies of their profiles."],
-	sections = CreateSections, install = SetUpChosen,
+	sections = CreateSections, install = SetUpChosen, finish = ReplaceBags,
 })

@@ -6,7 +6,7 @@
 ---   the game. Turned off, they get back their place.
 --- - The window follows in the next picture. One action of the game calls several of the functions, and only the result counts.
 ---
---- While another addon for bags is on, nothing of this happens, not even the hooks.
+--- While another addon for bags is on, nothing of this happens, not even the hooks. On a click of the player LUIm turns it off, see Bags:ReplaceOthers.
 
 -- ####################################################################################################################
 -- ##### Setup and Locals #############################################################################################
@@ -17,7 +17,7 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local Bags = LUIm:GetModule("Bags") ---@type LUImBags
 
-local C_Timer, CreateFrame, hooksecurefunc, ipairs, pairs, type = C_Timer, CreateFrame, hooksecurefunc, ipairs, pairs, type
+local C_Timer, CreateFrame, hooksecurefunc, InCombatLockdown, ipairs, pairs, type = C_Timer, CreateFrame, hooksecurefunc, InCombatLockdown, ipairs, pairs, type
 
 -- ####################################################################################################################
 -- ##### Other Addons #################################################################################################
@@ -40,17 +40,57 @@ local function FindOther()
 	if HasLUIBags() then return "LUI" end
 end
 
+-- Its bags are made for a controller, and LUIm's are not.
+local function HasController()
+	local input = _G.InputUtil
+	return input ~= nil and type(input.IsGamepadUIEnabled) == "function" and input.IsGamepadUIEnabled()
+end
+
 --- Why LUIm leaves the bags alone.
 ---@return string? reason @ for the player
 function Bags:GetObstacle()
 	if not self:HasBags() then return L["This game has other bags than the ones this module is made for."] end
 	local other = FindOther()
 	if other then return L["The addon %s shows the bags. LUIm leaves them alone until its bags are turned off, which needs a /reload."]:format(other) end
-	-- Its bags are made for a controller, and LUIm's are not.
-	local input = _G.InputUtil
-	if input and type(input.IsGamepadUIEnabled) == "function" and input.IsGamepadUIEnabled() then
-		return L["The game is played with a controller, and has bags of its own for that."]
+	if HasController() then return L["The game is played with a controller, and has bags of its own for that."] end
+end
+
+--- The other addons for bags that are on, if turning them off would give the bags to LUIm. The bags of LUI are none of them: they are a module, which
+--- only LUI turns off.
+---@return string[]
+function Bags:GetOthers()
+	local names, addons = {}, _G.C_AddOns
+	if not self:HasBags() or HasController() or type(addons.DisableAddOn) ~= "function" or type(addons.GetAddOnEnableState) ~= "function" then return names end
+	for _, name in ipairs(OTHERS) do
+		if addons.IsAddOnLoaded(name) then names[#names + 1] = name end
 	end
+	return names
+end
+
+--- What happens to them, as a question.
+---@return string
+function Bags:DescribeReplacing()
+	local text = L["LUIm turns off %s for this character only and reloads the interface. Its settings stay. To go back, turn it on again in the game's list of addons."]
+		:format(table.concat(self:GetOthers(), ", "))
+	if HasLUIBags() then text = text .. "\n\n" .. L["The bags of LUI are on too. They have to be turned off in the settings of LUI."] end
+	return text
+end
+
+--- Turn them off for this character and reload the interface. Only from a click of the player.
+function Bags:ReplaceOthers()
+	if InCombatLockdown() then return LUIm:Print(L["Not in a fight. Please try again after it."]) end
+	local addons, others = _G.C_AddOns, self:GetOthers()
+	if #others == 0 then return end
+	local character = _G.UnitGUID("player") -- as the game's own list of addons names it
+	for i, name in ipairs(others) do
+		LUIm.Call(addons.DisableAddOn, name, character)
+		if addons.GetAddOnEnableState(name, character) ~= 0 then
+			for back = 1, i - 1 do LUIm.Call(addons.EnableAddOn, others[back], character) end
+			return LUIm:Print(L["%s could not be turned off. Please do it in the game's list of addons."]:format(name))
+		end
+	end
+	if not self:IsWanted() then self:SetEnabled(true) end
+	LUIm.Reload()
 end
 
 -- ####################################################################################################################

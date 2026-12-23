@@ -34,9 +34,19 @@ local function ResetPosition(module)
 	LUIm.callbacks:Fire("OptionsChanged")
 end
 
---- Why the module does nothing, if it is so.
-function Bags.CreateObstacleSection(module)
-	return {hidden = function() return module:GetObstacle() == nil end, rows = {{kind = "text", text = function() return module:GetObstacle() or "" end}}}
+--- Why the module does nothing, if it is so, and a way out where another addon for bags is the reason.
+---@param module LUImBags|LUImBank|LUImVendor
+---@param isHidden function? @ () whether it does not matter now
+function Bags.CreateObstacleSection(module, isHidden)
+	-- The bank and the vendor can have a reason of their own, which this would not change.
+	local function IsNoHelp() return #Bags:GetOthers() == 0 or not (module:GetObstacle() or ""):find(Bags:GetObstacle(), 1, true) end
+	return {hidden = function() return isHidden ~= nil and isHidden() or module:GetObstacle() == nil end, rows = {
+		{kind = "text", text = function() return module:GetObstacle() or "" end},
+		{kind = "buttons", hidden = IsNoHelp, buttons = {{
+			text = L["Use the bags of LUIm"], style = "Primary",
+			confirm = function() return Bags:DescribeReplacing() end, onClick = function() Bags:ReplaceOthers() end,
+		}}},
+	}}
 end
 
 ---@param module LUImBags|LUImBank
@@ -66,7 +76,7 @@ end
 
 function Bags.CreatePositionSection(module)
 	return {title = L["Position"], rows = {
-		Row(module, "toggle", L["Lock position"], "locked", {desc = L["Unlocked, the window can be dragged by its title, outside of combat."]}),
+		Row(module, "toggle", L["Lock position"], "locked", {desc = L["Unlocked, the window can be dragged by every empty place of it, outside of combat."]}),
 		Row(module, "slider", L["Horizontal"], "x", {min = -2500, max = 2500, step = 1}),
 		Row(module, "slider", L["Vertical"], "y", {min = -1500, max = 1500, step = 1}),
 		{kind = "buttons", buttons = {{text = L["Reset Position"], onClick = function() ResetPosition(module) end}}},

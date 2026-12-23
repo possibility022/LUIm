@@ -248,8 +248,9 @@ end
 --- The button for it at the top of a window.
 ---@param window LUImItemWindow
 ---@param module LUImBags|LUImBank
+---@return Button
 function Bags.AddOrderTool(window, module)
-	window:AddTool({
+	return window:AddTool({
 		icon = function() return module.db.profile.order == "price" and "gold" or "order" end,
 		title = function() return L["Order: %s"]:format(Bags.GetOrderTitle(module.db.profile.order)) end,
 		text = function()

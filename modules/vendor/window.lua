@@ -382,6 +382,7 @@ local function CreateWindow()
 	window.scroll.frame:SetScript("OnReceiveDrag", function() Vendor:SellHeld() end)
 	window.scroll.frame:SetScript("OnMouseUp", function() Vendor:SellHeld() end)
 	window.scroll.frame:SetScript("OnLeave", function() window:CheckMouse() end)
+	window:MakeMovable(window.scroll.frame) -- it keeps the clicks for that, so the window below does not get them
 	window.empty = window.scroll.frame:CreateFontString(nil, "ARTWORK")
 	window.empty:SetPoint("CENTER", window.scroll.frame, "CENTER", 0, 0)
 	window.empty:SetTextColor(0.6, 0.6, 0.6)

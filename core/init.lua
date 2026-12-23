@@ -47,6 +47,13 @@ function LUIm.Call(func, ...)
 	return ok
 end
 
+--- Reload the interface. Only from a click of the player.
+function LUIm.Reload()
+	LUIm.Call(_G.C_UI.Reload)
+	-- Only if the game did not do it.
+	C_Timer.After(1, function() LUIm:Print(LUIm.L["The interface was not reloaded. Please type /reload now."]) end)
+end
+
 -- LUIm.RegisterCallback(owner, event, method or function), LUIm.UnregisterCallback(owner, event). Events:
 --   ColorsChanged    a color of the table or the accent is another one now
 --   ProfileChanged   another profile is in use, or the current one was replaced; modules are up to date already

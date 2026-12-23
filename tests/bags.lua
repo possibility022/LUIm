@@ -174,6 +174,26 @@ for _, forever in ipairs({true, false}) do
 	end
 
 	-- ################################################################################################################
+	-- ##### Keys #####################################################################################################
+	-- ################################################################################################################
+	-- What the bindings of the game call: TOGGLEBACKPACK, OPENALLBAGS, TOGGLEBAG1 to 4 and TOGGLEREAGENTBAG1.
+	for _, combined in ipairs({true, false}) do
+		local game, client, bags = Start({forever = forever, combined = combined, prepare = function(client)
+			for bag = 1, 5 do client.bags[bag] = {size = 4, family = 0} end
+		end})
+		for _, key in ipairs({{"ToggleBackpack"}, {"ToggleAllBags"}, {"ToggleBag", 4}, {"ToggleBag", 3}, {"ToggleBag", 2}, {"ToggleBag", 1}, {"ToggleBag", 5}}) do
+			local why = key[1] .. " " .. tostring(key[2])
+			for _ = 1, 2 do
+				game.env[key[1]](key[2]) game.ui.Update(0)
+				Check(bags.window.frame:IsVisible(), why .. " opens the window")
+				for _, frame in ipairs(client.frames) do Check(not frame:IsVisible(), why .. ": and nothing of the game") end
+				game.env[key[1]](key[2]) game.ui.Update(0)
+				Check(not bags.window.frame:IsVisible(), why .. " closes it")
+			end
+		end
+	end
+
+	-- ################################################################################################################
 	-- ##### Other Addons #############################################################################################
 	-- ################################################################################################################
 	do
@@ -190,11 +210,68 @@ for _, forever in ipairs({true, false}) do
 		bags:OnProfileChanged()
 		Check(#game.ui.errors == 0, "changes of the settings do no harm")
 
+		-- The way out, on the pages of all three.
+		local LUIm, ui = game.LUIm, game.ui
+		client.addons.Baganator = true
+		LUIm.Options:Toggle()
+		local options = LUIm.Options.window
+		local function Button(page)
+			options:OpenPage(page) ui.Update(1)
+			for _, block in ipairs(options.pages.view.blocks) do
+				for _, entry in ipairs(block.entries) do
+					local button = entry.row and entry.row.buttons and entry.row.buttons[1]
+					if button and button.label:GetText() == "Use the bags of LUIm" and button.frame:IsVisible() then return button.frame end
+				end
+			end
+		end
+		local function Answer(text)
+			for _, button in ipairs(LUIm.UI.Dialog.buttons) do
+				if button.frame:IsShown() and button.label:GetText() == text then ui.Click(button.frame) ui.Update(0) return end
+			end
+			error("no button " .. text)
+		end
+		for _, page in ipairs({"module:Bags", "module:Bank", "module:Vendor"}) do
+			local button = Button(page)
+			local module = LUIm:GetModule(page:match(":(.*)"))
+			Check((button ~= nil) == (module:GetObstacle():find("BetterBags", 1, true) ~= nil), page .. ": the button is where the other addon is the reason")
+		end
+		ui.Click(Button("module:Bags"))
+		local question = LUIm.UI.Dialog.text:GetText()
+		Check(question:find("BetterBags", 1, true) and question:find("Baganator", 1, true) and question:find("this character only", 1, true) and question:find("list of addons", 1, true),
+			"it asks first, names all of them and says the way back: " .. question)
+		Check(not next(client.disabled) and client.reloads == 0, "and does nothing before the answer")
+		Answer("Cancel")
+		Check(not next(client.disabled) and client.reloads == 0, "no means no")
+		ui.combat = true
+		bags:ReplaceOthers()
+		Check(not next(client.disabled) and client.reloads == 0 and game.printed[#game.printed]:find("fight", 1, true), "not in a fight, which is said")
+		ui.combat = false
+		client.stubborn = "Baganator"
+		bags:ReplaceOthers()
+		Check(not next(client.disabled) and client.reloads == 0 and game.printed[#game.printed]:find("Baganator could not", 1, true), "one that stays on: nothing changes")
+		client.stubborn = nil
+		bags:SetEnabled(false)
+		ui.Click(Button("module:Bags"))
+		Answer("OK")
+		Check(client.disabled.BetterBags == "Player-1-000" and client.disabled.Baganator == "Player-1-000" and client.reloads == 1, "yes: both are off for this character, and the interface reloads")
+		Check(bags:IsWanted(), "the bags of LUIm are on, if they were off")
+		local others = 0
+		for _ in pairs(client.disabled) do others = others + 1 end
+		Check(others == 2 and #ui.errors == 0, "nothing else is touched: " .. tostring(ui.errors[1]))
+
+		-- A controller has bags of its own: turning the addon off would not help.
+		game, client, bags = Start({forever = forever, combined = true, prepare = function(one, other)
+			one.addons.BetterBags = true
+			other.env.InputUtil = {IsGamepadUIEnabled = function() return true end}
+		end})
+		Check(#bags:GetOthers() == 0, "nothing to replace with a controller")
+
 		local on = true
 		game, client, bags = Start({forever = forever, combined = true, prepare = function(_, other)
 			other.env.LUI = {GetModule = function(_, name) return name == "Bags" and {IsEnabled = function() return on end} end}
 		end})
 		Check(not bags.taken and bags:GetObstacle():find("LUI"), "the bags of the old LUI")
+		Check(#bags:GetOthers() == 0, "they are a module and no addon: there is no button")
 		on = false
 		bags:UpdateGame()
 		Check(bags.taken, "but not when it leaves them alone")
@@ -539,19 +616,13 @@ for _, forever in ipairs({true, false}) do
 		db:SetProfile("Default")
 		Check(bags.GetButton(bags:GetPlace(0, 1)):GetWidth() == 30, "and back")
 
-		-- Dragging by the title.
-		local settings = bags.db.profile
-		local handle
-		for _, child in ipairs({window.frame:GetChildren()}) do if child:GetScript("OnDragStart") then handle = child end end
-		local x = settings.x
-		handle:GetScript("OnDragStart")(handle)
-		ui.cursor[1] = ui.cursor[1] - 50
-		ui.Update(0)
-		handle:GetScript("OnDragStop")(handle)
-		Check(settings.x ~= x and not handle:GetScript("OnUpdate"), "the window is dragged by its title")
-		settings.locked, x = true, settings.x
-		handle:GetScript("OnDragStart")(handle)
-		Check(not handle:GetScript("OnUpdate"), "but not while it is locked")
+		-- Dragging by every empty place, and the buttons at the top. Not with an item in the hand: then it is to be laid down.
+		Fixture.CheckWindow(Check, game, window, bags.db.profile)
+		local x = bags.db.profile.x
+		client.hand = true
+		ui.Drag(window.frame, window.frame:GetLeft() + 2, window.frame:GetTop() - 2, -50, 0)
+		client.hand = nil
+		Check(bags.db.profile.x == x, "with an item in the hand the window stays")
 		Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
 
 		-- What is not in a bag can be described, sorted and searched too.
