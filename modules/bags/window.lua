@@ -19,10 +19,14 @@ local PAD, TITLE, FOOT = 10, 26, 34 -- around everything, the line with the titl
 local HEAD, GAP = 19, 7 -- the title of a group, the space between two lines of groups
 local TOOL = 20
 local MARGIN = 10 -- what stays free of the screen above and below
+local BAR, EDGE = 16, 3 -- of a window that scrolls: the bar at the right, and the shadow of the icons, which the area would cut off
 
 ---@class LUImItemWindow
 ---@field frame Frame
 ---@field content Frame @ the buttons are in it
+---@field view Frame @ the part of the content that can be seen, which is all of it in a window that does not scroll
+---@field scroll table? @ see UI:CreateScroll
+---@field strip number @ how much room there is between the title and the items
 ---@field info table @ see Bags.CreateWindow
 ---@field sections LUImItemSection[]
 ---@field shown table<Button, boolean>
@@ -173,7 +177,7 @@ local function PlaceButton(window, item, column, top)
 	if not button then return end
 	local settings = window.info.getSettings()
 	button:ClearAllPoints()
-	button:SetPoint("TOPLEFT", window.content, "TOPLEFT", column * (settings.size + settings.space), -top)
+	button:SetPoint("TOPLEFT", window.content, "TOPLEFT", window.edge + column * (settings.size + settings.space), -window.edge - top)
 	Bags.PaintButton(button, settings.size, settings.fontSize)
 	Bags.PaintMatch(button, Bags.Matches(item, window.search))
 	window.shown[button] = true
@@ -189,18 +193,25 @@ function Window:Draw(sections)
 	for i, section in ipairs(sections) do PrepareHeader(self, i, section, settings) end
 	for i = #sections + 1, #self.headers do self.headers[i]:Hide() end
 
-	-- What does not fit on the screen gets longer rows instead of a scroll bar: the buttons may not be cut off.
-	local columns = settings.columns
+	-- What does not fit on the screen gets longer rows, or can be scrolled in a window that is made for that.
+	local columns, edge = settings.columns, self.edge
 	local most = max(columns, floor((UIParent:GetWidth() - 2 * (MARGIN + PAD) + settings.space) / step))
-	local room = UIParent:GetHeight() - 2 * MARGIN - 2 * PAD - TITLE - FOOT
+	local around = 2 * PAD + TITLE + FOOT + self.strip + edge
+	local room = UIParent:GetHeight() - 2 * MARGIN - around
 	local height = LayOut(self.headers, sections, columns, settings)
-	while height > room and columns < most do
+	while not self.scroll and height > room and columns < most do
 		columns = columns + 1
 		height = LayOut(self.headers, sections, columns, settings)
 	end
 	local width = columns * step - settings.space
 	self.columns = columns
-	self.frame:SetSize(width + 2 * PAD, height + 2 * PAD + TITLE + FOOT)
+	if self.scroll then
+		if #sections == 0 then height = 2 * step end -- room to say why
+		self.frame:SetSize(width + 2 * PAD + BAR, min(height, room, settings.height) + around)
+		self.scroll:SetContentHeight(height + 2 * edge)
+	else
+		self.frame:SetSize(width + 2 * PAD, height + around)
+	end
 	self.input:SetWidth(floor(width * 0.45))
 	self:Place()
 
@@ -209,7 +220,7 @@ function Window:Draw(sections)
 	for i, section in ipairs(sections) do
 		local header = self.headers[i]
 		header:ClearAllPoints()
-		header:SetPoint("TOPLEFT", self.content, "TOPLEFT", header.left * step, -header.top)
+		header:SetPoint("TOPLEFT", self.content, "TOPLEFT", edge + header.left * step, -edge - header.top)
 		header:SetWidth(header.columns * step - settings.space)
 		header.text:SetWidth(header.columns * step - settings.space)
 		header:Show()
@@ -255,11 +266,11 @@ function Window:Keep(sections)
 end
 
 --- Whether everything has to keep its place now. Over the title and the search there is nothing to hit by mistake.
-function Window:IsHeld() return self.sections ~= nil and self.content:IsMouseOver() end
+function Window:IsHeld() return self.sections ~= nil and self.view:IsMouseOver() end
 
 --- The mouse has left something of the window. If it is gone from the items, what has waited for that is done.
 function Window:CheckMouse()
-	if self.late and self.frame:IsShown() and not self.content:IsMouseOver() then self.info.change() end
+	if self.late and self.frame:IsShown() and not self.view:IsMouseOver() then self.info.change() end
 end
 
 ---@param text string
@@ -296,6 +307,16 @@ local function MakeMovable(window, handle)
 	end)
 end
 
+--- Make room between the title and the items. It counts from the next `Draw` on.
+---@param height number
+function Window:SetStrip(height)
+	if self.strip == height then return end
+	self.strip = height
+	self.view:ClearAllPoints()
+	self.view:SetPoint("TOPLEFT", self.frame, "TOPLEFT", PAD - self.edge, -PAD - TITLE - height + self.edge)
+	self.view:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", -PAD, PAD + FOOT)
+end
+
 --- Colors and what depends on the settings only.
 function Window:Paint()
 	local settings = self.info.getSettings()
@@ -326,7 +347,7 @@ function Window:Hide()
 	self.frame:Hide()
 end
 
----@param info {name: string, title: string, getSettings: function, close: function, change: function, search: function?} @ name: global, starts with LUIm; getSettings: () returns the table with columns, size, space, fontSize, opacity, neon, folded, point, x, y and locked; close: the player wants it closed; change: () arrange it again; search: () `window.search` has changed, for a window that draws its content by itself
+---@param info {name: string, title: string, getSettings: function, close: function, change: function, search: function?, scroll: boolean?} @ name: global, starts with LUIm; getSettings: () returns the table with columns, size, space, fontSize, opacity, neon, folded, point, x, y and locked; close: the player wants it closed; change: () arrange it again; search: () `window.search` has changed, for a window that draws its content by itself; scroll: too many items are scrolled instead of longer rows, up to `height` of the settings
 ---@return LUImItemWindow
 function Bags.CreateWindow(info)
 	local frame = CreateFrame("Frame", info.name, UIParent)
@@ -362,9 +383,16 @@ function Bags.CreateWindow(info)
 	window.money:SetJustifyH("RIGHT")
 	window.money:SetTextColor(0.9, 0.9, 0.9)
 
-	window.content = CreateFrame("Frame", nil, frame)
-	window.content:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -PAD - TITLE)
-	window.content:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -PAD, PAD + FOOT)
+	window.edge = info.scroll and EDGE or 0
+	if info.scroll then
+		window.scroll = UI:CreateScroll(frame)
+		window.view, window.content = window.scroll.frame, window.scroll.child
+		window.view:SetScript("OnLeave", function() window:CheckMouse() end)
+	else
+		window.content = CreateFrame("Frame", nil, frame)
+		window.view = window.content
+	end
+	window:SetStrip(0)
 
 	window.input = UI:CreateInput(frame, {
 		help = L["Search"], icon = "search", maxLetters = 40,

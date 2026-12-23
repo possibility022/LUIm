@@ -186,7 +186,7 @@ function Bags.PrepareButtons()
 	if not self.taken then return end
 	local more
 	for _, bag in ipairs(self.GetCarried()) do
-		more = self:CreateButtons(self.window.content, bag, _G.C_Container.GetContainerNumSlots(bag)) or more
+		more = self:CreateButtons(self.window, bag, _G.C_Container.GetContainerNumSlots(bag)) or more
 	end
 	if more and self.open then self:QueueAll() end
 end
@@ -233,15 +233,31 @@ end
 -- ####################################################################################################################
 
 --- From one order to the prices and back, with one click.
-function Bags:SwitchOrder()
-	local settings = self.db.profile
+---@param module LUImBags|LUImBank @ whose window it is
+function Bags.SwitchOrder(module)
+	local settings = module.db.profile
 	if settings.order == "price" then
-		settings.order = self.lastOrder or "usual"
+		settings.order = module.lastOrder or "usual"
 	else
-		self.lastOrder, settings.order = settings.order, "price"
+		module.lastOrder, settings.order = settings.order, "price"
 	end
-	self:Refresh(true)
+	module:Refresh(true)
 	LUIm.callbacks:Fire("OptionsChanged")
+end
+
+--- The button for it at the top of a window.
+---@param window LUImItemWindow
+---@param module LUImBags|LUImBank
+function Bags.AddOrderTool(window, module)
+	window:AddTool({
+		icon = function() return module.db.profile.order == "price" and "gold" or "order" end,
+		title = function() return L["Order: %s"]:format(Bags.GetOrderTitle(module.db.profile.order)) end,
+		text = function()
+			if module.db.profile.order == "price" then return L["Click to leave the order by price."] end
+			return L["Click for the most valuable first."]
+		end,
+		onClick = function() Bags.SwitchOrder(module) end,
+	})
 end
 
 local function CreateWindow()
@@ -251,15 +267,7 @@ local function CreateWindow()
 		close = function() Bags:CloseGame() end,
 		change = function() Bags:Refresh(true) end,
 	})
-	window:AddTool({
-		icon = function() return Bags.db.profile.order == "price" and "gold" or "order" end,
-		title = function() return L["Order: %s"]:format(Bags.GetOrderTitle(Bags.db.profile.order)) end,
-		text = function()
-			if Bags.db.profile.order == "price" then return L["Click to leave the order by price."] end
-			return L["Click for the most valuable first."]
-		end,
-		onClick = function() Bags:SwitchOrder() end,
-	})
+	Bags.AddOrderTool(window, Bags)
 	if type(_G.C_Container.SortBags) == "function" then
 		window:AddTool({
 			icon = function() return "tidy" end, title = L["Tidy the bags"],

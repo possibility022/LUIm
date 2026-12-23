@@ -7,15 +7,17 @@ local Bags = LUIm:GetModule("Bags") ---@type LUImBags
 
 local ipairs = ipairs
 
-local function Row(kind, name, key, row)
+-- One setting of a module with a window of items.
+local function Row(module, kind, name, key, row)
 	row.kind, row.name = kind, name
-	row.get = function() return Bags.db.profile[key] end
+	row.get = function() return module.db.profile[key] end
 	row.set = function(value)
-		Bags.db.profile[key] = value
-		Bags:Update()
+		module.db.profile[key] = value
+		module:Update()
 	end
 	return row
 end
+Bags.CreateSettingRow = Row
 
 local function GetOrders()
 	local items = {}
@@ -23,44 +25,66 @@ local function GetOrders()
 	return items
 end
 
-local function ResetPosition()
+local function ResetPosition(module)
 	-- The place in the layout that was installed, or else the default.
-	local place = LUIm:GetLayoutSettings(Bags, LUIm.db.profile.layout or "")
-	local settings = Bags.db.profile
+	local place = LUIm:GetLayoutSettings(module, LUIm.db.profile.layout or "")
+	local settings = module.db.profile
 	settings.point, settings.x, settings.y = place.point, place.x, place.y
-	Bags:Update()
+	module:Update()
 	LUIm.callbacks:Fire("OptionsChanged")
 end
 
+--- Why the module does nothing, if it is so.
+function Bags.CreateObstacleSection(module)
+	return {hidden = function() return module:GetObstacle() == nil end, rows = {{kind = "text", text = function() return module:GetObstacle() or "" end}}}
+end
+
+---@param module LUImBags|LUImBank
+---@param columns string @ explains how many icons are in a row
+function Bags.CreateWindowSection(module, columns)
+	return {title = L["Window"], rows = {
+		Row(module, "slider", L["Icons in a row"], "columns", {min = 6, max = 24, step = 1, desc = columns}),
+		Row(module, "slider", L["Size of the icons"], "size", {min = 24, max = 56, step = 1}),
+		Row(module, "slider", L["Space between the icons"], "space", {min = 2, max = 16, step = 1}),
+		Row(module, "slider", L["Font size"], "fontSize", {min = 8, max = 20, step = 1}),
+		Row(module, "slider", L["Background"], "opacity", {min = 0, max = 1, step = 0.05, percent = true}),
+		Row(module, "dropdown", L["Neon line"], "neon", {items = {
+			{value = "top", text = L["Top"]}, {value = "bottom", text = L["Bottom"]}, {value = "both", text = L["Both"]}, {value = "none", text = L["None"]},
+		}}),
+	}}
+end
+
+---@param module LUImBags|LUImBank
+---@param note string
+function Bags.CreateOrderSection(module, note)
+	return {title = L["Order"], note = note, rows = {
+		Row(module, "dropdown", L["Inside a group"], "order", {items = GetOrders, desc = L["By kind: place on the body, kind, quality, level and name. A button in the window changes to the price and back."]}),
+		Row(module, "dropdown", L["Price"], "priceOf", {items = {{value = "stack", text = L["Of the whole stack"]}, {value = "one", text = L["Of one"]}},
+			disabled = function() return module.db.profile.order ~= "price" end}),
+	}}
+end
+
+function Bags.CreatePositionSection(module)
+	return {title = L["Position"], rows = {
+		Row(module, "toggle", L["Lock position"], "locked", {desc = L["Unlocked, the window can be dragged by its title, outside of combat."]}),
+		Row(module, "slider", L["Horizontal"], "x", {min = -2500, max = 2500, step = 1}),
+		Row(module, "slider", L["Vertical"], "y", {min = -1500, max = 1500, step = 1}),
+		{kind = "buttons", buttons = {{text = L["Reset Position"], onClick = function() ResetPosition(module) end}}},
+	}}
+end
+
 function Bags:CreateSections()
+	local order = self.CreateOrderSection(self, L["Only how the items are shown. They stay in their places in the bags."])
+	order.rows[#order.rows + 1] = Row(self, "toggle", L["Value in the tooltip"], "tooltip", {desc = L["What an item of the bags or the bank is worth, and where that is known from."]})
+	order.rows[#order.rows + 1] = {kind = "text", text = function()
+		if self:HasAuctionPrices() then return L["The prices of the auction house come from the addon Auctionator. What is soulbound or has no price there counts with the price of a vendor."] end
+		return L["Without the addon Auctionator only the prices of vendors are known."]
+	end}
 	return {
-		{hidden = function() return self:GetObstacle() == nil end, rows = {{kind = "text", text = function() return self:GetObstacle() or "" end}}},
-		{title = L["Window"], rows = {
-			Row("slider", L["Icons in a row"], "columns", {min = 6, max = 24, step = 1, desc = L["Rows get longer by themselves when the window would not fit on the screen."]}),
-			Row("slider", L["Size of the icons"], "size", {min = 24, max = 56, step = 1}),
-			Row("slider", L["Space between the icons"], "space", {min = 2, max = 16, step = 1}),
-			Row("slider", L["Font size"], "fontSize", {min = 8, max = 20, step = 1}),
-			Row("slider", L["Background"], "opacity", {min = 0, max = 1, step = 0.05, percent = true}),
-			Row("dropdown", L["Neon line"], "neon", {items = {
-				{value = "top", text = L["Top"]}, {value = "bottom", text = L["Bottom"]}, {value = "both", text = L["Both"]}, {value = "none", text = L["None"]},
-			}}),
-		}},
-		{title = L["Order"], note = L["Only how the items are shown. They stay in their places in the bags."], rows = {
-			Row("dropdown", L["Inside a group"], "order", {items = GetOrders, desc = L["By kind: place on the body, kind, quality, level and name. A button in the window changes to the price and back."]}),
-			Row("dropdown", L["Price"], "priceOf", {items = {{value = "stack", text = L["Of the whole stack"]}, {value = "one", text = L["Of one"]}},
-				disabled = function() return self.db.profile.order ~= "price" end}),
-			Row("toggle", L["Value in the tooltip"], "tooltip", {desc = L["What an item of the bags is worth, and where that is known from."]}),
-			{kind = "text", text = function()
-				if self:HasAuctionPrices() then return L["The prices of the auction house come from the addon Auctionator. What is soulbound or has no price there counts with the price of a vendor."] end
-				return L["Without the addon Auctionator only the prices of vendors are known."]
-			end},
-		}},
-		{title = L["Position"], rows = {
-			Row("toggle", L["Lock position"], "locked", {desc = L["Unlocked, the window can be dragged by its title, outside of combat."]}),
-			Row("slider", L["Horizontal"], "x", {min = -2500, max = 2500, step = 1}),
-			Row("slider", L["Vertical"], "y", {min = -1500, max = 1500, step = 1}),
-			{kind = "buttons", buttons = {{text = L["Reset Position"], onClick = ResetPosition}}},
-		}},
+		self.CreateObstacleSection(self),
+		self.CreateWindowSection(self, L["Rows get longer by themselves when the window would not fit on the screen."]),
+		order,
+		self.CreatePositionSection(self),
 	}
 end
 
@@ -68,44 +92,67 @@ end
 -- ##### Groups #######################################################################################################
 -- ####################################################################################################################
 
-local function CreateGroupSections()
+--- Which groups there are, and their order.
+---@param module LUImBags|LUImBank
+---@param without table<string, boolean> @ groups that this window never has
+---@param junk string @ explains what becomes of junk that is not shown
+function Bags.CreateGroupSections(module, without, junk)
 	local shown, places, titles = {}, {}, {}
-	for i, group in ipairs(Bags.GROUPS) do
-		titles[i] = {value = group.id, text = group.title}
-		if group.choice then
-			shown[#shown + 1] = {
-				kind = "toggle", name = group.title,
-				get = function() return Bags.db.profile.groups[group.id] end,
-				set = function(value)
-					Bags.db.profile.groups[group.id] = value
-					Bags:Update()
+	-- The places of the others are not offered, but stay in the settings.
+	local function GetOrder()
+		local order, offered = Bags.GetGroupOrder(module.db.profile), {}
+		for place, id in ipairs(order) do
+			if not without[id] then offered[#offered + 1] = place end
+		end
+		return order, offered
+	end
+	for _, group in ipairs(Bags.GROUPS) do
+		if not without[group.id] then
+			titles[#titles + 1] = {value = group.id, text = group.title}
+			local i = #titles
+			if group.choice then
+				shown[#shown + 1] = {
+					kind = "toggle", name = group.title,
+					get = function() return module.db.profile.groups[group.id] end,
+					set = function(value)
+						module.db.profile.groups[group.id] = value
+						module:Update()
+					end,
+				}
+			end
+			places[i] = {
+				kind = "dropdown", name = L["Place %d"]:format(i), items = titles,
+				get = function()
+					local order, offered = GetOrder()
+					return order[offered[i]]
+				end,
+				-- The two change places, so that each group is there once.
+				set = function(id)
+					local order, offered = GetOrder()
+					local to = offered[i]
+					for from, other in ipairs(order) do
+						if other == id then order[from] = order[to] end
+					end
+					order[to] = id
+					module.db.profile.groupOrder = order
+					module:Update()
+					LUIm.callbacks:Fire("OptionsChanged")
 				end,
 			}
 		end
-		places[i] = {
-			kind = "dropdown", name = L["Place %d"]:format(i), items = titles,
-			get = function() return Bags.GetGroupOrder(Bags.db.profile)[i] end,
-			-- The two change places, so that each group is there once.
-			set = function(id)
-				local order = Bags.GetGroupOrder(Bags.db.profile)
-				for from, other in ipairs(order) do
-					if other == id then order[from] = order[i] end
-				end
-				order[i] = id
-				Bags.db.profile.groupOrder = order
-				Bags:Update()
-				LUIm.callbacks:Fire("OptionsChanged")
-			end,
-		}
 	end
-	shown[#shown + 1] = Row("toggle", L["Junk"], "junk", {desc = L["Gray items. Turned off they are in the bags, but not in the window."]})
-	shown[#shown + 1] = Row("dropdown", L["Free places"], "free", {items = {
+	shown[#shown + 1] = Row(module, "toggle", L["Junk"], "junk", {desc = junk})
+	shown[#shown + 1] = Row(module, "dropdown", L["Free places"], "free", {items = {
 		{value = "one", text = L["One, with the number"]}, {value = "all", text = L["All"]}, {value = "none", text = L["None"]},
 	}, desc = L["Items can be laid down there. Bags for one kind of things have a place of their own."]})
 	return {
 		{title = L["Groups"], note = L["Items of a group that is turned off are where they would be without it, mostly in the group \"Other\"."], rows = shown},
 		{title = L["Order of the groups"], rows = places},
 	}
+end
+
+local function CreateGroupSections()
+	return Bags.CreateGroupSections(Bags, {}, L["Gray items. Turned off they are in the bags, but not in the window."])
 end
 
 function Bags:CreateGroupPages()

@@ -113,36 +113,42 @@ local buttons = {} -- key of the place -> button
 local looks = {} ---@type table<Button, LUImItemLook> @ made when the button is first shown
 local owners = {} -- button -> item
 
-local function CreateButton(item, parent)
+local function GetParent(window, bag)
+	local parent = parents[bag]
+	if not parent then
+		parent = CreateFrame("Frame", nil, window.content)
+		parent:SetID(bag)
+		parent:SetAllPoints(window.content)
+		parents[bag] = parent
+	end
+	return parent
+end
+
+--- Make the button of a place if it has none yet. Outside of combat only. A bag belongs to one window, the one that asks first.
+---@param window LUImItemWindow
+---@param item LUImItem
+---@return boolean? made
+function Bags.CreateButton(window, item)
+	if buttons[item.key] then return end
 	local bagName = item.bag < 0 and "Keys" or item.bag
-	local button = CreateFrame("ItemButton", "LUImBag" .. bagName .. "Item" .. item.slot, parent, TEMPLATE)
+	local button = CreateFrame("ItemButton", "LUImBag" .. bagName .. "Item" .. item.slot, GetParent(window, item.bag), TEMPLATE)
 	button:SetID(item.slot)
 	button:Hide()
-	button:HookScript("OnLeave", function() Bags.window:CheckMouse() end)
-	owners[button] = item
-	return button
+	button:HookScript("OnLeave", function() window:CheckMouse() end)
+	if window.scroll then button:EnableMouseWheel(false) end -- the wheel is for what is behind it
+	buttons[item.key], owners[button] = button, item
+	return true
 end
 
 --- Make the buttons of a bag that are missing. Outside of combat only.
----@param content Frame
+---@param window LUImItemWindow
 ---@param bag number
 ---@param slots number
 ---@return boolean? more @ some were missing
-function Bags:CreateButtons(content, bag, slots)
+function Bags:CreateButtons(window, bag, slots)
 	if issecretvalue(slots) then return end
 	local more
-	for slot = 1, slots do
-		local item = self:GetPlace(bag, slot)
-		if not buttons[item.key] then
-			if not parents[bag] then
-				local parent = CreateFrame("Frame", nil, content)
-				parent:SetID(bag)
-				parent:SetAllPoints(content)
-				parents[bag] = parent
-			end
-			buttons[item.key], more = CreateButton(item, parents[bag]), true
-		end
-	end
+	for slot = 1, slots do more = self.CreateButton(window, self:GetPlace(bag, slot)) or more end
 	return more
 end
 
