@@ -17,7 +17,7 @@ unit frames, protected frames or the TOC file.
 |---|---|
 | `LUIm.toc` | Manifest and **file load order**. Every new `.lua`/`.xml` file must be added. |
 | `core/init.lua` | The addon's private table, also the global `LUIm`; client flags, texts `L`, `LUIm.Call`, `LUIm.Reload`, callbacks. |
-| `core/text.lua` | Numbers and money as texts: `LUIm.WriteNumber(value)`, `LUIm.WriteMoney(copper, short)`. |
+| `core/text.lua` | Numbers and money as texts: `LUIm.WriteNumber(value)`, `LUIm.WriteMoney(copper, short)`. `LUIm.HasWord(text, word)`: whether a word stands in a text by itself. |
 | `core/combat.lua` | `LUIm:RunOutOfCombat(func, ...)` |
 | `core/database.lua` | AceDB database `LUImDB`, profile changes. |
 | `core/sharing.lua` | A profile as a text, and a new profile from one. A text is never trusted: only settings that are known, with possible values, get through (**read its head first**). |
@@ -41,6 +41,7 @@ unit frames, protected frames or the TOC file.
 | `modules/bank/` | The bank, beside the window of the game, or alone where there is no bank of the warband (`Bank.taken`). `bank.lua` has the settings, reads it and follows the window of the game, `window.lua` draws, `places.lua` has the places for bags, buying and tidying, `game.lua` hides the window of the game (**read its head first**: the owner allowed this for clients without a bank of the warband only), `options.lua` has the pages. **Read the head of `bank.lua` first**: which fields of `BankFrame` and `BankPanel` every click on an item reads, and what must never be called. `Bank:ReadBank(kind)` and the callback `BankChanged` are for whoever wants to remember what is in it. `Bank:ComeForward(kind, search)` brings the open bank to the front. `Bank:HasWarbandBank()` is the only place that says whether there is a bank of the warband. |
 | `modules/storage/` | "All Items" (first called "What Is Where"): what every character carries, wears and has in the bank. It only reads, and beside any addon for bags. `storage.lua` has the settings, what is saved and the index for the tooltips, `reader.lua` reads the character in play and says when a place is not believed, `tooltip.lua` the numbers, `options.lua` the page. The window of the bags shows it. |
 | `modules/vendor/` | The vendor. `vendor.lua` has the settings and the visit, `goods.lua` reads the goods and buys, `automatic.lua` sells junk, repairs and restocks by itself, `window.lua` draws, `game.lua` hides the window of the game (**read its head first**: the owner allowed this for this window only), `options.lua` has the pages. It spends money: whatever waits goes through `Vendor:Later(visit, ...)`, and everything is looked up again right before it happens. |
+| `modules/extras/` | Small extras, each off by default and free of cost until then. `extras.lua` has the settings and says what the other files are for: `invite.lua` (by a whispered word), `messages.lua` (error messages, and the only message filter of the chat), `windows.lua` (scale of the windows of the game), `numbers.lua` (font and size of the damage numbers; leaves everything to the addon NiceDamage while that is on), `options.lua`. A new one is a file with `Extras:AddPart(update)`. |
 | `installer/` | The installer: `installer.lua` is the window, `pages.lua` its pages, `addons.lua` the page for other addons, `bartender.lua` the space and the arrangements of the bars of Bartender4 for it, `profiles.lua` copies the profile of another addon and switches to it. Opens at the first login and with `/luim install`. |
 | `options/` | The settings window, one file per page. It is built when it is first opened. |
 | `ui/` | Self-contained UI toolkit, API in `ui/README.md`. **It must not know LUIm, Ace or LibStub** (a test checks this). `/luim ui` opens its gallery. |
@@ -92,15 +93,16 @@ function module:OnProfileChanged() self:Update() end   -- still on, but every se
   `Installer.UseProfileCopy`, see `installer/profiles.lua`.
 - `enabled = false` in the table makes a module start turned off. The state is kept per profile.
 - A setting that is an empty table by default, or can be something else than its default, needs a rule in `sharing = {...}`, or it is missing in the text of an
-  exported profile; numbers that make frames or sizes need limits there. Settings that sell or spend something are named in `trusted`. See the head of
+  exported profile; numbers that make frames or sizes need limits there. Settings that sell or spend something, or act on other players, are named in `trusted`. See the head of
   `core/sharing.lua`; `tests/sharing.lua` tries every row of the settings.
+- `function module:OnSettingsLoaded()` runs before the login, also while the module is off. Only for what the client reads that early, see `modules/extras/numbers.lua`.
 - Read `module.db.profile` when you need it. Never keep it in a local: it is another table after a change of the profile.
 - `set` functions of an options page also run while the module is off, so what they call has to cope with that.
 - Changes to protected frames go through `LUIm:RunOutOfCombat`. The work may run later: check then that it is still wanted
   (`module.enabled`).
 - Colors come from `LUIm:GetColor(key)` and `LUIm:GetAccent()`, never from constants; follow `ColorsChanged`.
 - Texts for the player are `L["English text"]`. The key is the English text.
-- The only globals are `LUIm`, `LUImDB`, `SLASH_LUIM1` and named frames that start with `LUIm`.
+- The only globals are `LUIm`, `LUImDB`, `SLASH_LUIM1` and named frames that start with `LUIm`. One of the game is written: `DAMAGE_TEXT_FONT`, in `modules/extras/numbers.lua`.
 
 ## Hard rules
 

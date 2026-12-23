@@ -100,6 +100,12 @@ modules\storage\tooltip.lua
 modules\storage\options.lua
 modules\bags\places.lua
 modules\bags\elsewhere.lua
+modules\extras\extras.lua
+modules\extras\invite.lua
+modules\extras\messages.lua
+modules\extras\windows.lua
+modules\extras\numbers.lua
+modules\extras\options.lua
 
 ### Installer ###
 installer\installer.lua

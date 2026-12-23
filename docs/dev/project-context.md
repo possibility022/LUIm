@@ -9,8 +9,8 @@ Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plan
 Corrections that are open: [chat](plans/chat-fixes.md), [color of the experience bar](plans/dock-xp-color.md), [two icons for the bags](plans/dock-bags-icon.md), [place of the bar with information](plans/dock-info-bar.md), [an action the game blocks](plans/blocked-action.md) (set aside), [the look of the unit frames](plans/unitframes-look.md), [the dock over things of the game](plans/dock-battleground.md), [the window of the bags](plans/bags-window-fixes.md), [the chat in the installer](plans/installer-chat.md), [publishing](plans/publishing.md), [addons the installer suggests](plans/installer-addons.md), [the ways through the installer](plans/installer-paths.md), [the glow of things to use and Kui Nameplates in the installer](plans/npc-names-and-glow.md). Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md).
 Added on 2026-12-23, not started, from the modules of LUI that were missing: [list of quests](plans/quests.md),
 [small frames of the game](plans/game-frames.md), [menu for groups](plans/raid-menu.md),
-[small extras](plans/extras.md). New as well: [talking to characters](plans/dialogs.md), [XLoot in the installer](plans/xloot.md), [place and time of the buffs](plans/buffs.md). Not wanted: themes, the side pictures of LUI and panels behind the raid frames.
-Written, not tried in the game: [corrections for the layout "Compact"](plans/compact-layout.md), [friends, guild and clicks on the dock](plans/people-fixes.md), [the buttons of addons](plans/addon-buttons-fixes.md), [one window for all items](plans/one-items-window.md), [one window at the bank in Forever](plans/bank-window.md), [what follows from the owner's decisions](plans/follow-ups.md) about bags, vendor and damage meter, [sharing profiles](plans/profile-sharing.md).
+small extras (written since, see below). New as well: [talking to characters](plans/dialogs.md), [XLoot in the installer](plans/xloot.md), [place and time of the buffs](plans/buffs.md). Not wanted: themes, the side pictures of LUI and panels behind the raid frames.
+Written, not tried in the game: [corrections for the layout "Compact"](plans/compact-layout.md), [friends, guild and clicks on the dock](plans/people-fixes.md), [the buttons of addons](plans/addon-buttons-fixes.md), [one window for all items](plans/one-items-window.md), [one window at the bank in Forever](plans/bank-window.md), [what follows from the owner's decisions](plans/follow-ups.md) about bags, vendor and damage meter, [sharing profiles](plans/profile-sharing.md), [small extras](plans/extras.md).
 Next: [corrections for bags and dock](plans/bags-dock-fixes.md).
 Last of all, after every other plan: [three rounds for the settings of every module](plans/settings-rounds.md).
 
@@ -476,6 +476,15 @@ To check in the game, in Forever first. Kui Nameplates and BugTabs have their bu
 Sharing profiles (2026-12-23): `core/sharing.lua` and the page "Profiles", see [plans/profile-sharing.md](plans/profile-sharing.md), which also has what to check in the game. A profile becomes a text, and a
 text a new profile, with functions both clients have (`C_EncodingUtil`). Nothing in a text is trusted. For the owner to decide: settings with which LUIm sells or spends something are left out of an
 import unless the player wants them; the plan did not say this. Checked offline and with the simulators of both clients only.
+
+Small extras (2026-12-23): `modules/extras/`, one page with five things that are all off by default: inviting by a whispered word, hiding error messages, hiding the lines about
+learned spells, the scale of the game's windows, and font and size of the damage numbers (instead of the addon NiceDamage). See [plans/extras.md](plans/extras.md), which has how each works,
+what was left out and what to check in the game. Checked offline and with the simulators of both clients only.
+
+For the owner to decide:
+
+- "Hide error messages" hides all of them. Should "Inventory is full" and the like stay? That needs a list of numbers of messages.
+- "Hide messages about talents" also hides what a trainer teaches.
 
 ## The look of LUI's bars
 

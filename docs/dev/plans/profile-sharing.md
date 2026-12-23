@@ -33,6 +33,7 @@ long text, both clients.
   switch changed about 12,000. More than 50,000 are refused.
 - The check goes through the defaults, not through the text. Types alone were not enough: a scale of 0 or a hundred thousand auras have the right type. So numbers have limits and corners,
   directions and the like are lists. `tests/sharing.lua` sets every row of the settings pages and compares, so that the limits never refuse what the player can set.
+- **Added with the extras: inviting.** The settings of "Invite by a word" are `trusted` as well, so that no text makes LUIm invite people unasked.
 - **Added: selling and buying.** A profile could tell LUIm to sell the player's best items at the next vendor. The settings for that (`trusted` of the vendor: selling junk by itself, the list
   "Sell as well", repairs, restocking) are left out of an import unless the player turns on a switch, which is only there when the text has such settings. "Never sell" always comes along.
 - **Names:** what is not in a profile (characters, items of others) is never looked at. The name of the profile is left out when it has the name of a known character or of a realm in it.

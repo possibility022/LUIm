@@ -23,6 +23,7 @@ LUIm.modules = {}
 ---@field info table
 ---@field db table @ an AceDB namespace, there before OnEnable runs. Always read module.db.profile anew: it is another table after a change of the profile
 ---@field enabled boolean
+---@field OnSettingsLoaded function? @ (self) before the player is in the world, also when the module is off: for what the client reads that early
 ---@field OnEnable function? @ (self) make or show frames, register events
 ---@field OnDisable function? @ (self) hide everything; events and callbacks are removed afterwards
 ---@field OnProfileChanged function? @ (self) the module stays on, but all its settings may be others
@@ -41,7 +42,7 @@ local function OpenModuleDatabase(module)
 end
 
 ---@param name string @ key in the saved settings, must never change
----@param info table @ {title, desc?, defaults? = {profile = {...}}, enabled? = false to start turned off, options? = sections of a settings page (see ui/README.md) or function(module) returning them, pages? = function(module) returning more pages below the one of the module, sharing? = rules for the settings in a text of the profile, trusted? = names of settings that sell or spend something, both see sharing.lua, layouts? = {[id of a layout] = what it changes on the defaults}, drawLayout? = function(canvas, settings) for the picture in the installer, see installer/pages.lua}
+---@param info table @ {title, desc?, defaults? = {profile = {...}}, enabled? = false to start turned off, options? = sections of a settings page (see ui/README.md) or function(module) returning them, pages? = function(module) returning more pages below the one of the module, sharing? = rules for the settings in a text of the profile, trusted? = names of settings that sell or spend something or act on other players, both see sharing.lua, layouts? = {[id of a layout] = what it changes on the defaults}, drawLayout? = function(canvas, settings) for the picture in the installer, see installer/pages.lua}
 ---@return LUImModule
 function LUIm:NewModule(name, info)
 	if self:GetModule(name) then error(format("LUIm: there is a module %q already", name), 2) end
@@ -61,11 +62,6 @@ function LUIm:GetModule(name)
 	end
 end
 
---- The saved settings are there.
-function LUIm:OpenModuleDatabases()
-	for _, module in ipairs(self.modules) do OpenModuleDatabase(module) end
-end
-
 --- The player is in the world: turn on what is wanted.
 function LUIm:StartModules()
 	started = true
@@ -78,6 +74,12 @@ end
 
 local function CallHook(module, hook)
 	if module[hook] then LUIm.Call(module[hook], module) end
+end
+
+--- The saved settings are there.
+function LUIm:OpenModuleDatabases()
+	for _, module in ipairs(self.modules) do OpenModuleDatabase(module) end
+	for _, module in ipairs(self.modules) do CallHook(module, "OnSettingsLoaded") end
 end
 
 local function Enable(module)

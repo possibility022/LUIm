@@ -1,4 +1,4 @@
---- Numbers and money as texts.
+--- Numbers and money as texts, and words in a text.
 
 ---@class LUIm
 local LUIm = select(2, ...)
@@ -26,4 +26,18 @@ function LUIm.WriteMoney(money, short)
 	end
 	if silver > 0 then return format("%d%s %d%s", silver, silverSign, copper, copperSign) end
 	return copper .. copperSign
+end
+
+--- Whether a word, or several, stand in a text by themselves. Both in the form for searching, see UI:Fold.
+---@param text string
+---@param word string
+---@return boolean
+function LUIm.HasWord(text, word)
+	if word == "" then return false end
+	local from, to = text:find(word, 1, true)
+	while from do
+		if not text:sub(from - 1, from - 1):find("[%w\128-\255]") and not text:sub(to + 1, to + 1):find("[%w\128-\255]") then return true end
+		from, to = text:find(word, from + 1, true)
+	end
+	return false
 end

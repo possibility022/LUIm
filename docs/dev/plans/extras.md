@@ -1,7 +1,7 @@
 # Plan: small extras
 
-**Status (2026-12-23): planned, no code is written.** The owner wants all of these, as the old LUI had them. The details are proposed and approved.
-All are off by default except where it says otherwise, and cost nothing while they are off.
+**Status (2026-12-23): written, not tried in the game** (`modules/extras/`). The owner wants all of these, as the old LUI had them. The details are proposed
+and approved. All are off by default and cost nothing while they are off. "As it was built" below says what is different or was found.
 
 | Extra | What it does |
 |---|---|
@@ -34,6 +34,41 @@ text of the interface on.
 - **Scale of windows:** only outside of combat, and also for windows that are loaded later. Moving them is not part of this.
 - They get one page in the settings, "Extras", as a module of its own, `modules/extras/`.
 
+## As it was built
+
+Read in Blizzard's interface code of both clients, which is alike in all of this.
+
+- **Invite by a word:** `C_PartyInfo.InviteUnit` and `C_BattleNet.InviteFriend` are not protected and need no click. The word ("inv" by default) has to stand in
+  the message by itself, so "invisible" does not count. Whispers through Battle.net count too, from friends who play in this version of the game. Who is in a group
+  invites only as its leader or assistant. When a group would become a raid, the game asks the player. An imported profile does not turn it on unasked (`trusted`).
+- **Error messages:** `UI_ERROR_MESSAGE` is taken from `UIErrorsFrame`, as the game's own command for macros does. **All** of them go, also "Inventory is full",
+  and what the character says to them. The yellow ones stay.
+  A macro that turns them off for one spell and on again afterwards does not bring them back while the extra is on.
+- **Messages about talents:** by the texts of the client in its language, as in the old LUI. The lines about a spell from a trainer are the same and go too: whether the
+  talents changed cannot be told from a line, and which event comes first is not known. The game keeps secret messages away from filters by itself.
+- **Scale of windows:** a list of 43 windows by name. The game takes the scale into account when it puts windows side by side, and is asked to do so again
+  (`UpdateUIPanelPositions`) when an open one changes. Large ones, such as the spells and the
+  professions, get a new scale from the game each time they open; a secure hook on their `SetScale` puts the wanted one back. No window gets larger than the screen.
+  In a fight nothing is changed, so a large window that is first opened there has the size of the game until the fight is over.
+  Left out on purpose: the map (it calculates with its own size), the window for loot (its size is in the Edit Mode) and the bank (nothing should touch `BankFrame`).
+- **Numbers:** in Forever only the CVars with `_v2` are there. What they were is saved once for the account, not in the profile, because they belong to the computer; it also
+  comes back when another character has the extra or the module off. The font is set at `ADDON_LOADED`, before the login.
+  When NiceDamage is turned on later, they go back once before it is loaded, and it sets its own.
+- **"Pepsi Modern"** is offered while NiceDamage is installed but turned off, straight from its folder. Nothing is copied. Without NiceDamage, or another pack with
+  the font, the font of the game is used, and the settings say that the chosen one is missing.
+- The scrolling text keeps its size and outline; only the font changes. NiceDamage also changes `DamageNumberFont` and `WorldFont`, which are not in the interface code of either client.
+
 ## Check in the game
 
-Each one turned on and off, in and out of a fight; the font after a new login; the chat and Enter afterwards without "action blocked".
+In Forever first, with `/console taintLog 1`:
+
+- **Invite:** a friend, a member of the guild, a stranger and a friend on Battle.net whisper "inv"; alone, as the leader, as a plain member. A full group: the game asks.
+  In a dungeon and during a boss fight: no Lua errors. Do people with a surname get the invitation?
+- **Error messages:** on, then attack without mana, in and out of a fight; off again.
+- **Talents:** change talents, and learn a spell from a trainer: no lines. Other yellow lines are still there. Then Enter, `/r` and a click on a name, also in a fight,
+  without "action blocked".
+- **Windows** at 80 % and 120 %: character, spells and talents, mail with a letter open, quest, vendor, trade, professions, menu (Escape), two windows side by side. Each once first
+  opened in a fight. Afterwards change talents, use an item and log out from the menu: no "action blocked". Back to 100 %.
+- **Numbers:** turn NiceDamage off, log out and in. "Pepsi Modern", 50 %, gravity 1: do they look as before? Another font after a new login; is `/reload` enough? Turned off, everything
+  is as before after a new login. With NiceDamage on, the settings say so and nothing changes.
+- **Scrolling text**, turned on in the settings of the game: the font changes, also in a fight, without Lua errors.
