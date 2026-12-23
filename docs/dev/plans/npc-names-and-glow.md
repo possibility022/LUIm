@@ -1,9 +1,20 @@
-# Plan: the installer sets KuiNameplates as the owner has it
+# Plan: the glow of things to use, and KuiNameplates in the installer
 
-**Status (2026-12-23): wanted by the owner, waiting for one answer (below), not started.**
+**Status (2026-12-23): wanted by the owner, not started.** The part about KuiNameplates waits for one answer (below).
 
-**Decided by the owner (2026-12-23):** LUIm's own customization of the names above NPCs and of the glow of things to use is for later.
-For now the installer only sets in KuiNameplates what the owner has there.
+**Decided by the owner (2026-12-23):**
+
+- **Glow:** LUIm sets the glow of things to use, the player can configure it, and the installer offers it.
+- **Names above NPCs:** LUIm's own customization is for later. For now the installer only sets in KuiNameplates what the owner has there.
+
+## The glow
+
+- By default as the owner sees it now. That was probably left by an addon no longer installed (Sparkles_Forever), which changed the
+  settings of the game `graphicsOutlineMode` from 2 to 0 and `outlineModeShowLootEffectWhenDisabled` from 0 to 1. Not checked in the
+  game, and not known whether the glow of NPCs to hand a quest to comes from these.
+- Find out which settings of the game make which glow, and whether an addon may change them. A setting of the game is changed only on a
+  click of the player, and it has to be possible to set it back. If the game does not allow something, rule 6 applies.
+- Copy nothing from Sparkles_Forever.
 
 ## The owner's settings
 
@@ -23,6 +34,4 @@ settings are overwritten. Otherwise the installer can only name the settings for
 
 ## Kept for later
 
-- LUIm customizes the names above ordinary NPCs and the glow of things to pick up and of NPCs to hand a quest to. Players after that.
-- The glow that the owner sees was probably left by an addon no longer installed (Sparkles_Forever), which changed
-  `graphicsOutlineMode` from 2 to 0 and `outlineModeShowLootEffectWhenDisabled` from 0 to 1. Not checked in the game.
+- LUIm customizes the font of the names above ordinary NPCs and how they are shown. Players after that.
