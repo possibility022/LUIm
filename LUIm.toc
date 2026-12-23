@@ -115,6 +115,13 @@ modules\gameframes\options.lua
 modules\raidmenu\raidmenu.lua
 modules\raidmenu\menu.lua
 modules\raidmenu\options.lua
+modules\quests\quests.lua
+modules\quests\data.lua
+modules\quests\game.lua
+modules\quests\spoken.lua
+modules\quests\items.lua
+modules\quests\list.lua
+modules\quests\options.lua
 modules\extras\extras.lua
 modules\extras\invite.lua
 modules\extras\messages.lua
