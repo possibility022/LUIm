@@ -17,6 +17,7 @@ ui\ui.xml
 
 ### Core ###
 core\init.lua
+core\text.lua
 core\combat.lua
 core\database.lua
 core\colors.lua

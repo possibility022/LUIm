@@ -10,8 +10,8 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local Dock = LUIm:GetModule("Dock") ---@type LUImDock
 
-local CreateFrame, floor, format, ipairs, issecretvalue, max, min, tostring, type =
-	CreateFrame, math.floor, string.format, ipairs, issecretvalue, math.max, math.min, tostring, type
+local CreateFrame, floor, format, ipairs, issecretvalue, max, min, type =
+	CreateFrame, math.floor, string.format, ipairs, issecretvalue, math.max, math.min, type
 
 local STRIP_HEIGHT, STRIP_GAP = 9, 4 -- "below": the strip and the space to the dock
 local BASE_HEIGHT, LINE_HEIGHT = 4, 3 -- "inside": the dark base and the line on it
@@ -171,10 +171,7 @@ end
 -- ##### Tooltip ######################################################################################################
 -- ####################################################################################################################
 
-local function Number(value)
-	if type(_G.BreakUpLargeNumbers) == "function" then return _G.BreakUpLargeNumbers(value) end
-	return tostring(value)
-end
+local Number = LUIm.WriteNumber
 
 local function WriteTooltip(segment)
 	local info = segment.info

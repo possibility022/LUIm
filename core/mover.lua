@@ -54,23 +54,37 @@ function LUIm.GetCursor()
 end
 local GetCursor = LUIm.GetCursor
 
-local function OnUpdate(mover)
-	if InCombatLockdown() then return mover:Hide() end
-	local x, y = GetCursor()
-	mover.move(mover.startX + x - mover.cursorX, mover.startY + y - mover.cursorY)
-end
-
-local function OnDragStart(mover)
-	if InCombatLockdown() then return end
-	mover.startX, mover.startY = mover.get()
-	mover.cursorX, mover.cursorY = GetCursor()
-	mover:SetScript("OnUpdate", OnUpdate)
-end
-
-local function OnDragStop(mover)
-	if not mover:GetScript("OnUpdate") then return end
-	mover:SetScript("OnUpdate", nil)
+local function OnDragStop(handle)
+	if not handle:GetScript("OnUpdate") then return end
+	handle:SetScript("OnUpdate", nil)
 	LUIm.callbacks:Fire("OptionsChanged")
+end
+
+local function OnUpdate(handle)
+	if InCombatLockdown() then return OnDragStop(handle) end
+	local x, y = GetCursor()
+	handle.move(handle.startX + x - handle.cursorX, handle.startY + y - handle.cursorY)
+end
+
+local function OnDragStart(handle)
+	if InCombatLockdown() then return end
+	handle.startX, handle.startY = handle.get()
+	if not handle.startX then return end
+	handle.cursorX, handle.cursorY = GetCursor()
+	handle:SetScript("OnUpdate", OnUpdate)
+end
+
+--- Let something be dragged by a part of it, outside of combat.
+---@param handle Frame
+---@param get function @ () returns x and y, in units of UIParent, or nothing while it may not be moved
+---@param move function @ (x, y) keeps the place on the screen, saves it and puts the frame there; only called outside of combat
+function LUIm.MakeDraggable(handle, get, move)
+	handle.get, handle.move = get, move
+	handle:EnableMouse(true)
+	handle:RegisterForDrag("LeftButton")
+	handle:SetScript("OnDragStart", OnDragStart)
+	handle:SetScript("OnDragStop", OnDragStop)
+	handle:SetScript("OnHide", OnDragStop)
 end
 
 ---@class LUImMover : Button
@@ -92,12 +106,12 @@ end
 
 --- It covers the whole frame, so that nothing on it can be clicked by accident while it is dragged. Make it when it is first needed.
 ---@param owner Frame
----@param get function @ () returns x and y, in units of UIParent
----@param move function @ (x, y) keeps the place on the screen, saves it and puts the frame there; only called outside of combat
+---@param get function @ see LUIm.MakeDraggable
+---@param move function
 ---@return LUImMover
 function LUIm:CreateMover(owner, get, move)
 	local mover = CreateFrame("Button", nil, owner)
-	mover.get, mover.move, mover.Update = get, move, Mover.Update
+	mover.Update = Mover.Update
 	mover:SetAllPoints(owner)
 	mover:SetFrameStrata("HIGH") -- buttons may lie above the frame without belonging to it
 	mover.fill = mover:CreateTexture(nil, "BACKGROUND")
@@ -108,10 +122,7 @@ function LUIm:CreateMover(owner, get, move)
 	mover.text:SetTextColor(1, 1, 1)
 	LUIm.SetFont(mover.text, 12)
 	mover.text:SetText(L["Drag to move"])
-	mover:RegisterForDrag("LeftButton")
-	mover:SetScript("OnDragStart", OnDragStart)
-	mover:SetScript("OnDragStop", OnDragStop)
-	mover:SetScript("OnHide", OnDragStop)
+	LUIm.MakeDraggable(mover, get, move)
 	mover:Hide()
 	return mover
 end
