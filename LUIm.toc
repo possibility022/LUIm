@@ -112,6 +112,7 @@ modules\gameframes\gameframes.lua
 modules\gameframes\timers.lua
 modules\gameframes\eye.lua
 modules\gameframes\places.lua
+modules\gameframes\buffs.lua
 modules\gameframes\options.lua
 modules\raidmenu\raidmenu.lua
 modules\raidmenu\menu.lua
