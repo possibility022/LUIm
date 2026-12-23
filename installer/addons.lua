@@ -1,4 +1,5 @@
---- The page of the installer for other addons: Bartender4 and Masque, so that action buttons and buffs look like the icons of LUIm.
+--- The page of the installer for other addons: Bartender4 and Masque, so that action buttons and buffs look like the icons of LUIm, and Prat,
+--- so that it leaves the look of the chat to LUIm.
 --- It works on copies of their profiles, see profiles.lua, and only when the player chooses it.
 
 -- ####################################################################################################################
@@ -61,6 +62,23 @@ local function ChooseSkin(get)
 end
 
 -- ####################################################################################################################
+-- ##### Prat #########################################################################################################
+-- ####################################################################################################################
+
+-- What the module "Chat" of LUIm does itself, see modules/chat/prat.lua. Everything else in Prat stays as the player had it.
+local STYLING = {"Editbox", "Buttons", "OriginalButtons"}
+local OFF = 2 -- as Prat writes it in its list of modules
+
+local function LeaveLookToLUIm(get)
+	local settings = get()
+	settings.modules = settings.modules or {}
+	for _, name in ipairs(STYLING) do
+		get("Prat_" .. name).on = false
+		settings.modules[name] = OFF
+	end
+end
+
+-- ####################################################################################################################
 -- ##### Setting Up ###################################################################################################
 -- ####################################################################################################################
 
@@ -79,6 +97,11 @@ local ADDONS = {
 			return text .. " " .. L["Your buffs need the addon \"Masque Skinner: Blizz Buffs\" for this, which is not there."]
 		end,
 		change = ChooseSkin, refresh = function() LUIm:RefreshMasque() end,
+	},
+	{
+		name = "Prat", saved = "Prat3DB",
+		text = L["More for the chat: times, short names of channels, names in the color of the class, links and text to copy. LUIm only changes the look of the chat, so the two go well together. Here Prat stops styling the box to type into and the buttons beside the chat, which LUIm does. It is called \"Prat 3.0\" at CurseForge, Wago and WoWInterface. If something looks wrong afterwards, type /reload."],
+		change = LeaveLookToLUIm, refresh = function() _G.Prat.Addon:UpdateProfile() end,
 	},
 }
 

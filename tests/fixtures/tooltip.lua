@@ -9,8 +9,9 @@ return function(game)
 		if type(object) == "string" then object, name, hook = env, object, name end
 		local original = object[name]
 		object[name] = function(...)
-			original(...)
+			local result = original(...)
 			hook(...)
+			return result
 		end
 	end
 	env.canaccesstable = function() return true end

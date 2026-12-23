@@ -62,6 +62,11 @@ modules\minimap\game.lua
 modules\minimap\texts.lua
 modules\tooltip\tooltip.lua
 modules\tooltip\unit.lua
+modules\chat\chat.lua
+modules\chat\prat.lua
+modules\chat\tabs.lua
+modules\chat\box.lua
+modules\chat\options.lua
 
 ### Installer ###
 installer\installer.lua

@@ -72,8 +72,6 @@ local function Client(game, options)
 	end
 	if options.noChat then return client end
 
-	local hooks = {}
-	env.hooksecurefunc = function(name, hook) hooks[name] = hook end
 	local function Frame(name, id, shown)
 		local frame = env.CreateFrame("Frame", name, env.UIParent)
 		frame.GetID = function() return id end
@@ -98,14 +96,14 @@ local function Client(game, options)
 	Window(2, false, true)
 	Window(3, true, false)
 	Window(4, false, false)
-	Frame("GeneralDockManager", 0, true)
-	env.GENERAL_CHAT_DOCK = {selected = env.ChatFrame1}
+	env.GENERAL_CHAT_DOCK = Frame("GeneralDockManager", 0, true)
+	env.GENERAL_CHAT_DOCK.selected = env.ChatFrame1
 	env.FCFDock_GetSelectedWindow = function(dock) return dock.selected end
 	env.ChatFrame1EditBox = Frame("ChatFrame1EditBox", 0, true)
 	env.FCF_OpenTemporaryWindow = function() end
 	function client.Whisper()
 		Window(5, true, false)
-		hooks.FCF_OpenTemporaryWindow()
+		env.FCF_OpenTemporaryWindow()
 	end
 	return client
 end

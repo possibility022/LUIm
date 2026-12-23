@@ -159,6 +159,7 @@ return function(options)
 	function Region:SetShown(shown) if shown then self:Show() else self:Hide() end end
 	function Region:SetAlpha(a) self.alpha = a end
 	function Region:GetAlpha() return self.alpha end
+	function Region:SetIgnoreParentAlpha(ignore) self.ignoreParentAlpha = ignore end
 	function Region:GetParent() return self.parent end
 	function Region:SetParent(parent)
 		if parent == self.parent then return end
@@ -279,6 +280,7 @@ return function(options)
 	function Region:SetFormattedText(format, ...) self:SetText(format:format(...)) end
 	function Region:GetText() return self.text or (self.kind == "EditBox" and "" or nil) end
 	function Region:SetTextColor(...) self.textColor = {...} end
+	function Region:GetTextColor() return unpack(self.textColor or {1, 1, 1, 1}) end
 	function Region:SetJustifyH(value) self.justify = value end
 	function Region:SetJustifyV() end
 	function Region:SetWordWrap(wrap) self.wrap = wrap end
