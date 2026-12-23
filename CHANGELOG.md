@@ -50,7 +50,8 @@
   active one, and the box to type into takes their place while you type. Background, font and tabs can be changed, and what the addon Prat styles is
   left to it.
 - Damage meter: the one of the game in a new look, with the text above a thin line in the color of the class on a see-through panel with a neon line. Time, list
-  and buttons appear under the mouse. Background, neon line, icons and text can be changed; height, spacing and numbers stay in the Edit Mode of the game.
+  and buttons appear under the mouse. Background, neon line, icons and text can be changed; height, spacing and numbers
+  belong to the Edit Mode of the game, where LUIm can set them on a click, in a layout of its own (new, reloads the interface).
 - Vendor: all goods in one list to scroll, or as icons with prices, with search, buying any number, buying back, repairing and selling junk. If you turn it on, it sells
   junk with exceptions, repairs up to a limit, also with the money of the guild, and restocks what you always want to have. One line in the chat says what was done.
 - Favorites: the star at the top of the bags or the bank marks items that LUIm never sells. They have a star on the icon and can have a group of their own.

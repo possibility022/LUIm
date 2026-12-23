@@ -1,6 +1,6 @@
 # Plan: what follows from the owner's decisions
 
-**Status (2026-12-23): decided by the owner. The bags are written, see the notes there; the damage meter is not.** Details marked "proposed" are approved.
+**Status (2026-12-23): decided by the owner. Everything is written, see the notes in each part. Nothing of it has been tried in the game.** Details marked "proposed" are approved.
 
 ## Bags
 
@@ -28,6 +28,18 @@ The owner wants LUIm to do it, not the player by pasting a text. How it is meant
 - The settings name the layout that was in use before, and a button goes back to it, the same way.
 - **Not proven:** whether the client keeps the layout over the reload, and whether the call taints something before it. The simulator cannot tell. So it is
   written to be harmless when it fails, and the owner tries it in the game first. If it does harm, it goes out again and the text to paste comes in.
+
+As it was built: `modules/damagemeter/editmode.lua`, with buttons on the page of the meter only, not in the installer: a reload in the middle of it does not fit there.
+
+- The layout of LUIm is one **of the character** and stands at the end of the list. The active layout is only a place in that list, for every character and
+  specialization, with the presets of the game in front. One for the account would go in the middle and move the places of others. The limit is five per character.
+- LUIm knows its layout by the name it has noted. One of the player that is called `LUIm` too is left alone; the new one is `LUIm2` then. The next click
+  replaces the layout of LUIm with a new copy, and says so. If it is in use already, only the values of the meter are written.
+- Before the first call, the saved list is compared with what the Edit Mode has, down to the number of presets and the fields. If anything is unknown, nothing is done.
+- The order is: save, read again and compare all layouts, only then use the new one, reload. If the list is not what it should be, the old one is saved back, and the
+  layout of the player stays in use.
+- Five seconds after the reload, one line in the chat says whether the layout is in use.
+- By hand: Edit Mode, choose the old layout, and delete the one of LUIm there.
 
 ## Decided to be left alone for now
 

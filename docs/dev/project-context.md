@@ -10,8 +10,8 @@ Corrections that are open: none. Made, but not confirmed in the game: [dock](pla
 Added on 2026-12-23, not started, from the modules of LUI that were missing: [list of quests](plans/quests.md),
 [small frames of the game](plans/game-frames.md), [menu for groups](plans/raid-menu.md), [sharing profiles](plans/profile-sharing.md),
 [small extras](plans/extras.md). New as well: [talking to characters](plans/dialogs.md). Not wanted: themes, the side pictures of LUI and panels behind the raid frames.
-Next: [what follows from the owner's decisions](plans/follow-ups.md) about bags, vendor and damage meter.
-Then: [one window at the bank in Forever](plans/bank-window.md).
+Written, not tried in the game: [what follows from the owner's decisions](plans/follow-ups.md) about bags, vendor and damage meter.
+Next: [one window at the bank in Forever](plans/bank-window.md).
 Last of all, after every other plan: [three rounds for the settings of every module](plans/settings-rounds.md).
 
 Looked into and dropped: [scrolling combat text](plans/combat-text.md).
@@ -280,13 +280,16 @@ The damage meter (2026-12-23): `modules/damagemeter/`, the meter of the game as 
   high there, and the text is made smaller to fit. The settings page says what to set.
 - The spells of one player keep their icons, because the tooltip of a spell opens there. That window is darker, because it opens above other things.
 - The title stays when the window is minimized or was made to ignore the mouse.
-
-For the owner to decide: how height, spacing and numbers get into the Edit Mode, see step 2 of the plan. Setting them directly would taint the frames.
+- On a click in its settings LUIm writes height, spacing and numbers into a layout of its own in the Edit Mode and reloads the interface, see
+  [plans/follow-ups.md](plans/follow-ups.md) and the head of `modules/damagemeter/editmode.lua`. No other place may call `SaveLayouts` or `SetActiveLayout`.
 
 Checked offline with stand-ins for secret values, and in the simulator for both clients with the sample list of the Edit Mode only.
 
-To check in the game, in Forever first, after setting the height of the bars to about 23 and the padding to 6 in the Edit Mode:
+To check in the game, in Forever first:
 
+- "Set up the Edit Mode" on the page of the meter, out of combat: the interface reloads, a line in the chat says that the layout "LUIm" is in use, the entries are 23
+  high and 6 apart, and in the Edit Mode the old layouts are all there, unchanged. Then a fight: no Lua errors, nothing blocked. After logging out and in it is still
+  so. Then "Back to your layout". By hand it goes back in the Edit Mode by choosing the old layout.
 - A fight alone and in a group: names, numbers and lines follow, no Lua errors, no taint (`/console taintLog 1`). The glow ends where the line ends.
 - All kinds of lists: healing, interrupts, deaths (a click opens the recap), damage taken by enemies. The own entry at the lower or upper edge of a long
   list can be read. Scrolling, also in a fight. With a scroll bar the numbers are not cut off at the right (the simulator draws them so).

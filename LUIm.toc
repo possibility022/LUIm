@@ -70,6 +70,7 @@ modules\chat\box.lua
 modules\chat\options.lua
 modules\damagemeter\damagemeter.lua
 modules\damagemeter\entries.lua
+modules\damagemeter\editmode.lua
 modules\damagemeter\options.lua
 modules\bags\bags.lua
 modules\bags\items.lua
