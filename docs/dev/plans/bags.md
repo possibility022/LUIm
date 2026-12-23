@@ -1,7 +1,7 @@
 # Plan: bags and the vendor
 
-**Status (2026-12-22): planned, no code is written.** The owner decided that LUIm gets bags of its own, and what is in "Goal". The rest is proposed.
-Do not start before the owner says so.
+**Status (2026-12-23): stage 1 is written** (`modules/bags/`), checked offline and in the simulator, not in the game. Stages 2 to 4 are open. What was
+"proposed" here has been approved. What differs from the plan and what the next stages need is in "Stage 1, as it was built".
 
 ## Goal
 
@@ -128,6 +128,24 @@ A change shows at once while the window is open. Changes that need new places fo
   once, not inside the sorting.
 - Item data may arrive late: wait for the game's event, then sort again.
 - Another bag addon is on: LUIm's bags stay off, and the settings say why.
+
+## Stage 1, as it was built
+
+- **Opening:** the game keeps opening and closing its own bags; LUIm hears of it through `hooksecurefunc` and shows its window in the next picture. The
+  frames of the game lie under a hidden frame, as the buttons of the zoom do with the minimap module. No function of the game is replaced or called. They and the item
+  buttons are not protected by the code of the game, so opening works in a fight; should the client see it differently, the window waits.
+- **Groups of one row stand beside each other**, as in AdiBags. Too high for the screen, the rows get longer. There is no scroll bar.
+- **Under the mouse nothing moves:** what is gone leaves an empty place, what is new comes to the end of the last line, and everything is arranged when the
+  mouse has left the items. Otherwise the second of two quick clicks at a vendor would sell another item.
+- Free places are one button with the number, and one more for each bag for one kind of things. Items can be laid down there.
+- What was new stays in "New" until the bags are closed. Keys have a group of their own in Forever.
+- Not there: the magnifying glass over things that can be read, and the size of the stack in the question before giving one back to a vendor. Both need fields that
+  a click reads.
+- **For the bank:** `Bags.CreateWindow(info)` makes another window; it needs settings of the same form. `Bags:ReadBag`, `Bags.Arrange` and
+  `Bags:CreateButtons` take any number of a bag. By the notes in BetterBags, writing to `BankPanel` taints `BankFrame:GetActiveBankType()`, which **every** click on
+  an item reads, also in the bags.
+- **For saved items:** `Bags:DescribeItem(item)` needs only a link or an id, `Bags.CreateItemLook(button)` and `Bags.PaintItem(look, item)` work on any
+  button. `Window` still asks `Bags.GetButton(item)`, which knows places only.
 
 ## The window of the game's vendor
 

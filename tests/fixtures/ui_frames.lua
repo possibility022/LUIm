@@ -205,6 +205,10 @@ return function(options)
 		for _, child in ipairs(self.children) do if child.shown and child:IsMouseOver() then return true end end
 		return false
 	end
+	function Region:SetID(id) self.id = id end
+	function Region:GetID() return self.id or 0 end
+	function Region:SetCooldown(start, duration) self.cooldown = {start, duration} end
+	function Region:Clear() self.cooldown = nil end
 	function Region:EnableMouseWheel(enabled) self.wheel = enabled end
 	function Region:SetHyperlinksEnabled(enabled) self.hyperlinks = enabled end
 	function Region:SetPassThroughButtons(...)
@@ -237,6 +241,8 @@ return function(options)
 	function Region:SetColorTexture(r, g, b, a) self.texture, self.color, self.gradient = nil, {r, g, b, a or 1}, nil end
 	function Region:SetTexture(texture) self.texture, self.gradient = texture, nil end
 	function Region:GetTexture() return self.texture end
+	function Region:SetAtlas(atlas) self.atlas = atlas end
+	function Region:SetDesaturated(gray) self.gray = gray end
 	function Region:SetVertexColor(r, g, b, a) self.color, self.gradient = {r, g, b, a or 1}, nil end
 	function Region:SetGradient(orientation, from, to) self.gradient = {orientation, from, to} end
 	function Region:SetTexCoord(...) self.coord = {...} end

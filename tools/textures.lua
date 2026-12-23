@@ -167,6 +167,10 @@ WriteIcon("currencies", {{7, 4, 17, 4, 21, 10, 12, 20, 3, 10, 7, 4, round = true
 WriteIcon("loot", {{4, 10, 4, 20, 20, 20, 20, 10}, Arc(12, 10, 8, 6, 180, 360), {4, 12, 20, 12}, {12, 12, 12, 16, half = 1.6}})
 WriteIcon("sets", {{8, 4, 3, 8, 5, 12, 7.5, 11, 7.5, 20, 16.5, 20, 16.5, 11, 19, 12, 21, 8, 16, 4, 12, 7, 8, 4, round = true}})
 
+-- The buttons of the bags.
+WriteIcon("order", {{4, 6, 20, 6}, {4, 12, 15, 12}, {4, 18, 10, 18}})
+WriteIcon("tidy", {{19, 3, 13, 10, round = true}, {8, 9.5, 14.5, 15, round = true}, {8, 9.5, 3, 17, 9, 21, 14.5, 15, round = true}, {8.5, 14.5, 6, 18.5, round = true}})
+
 -- Dark at the top, bright at the bottom.
 Write("media/statusbars/gradient.tga", 64, 64, function(_, y)
 	return Lerp(0.43, 0.865, y / 63), 1

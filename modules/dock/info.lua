@@ -15,10 +15,7 @@ local Dock = LUIm:GetModule("Dock") ---@type LUImDock
 local floor, format, InCombatLockdown, ipairs, issecretvalue, min, select, sort, tostring, type =
 	math.floor, string.format, InCombatLockdown, ipairs, issecretvalue, math.min, select, table.sort, tostring, type
 
-local function Number(value)
-	if type(_G.BreakUpLargeNumbers) == "function" then return _G.BreakUpLargeNumbers(value) end
-	return tostring(value)
-end
+local Number = LUIm.WriteNumber
 
 -- Something the client may keep secret, or nil.
 local function Readable(value)
@@ -132,21 +129,7 @@ Dock:AddEntry({
 -- ##### Gold #########################################################################################################
 -- ####################################################################################################################
 
-local COPPER_PER_SILVER, COPPER_PER_GOLD = 100, 10000
-
 local function ReadMoney() return Readable(_G.GetMoney()) end
-
--- With `short` only what matters: gold, or else silver and copper.
-local function WriteMoney(money, short)
-	local gold, silver, copper = floor(money / COPPER_PER_GOLD), floor(money / COPPER_PER_SILVER) % 100, money % 100
-	local goldSign, silverSign, copperSign = _G.GOLD_AMOUNT_SYMBOL or "g", _G.SILVER_AMOUNT_SYMBOL or "s", _G.COPPER_AMOUNT_SYMBOL or "c"
-	if gold > 0 then
-		local text = Number(gold) .. goldSign
-		return short and text or format("%s %d%s %d%s", text, silver, silverSign, copper, copperSign)
-	end
-	if silver > 0 then return format("%d%s %d%s", silver, silverSign, copper, copperSign) end
-	return copper .. copperSign
-end
 
 Dock:AddEntry({
 	id = "gold", title = L["Gold"], icon = "gold", place = "bar", sample = "0g",
@@ -165,18 +148,18 @@ Dock:AddEntry({
 	end,
 	value = function()
 		local money = ReadMoney()
-		return money and WriteMoney(money, true)
+		return money and LUIm.WriteMoney(money, true)
 	end,
 	tooltip = function(self)
 		AddTitle(self)
 		local money = ReadMoney()
-		if money then AddRow(L["Money"], WriteMoney(money)) end
+		if money then AddRow(L["Money"], LUIm.WriteMoney(money)) end
 		GameTooltip:AddLine(" ")
 		GameTooltip:AddLine(L["Since the login"], 1, 1, 1)
-		AddRow(L["Earned"], WriteMoney(self.earned), LUIm:GetColor("Good"))
-		AddRow(L["Spent"], WriteMoney(self.spent), LUIm:GetColor("Bad"))
+		AddRow(L["Earned"], LUIm.WriteMoney(self.earned), LUIm:GetColor("Good"))
+		AddRow(L["Spent"], LUIm.WriteMoney(self.spent), LUIm:GetColor("Bad"))
 		local result = self.earned - self.spent
-		AddRow(result < 0 and L["Loss"] or L["Profit"], WriteMoney(result < 0 and -result or result))
+		AddRow(result < 0 and L["Loss"] or L["Profit"], LUIm.WriteMoney(result < 0 and -result or result))
 	end,
 })
 

@@ -1,0 +1,191 @@
+--- The bags of the game, which stay the ones that are opened and closed: by the keys, the button in the dock, vendors, the bank, the auction house, mail,
+--- Escape. LUIm only looks at whether one of them is open and does the same with its window.
+---
+--- - No function of the game is replaced or called. LUIm hears of it through `hooksecurefunc`, after the game has done its work.
+--- - The frames of the game are laid under a frame that is hidden, so that they are open without being seen. They are not protected, by the code of
+---   the game. Turned off, they get back their place.
+--- - The window follows in the next picture. One action of the game calls several of the functions, and only the result counts.
+---
+--- While another addon for bags is on, nothing of this happens, not even the hooks.
+
+-- ####################################################################################################################
+-- ##### Setup and Locals #############################################################################################
+-- ####################################################################################################################
+
+---@class LUIm
+local LUIm = select(2, ...)
+local L = LUIm.L
+local Bags = LUIm:GetModule("Bags") ---@type LUImBags
+
+local C_Timer, CreateFrame, hooksecurefunc, ipairs, pairs, type = C_Timer, CreateFrame, hooksecurefunc, ipairs, pairs, type
+
+-- ####################################################################################################################
+-- ##### Other Addons #################################################################################################
+-- ####################################################################################################################
+
+local OTHERS = {"BetterBags", "AdiBags", "Bagnon", "Baganator", "ArkInventory", "OneBag3", "Combuctor", "Sorted", "LiteBag", "cargBags_Nivaya",
+	"Inventorian"}
+
+-- The bags of LUI are one of its modules. It is only asked, never changed.
+local function HasLUIBags()
+	local other = _G.LUI
+	other = type(other) == "table" and type(other.GetModule) == "function" and other:GetModule("Bags", true)
+	return other and type(other.IsEnabled) == "function" and other:IsEnabled()
+end
+
+local function FindOther()
+	for _, name in ipairs(OTHERS) do
+		if _G.C_AddOns.IsAddOnLoaded(name) then return name end
+	end
+	if HasLUIBags() then return "LUI" end
+end
+
+--- Why LUIm leaves the bags alone.
+---@return string? reason @ for the player
+function Bags:GetObstacle()
+	if not self:HasBags() then return L["This game has other bags than the ones this module is made for."] end
+	local other = FindOther()
+	if other then return L["The addon %s shows the bags. LUIm leaves them alone until its bags are turned off, which needs a /reload."]:format(other) end
+	-- Its bags are made for a controller, and LUIm's are not.
+	local input = _G.InputUtil
+	if input and type(input.IsGamepadUIEnabled) == "function" and input.IsGamepadUIEnabled() then
+		return L["The game is played with a controller, and has bags of its own for that."]
+	end
+end
+
+-- ####################################################################################################################
+-- ##### Bags of the Game #############################################################################################
+-- ####################################################################################################################
+
+local hidden -- what is below it cannot be seen
+local places = {} -- frame -> where it was
+
+local function GetFrames()
+	local frames = {_G.ContainerFrameCombinedBags}
+	for i = 1, _G.NUM_CONTAINER_FRAMES or 0 do frames[#frames + 1] = _G["ContainerFrame" .. i] end
+	return frames
+end
+
+local function IsGameOpen()
+	for _, frame in ipairs(GetFrames()) do
+		if frame:IsShown() then return true end
+	end
+	return false
+end
+
+-- Nothing of the game runs at this: below a hidden frame, hiding one is no event.
+local function CloseFrames()
+	for _, frame in ipairs(GetFrames()) do frame:Hide() end
+end
+
+local function HideFrames()
+	hidden = hidden or CreateFrame("Frame")
+	hidden:Hide()
+	for _, frame in ipairs(GetFrames()) do
+		if frame:GetParent() ~= hidden then
+			places[frame] = {parent = frame:GetParent(), strata = frame:GetFrameStrata(), level = frame:GetFrameLevel()}
+			frame:SetParent(hidden)
+		end
+	end
+end
+
+local function ReturnFrames()
+	CloseFrames()
+	for frame, place in pairs(places) do
+		frame:SetParent(place.parent)
+		frame:SetFrameStrata(place.strata)
+		frame:SetFrameLevel(place.level)
+	end
+	places = {}
+end
+
+-- ####################################################################################################################
+-- ##### Following ####################################################################################################
+-- ####################################################################################################################
+
+local wanted = false
+local queued = false
+
+--- Open or close the window as the game wants it.
+function Bags:FollowGame()
+	queued = false
+	if not self.taken then return end
+	-- A single bag that is still open must not count for the next time.
+	if not wanted then CloseFrames() end
+	self:SetOpen(wanted)
+end
+
+local function Follow(open)
+	if not Bags.taken then return end
+	wanted = open
+	if queued then return end
+	queued = true
+	C_Timer.After(0, function() Bags:FollowGame() end)
+end
+
+-- With separate bags the game would open the ones that are still closed first. There is only one window here: it closes.
+local function OnToggle() Follow(not Bags.open and IsGameOpen()) end
+local function OnChange() Follow(IsGameOpen()) end
+
+local HOOKS = {
+	ToggleAllBags = OnToggle, ToggleBackpack = OnToggle, ToggleBag = OnToggle,
+	OpenAllBags = OnChange, OpenBackpack = OnChange, OpenBag = OnChange, OpenAllBagsMatchingContext = OnChange,
+	CloseAllBags = OnChange, CloseBackpack = OnChange, CloseBag = OnChange,
+	-- Something that fills the screen may take the bags along.
+	ContainerFrame_SetFullScreenFrame = function() if Bags.taken then HideFrames() end end,
+	ContainerFrame_ClearFullScreenFrame = function() if Bags.taken then HideFrames() end end,
+}
+local hooked = false
+
+local function AddHooks()
+	if hooked then return end
+	hooked = true
+	for name, handler in pairs(HOOKS) do
+		if type(_G[name]) == "function" then hooksecurefunc(name, handler) end
+	end
+end
+
+--- The player closes the window with its own button.
+function Bags:CloseGame()
+	wanted = false
+	self:FollowGame()
+end
+
+-- ####################################################################################################################
+-- ##### Taking and Giving Back #######################################################################################
+-- ####################################################################################################################
+
+-- Runs outside of combat only. The module may have been turned on or off since.
+local function Update()
+	local self = Bags
+	local take = self.enabled and not self:GetObstacle()
+	if take and not self.taken then
+		self:PrepareWindow()
+		wanted = IsGameOpen()
+		HideFrames()
+		self.taken = true
+		AddHooks()
+		self:HookTooltip()
+		self.PrepareButtons()
+		self:FollowGame()
+	elseif self.taken and not take then
+		self:SetOpen(false)
+		self.taken = nil
+		ReturnFrames()
+	end
+	LUIm.callbacks:Fire("OptionsChanged")
+end
+
+--- Take the bags of the game or give them back, whichever is due; after the fight if there is one.
+function Bags:UpdateGame()
+	if not self:HasBags() then return end
+	LUIm:RunOutOfCombat(Update)
+end
+
+--- Another addon has started. One for bags may do so late.
+function Bags:OnAddonLoaded(_, name)
+	for _, other in ipairs(OTHERS) do
+		if other == name then return self:UpdateGame() end
+	end
+	self:WatchPrices()
+end
