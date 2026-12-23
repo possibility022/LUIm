@@ -325,11 +325,9 @@ for _, forever in ipairs({true, false}) do
 		env.ToggleAllBags() Next()
 		env.ToggleAllBags() Next()
 		Check(window.frame:IsVisible() and Hidden(), "and the window still opens and closes")
-		bags:SetEnabled(true)
 		client.bags[0][2] = {id = 11}
 		ui.Fire("BAG_UPDATE", 0) Next()
-		Check(Shown(bags):find("Ruby"), "turned on again in the same fight it listens")
-		bags:SetEnabled(false)
+		Check(Shown(bags):find("Ruby"), "and shows what is in the bags")
 		game.EndCombat()
 		Check(not bags.taken, "but after it")
 		Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
@@ -352,6 +350,15 @@ for _, forever in ipairs({true, false}) do
 		bags.db.profile.size = 40
 		bags:OnProfileChanged()
 		Check(#game.ui.errors == 0, "changes of the settings do no harm")
+
+		local on = true
+		game, client, bags = Start({forever = forever, combined = true, prepare = function(_, other)
+			other.env.LUI = {GetModule = function(_, name) return name == "Bags" and {IsEnabled = function() return on end} end}
+		end})
+		Check(not bags.taken and bags:GetObstacle():find("LUI"), "the bags of the old LUI")
+		on = false
+		bags:UpdateGame()
+		Check(bags.taken, "but not when it leaves them alone")
 
 		game, client, bags = Start({forever = forever, combined = true})
 		client.addons.Bagnon = true
@@ -472,6 +479,11 @@ for _, forever in ipairs({true, false}) do
 		settings.order, settings.priceOf = "usual", "stack"
 
 		-- Order of the groups and folding.
+		settings.folded.free = true
+		bags:Update()
+		local last = bags.window.headers[#bags.window.sections]
+		Check(last.text:GetText() == "Free places (" .. (forever and 7 or 9) .. ")", "the free places are all counted: " .. last.text:GetText())
+		settings.folded.free = nil
 		settings.groupOrder = {"junk", "junk", "gone", "free"}
 		bags:Update()
 		Check(Shown(bags):find("^Junk: Broken Tooth x2 | Free places"), "the order of the groups: " .. Shown(bags))
@@ -500,6 +512,13 @@ for _, forever in ipairs({true, false}) do
 			return table.concat(names, ",")
 		end
 		local all = Bright()
+		bags.window.input:Focus()
+		ui.Type("helm")
+		Check(Bright() == "Iron Helm,Steel Helm", "typing searches at once: " .. Bright())
+		env.CloseAllBags() Next()
+		client.new["0:11"] = true
+		env.ToggleAllBags() Next()
+		Check(bags.window.input:GetText() == "" and Bright() == all, "closed while typing, nothing of it is left")
 		bags.window:Search("HELM")
 		Check(Bright() == "Iron Helm,Steel Helm", "the search: " .. Bright())
 		bags.window:Search("zweihander")
@@ -701,6 +720,9 @@ for _, forever in ipairs({true, false}) do
 			list[i] = {key = i, id = id, link = Link(id), count = 1, family = 0}
 			bags:DescribeItem(list[i])
 		end
+		local pet = {id = 9, link = "|cff0070dd|Hbattlepet:39:1:2:3|h[Mechanical Squirrel]|h|r"}
+		bags:DescribeItem(pet)
+		Check(pet.name == "Mechanical Squirrel" and bags.Matches(pet, "squirrel"), "a pet has its own name")
 		local sections = bags.Arrange(list, bags.info.defaults.profile)
 		Check(#sections == 2 and sections[1].items[1].name == "Steel Helm" and sections[2].items[1].name == "Bread", "a list of saved items")
 	end

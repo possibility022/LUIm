@@ -89,10 +89,10 @@ end
 --- Fill in what depends on the item only. What the table has already, such as the quality of this very item, stays.
 ---@param item LUImItem @ with `link`, `id` or both
 function Bags:DescribeItem(item)
-	-- The links of pets and keystones are not those of items.
-	local source = item.link and item.link:find("|Hitem:", 1, true) and item.link or item.id or item.link
-	local found = Look(source, item.id)
-	item.name = found.name or item.name or ""
+	-- The links of pets and keystones are not those of items. The game describes only the cage of a pet; the name of the pet is in the link.
+	local isItem = item.link and item.link:find("|Hitem:", 1, true)
+	local found = Look(isItem and item.link or item.id or item.link, item.id)
+	item.name = not isItem and item.link and item.link:match("|h%[(.-)%]|h") or found.name or item.name or ""
 	item.icon, item.quality = item.icon or found.icon, item.quality or found.quality
 	item.level, item.class, item.subclass, item.place, item.vendor = found.level, found.class, found.subclass, found.place, found.vendor
 	item.rank = found.rank

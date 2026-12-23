@@ -121,6 +121,13 @@ function Window.PaintHeader(header)
 	header.line:SetColorTexture(r, g, b, header.folded and 0.2 or 0.5)
 end
 
+-- One free place may stand for many.
+local function Count(section)
+	local count = 0
+	for _, item in ipairs(section.items) do count = count + (item.free or 1) end
+	return count
+end
+
 -- Write the title and find out how many icons it is wide.
 local function PrepareHeader(window, index, section, settings)
 	local header = window.headers[index] or CreateHeader(window)
@@ -128,7 +135,7 @@ local function PrepareHeader(window, index, section, settings)
 	header.id, header.title, header.folded = section.id, section.title, settings.folded[section.id] == true
 	header.text:SetWidth(0)
 	LUIm.SetFont(header.text, settings.fontSize)
-	header.text:SetText(header.folded and ("%s (%d)"):format(section.title, #section.items) or section.title)
+	header.text:SetText(header.folded and ("%s (%d)"):format(section.title, Count(section)) or section.title)
 	header.needed = ceil((header.text:GetStringWidth() + settings.space) / (settings.size + settings.space))
 	window.PaintHeader(header)
 	return header
@@ -311,7 +318,7 @@ function Window:Show()
 end
 
 function Window:Hide()
-	self.input:SetValue("")
+	self.input:SetValue("", true) -- also what is being typed right now
 	self:Search("")
 	self.frame:Hide()
 end

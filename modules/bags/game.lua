@@ -26,15 +26,26 @@ local C_Timer, CreateFrame, hooksecurefunc, ipairs, pairs, type = C_Timer, Creat
 local OTHERS = {"BetterBags", "AdiBags", "Bagnon", "Baganator", "ArkInventory", "OneBag3", "Combuctor", "Sorted", "LiteBag", "cargBags_Nivaya",
 	"Inventorian"}
 
+-- The bags of LUI are one of its modules. It is only asked, never changed.
+local function HasLUIBags()
+	local other = _G.LUI
+	other = type(other) == "table" and type(other.GetModule) == "function" and other:GetModule("Bags", true)
+	return other and type(other.IsEnabled) == "function" and other:IsEnabled()
+end
+
+local function FindOther()
+	for _, name in ipairs(OTHERS) do
+		if _G.C_AddOns.IsAddOnLoaded(name) then return name end
+	end
+	if HasLUIBags() then return "LUI" end
+end
+
 --- Why LUIm leaves the bags alone.
 ---@return string? reason @ for the player
 function Bags:GetObstacle()
 	if not self:HasBags() then return L["This game has other bags than the ones this module is made for."] end
-	for _, name in ipairs(OTHERS) do
-		if _G.C_AddOns.IsAddOnLoaded(name) then
-			return L["The addon %s is on and shows the bags. LUIm leaves them alone until it is turned off."]:format(name)
-		end
-	end
+	local other = FindOther()
+	if other then return L["The addon %s shows the bags. LUIm leaves them alone until its bags are turned off, which needs a /reload."]:format(other) end
 	-- Its bags are made for a controller, and LUIm's are not.
 	local input = _G.InputUtil
 	if input and type(input.IsGamepadUIEnabled) == "function" and input.IsGamepadUIEnabled() then

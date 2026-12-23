@@ -15,7 +15,8 @@
 local LUIm = select(2, ...)
 local L = LUIm.L
 
-local C_Timer, InCombatLockdown, ipairs, issecretvalue, pairs, type, wipe = C_Timer, InCombatLockdown, ipairs, issecretvalue, pairs, type, wipe
+local C_Timer, CreateFrame, InCombatLockdown, ipairs, issecretvalue, pairs, type, wipe =
+	C_Timer, CreateFrame, InCombatLockdown, ipairs, issecretvalue, pairs, type, wipe
 
 ---@class LUImBags : LUImModule
 ---@field window LUImItemWindow? @ made when the bags of the game are taken
@@ -147,27 +148,32 @@ end
 
 -- Only while the window is open.
 local EVENTS = {
-	BAG_UPDATE = function(_, _, bag)
+	BAG_UPDATE = function(_, bag)
 		dirty[bag] = true
 		Queue()
 	end,
-	BAG_NEW_ITEMS_UPDATED = "QueueAll",
-	QUEST_ACCEPTED = "QueueAll",
-	QUEST_REMOVED = "QueueAll",
+	BAG_NEW_ITEMS_UPDATED = Bags.QueueAll, QUEST_ACCEPTED = Bags.QueueAll, QUEST_REMOVED = Bags.QueueAll,
 	BAG_UPDATE_COOLDOWN = function(self) self:UpdateCooldowns() end,
-	ITEM_LOCK_CHANGED = function(self, _, bag, slot)
+	ITEM_LOCK_CHANGED = function(self, bag, slot)
 		if slot then self:UpdateLock(bag, slot) end -- without it the place is one on the body
 	end,
-	GET_ITEM_INFO_RECEIVED = function(self, _, id, success)
+	GET_ITEM_INFO_RECEIVED = function(self, id, success)
 		if success and self:IsAwaited(id) then self:QueueAll() end
 	end,
-	PLAYER_MONEY = "UpdateMoney",
+	PLAYER_MONEY = Bags.UpdateMoney,
 	UI_SCALE_CHANGED = function(self) self:Refresh(true) end,
 	DISPLAY_SIZE_CHANGED = function(self) self:Refresh(true) end,
 }
 
-local function Listen(self)
-	for event, handler in pairs(EVENTS) do self:RegisterEvent(event, handler) end
+-- Not the events of the module: turned off in a fight, the window is still there until the end of it, and has to show what is in the bags.
+local listener
+
+local function Listen()
+	if not listener then
+		listener = CreateFrame("Frame")
+		listener:SetScript("OnEvent", function(_, event, ...) EVENTS[event](Bags, ...) end)
+	end
+	for event in pairs(EVENTS) do listener:RegisterEvent(event) end
 end
 
 -- ####################################################################################################################
@@ -201,7 +207,7 @@ function Bags:SetOpen(open)
 	if open then
 		self.open = true
 		if not InCombatLockdown() then self.PrepareButtons() end
-		if self.enabled then Listen(self) end -- turned off in a fight, it is only here until the end of it
+		Listen()
 		for _, bag in ipairs(self.GetCarried()) do dirty[bag] = true end
 		self:ForgetMissingPrices()
 		self.window:Show()
@@ -210,7 +216,7 @@ function Bags:SetOpen(open)
 	else
 		self.window:Hide()
 		self.open = nil
-		for event in pairs(EVENTS) do self:UnregisterEvent(event) end
+		listener:UnregisterAllEvents()
 		self:ForgetNew()
 		PlayBagSound("IG_BACKPACK_CLOSE")
 	end
@@ -287,7 +293,6 @@ function Bags:OnEnable()
 	self:RegisterEvent("ADDON_LOADED", "OnAddonLoaded")
 	self:RegisterEvent("BAG_CONTAINER_UPDATE", "OnBagsChanged")
 	self:WatchPrices()
-	if self.open then Listen(self) end -- it was turned off and on again in the same fight
 	-- Not during a login: other addons for bags have started by then.
 	C_Timer.After(0, function() self:UpdateGame() end)
 end
