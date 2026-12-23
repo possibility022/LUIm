@@ -72,6 +72,10 @@ local function Start(options)
 	for _, path in ipairs({"libs/LibStub/LibStub.lua", "libs/CallbackHandler-1.0/CallbackHandler-1.0.lua", "libs/AceDB-3.0/AceDB-3.0.lua"}) do LoadLibrary(game.env, path) end
 	local loaded = {}
 	game.env.C_AddOns.IsAddOnLoaded = function(name) return loaded[name] == true end
+	-- options.kui: folders of addons that are installed, true for those that are loaded as well.
+	local kui = options.kui or {}
+	for folder, on in pairs(kui) do loaded[folder] = on end
+	game.env.C_AddOns.DoesAddOnExist = function(name) return kui[name] ~= nil end
 	if options.masque ~= false then game.masque = AddMasque(game, Copy(options.masque or MASQUE)) end
 	game.env.LUImDB.global = options.global
 	if options.bartender ~= false then game.bartender = AddBartender(game, Copy(options.bartender or BARTENDER)) end
@@ -87,7 +91,7 @@ local function Start(options)
 	function game.Row(i, k) return game.Blocks()[i].entries[k].row end
 	function game.Choose(i, wanted) game.Row(i, 3).spec.set(wanted ~= false) end
 	function game.SetUp()
-		game.Row(4, 1).spec.buttons[1].onClick()
+		game.Row(#game.Blocks(), 1).spec.buttons[1].onClick()
 		game.ui.Update(1)
 		Check(#game.ui.errors == 0, "without errors: " .. tostring(game.ui.errors[1]))
 	end
@@ -270,5 +274,32 @@ Check(game.bartender.db:GetCurrentProfile() == "LUIm Mine" and game.masque.db:Ge
 -- An error while the copy is changed leaves the addon with the profile of the player.
 game, LUIm, installer = Start()
 Check(not pcall(installer.UseProfileCopy, "MasqueDB", function() error("broken") end) and game.masque.db:GetCurrentProfile() == "Default", "an error does not switch the profile")
+
+-- ##### Nameplates ###################################################################################################
+-- Three addons that can be set up, then the nameplates if there is something to say, then the button.
+local function Nameplates(forever, kui)
+	game, LUIm, installer = Start({forever = forever, kui = kui})
+	if #game.Blocks() == 4 then return end
+	Check(#game.Blocks() == 5 and #game.Blocks()[4].entries == 2, "the nameplates have two texts and nothing to choose")
+	return game.Row(4, 1).label:GetText() .. " | " .. game.Row(4, 2).label:GetText()
+end
+for _, forever in ipairs({true, false}) do
+	local on = forever and "Forever: " or "Retail: "
+	for folder, part in pairs({KuiNameplates = "unofficial", Kui_Nameplates_Core = "Kui Nameplates changes"}) do
+		local text = Nameplates(forever, {[folder] = true})
+		Check(text and text:find(part, 1, true) and text:find("It is there", 1, true), on .. folder .. " is there")
+		text = Nameplates(forever, {[folder] = false})
+		Check(text and text:find(part, 1, true) and text:find("not loaded", 1, true), on .. folder .. " is turned off")
+	end
+	local text = Nameplates(forever, {KuiNameplates = false, Kui_Nameplates_Core = true})
+	Check(text:find("changes the look", 1, true) and text:find("It is there", 1, true), on .. "the one that runs counts")
+end
+local text = Nameplates(true)
+Check(text and text:find("unofficial", 1, true) and text:find("not installed", 1, true) and text:find("CurseForge", 1, true), "Forever: a missing one is suggested")
+Check(game.Row(5, 1).spec.buttons[1].disabled(), "it is nothing to set up")
+game.Choose(1)
+game.SetUp()
+Check(not table.concat(game.printed):find("Kui", 1, true), "and is not set up with the others")
+Check(not Nameplates(false), "Retail: a missing one is not suggested")
 
 print("Addon checks passed: " .. passed)

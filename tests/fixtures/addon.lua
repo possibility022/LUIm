@@ -70,6 +70,9 @@ return function(options)
 	env.GetCVarBool = function() return false end
 	env.C_UIFileAsset = setmetatable({}, {__index = function() return function() return true end end})
 	env.C_AddOns = {GetAddOnMetadata = function(addon, field) return addon == "LUIm" and field == "Version" and "0.1.0" or nil end}
+	-- No other addon is there unless a test says otherwise.
+	env.C_AddOns.DoesAddOnExist = function() return false end
+	env.C_AddOns.IsAddOnLoaded = function() return false end
 	env.LOCALIZED_CLASS_NAMES_MALE = {MAGE = "Magier"}
 	env.CLASS_SORT_ORDER = options.forever and {"WARRIOR", "MAGE"}
 		or {"WARRIOR", "DEATHKNIGHT", "PALADIN", "MONK", "PRIEST", "SHAMAN", "DRUID", "ROGUE", "MAGE", "WARLOCK", "HUNTER", "DEMONHUNTER", "EVOKER"}
