@@ -66,13 +66,14 @@ Storage.CAGE = 82800
 --- The id of the item behind a saved key, or nothing if it is none.
 ---@param key any
 ---@return number?
-function Storage.GetItemID(key)
+local function GetItemID(key)
 	if type(key) == "number" then return key > 0 and key < huge and key or nil end
 	if type(key) ~= "string" then return end
 	local id = key:match("^item:(%d+)") or key:match("|Hkeystone:(%d+)")
-	return id and tonumber(id) or key:find("|Hbattlepet:", 1, true) and Storage.CAGE or nil
+	if id then return GetItemID(tonumber(id)) end
+	return key:find("|Hbattlepet:", 1, true) and Storage.CAGE or nil
 end
-local GetItemID = Storage.GetItemID
+Storage.GetItemID = GetItemID
 
 -- ####################################################################################################################
 -- ##### Checking #####################################################################################################

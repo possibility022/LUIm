@@ -159,6 +159,16 @@ for _, forever in ipairs({true, false}) do
 		Check(client.reads == 0 and Write(storage:GetContents(OWN, "bags")) == "4x7", "not in a fight")
 		game.EndCombat() client.Wait()
 		Check(Write(storage:GetContents(OWN, "bags")) == "11x1 4x7", "after it")
+		local askID, askLink = env.GetInventoryItemID, env.GetInventoryItemLink
+		env.GetInventoryItemID = function(unit, slot) return askID(unit, slot) or 0 end
+		ui.Fire("PLAYER_EQUIPMENT_CHANGED", 1, false)
+		client.Wait()
+		Check(Write(storage:GetContents(OWN, "worn")) == "2x1" and storage:GetCounts(0) == nil, "a place the client gives the item 0 for is empty")
+		env.GetInventoryItemLink = function(unit, slot) return slot == 5 and "|Hitem:0::::::::5|h[]|h" or askLink(unit, slot) end
+		ui.Fire("PLAYER_EQUIPMENT_CHANGED", 1, false)
+		for _ = 1, 8 do client.Wait() end
+		Check(Write(storage:GetContents(OWN, "worn")) == "2x1" and storage:GetCounts(0) == nil, "a link without an item is not saved")
+		env.GetInventoryItemID, env.GetInventoryItemLink = askID, askLink
 		client.worn[1] = "secret"
 		ui.Fire("PLAYER_EQUIPMENT_CHANGED", 1, false) client.Wait()
 		Check(Write(storage:GetContents(OWN, "worn")) == "2x1", "what is secret is not saved, and what was known stays")

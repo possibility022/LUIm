@@ -54,8 +54,10 @@ end
 -- Add an item to what is in a place. Returns whether the client knows it, or nothing if it is secret.
 local function Add(contents, link, id, count)
 	if issecretvalue(link) or issecretvalue(id) or issecretvalue(count) then return end
-	local key = link and Storage.Pack(link) or id
-	if not key then return false end
+	local key = link and Storage.Pack(link)
+	if not Storage.GetItemID(key) then key = Storage.GetItemID(id) end
+	-- The client also says 0 for a place without an item. That is no item, and nothing to wait for.
+	if not key then return not link and id == 0 end
 	contents[key] = (contents[key] or 0) + max(1, count or 1)
 	if link then return true end
 	_G.C_Item.RequestLoadItemDataByID(id)
