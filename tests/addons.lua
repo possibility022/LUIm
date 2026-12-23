@@ -105,7 +105,7 @@ local function Start(options)
 	function game.Row(i, k) return game.Blocks()[i].entries[k].row end
 	function game.Choose(i, wanted) game.Row(i, 3).spec.set(wanted ~= false) end
 	function game.SetUp()
-		game.Row(3, 1).spec.buttons[1].onClick()
+		game.Row(4, 1).spec.buttons[1].onClick()
 		game.ui.Update(1)
 		Check(#game.ui.errors == 0, "without errors: " .. tostring(game.ui.errors[1]))
 	end
@@ -141,7 +141,7 @@ Check(not next(game.masque.reskinned), "nothing is drawn again that has another 
 
 -- ##### Nothing without a choice #####################################################################################
 game, LUIm, installer = Start()
-Check(game.Row(3, 1).spec.buttons[1].disabled(), "there is nothing to set up at first")
+Check(game.Row(4, 1).spec.buttons[1].disabled(), "there is nothing to set up at first")
 installer:Install()
 Check(game.bartender.db:GetCurrentProfile() == "Mine" and game.masque.db:GetCurrentProfile() == "Default", "to install LUIm changes no other addon")
 local bars, skins = Save(game)
@@ -151,7 +151,7 @@ Check(Same(bars.profiles, BARTENDER.profiles) and Same(skins, MASQUE), "nor its 
 game, LUIm, installer = Start()
 Check(game.Row(1, 2).label:GetText():find("LUIm Mine", 1, true), "the page says how the copy is called")
 game.Choose(1)
-Check(not game.Row(3, 1).spec.buttons[1].disabled(), "but after a choice")
+Check(not game.Row(4, 1).spec.buttons[1].disabled(), "but after a choice")
 game.Choose(2)
 game.SetUp()
 Check(LUIm.db.profile.layout == false, "the layout stays as it is with the button of the page")

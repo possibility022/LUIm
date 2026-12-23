@@ -4,7 +4,7 @@ Read this first when you take over work on LUIm. It holds the goal, the decision
 Technical rules are in `AGENTS.md`. Update this file when a decision is made or a stage is finished.
 Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plans/minimap.md),
 [tooltip](plans/tooltip.md), [information in the dock](plans/dock-info.md), [friends and guild](plans/friends-guild.md),
-[buttons of addons](plans/addon-buttons.md). Not started: [chat](plans/chat.md), [threat meter](plans/threat.md),
+[buttons of addons](plans/addon-buttons.md), [chat](plans/chat.md). Not started: [threat meter](plans/threat.md),
 [damage meter](plans/damage-meter.md),
   [places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md).
 Corrections that are open: none. Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md).
@@ -119,8 +119,8 @@ The installer is written (2026-12-22). The owner installed "Compact" with it in 
 Health and power touch and share one shading, "LUIm Flat" and "LUIm Flat Lower", drawn for LUIm in place of "Armory" and about as dark as
 the "Flat" of SharedMedia, which the owner liked. The focus is placed from the middle of the screen, and the shards of warlocks stay above the frame.
 
-Stage 4 has started with the dock (2026-12-22): `modules/dock/`. The frames of panels (behind chat and
-meters) are still open. The switches are Chat, Damage and Group; the mock-up's Threat comes with the integration of a threat addon.
+Stage 4 has started with the dock (2026-12-22): `modules/dock/`. The panel behind the chat came with the chat;
+the one behind the meters is still open. The switches are Chat, Damage and Group; the mock-up's Threat comes with the integration of a threat addon.
 Damage sets the CVar `damageMeterEnabled`, the switch of the game's own settings.
 
 The owner tried a first version in Forever: the switches seemed to work, the tiles were too big. Mock-ups for the game are drawn for a
@@ -234,6 +234,41 @@ To check in the game, in Forever first, with the tooltip module of the old LUI t
 - The place: units, dragging it, a tall tooltip near the bottom of the screen, and whether the ones of action buttons may be there too.
 - "Hide units in combat", with a tooltip that is open when the fight begins. The scale. Turned off: the look and the place of the game are back.
 - With TellMeWhen, Auctionator and others that add lines.
+
+The chat (2026-12-23): `modules/chat/`, one see-through panel (`LUIm:CreatePanel`) behind each window and its tabs, see [plans/chat.md](plans/chat.md).
+It only changes how things look and never reads a message. How it works:
+
+- Each window has two panels as children, one behind the text and one that reaches up behind the tabs, and LUIm fades between them. As children
+  they come and go with the window, so the switch of the dock hides them without knowing them.
+- Tabs, their part of the panel and the buttons beside the chat follow the fading that the game does with its tabs: a secure hook on `SetAlpha` of
+  each tab. What the game shows faintly without the mouse is gone here. A tab with a new whisper stays bright in the game, so all tabs stay here. How
+  long the mouse has to be there, and that they fade out over two seconds, comes from the game.
+- The box to type into is moved above the text and drawn anew. When the player types is known from the method with which the game shows its colored edge.
+  LUIm neither opens nor closes the box. In the chat style with a box that is always there ("im") it is hidden while nobody types.
+- What Prat styles (box, buttons, tabs, and with some of its settings font and background) is left alone, and followed when it is turned on or off in
+  Prat. The installer turns off only box and buttons, in a copy of the profile.
+- The game keeps its own look for: minimized windows, the arrow for tabs that do not fit, the sign of a whisper on its tab, the buttons for voice.
+
+Checked offline, in the simulator for both clients, and for Forever with a real copy of Prat 3.9.122.
+
+To check in the game, in Forever first, with the chat module of the old LUI turned off:
+
+- The panel: 30 % and shadow, does it look right behind text on snow and in the dark? General, Combat Log and XpLog look the same, and nothing of the
+  game's own background is left. The bar with the filters of the combat log.
+- Tabs: they come with the mouse and go again, for the docked windows together and for one that stands alone by itself. The line under the active
+  one. Are names cut off that were not before? Right click, dragging a tab out and back, a new window, closing one, the size of the font in the menu.
+- A whisper, with whispers in windows of their own: the tab blinks and all tabs stay until it is read. Also in a fight and in a dungeon, where the
+  name can be secret. No Lua errors.
+- Typing: Enter, `/`, `/r`, a click on a name, links with Shift, long texts, and Escape. The box covers the tabs, its edge has the color of the
+  channel, and tabs come back after it. All of it in and out of a fight, without "action blocked" (`/console taintLog 1`).
+- Where the box has moved to, and what the game or another addon opens beside it, such as the list of names while typing.
+- The buttons beside the chat come with the tabs. Is it a problem that they are not seen otherwise? An invitation from the friends button still pops up.
+- The switch in the dock: chat, panels, tabs and buttons are gone, and neither the mouse nor a whisper brings anything back. Enter still opens the box.
+- Edit Mode: moving and resizing the window; panel and box follow.
+- Prat: as it is now, box and buttons look as Prat makes them, and the settings page says so. Then "Other Addons" in the installer: the box is the one
+  of LUIm, everything else of Prat is as before, also after `/reload`. The old profile in Prat brings its box back.
+- The font has no Asian letters: names and texts with them may show as boxes. If that happens, choose another font.
+- Turned off: everything of the game is back, also without `/reload`.
 
 Information in the dock (2026-12-22): twelve entries in `modules/dock/info.lua`, on the dock and on bars of their own, see
 [plans/dock-info.md](plans/dock-info.md). Free bag slots and durability are at the right end of the dock; gold, frames with latency, and saved instances

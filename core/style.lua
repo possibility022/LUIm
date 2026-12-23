@@ -8,7 +8,7 @@
 ---@class LUIm
 local LUIm = select(2, ...)
 
-local CreateFrame, ipairs, pairs, pcall, unpack = CreateFrame, ipairs, pairs, pcall, unpack
+local CreateFrame, ipairs, max, pairs, pcall, unpack = CreateFrame, ipairs, math.max, pairs, pcall, unpack
 
 -- ####################################################################################################################
 -- ##### Backdrop #####################################################################################################
@@ -101,6 +101,37 @@ function LUIm:CreateBackdrop(owner, style)
 end
 
 -- ####################################################################################################################
+-- ##### Panel ########################################################################################################
+-- ####################################################################################################################
+
+-- The surface ends where the shadow begins: what is see-through would be darker where the two lie on each other.
+local PANEL_STYLE = {padding = 4, edge = 5, inset = 5}
+
+---@class LUImPanel : Frame
+---@field backdrop LUImBackdrop
+local Panel = {}
+
+--- How dark the panel is. The shadow is as faint as the surface, or it would stand around it like a frame.
+---@param opacity number @ 0 to 1
+function Panel:SetOpacity(opacity)
+	self.backdrop:SetFillColor(0, 0, 0, opacity)
+	self.backdrop:SetBorderColor(0, 0, 0, opacity)
+end
+
+--- A see-through black surface with a soft shadow, to lie behind something that has no background of its own. It is below the parent and
+--- goes with it; the module places it.
+---@param parent Frame
+---@param opacity number? @ 0.3 by default
+---@return LUImPanel
+function LUIm:CreatePanel(parent, opacity)
+	local panel = CreateFrame("Frame", nil, parent)
+	panel:SetFrameLevel(max(parent:GetFrameLevel() - 1, 0))
+	panel.backdrop, panel.SetOpacity = self:CreateBackdrop(panel, PANEL_STYLE), Panel.SetOpacity
+	panel:SetOpacity(opacity or 0.3)
+	return panel
+end
+
+-- ####################################################################################################################
 -- ##### Texts ########################################################################################################
 -- ####################################################################################################################
 
@@ -108,9 +139,10 @@ end
 ---@param text FontString
 ---@param size number
 ---@param flags string? @ "OUTLINE" for a text without a surface behind it
-function LUIm.SetFont(text, size, flags)
+---@param font string? @ name of a LibSharedMedia font, for a module that lets the player choose
+function LUIm.SetFont(text, size, flags, font)
 	flags = flags or ""
-	local ok, loaded = pcall(text.SetFont, text, LUIm:GetMedia("font", "LUIm Noto Sans"), size, flags)
+	local ok, loaded = pcall(text.SetFont, text, LUIm:GetMedia("font", font or "LUIm Noto Sans"), size, flags)
 	if not ok or loaded == false then text:SetFont(_G.STANDARD_TEXT_FONT, size, flags) end
 end
 

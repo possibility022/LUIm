@@ -1,0 +1,202 @@
+--- The chat windows of the game in the look of LUIm: one see-through panel behind each window and its tabs. What stands in the chat is the
+--- work of the game and of the addon Prat; no message is ever read here. This file has the windows, the panel and the font, tabs.lua the
+--- tabs and the buttons beside the chat, box.lua the box to type into, prat.lua says what Prat takes care of, options.lua has the settings.
+---
+--- The frames belong to the game, whose code for whispers and for sending goes through them. They are only changed with their own methods
+--- and watched with secure hooks. What is known about them is kept here and never written on them.
+
+-- ####################################################################################################################
+-- ##### Setup and Locals #############################################################################################
+-- ####################################################################################################################
+
+---@class LUIm
+local LUIm = select(2, ...)
+local L = LUIm.L
+
+local hooksecurefunc, ipairs, pairs, type = hooksecurefunc, ipairs, pairs, type
+
+---@class LUImChatWindow
+---@field name string @ global name of the window
+---@field frame Frame
+---@field tab Button
+---@field background Texture @ of the game: hidden, but it still marks the place
+---@field box EditBox? @ what the player types into
+---@field whole LUImPanel? @ behind text and tabs
+---@field text LUImPanel? @ behind the text only
+---@field hidden table<Texture, true> @ textures of the game that were hidden here
+---@field typing boolean? @ the player types into its box
+---@field share number @ how much of the tabs the game would show, 0 to 1
+
+---@class LUImChat : LUImModule
+---@field windows LUImChatWindow[]
+local Chat = LUIm:NewModule("Chat", {
+	title = L["Chat"], desc = L["The chat windows on one dark panel, with tabs that appear under the mouse."],
+	defaults = {profile = {opacity = 0.3, boxOpacity = 0.7, font = "LUIm Noto Sans", keepTabs = false, hideButtons = true}},
+	options = function(self) return self:CreateSections() end,
+})
+
+Chat.HEAD_HEIGHT = 26 -- of the tabs, and of the box that takes their place
+Chat.windows = {}
+
+-- ####################################################################################################################
+-- ##### Panel ########################################################################################################
+-- ####################################################################################################################
+
+-- The background of the game and its frame. When the player opens the settings of a window, the game only changes their color and how
+-- see-through they are, and never shows them again. So they can stay hidden, and the setting of the window is not touched.
+local function HideTextures(window)
+	local function Hide(texture)
+		if texture and texture:IsShown() then
+			texture:Hide()
+			window.hidden[texture] = true
+		end
+	end
+	for _, name in ipairs(_G.CHAT_FRAME_TEXTURES or {}) do Hide(_G[window.name .. name]) end
+	local filters = window.frame.CombatLogQuickButtonFrame -- the bar above the combat log
+	if filters then Hide(_G[filters:GetName() .. "Texture"]) end
+end
+
+-- Both are children of the window, so they come and go with it, whoever shows or hides it.
+local function CreatePanels(window)
+	window.whole, window.text = LUIm:CreatePanel(window.frame), LUIm:CreatePanel(window.frame)
+	window.text:SetAllPoints(window.background)
+	window.whole:SetPoint("TOPLEFT", window.background, "TOPLEFT", 0, Chat.HEAD_HEIGHT)
+	window.whole:SetPoint("BOTTOMRIGHT", window.background, "BOTTOMRIGHT", 0, 0)
+end
+
+local function UpdatePanel(window, wanted)
+	if wanted then
+		if not window.whole then CreatePanels(window) end
+		HideTextures(window)
+		local opacity = Chat.db.profile.opacity
+		window.whole:SetOpacity(opacity)
+		window.text:SetOpacity(opacity)
+	else
+		-- Prat hides them too and draws its own.
+		if not Chat:IsLeftToPrat("background") then
+			for texture in pairs(window.hidden) do texture:Show() end
+		end
+		window.hidden = {}
+	end
+	if window.whole then
+		window.whole:SetShown(wanted)
+		window.text:SetShown(wanted)
+	end
+end
+
+--- Show the panel with its part behind the tabs, without it, or anything between.
+---@param window LUImChatWindow
+---@param share number @ 0 to 1
+function Chat:SetPanelHead(window, share)
+	if not window.whole then return end
+	window.whole:SetAlpha(share)
+	window.text:SetAlpha(1 - share)
+end
+
+-- ####################################################################################################################
+-- ##### Font #########################################################################################################
+-- ####################################################################################################################
+
+--- Give a text of the game the font of the chat. Its size stays.
+---@param fonts table @ what the texts had before, see Chat:RestoreFonts
+---@param text FontString|EditBox?
+function Chat:SetTextFont(fonts, text)
+	if not text then return end
+	local file, size, flags = text:GetFont()
+	if not file then return end
+	fonts[text] = fonts[text] or {file, size, flags}
+	LUIm.SetFont(text, size, flags, self.db.profile.font)
+end
+
+---@param fonts table
+function Chat:RestoreFonts(fonts)
+	for text, font in pairs(fonts) do
+		text:SetFont(font[1], font[2], font[3] or "")
+		fonts[text] = nil
+	end
+end
+
+-- The game keeps the font when the player chooses another size, so the size is always the one of the game.
+local function UpdateFont(window, wanted)
+	local frame = window.frame
+	local file, size, flags = frame:GetFont()
+	if not file then return end
+	if wanted then
+		window.font = window.font or file
+		LUIm.SetFont(frame, size, flags, Chat.db.profile.font)
+	elseif window.font then
+		if not Chat:IsLeftToPrat("font") then frame:SetFont(window.font, size, flags or "") end
+		window.font = nil
+	end
+end
+
+-- ####################################################################################################################
+-- ##### Windows ######################################################################################################
+-- ####################################################################################################################
+
+local known = {} -- by name
+
+local function AddWindow(name)
+	local frame, tab = _G[name], _G[name .. "Tab"]
+	local background = frame and (frame.Background or _G[name .. "Background"])
+	if not (background and tab) then return end
+	local window = {name = name, frame = frame, tab = tab, background = background, hidden = {}, share = 0}
+	known[name] = window
+	Chat.windows[#Chat.windows + 1] = window
+	Chat:WatchTab(window)
+	Chat:WatchBox(window)
+end
+
+--- Whether LUIm takes care of a part of the chat: it is on, and Prat does not.
+---@param part string @ see prat.lua
+---@return boolean
+function Chat:Owns(part) return self.enabled and not self:IsLeftToPrat(part) end
+
+--- Bring all windows up to date, or give them back when the module is off. None of them is protected, so this works in combat too.
+function Chat:Update()
+	if self.enabled then
+		-- The game makes a window for a whisper when it needs one, and uses it again later.
+		for _, name in ipairs(_G.CHAT_FRAMES or {}) do
+			if not known[name] then AddWindow(name) end
+		end
+	end
+	local panel, font, tabs, box = self:Owns("background"), self:Owns("font"), self:Owns("tabs"), self:Owns("box")
+	for _, window in ipairs(self.windows) do
+		UpdatePanel(window, panel)
+		UpdateFont(window, font)
+		self:UpdateTab(window, tabs)
+		self:UpdateBox(window, box)
+	end
+	self:UpdateButtons(tabs and self:Owns("buttons") and self.db.profile.hideButtons)
+	self:UpdateHeads()
+end
+
+-- ####################################################################################################################
+-- ##### Module #######################################################################################################
+-- ####################################################################################################################
+
+local hooked = false
+
+function Chat:OnAddonLoaded(_, name)
+	if name == "Blizzard_CombatLog" then self:Update() end -- it brings the bar with the filters
+end
+
+function Chat:OnEnable()
+	if not hooked then
+		hooked = true
+		if type(_G.FCF_OpenTemporaryWindow) == "function" then
+			hooksecurefunc("FCF_OpenTemporaryWindow", function()
+				if Chat.enabled then Chat:Update() end
+			end)
+		end
+		self:WatchTabs()
+		self:WatchPrat()
+	end
+	self:RegisterEvent("UPDATE_CHAT_WINDOWS", "Update")
+	self:RegisterEvent("ADDON_LOADED", "OnAddonLoaded")
+	LUIm.RegisterCallback(self, "ColorsChanged", "Update")
+	self:Update()
+end
+
+function Chat:OnDisable() self:Update() end
+function Chat:OnProfileChanged() self:Update() end

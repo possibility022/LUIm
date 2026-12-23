@@ -1,7 +1,8 @@
 # Plan: the look of the chat
 
-**Status (2026-12-22): planned, no code is written.** The look was chosen by the owner, the steps are proposed. Do not start before the
-owner says so.
+**Status (2026-12-23): steps 1 to 4 are written** (`modules/chat/`), step 5 is open. The look was chosen by the owner, who then approved the steps.
+What has to be checked in the game is in [project-context.md](../project-context.md). Different from the plan: Prat is one more addon on the page
+"Other Addons" of the installer, not a page of its own.
 
 ## Goal
 
@@ -63,7 +64,8 @@ The owner allowed this on 2026-12-22 and made it the rule for all addons: LUIm o
 - Messages can be secret in combat. LUIm does not read, change or filter them, and does not replace the functions that handle them, as
   ElvUI does. Short channel names, times, links and copying therefore stay with Prat.
 - The game draws a background of its own behind each window (the owner has 16 %). Only one of the two may show, or the panel gets darker
-  than 30 %. How to do that without changing the saved setting of the window has to be found out.
+  than 30 %. Found: its textures are hidden with `Hide`. The game only changes their color and alpha and never shows them again, so the saved
+  setting of the window stays as it is and counts again when the module is off.
 - Two addons must not style the same thing. While Prat styles the box to type into or the buttons, LUIm leaves them alone and says so on its
   settings page. The player turns the part off in Prat, or lets the installer do it, see above.
 - Place and size of the main window belong to the game's Edit Mode. LUIm follows the window and does not move it.
