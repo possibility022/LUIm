@@ -13,8 +13,8 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local Dock = LUIm:GetModule("Dock") ---@type LUImDock
 
-local floor, format, InCombatLockdown, ipairs, issecretvalue, min, select, sort, tostring, type =
-	math.floor, string.format, InCombatLockdown, ipairs, issecretvalue, math.min, select, table.sort, tostring, type
+local floor, format, InCombatLockdown, ipairs, issecretvalue, max, min, select, sort, tostring, type =
+	math.floor, string.format, InCombatLockdown, ipairs, issecretvalue, math.max, math.min, select, table.sort, tostring, type
 
 local Number = LUIm.WriteNumber
 
@@ -102,36 +102,74 @@ local SLOTS = {
 	{1, "HEADSLOT"}, {3, "SHOULDERSLOT"}, {5, "CHESTSLOT"}, {6, "WAISTSLOT"}, {7, "LEGSSLOT"}, {8, "FEETSLOT"}, {9, "WRISTSLOT"},
 	{10, "HANDSSLOT"}, {16, "MAINHANDSLOT"}, {17, "SECONDARYHANDSLOT"}, {18, "RANGEDSLOT"},
 }
-local LOW = 30 -- percent
+local ALERTS = 11 -- places of the figure the game shows for broken items; they have numbers of their own
 
--- In percent, or nil for an empty slot and for what does not wear out.
+-- In percent, or nil for an empty slot and for what does not wear out. Only what is broken has 0.
 local function ReadDurability(slot)
 	local current, highest = _G.GetInventoryItemDurability(slot)
 	current, highest = Readable(current), Readable(highest)
-	if current and highest and highest > 0 then return floor(current / highest * 100) end
+	if not current or not highest or highest <= 0 then return end
+	return current > 0 and max(1, floor(current / highest * 100)) or 0
+end
+
+-- What the game says itself: 0 nothing, 1 for something that is about to break (yellow), 2 for something broken (red).
+local function ReadAlert()
+	local highest = 0
+	if type(_G.GetInventoryAlertStatus) ~= "function" then return highest end
+	for i = 1, ALERTS do
+		local status = Readable(_G.GetInventoryAlertStatus(i))
+		if status == 1 or status == 2 then highest = max(highest, status) end
+	end
+	return highest
 end
 
 Dock:AddEntry({
 	id = "durability", title = L["Durability"], icon = "durability", place = "dock", sample = "100%",
 	desc = L["The lowest value of all your items."],
 	available = function() return type(_G.GetInventoryItemDurability) == "function" end,
-	events = {"UPDATE_INVENTORY_DURABILITY", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_ENTERING_WORLD"},
+	native = function() return _G.CharacterMicroButton end,
+	events = {"UPDATE_INVENTORY_DURABILITY", "UPDATE_INVENTORY_ALERTS", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_ENTERING_WORLD"},
 	value = function()
 		local lowest
 		for _, slot in ipairs(SLOTS) do
 			local percent = ReadDurability(slot[1])
 			if percent then lowest = min(lowest or percent, percent) end
 		end
-		if lowest then return lowest .. "%", lowest < LOW and "Warning" or nil end
+		if not lowest then return end
+		local alert, settings = ReadAlert(), Dock.db.profile
+		if lowest == 0 or alert == 2 then return lowest .. "%", "Bad", settings.durabilityPulse and "fast" or nil end
+		if lowest < settings.durabilityLimit or alert == 1 then return lowest .. "%", "Warning", settings.durabilityPulse and "slow" or nil end
+		return lowest .. "%"
 	end,
 	tooltip = function(self)
 		AddTitle(self)
 		for _, slot in ipairs(SLOTS) do
 			local percent = ReadDurability(slot[1])
-			if percent then AddRow(_G[slot[2]] or slot[2], percent .. "%", LUIm:GetColor(percent < LOW and "Warning" or percent < 100 and "Medium" or "Good")) end
+			if percent then
+				local color = percent == 0 and "Bad" or percent < Dock.db.profile.durabilityLimit and "Warning" or percent < 100 and "Medium" or "Good"
+				AddRow(_G[slot[2]] or slot[2], percent .. "%", LUIm:GetColor(color))
+			end
 		end
+		if Dock:IsClickable(self) then GameTooltip:AddLine(L["Click to open or close the character window."], 0.6, 0.6, 0.6) end
 	end,
 })
+
+function Dock:CreateDurabilitySection()
+	local function Row(key, row)
+		row.get = function() return self.db.profile[key] end
+		row.set = function(value)
+			self.db.profile[key] = value
+			if self.enabled then self:RefreshEntry(self.entriesById.durability) end
+		end
+		return row
+	end
+	return {title = L["Durability"], rows = {
+		Row("durabilityPulse", {kind = "toggle", name = L["Pulse when it is low"],
+			desc = L["Icon and number pulse slowly while an item is about to break, and fast while one is broken. A bar that is only there under the mouse shows itself then."]}),
+		Row("durabilityLimit", {kind = "slider", name = L["Low below this value (percent)"], min = 10, max = 50, step = 1,
+			desc = L["From here on the number has another color and pulses. Also when the game itself shows its figure for damaged items."]}),
+	}}
+end
 
 -- ####################################################################################################################
 -- ##### Gold #########################################################################################################

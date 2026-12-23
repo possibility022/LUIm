@@ -747,6 +747,118 @@ for _, forever in ipairs({false, true}) do
 	Check(#ui.errors == 0, ui.errors[1])
 end
 
+-- ##### Low durability pulses ########################################################################################
+do
+	local alerts = {}
+	local game, dock, client = Start({prepare = function(game)
+		game.env.GetInventoryAlertStatus = function(i) return alerts[i] or 0 end
+	end})
+	local ui = game.ui
+	local cell, entry = dock.entryCells.durability, dock.entriesById.durability
+	local bad, orange = game.LUIm:GetColor("Bad"), select(2, game.LUIm:GetColor("Warning"))
+	local function Set(percent, alert, event)
+		client.durability[16] = {percent, 100}
+		alerts[9] = alert
+		ui.Fire(event or "UPDATE_INVENTORY_DURABILITY")
+	end
+	local function IsPulsing(which) return cell.fades and cell.fades.group:IsPlaying() and dock.entryCells[which or "durability"].pulsing or nil end
+	Check(Text(dock, "durability") == "32%" and not cell.fades, "above the limit there is not even an animation")
+	Set(30)
+	Check(not IsPulsing(), "the limit itself is not low")
+	Set(29)
+	Check(IsPulsing() == "slow" and cell.label.textColor[2] == orange and cell.icon.color[2] == orange, "below it: slowly, icon and number in orange")
+	local fades = cell.animations.list
+	Check(cell.animations.looping == "BOUNCE" and #fades == 2 and fades[1].target == cell.icon and fades[2].target == cell.label and fades[1].fromAlpha == 1
+		and fades[1].toAlpha == 0.4, "between full and 40 percent")
+	local slow = fades[1].duration
+	Set(1)
+	client.durability[16] = {1, 250}
+	ui.Fire("UPDATE_INVENTORY_DURABILITY")
+	Check(Text(dock, "durability") == "1%" and IsPulsing() == "slow", "the last bit is not broken")
+	Set(0)
+	Check(IsPulsing() == "fast" and fades[1].duration < slow / 2 and fades[2].duration == fades[1].duration, "broken: faster")
+	Check(cell.label.textColor[1] == bad and cell.icon.color[1] == bad, "and in red")
+	StartCombat(game)
+	Set(100)
+	Check(not IsPulsing() and cell.icon.color[1] == 0.68 and #cell.animations.list == 2, "repaired: over at once, also in a fight")
+	Set(100, 1, "UPDATE_INVENTORY_ALERTS")
+	Check(IsPulsing() == "slow" and cell.label.textColor[2] == orange, "the game shows its yellow figure")
+	Set(100, 2, "UPDATE_INVENTORY_ALERTS")
+	Check(IsPulsing() == "fast", "and the red one")
+	Set(100, game.SECRET, "UPDATE_INVENTORY_ALERTS")
+	Check(not IsPulsing(), "what is secret says nothing")
+	EndCombat(game)
+	Set(0)
+	client.durability[16] = nil
+	ui.Fire("PLAYER_EQUIPMENT_CHANGED", 16, true)
+	Check(not IsPulsing() and Text(dock, "durability") == "50%", "taken off")
+
+	-- The settings.
+	local page = dock:CreateDurabilitySection().rows
+	Set(45)
+	Check(not IsPulsing(), "fine with 30")
+	page[2].set(50)
+	Check(IsPulsing() == "slow" and page[2].get() == 50, "a higher limit")
+	page[1].set(false)
+	Check(not IsPulsing() and cell.label.textColor[2] == orange and cell.icon.color[1] == 0.68, "turned off: only the color is left")
+	Set(0)
+	Check(not IsPulsing() and cell.label.textColor[1] == bad, "also when broken")
+	page[1].set(true)
+	Check(IsPulsing() == "fast", "on again")
+
+	-- It runs only where it is seen.
+	dock:MoveEntry("durability", "off")
+	Check(not IsPulsing() and not cell:IsVisible(), "the entry is gone")
+	dock:MoveEntry("durability", 1)
+	Check(IsPulsing() == "fast", "and back")
+	dock.frame:Hide()
+	Check(not IsPulsing(), "hidden")
+	dock.frame:Show()
+	Check(IsPulsing() == "fast", "shown")
+	dock:SetEnabled(false)
+	page[2].set(30)
+	Check(not IsPulsing(), "the dock is off")
+	dock:SetEnabled(true) ui.Update(0)
+	Check(IsPulsing() == "fast", "the dock is on")
+
+	-- A bar that is only there under the mouse.
+	dock:MoveEntry("durability", 2)
+	dock:SetBar(2, "hover", true)
+	Check(dock.bars[2]:GetAlpha() == 1 and IsPulsing() == "fast", "something broken brings it")
+	Set(20)
+	Check(dock.bars[2]:GetAlpha() == 0 and not IsPulsing(), "something low does not")
+	ui.Enter(cell)
+	Check(dock.bars[2]:GetAlpha() == 1 and IsPulsing() == "slow", "but pulses when it is seen")
+	ui.Leave(cell)
+	Check(dock.bars[2]:GetAlpha() == 0 and not IsPulsing(), "until the mouse is gone")
+	StartCombat(game)
+	Set(0)
+	Check(dock.bars[2]:GetAlpha() == 1 and IsPulsing() == "fast", "in a fight too")
+	Set(90)
+	Check(dock.bars[2]:GetAlpha() == 0 and not IsPulsing(), "and it goes")
+	EndCombat(game)
+	dock.entriesById.gold.value = function() return "1", nil, "slow" end
+	dock:SetBar(2, "hover", false)
+	Check(dock.entryCells.gold.pulsing == "slow", "any entry can ask for it")
+	Check(entry.running and #ui.errors == 0, ui.errors[1])
+end
+
+-- ##### Durability opens the character ###############################################################################
+do
+	local clicks = 0
+	local game, dock = Start({prepare = function(game)
+		game.env.CreateFrame("Button", "CharacterMicroButton", game.env.UIParent):SetScript("OnClick", function() clicks = clicks + 1 end)
+	end})
+	local cell = dock.entryCells.durability
+	Check(dock:IsClickable(cell.info), "a button of the game")
+	game.ui.Click(cell.button)
+	game.ui.Click(cell.button, "RightButton")
+	Check(clicks == 2, "every click opens or closes the window")
+	game.ui.Enter(cell.button)
+	Check(game.env.GameTooltip.lines[#game.env.GameTooltip.lines] == "Click to open or close the character window.", "the tooltip says it")
+	Check(#game.ui.errors == 0, game.ui.errors[1])
+end
+
 -- ##### Arranging with the mouse #####################################################################################
 do
 	local game, dock = Start()

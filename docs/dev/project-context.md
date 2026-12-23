@@ -10,8 +10,8 @@ Corrections that are open: none. Made, but not confirmed in the game: [dock](pla
 Added on 2026-12-23, not started, from the modules of LUI that were missing: [list of quests](plans/quests.md),
 [small frames of the game](plans/game-frames.md), [menu for groups](plans/raid-menu.md), [sharing profiles](plans/profile-sharing.md),
 [small extras](plans/extras.md). New as well: [talking to characters](plans/dialogs.md). Not wanted: themes, the side pictures of LUI and panels behind the raid frames.
-Written, not tried in the game: [corrections for the layout "Compact"](plans/compact-layout.md), [what follows from the owner's decisions](plans/follow-ups.md) about bags, vendor and damage meter.
-Next: [the buttons of addons](plans/addon-buttons-fixes.md), [friends, guild and clicks on the dock](plans/people-fixes.md), [corrections for bags and dock](plans/bags-dock-fixes.md), then [one window for all items](plans/one-items-window.md) and [one window at the bank in Forever](plans/bank-window.md).
+Written, not tried in the game: [corrections for the layout "Compact"](plans/compact-layout.md), [friends, guild and clicks on the dock](plans/people-fixes.md), [what follows from the owner's decisions](plans/follow-ups.md) about bags, vendor and damage meter.
+Next: [the buttons of addons](plans/addon-buttons-fixes.md), [corrections for bags and dock](plans/bags-dock-fixes.md), then [one window for all items](plans/one-items-window.md) and [one window at the bank in Forever](plans/bank-window.md).
 Last of all, after every other plan: [three rounds for the settings of every module](plans/settings-rounds.md).
 
 Looked into and dropped: [scrolling combat text](plans/combat-text.md).
@@ -404,8 +404,11 @@ that is added with `Dock:AddEntry` can be moved the same way: with `enter` and `
 simulator for both clients only.
 
 In the old LUI a click on some entries opened a window of the game. An addon that opens them taints them, so no function here does that. Decided by the owner on
-2026-12-23: an entry may have a protected button above it that clicks one of the game (`native`). The free bag slots have it; the others are planned in
-[plans/people-fixes.md](plans/people-fixes.md). The bar of such an entry keeps its place and form in a fight.
+2026-12-23: an entry may have a protected button above it that clicks one of the game (`native`). The free bag slots, friends, guild and durability have it; the
+others have no fitting button in the game, see [plans/people-fixes.md](plans/people-fixes.md). The bar of such an entry keeps its place and form in a fight.
+
+Durability pulses when it is low, and faster when something is broken (2026-12-23). Any entry can ask for that with a third value of `value`, see the top of
+`modules/dock/bars.lua`. What to check in the game is in the same plan.
 
 In Forever the owner saw only the icons of most entries, without their values (2026-12-22). The likely cause is changed, see
 [plans/dock-fixes.md](plans/dock-fixes.md); whether that was it only the game can show.
@@ -426,14 +429,13 @@ To check in the game, in Forever first, with the top bar of the old LUI turned o
 
 Friends and guild in the dock (2026-12-22): two entries in `modules/dock/people.lua`, see [plans/friends-guild.md](plans/friends-guild.md). Each shows how
 many are online and opens a list under the mouse, or by a click: name, level, zone, note and rank, the guild sorted by rank, zone and name with the
-message of the day, the friends with those in other games below. `modules/dock/panel.lua` has what panels of the dock have in common, also for the
+message of the day, the friends with those in other games below. A click opens the window of the game; when the lists open by a click, the right button does. `modules/dock/panel.lua` has what panels of the dock have in common, also for the
 buttons of addons. A click on a name whispers, with Alt it invites. Checked offline and in the simulator for both clients only.
 
 For the owner to decide:
 
 - The server is asked for the guild only at the login and when the list opens. If the number falls behind in between, LUIm could ask again whenever the
   game says that the guild has changed (`GUILD_ROSTER_UPDATE` with `true`), still without a timer.
-- A click on a cell does not open the friends or the guild window, as with the other entries.
 
 To check in the game, in Forever first:
 

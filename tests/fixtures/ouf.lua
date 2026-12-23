@@ -46,7 +46,8 @@ return function(game)
 		-- The type "click" of SecureActionButtonTemplate, for a button that hears only the release while the player's setting is to act on
 		-- the press.
 		frame:SetScript("OnClick", function(self, button)
-			local target = self.attributes.type == "click" and self.attributes.useOnKeyDown == false and self.attributes.clickbutton
+			local kind = self.attributes[button == "LeftButton" and "*type1" or "*type2"] or self.attributes.type
+			local target = kind == "click" and self.attributes.useOnKeyDown == false and self.attributes.clickbutton
 			if target and target.enabled then target.scripts.OnClick(target, button) end
 		end)
 		return frame

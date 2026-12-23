@@ -39,6 +39,7 @@ local Dock = LUIm:NewModule("Dock", {
 	title = L["Dock"], desc = L["A slim bar with the menu of the game, a clock, and switches for the chat, the damage meter and the group frames."],
 	defaults = {profile = {scale = 1, x = 0, y = -6, unlocked = false, hideGameMenu = true,
 		progressStyle = "below", hideGameBars = true,
+		durabilityPulse = true, durabilityLimit = 30, -- percent
 		peopleByClick = false, peopleNotes = true, peopleRanks = true, peopleOthers = true,
 		buttonsByClick = false, buttonsOut = {}, -- buttons of addons that stay at the minimap, see buttons.lua
 		arrangement = false}}, -- the entries and their bars once the player changed something, see bars.lua
@@ -616,6 +617,7 @@ function Dock:CreateSections()
 			end}}},
 		}},
 		self:CreateProgressSection(),
+		self:CreateDurabilitySection(),
 		self:CreatePeopleSection(),
 		self:CreateButtonsSection(),
 	}

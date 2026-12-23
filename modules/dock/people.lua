@@ -6,6 +6,8 @@
 ---
 --- A click that opens the chat for a whisper must not run through code of an addon, which would taint the chat. So the texts of a row are links
 --- to the player, in a frame made from Blizzard's own template for links in a text: the click is answered by Blizzard's code alone.
+---
+--- Names of Battle.net friends are texts the client protects and only fills in when it draws them. Their length says nothing about their width.
 
 -- ####################################################################################################################
 -- ##### Setup and Locals #############################################################################################
@@ -28,12 +30,13 @@ local MOST_ROWS = 25 -- more are scrolled
 local STEP = 3 -- rows for one step of the wheel
 local MARK = 2 -- width of the mark that shows how far the list is scrolled
 local MESSAGE_LINES = 4
+local LEAST_WIDTH = 300 -- of what is in the panel, whatever was measured
 
 local WHITE, TEXT, MUTED = {1, 1, 1}, {0.8, 0.8, 0.8}, {0.6, 0.6, 0.6}
 
--- The columns, how wide they can be, their color, and the setting that turns one off. An empty one takes no space.
+-- The columns, how wide they can be and have to be, their color, and the setting that turns one off. An empty one takes no space.
 local COLUMNS = {
-	{key = "name", width = 220},
+	{key = "name", width = 220, least = 150},
 	{key = "level", width = 40},
 	{key = "zone", width = 170, color = TEXT},
 	{key = "note", width = 170, color = MUTED, setting = "peopleNotes"},
@@ -242,12 +245,36 @@ local function UpdateLinks()
 	for _, row in ipairs(panel.rows) do row:SetHyperlinksEnabled(enabled) end
 end
 
+local lit -- the row under the mouse
+
+local function Light(row)
+	if lit then lit.hover:Hide() end
+	lit = row
+	if lit then lit.hover:Show() end
+end
+
+-- What the client tells about the mouse is not enough: over a link it may say that the row was left, and nothing at all when the list is
+-- scrolled or drawn anew. So whenever something changes the rows are asked.
+local function UpdateLight()
+	for i = 1, panel.shownRows or 0 do
+		local row = panel.rows[i]
+		if row and row:IsMouseOver() then return Light(row.person and row) end
+	end
+	Light(nil)
+end
+
+local function LeaveRow()
+	UpdateLight()
+	panel:CloseSoon()
+end
+
 local function CreateRow(index)
 	local row = CreateFrame("Button", nil, panel, hasLinks and LINKS or nil)
+	local function EnterRow() Light(row.person and row) end
 	if hasLinks then
 		-- Those of the template would show a tooltip, which there is none of for a player. OnHyperlinkClick has to stay Blizzard's.
-		row:SetScript("OnHyperlinkEnter", nil)
-		row:SetScript("OnHyperlinkLeave", nil)
+		row:SetScript("OnHyperlinkEnter", EnterRow)
+		row:SetScript("OnHyperlinkLeave", LeaveRow)
 	end
 	row:SetHeight(ROW)
 	row.hover = row:CreateTexture(nil, "BACKGROUND")
@@ -263,11 +290,8 @@ local function CreateRow(index)
 	row.header = Dock.CreateText(row)
 	SetFont(row.header, HINT_FONT)
 	row.header:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 3)
-	row:SetScript("OnEnter", function() row.hover:SetShown(row.person ~= nil) end)
-	row:SetScript("OnLeave", function()
-		row.hover:Hide()
-		panel:CloseSoon()
-	end)
+	row:SetScript("OnEnter", EnterRow)
+	row:SetScript("OnLeave", LeaveRow)
 	row:SetScript("OnClick", function()
 		if row.person and _G.IsAltKeyDown() then Invite(row.person) end
 	end)
@@ -309,7 +333,7 @@ local function FillRow(row, person)
 	end
 end
 
--- Show the part of the list that is scrolled to.
+-- Show the part of the list that is scrolled to, in the columns as they are.
 local function FillRows()
 	local people, shown = content.people, panel.shownRows
 	offset = max(0, min(offset, #people - shown))
@@ -322,6 +346,24 @@ local function FillRows()
 		panel.mark:ClearAllPoints()
 		panel.mark:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -(PADDING - MARK) / 2, -(panel.top + (length - panel.mark:GetHeight()) * offset / (#people - shown)))
 	end
+	UpdateLight()
+end
+
+-- Give the columns all the space they can have in which a text is cut off now. Returns whether there are any.
+local function WidenColumns()
+	local found = false
+	for i, column in ipairs(COLUMNS) do
+		if panel.widths[i] > 0 and panel.needs[i] < column.width then
+			for index = 1, panel.shownRows do
+				local text = panel.rows[index].texts[i]
+				if text:IsShown() and Readable(text:IsTruncated()) then
+					panel.needs[i], found = column.width, true
+					break
+				end
+			end
+		end
+	end
+	return found
 end
 
 local function CreateLine(size, color)
@@ -336,7 +378,7 @@ local function GetPanel()
 	local templates = _G.C_XMLUtil
 	hasLinks = Has(templates, "GetTemplateInfo") and templates.GetTemplateInfo(LINKS) ~= nil
 	panel = Dock.CreatePanel("LUImDockPeople")
-	panel.rows, panel.widths = {}, {}
+	panel.rows, panel.needs, panel.widths = {}, {}, {} -- what the columns need, and what they have
 	panel.title = CreateLine(TITLE_FONT, WHITE)
 	panel.title:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING, -PADDING)
 	panel.count = CreateLine(FONT, WHITE)
@@ -352,38 +394,64 @@ local function GetPanel()
 	panel.hint:SetText(hasLinks and L["Click a name to whisper, Alt-click to invite"] or L["Alt-click a name to invite"])
 	panel.hint:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", PADDING, PADDING - 2)
 	panel.measure = CreateLine(FONT, WHITE)
+	panel.measure:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, 0)
 	panel.measure:Hide()
 	panel.mark = panel:CreateTexture(nil, "ARTWORK")
 	panel:EnableMouseWheel(true)
 	panel:SetScript("OnMouseWheel", function(_, delta)
 		offset = offset - delta * STEP
 		FillRows()
+		if WidenColumns() then panel:Redraw() end -- wider, so it may need another place
 	end)
 	panel:SetScript("OnShow", function() panel:RegisterEvent("MODIFIER_STATE_CHANGED") end)
-	panel:SetScript("OnHide", function() panel:UnregisterEvent("MODIFIER_STATE_CHANGED") end)
+	panel:SetScript("OnHide", function()
+		panel:UnregisterEvent("MODIFIER_STATE_CHANGED")
+		Light(nil)
+	end)
 	panel:SetScript("OnEvent", UpdateLinks)
 	return panel
 end
 
--- How wide each column has to be for everybody on the list, so that nothing moves while it is scrolled. Returns the sum.
+-- A text without a width of its own takes the one of what is drawn, which is right for protected names too. The game measures them like this.
+local function MeasureText(text)
+	local measure = panel.measure
+	measure:SetWidth(0)
+	measure:SetText(text)
+	return max(Readable(measure:GetWidth()) or 0, Readable(measure:GetUnboundedStringWidth()) or 0)
+end
+
+-- How wide each column has to be for everybody on the list, so that nothing moves while it is scrolled.
 local function MeasureColumns()
-	local settings, sum = Dock.db.profile, 0
+	local settings = Dock.db.profile
 	for i, column in ipairs(COLUMNS) do
 		local width = 0
 		if not column.setting or settings[column.setting] then
 			for _, person in ipairs(content.people) do
 				if not person.header then
-					panel.measure:SetText(GetText(person, column.key))
-					width = max(width, panel.measure:GetUnboundedStringWidth())
+					width = max(width, MeasureText(GetText(person, column.key)))
 				end
 			end
 		end
 		width = min(column.width, floor(width + 1.5))
-		if width <= 1 then width = 0 end
-		if width > 0 then sum = sum + width + (sum > 0 and SPACE or 0) end
-		panel.widths[i] = width
+		if column.key == "name" and #content.people > 0 then width = max(width, column.least) end
+		panel.needs[i] = width > 1 and width or 0
 	end
-	return sum
+end
+
+-- Give the columns what they need, and what is left over of the least width: first to the name, then to the last one. So they always fill the row.
+-- Returns the width of a row.
+local function FitColumns(least)
+	local widths, last, sum = panel.widths, 1, -SPACE
+	for i, need in ipairs(panel.needs) do
+		widths[i] = need
+		if need > 0 then last, sum = i, sum + need + SPACE end
+	end
+	local spare = least - sum
+	if widths[1] == 0 or spare <= 0 then return max(least, sum) end
+	local more = min(spare, COLUMNS[1].width - widths[1])
+	widths[1] = widths[1] + more
+	widths[last] = widths[last] + spare - more
+	return least
 end
 
 local function PlaceRow(row, index)
@@ -400,16 +468,11 @@ local function PlaceRow(row, index)
 	end
 end
 
-local function Draw(entry)
-	content = entry.read()
+-- Sizes and places for the widths of the columns, and everything written into them.
+local function ArrangeContent()
 	local people = content.people
-	panel.title:SetText(content.title)
-	panel.count:SetText(format("%d / %d", content.online, content.total))
-	panel.count:SetTextColor(LUIm:GetAccent())
-	panel.mark:SetColorTexture(LUIm:GetAccent())
-	local width = max(MeasureColumns(), panel.hint:GetUnboundedStringWidth(),
-		panel.title:GetUnboundedStringWidth() + SPACE + panel.count:GetUnboundedStringWidth())
-	width = floor(width + 1.5)
+	local width = FitColumns(floor(max(LEAST_WIDTH, panel.hint:GetUnboundedStringWidth(),
+		panel.title:GetUnboundedStringWidth() + SPACE + panel.count:GetUnboundedStringWidth()) + 0.5))
 
 	panel.top = PADDING + TITLE
 	panel.message:SetShown(content.message ~= nil)
@@ -437,6 +500,17 @@ local function Draw(entry)
 	UpdateLinks()
 end
 
+local function Draw(entry)
+	content = entry.read()
+	panel.title:SetText(content.title)
+	panel.count:SetText(format("%d / %d", content.online, content.total))
+	panel.count:SetTextColor(LUIm:GetAccent())
+	panel.mark:SetColorTexture(LUIm:GetAccent())
+	MeasureColumns()
+	ArrangeContent()
+	if WidenColumns() then ArrangeContent() end
+end
+
 -- ####################################################################################################################
 -- ##### Entries ######################################################################################################
 -- ####################################################################################################################
@@ -448,7 +522,7 @@ local function OnEvent(entry)
 	C_Timer.After(0, entry.update)
 end
 
----@param entry table @ {id, title, desc, icon, available, events, read(), number(), ask()}
+---@param entry table @ {id, title, desc, icon, native, available, events, read(), number(), ask()}
 local function AddPeople(entry)
 	entry.place, entry.sample = "dock", "00"
 	entry.getPanel, entry.draw, entry.onEvent = GetPanel, Draw, OnEvent
@@ -478,7 +552,7 @@ local function AddPeople(entry)
 end
 
 AddPeople({
-	id = "friends", title = L["Friends"], icon = "friends",
+	id = "friends", title = L["Friends"], icon = "friends", native = function() return _G.QuickJoinToastButton end,
 	desc = L["Friends who are online, those on Battle.net and those of the realm, with a list of them."],
 	available = function() return HasBattleNet() or HasRealmFriends() end,
 	events = {"FRIENDLIST_UPDATE", "BN_CONNECTED", "BN_DISCONNECTED", "BN_FRIEND_LIST_SIZE_CHANGED", "BN_FRIEND_INFO_CHANGED",
@@ -491,7 +565,7 @@ AddPeople({
 })
 
 AddPeople({
-	id = "guild", title = L["Guild"], icon = "guild",
+	id = "guild", title = L["Guild"], icon = "guild", native = function() return _G.GuildMicroButton end,
 	desc = L["Members of your guild who are online, with a list of them. Only there while you are in a guild."],
 	available = function() return type(_G.IsInGuild) == "function" and type(_G.GetGuildRosterInfo) == "function" and _G.IsInGuild() == true end,
 	events = {"GUILD_ROSTER_UPDATE", "GUILD_MOTD", "PLAYER_ENTERING_WORLD"},
@@ -534,7 +608,8 @@ function Dock:CreatePeopleSection()
 			end}
 	end
 	return {title = L["Friends and guild"], rows = {
-		Toggle("peopleByClick", L["Open the lists by a click"], L["Otherwise they open under the mouse."]),
+		Toggle("peopleByClick", L["Open the lists by a click"],
+			L["The left button opens the list, the right one the window of the game. Otherwise the lists open under the mouse, and every click opens the window."]),
 		Toggle("peopleNotes", L["Notes"], L["A column with your notes about friends and the public notes of the guild."]),
 		Toggle("peopleRanks", L["Ranks"], L["A column with the rank in the guild."]),
 		Toggle("peopleOthers", L["Friends in other games"], L["Below the others, with what they play, and counted in the number. Also those who only have the app open."]),

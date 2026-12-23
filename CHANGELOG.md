@@ -30,9 +30,9 @@
 - Information on the dock: free bag slots and durability, and on a second bar gold, frames and latency, and saved instances. Mail, move speed, memory of the
   addons, currencies, specialization, loot and equipment set can be turned on. Everything can be dragged to another place, to another bar or to a
   bar of its own, which becomes a column at the left and right edge of the screen; or it is set on the page "Information" of the dock. A click on the free bag slots
-  opens and closes the bags.
+  opens and closes the bags, one on durability the character. Durability pulses while items are low, faster and in red while one is broken; the limit can be changed.
 - Friends and guild on the dock: how many are online, and a list of them under the mouse or by a click, with level, zone, note and rank, the message of the
-  day, and friends in other games. A click on a name whispers, with Alt it invites.
+  day, and friends in other games. A click on a name whispers, with Alt it invites. A click on the number opens the window of the game.
 - Buttons of addons in the dock: a panel, under the mouse or by a click, takes the buttons that addons put at the minimap. Which addons are in it can be
   chosen; the others stay at the map.
 - Minimap: a square map with neon corners in the accent color. The name of the zone and the coordinates appear under the mouse, a right click opens the

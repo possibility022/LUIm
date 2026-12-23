@@ -5,6 +5,8 @@
 --- An entry with `native` has such a protected button too, which clicks one of the game. On another bar the button is on a holder, a frame of its own
 --- that is tied to the screen by the same numbers as the bar. In a fight it cannot follow, so that one bar keeps its place and its form until the end,
 --- and stays there if the dock is turned off: there is never a button where nothing can be seen.
+---
+--- An entry can ask to be noticed: its icon and its value pulse then. That is an animation of the client, which runs only while it can be seen.
 
 -- ####################################################################################################################
 -- ##### Setup and Locals #############################################################################################
@@ -29,6 +31,8 @@ local SNAP = 12 -- this near to an edge of the screen a bar goes there
 local ABOVE = 20 -- frame levels of a protected button above its bar, as in the menu
 local UNKNOWN = "\226\128\147" -- a dash
 local ICON_COLOR = {0.68, 0.725, 0.765}
+local PULSES = {slow = 1.2, fast = 0.35} -- seconds from the full to the lowest alpha
+local PULSE_ALPHA = 0.4
 
 ---@class LUImDockEntry
 ---@field id string @ saved in the settings, never changes
@@ -37,7 +41,8 @@ local ICON_COLOR = {0.68, 0.725, 0.765}
 ---@field icon string @ in media/icons
 ---@field place "dock"|"bar"|"off" @ where it is until the player changes it: on the dock, on the bar that follows the dock, or nowhere
 ---@field available function? @ () whether the client has it now
----@field value function? @ (self) returns the text and the key of its color, by default the accent; nothing if it is not known. Without this function there is only the icon
+---@field value function? @ (self) returns the text and the key of its color, by default the accent; nothing if it is not known. Without this function there is only the icon.
+---The third value asks to be noticed: "slow" or "fast". With "fast" a bar that is only there under the mouse shows itself
 ---@field sample string? @ the cell is at least as wide as this text needs
 ---@field events string[]? @ the value is read again after these; they are only listened to while the entry is shown
 ---@field onEvent function? @ (self, event, ...) before that
@@ -48,6 +53,8 @@ local ICON_COLOR = {0.68, 0.725, 0.765}
 ---@field tooltip function? @ (self) writes into the GameTooltip
 ---@field click function? @ (self, cell, button)
 ---@field native function? @ () returns a button of the game that every click on the entry goes to, for windows of the game; or nothing if there is none now. `click` is then only for a time without one. In the tooltip ask Dock:IsClickable
+---@field split function? @ () whether the left mouse button is for `click` and only the others go to the button of the game
+---@field used function? @ (self) the button of the game was clicked
 ---@field enter function? @ (self, cell) in place of the tooltip, for an entry that opens a panel
 ---@field leave function? @ (self, cell)
 
@@ -229,9 +236,9 @@ end
 -- ##### Values #######################################################################################################
 -- ####################################################################################################################
 
-local value, color -- what an entry answered
+local value, color, pulse -- what an entry answered
 
-local function Ask(entry) value, color = entry:value() end
+local function Ask(entry) value, color, pulse = entry:value() end
 
 local measure -- a text nobody sees
 
@@ -244,10 +251,10 @@ end
 local function ReadValue(cell)
 	local entry = cell.info
 	if not entry.value then return end
-	value, color = nil, nil
+	value, color, pulse = nil, nil, nil
 	LUIm.Call(Ask, entry)
-	if value == nil or issecretvalue(value) then value, color = UNKNOWN, nil end
-	cell.color = color
+	if value == nil or issecretvalue(value) then value, color, pulse = UNKNOWN, nil, nil end
+	cell.color, cell.pulse = color, pulse
 	if value ~= cell.value then
 		cell.need = 2 * PADDING + ICON + SPACE + max(cell.least, MeasureText(value))
 		cell.value, cell.written = value, false
@@ -269,6 +276,54 @@ local function PaintEntry(cell)
 	else
 		cell.label:SetTextColor(LUIm:GetAccent())
 	end
+	if cell.pulse and cell.color then
+		cell.icon:SetVertexColor(LUIm:GetColor(cell.color))
+	else
+		cell.icon:SetVertexColor(ICON_COLOR[1], ICON_COLOR[2], ICON_COLOR[3])
+	end
+end
+
+local function CreateFades(cell)
+	local group = cell:CreateAnimationGroup()
+	group:SetLooping("BOUNCE")
+	cell.fades = {group = group}
+	for i, region in ipairs({cell.icon, cell.label}) do
+		local fade = group:CreateAnimation("Alpha")
+		fade:SetTarget(region)
+		fade:SetFromAlpha(1)
+		fade:SetToAlpha(PULSE_ALPHA)
+		fade:SetSmoothing("IN_OUT")
+		cell.fades[i] = fade
+	end
+end
+
+-- Start or end the pulsing. Once it ends the game puts the alpha back that was there before.
+local function UpdatePulse(cell)
+	local wanted = cell.info.running and cell:IsVisible() and not cell.bar.concealed and cell.pulse or nil
+	if wanted == cell.pulsing then return end
+	cell.pulsing = wanted
+	if cell.fades then cell.fades.group:Stop() end
+	if not wanted then return end
+	if not cell.fades then CreateFades(cell) end
+	for _, fade in ipairs(cell.fades) do fade:SetDuration(PULSES[wanted]) end
+	cell.fades.group:Play()
+end
+
+-- A bar that is only there under the mouse is as good as gone otherwise, but it still has to notice the mouse.
+local function UpdateConcealed(frame)
+	local settings = frame.settings
+	local concealed = settings ~= nil and settings.hover and Dock.enabled and not Dock.arranging and not frame:IsMouseOver()
+	for _, cell in ipairs(frame.cells) do
+		if cell.pulse == "fast" then concealed = false end
+	end
+	if concealed == frame.concealed then return end
+	frame.concealed = concealed
+	frame:SetAlpha(concealed and 0 or 1)
+	for _, cell in ipairs(frame.cells) do
+		if not concealed and cell.info.timer then Dock:RefreshEntry(cell.info) end
+		UpdatePulse(cell)
+	end
+	Dock:UpdateTicker()
 end
 
 --- The colors of all entries.
@@ -281,9 +336,13 @@ end
 function Dock:RefreshEntry(entry)
 	if not entry.running then return end
 	local cell = self.entryCells[entry.id]
-	local need = cell.need
+	local need, before = cell.need, cell.pulse
 	ReadValue(cell)
 	PaintEntry(cell)
+	if cell.pulse ~= before then
+		UpdateConcealed(cell.bar)
+		UpdatePulse(cell)
+	end
 	if cell.need ~= need then
 		-- On the dock everything moves with it, so that waits for the end of a fight; until then the value may be cut off.
 		if cell.bar == self.frame then self:ArrangeOutOfCombat() else self:ArrangeBars() end
@@ -304,7 +363,7 @@ local function Tick()
 end
 
 -- One timer for all, and only while there is something for it.
-local function UpdateTicker()
+function Dock:UpdateTicker()
 	local wanted = false
 	for _, entry in ipairs(Dock.entries) do
 		if entry.running and entry.timer and not Dock.entryCells[entry.id].bar.concealed then wanted = true end
@@ -346,26 +405,12 @@ local function StopEntry(entry)
 	entry.running = false
 	if entry.frame then entry.frame:UnregisterAllEvents() end
 	if entry.stop then LUIm.Call(entry.stop, entry) end
+	UpdatePulse(Dock.entryCells[entry.id])
 end
 
 -- ####################################################################################################################
 -- ##### Cells ########################################################################################################
 -- ####################################################################################################################
-
--- A bar that is only there under the mouse is as good as gone otherwise, but it still has to notice the mouse.
-local function UpdateConcealed(frame)
-	local settings = frame.settings
-	local concealed = settings ~= nil and settings.hover and Dock.enabled and not Dock.arranging and not frame:IsMouseOver()
-	if concealed == frame.concealed then return end
-	frame.concealed = concealed
-	frame:SetAlpha(concealed and 0 or 1)
-	if not concealed then
-		for _, cell in ipairs(frame.cells) do
-			if cell.info.timer then Dock:RefreshEntry(cell.info) end
-		end
-	end
-	UpdateTicker()
-end
 
 local function Enter(cell)
 	if not Dock.enabled then return end
@@ -395,6 +440,8 @@ local function CreateEntryCell(entry)
 	cell.info = entry
 	cell:SetScript("OnEnter", Enter)
 	cell:SetScript("OnLeave", Leave)
+	cell:SetScript("OnShow", UpdatePulse)
+	cell:SetScript("OnHide", UpdatePulse)
 	cell.icon = Dock.CreateIcon(cell, entry.icon, ICON)
 	cell.icon:SetVertexColor(ICON_COLOR[1], ICON_COLOR[2], ICON_COLOR[3])
 	cell.separator = cell:CreateTexture(nil, "BORDER")
@@ -539,6 +586,23 @@ local function GetHolder(frame)
 	return frame.holder
 end
 
+-- Runs behind the protected click and is no part of it, so it may do what an addon may do.
+local function OnNativeClick(button, mouseButton)
+	local entry, native = button.cell.info, button:GetAttribute("clickbutton")
+	if button.split and mouseButton == "LeftButton" then
+		entry:click(button.cell, mouseButton)
+	elseif entry.used and native:IsEnabled() then
+		entry:used()
+	end
+end
+
+local function CreateButton(cell, holder, native)
+	local button = Dock.CreateNativeButton(holder, cell, native)
+	button.cell = cell
+	button:SetScript("PostClick", OnNativeClick)
+	return button
+end
+
 --- Lay the protected buttons over their entries, and take away those that are not needed. Outside of combat only; the bars have their places.
 function Dock:PlaceNativeButtons()
 	if not self.holder or InCombatLockdown() then return end
@@ -547,8 +611,11 @@ function Dock:PlaceNativeButtons()
 		local native = cell:IsShown() and cell.bar:IsShown() and cell.info.native and cell.info.native()
 		if native then
 			local frame, holder = cell.bar, GetHolder(cell.bar)
-			cell.button = cell.button or self.CreateNativeButton(holder, cell, native)
+			cell.button = cell.button or CreateButton(cell, holder, native)
 			cell.button:SetAttribute("clickbutton", native)
+			-- An empty type does nothing. With the star it counts for clicks with Shift and the like too.
+			cell.button.split = cell.info.split ~= nil and cell.info.split()
+			cell.button:SetAttribute("*type1", cell.button.split and "" or nil)
 			cell.button:SetParent(holder)
 			cell.button:SetFrameLevel(holder:GetFrameLevel() + 1)
 			cell.button:ClearAllPoints()
@@ -590,7 +657,7 @@ function Dock:SetBarsShown(shown)
 			end
 		end
 	end
-	UpdateTicker()
+	self:UpdateTicker()
 end
 
 --- The dock is off and there is no fight, or no longer one: nothing of the bars stays.
@@ -687,9 +754,12 @@ function Dock:ArrangeBars()
 	end
 	self:PlaceBars()
 	for _, frame in ipairs(self.bars) do
-		for _, cell in ipairs(frame.cells) do WriteValue(cell) end
+		for _, cell in ipairs(frame.cells) do
+			WriteValue(cell)
+			UpdatePulse(cell)
+		end
 	end
-	UpdateTicker()
+	self:UpdateTicker()
 	self:PlaceNativeButtons()
 	self:UpdateArranging()
 end
