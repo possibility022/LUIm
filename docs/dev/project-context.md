@@ -5,13 +5,13 @@ Technical rules are in `AGENTS.md`. Update this file when a decision is made or 
 Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plans/minimap.md),
 [tooltip](plans/tooltip.md), [information in the dock](plans/dock-info.md), [friends and guild](plans/friends-guild.md),
 [buttons of addons](plans/addon-buttons.md), [chat](plans/chat.md), [damage meter](plans/damage-meter.md),
-[places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md) (the guild bank is open, and a question about the bank). Not started: [threat meter](plans/threat.md).
+[places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md) (the guild bank is open). Not started: [threat meter](plans/threat.md).
 Corrections that are open: [chat](plans/chat-fixes.md), [color of the experience bar](plans/dock-xp-color.md), [two icons for the bags](plans/dock-bags-icon.md), [place of the bar with information](plans/dock-info-bar.md). Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md).
 Added on 2026-12-23, not started, from the modules of LUI that were missing: [list of quests](plans/quests.md),
 [small frames of the game](plans/game-frames.md), [menu for groups](plans/raid-menu.md), [sharing profiles](plans/profile-sharing.md),
 [small extras](plans/extras.md). New as well: [talking to characters](plans/dialogs.md), [XLoot in the installer](plans/xloot.md), [place and time of the buffs](plans/buffs.md). Not wanted: themes, the side pictures of LUI and panels behind the raid frames.
-Written, not tried in the game: [corrections for the layout "Compact"](plans/compact-layout.md), [friends, guild and clicks on the dock](plans/people-fixes.md), [the buttons of addons](plans/addon-buttons-fixes.md), [one window for all items](plans/one-items-window.md), [what follows from the owner's decisions](plans/follow-ups.md) about bags, vendor and damage meter.
-Next: [corrections for bags and dock](plans/bags-dock-fixes.md), then [one window at the bank in Forever](plans/bank-window.md).
+Written, not tried in the game: [corrections for the layout "Compact"](plans/compact-layout.md), [friends, guild and clicks on the dock](plans/people-fixes.md), [the buttons of addons](plans/addon-buttons-fixes.md), [one window for all items](plans/one-items-window.md), [one window at the bank in Forever](plans/bank-window.md), [what follows from the owner's decisions](plans/follow-ups.md) about bags, vendor and damage meter.
+Next: [corrections for bags and dock](plans/bags-dock-fixes.md).
 Last of all, after every other plan: [three rounds for the settings of every module](plans/settings-rounds.md).
 
 Looked into and dropped: [scrolling combat text](plans/combat-text.md).
@@ -352,12 +352,13 @@ To check in the game, in Forever first, **with BetterBags turned off** and `/con
   pick up an item; afterwards items can be used as before, also in a fight. The star in the bank, and the group in the settings of the bags.
 - Turned off in the settings, the window of the game is back in its place. With BetterBags on, its window is there and nothing of LUIm's.
 
-Bank (2026-12-23): `modules/bank/`, stage 3 of [plans/bags.md](plans/bags.md): all tabs of the bank in one window like the one of the bags, **beside** the window of
-the game, which stays as it is. The head of `modules/bank/bank.lua` says why, and "Stage 3, as it was built" in the plan has the rest.
+Bank (2026-12-23): `modules/bank/`, stage 3 of [plans/bags.md](plans/bags.md): all tabs of the bank in one window like the one of the bags. On Retail
+it is **beside** the window of the game, which stays as it is; in Forever, which has no bank of the warband, it is the only one. The head of `modules/bank/bank.lua` says why, and "Stage 3, as it was built" in the plan has the rest.
 
 - The window shows the bank that the window of the game shows, the own one or that of the warband. Its own tabs only choose what is shown.
-- Buying tabs, money, depositing everything and tidying stay in the window of the game. LUIm moves nothing.
-- **Open question for the owner:** hiding the window of the game. It needs a workaround, which is described in the plan and was not built.
+- Buying tabs, money, depositing everything and tidying stay in the window of the game, where it is there. LUIm moves nothing without a click.
+- **One window in Forever** ([plans/bank-window.md](plans/bank-window.md)): the window of the game is hidden, which the owner allowed for clients without a bank of the warband. LUIm's
+  window has the places for bags, buying and tidying; a setting brings the other one back. The plan also has what was left out and **what to check in the game, before the list below**.
 
 To check in the game, in Forever first, **with BetterBags turned off** and `/console taintLog 1`:
 

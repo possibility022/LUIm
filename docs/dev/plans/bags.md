@@ -1,7 +1,7 @@
 # Plan: bags and the vendor
 
 **Status (2026-12-23): all four stages are written** (`modules/bags/`, `modules/vendor/`, `modules/bank/`, `modules/storage/`), checked offline and in the
-simulator, not in the game. Open are the guild bank, which was left out, and a question about the bank, see "Stage 3, as it was built". What was "proposed" here has
+simulator, not in the game. Open is the guild bank, which was left out. What was "proposed" here has
 been approved. What differs from the plan is in "Stage 1, as it was built" and the three sections after it.
 
 ## Goal
@@ -185,7 +185,9 @@ A change shows at once while the window is open. Changes that need new places fo
   what has changed is read again. The items are those of the places and change with the next reading, so copy what is saved. A bank that was never read this way during a
   visit is not watched. All of this runs only while the module is on and the bags of LUIm are used; without them stage 4 has to read by itself.
 
-**Question for the owner: only one window at the bank?** That needs a workaround, so it was not built. As with the vendor, `BankFrame` would be laid under a hidden frame,
+**Answered on 2026-12-23: yes, where there is no bank of the warband.** It is built, see [bank-window.md](bank-window.md); on Retail both windows stay. What follows is the question as it was.
+
+**Only one window at the bank?** That needs a workaround, so it was not built. As with the vendor, `BankFrame` would be laid under a hidden frame,
 only while it is closed. The game would go on opening and closing it, so clicks would work, and no field would be written. What it would cost, by the code of the game:
 
 - A right click in the bags would always put things into the own bank. The bank of the warband could be filled only by dragging, because choosing it means
