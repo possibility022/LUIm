@@ -30,6 +30,8 @@ The settings behind it are in the saved variables of LUI, namespace `Unitframes`
 (the profile `Foreverv1` named above). The owner makes no screenshot of LUIm for now: the screenshot of LUI and those settings are the
 reference.
 
+The owner still has these settings and says to take them from there: `SavedVariables/LUI.lua` of the account in the client of Forever.
+
 **To check while building:** [compact-layout.md](compact-layout.md) has later wishes of the owner, for example that player and target
 mirror each other. Where the profile in Forever says something else, ask which one counts.
 
