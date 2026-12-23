@@ -26,7 +26,12 @@ The settings behind it are in the saved variables of LUI, namespace `Unitframes`
 - The layouts of LUIm were made from the defaults of LUI and from the owner's LUI on Retail 9.0, not from the profile in Forever
   (see [project-context.md](../project-context.md)). That may well be the difference.
 
-**To find out:** a screenshot of the same frames with LUIm, to compare them side by side.
+**Decided by the owner (2026-12-23):** the starting point of the layout "Compact" is what the owner had in LUI in Forever, not on Retail
+(the profile `Foreverv1` named above). The owner makes no screenshot of LUIm for now: the screenshot of LUI and those settings are the
+reference.
+
+**To check while building:** [compact-layout.md](compact-layout.md) has later wishes of the owner, for example that player and target
+mirror each other. Where the profile in Forever says something else, ask which one counts.
 
 ## Copying textures or fonts of LUI
 
