@@ -1,6 +1,7 @@
 # Plan: the game blocks an action of LUIm
 
-**Status (2026-12-23): found in the errors saved by BugTabs in Forever, cause unknown.**
+**Status (2026-12-23): found in the errors saved by BugTabs in Forever, cause unknown. Set aside by the owner, who does not remember what they clicked: do nothing
+about it for now.**
 
 **Seen:** `ADDON BLOCKED: UNKNOWN()`, counted against LUIm: once on 2026-12-23 at 11:53, and three times at 15:02. BugTabs saved no stack
 and nothing else, so the errors do not say which action it was or what the owner was doing.
