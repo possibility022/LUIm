@@ -32,8 +32,9 @@ See "As it was built" at the end, which also has what to check in the game.
 - **Files:** `modules/bank/game.lua` hides the window of the game, gives it back and begins and ends the visit; `modules/bank/places.lua` has the places for bags, buying and
   tidying. `Bank.taken` says whether the window of the game is hidden now.
 - **The right click works, so there was nothing to ask.** By the code of the game in Forever, `BankFrame` chooses its first tab as it is made, and that writes the own bank to
-  `BankPanel.bankType` long before any addon runs. `BankFrame` is shown and hidden by the game as always, only below a hidden frame. So at the bank a right click passes the own
-  bank, and away from it nothing. In the simulator, which runs that code, both were seen; whether the client agrees is for the game to show.
+  `BankPanel.bankType` long before any addon runs. `BankFrame` is shown and hidden by the game as always, only below a hidden frame. So a right click
+  passes the own bank, at the bank and away from it, as it does without LUIm; the client knows whether a bank is open. In the simulator, which runs that code, both were
+  seen. What the client then does is for the game to show.
 - **Whether there is a bank of the warband** is asked of the client, at the login and once more at the bank. If it says there that it has one, the window of the game is
   back at the next visit.
 - **The setting** "At the bank" has "Only this window" (the default) and "The one of the game too". It is only there where there is a choice, and counts from the next visit on.
