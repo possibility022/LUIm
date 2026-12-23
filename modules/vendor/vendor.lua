@@ -14,6 +14,7 @@
 ---@class LUIm
 local LUIm = select(2, ...)
 local L = LUIm.L
+local Sharing = LUIm.Sharing
 local Bags = LUIm:GetModule("Bags") ---@type LUImBags
 
 local C_Timer, ipairs, issecretvalue = C_Timer, ipairs, issecretvalue
@@ -35,6 +36,12 @@ local Vendor = LUIm:NewModule("Vendor", {
 		filter = "class", folded = {}, point = "TOPLEFT", x = 16, y = -116, locked = false,
 		sell = false, keep = {}, also = {}, repair = false, limit = 0, guild = false, restock = false, stock = {},
 	}},
+	sharing = {
+		folded = Sharing.Map(Sharing.Word, Sharing.Yes), limit = Sharing.Range(0, 1e9), -- copper
+		keep = Sharing.Map(Sharing.Whole, Sharing.Yes), also = Sharing.Map(Sharing.Whole, Sharing.Yes), stock = Sharing.Map(Sharing.Whole, Sharing.Range(1, 99999)),
+	},
+	-- Somebody could pass on a profile that sells what is dear to others. The exceptions in `keep` only protect.
+	trusted = {"sell", "also", "repair", "limit", "guild", "restock", "stock"},
 	options = function(self) return self:CreateSections() end,
 	pages = function(self) return self:CreatePages() end,
 	-- It stands where the game has its window, at the left. That fits both layouts, and it comes and goes, so it needs no room of its own.

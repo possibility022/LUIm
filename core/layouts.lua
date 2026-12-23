@@ -9,6 +9,7 @@ local error, format, ipairs, pairs, type = error, string.format, ipairs, pairs, 
 
 -- The layout that was installed last, or false.
 LUIm.defaults.profile.layout = false
+LUIm.Sharing.core.layout = function(id) return type(id) == "string" and LUIm:GetLayout(id) and id or nil end
 
 --- {id, title, desc, profile? = changes of the shared settings}. The id is saved and never changes.
 LUIm.layouts = {

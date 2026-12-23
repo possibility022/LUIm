@@ -11,6 +11,8 @@ local error, format, ipairs, setmetatable, type = error, string.format, ipairs, 
 
 -- Whether a module is on, by name. Without an entry its own default counts.
 LUIm.defaults.profile.modules = {}
+LUIm.Sharing.core.modules = LUIm.Sharing.Map(function(name) return type(name) == "string" and LUIm:GetModule(name) and name or nil end,
+	function(enabled) if type(enabled) == "boolean" then return enabled end end)
 
 --- All modules in the order they were made.
 ---@type LUImModule[]
@@ -39,7 +41,7 @@ local function OpenModuleDatabase(module)
 end
 
 ---@param name string @ key in the saved settings, must never change
----@param info table @ {title, desc?, defaults? = {profile = {...}}, enabled? = false to start turned off, options? = sections of a settings page (see ui/README.md) or function(module) returning them, pages? = function(module) returning more pages below the one of the module, layouts? = {[id of a layout] = what it changes on the defaults}, drawLayout? = function(canvas, settings) for the picture in the installer, see installer/pages.lua}
+---@param info table @ {title, desc?, defaults? = {profile = {...}}, enabled? = false to start turned off, options? = sections of a settings page (see ui/README.md) or function(module) returning them, pages? = function(module) returning more pages below the one of the module, sharing? = rules for the settings in a text of the profile, trusted? = names of settings that sell or spend something, both see sharing.lua, layouts? = {[id of a layout] = what it changes on the defaults}, drawLayout? = function(canvas, settings) for the picture in the installer, see installer/pages.lua}
 ---@return LUImModule
 function LUIm:NewModule(name, info)
 	if self:GetModule(name) then error(format("LUIm: there is a module %q already", name), 2) end
