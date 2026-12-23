@@ -11,6 +11,7 @@ Added on 2026-12-23, not started, from the modules of LUI that were missing: [li
 [small frames of the game](plans/game-frames.md), [menu for groups](plans/raid-menu.md), [sharing profiles](plans/profile-sharing.md),
 [small extras](plans/extras.md). New as well: [talking to characters](plans/dialogs.md). Not wanted: themes, the side pictures of LUI and panels behind the raid frames.
 Next: [what follows from the owner's decisions](plans/follow-ups.md) about bags, vendor and damage meter.
+Then: [one window at the bank in Forever](plans/bank-window.md).
 Last of all, after every other plan: [three rounds for the settings of every module](plans/settings-rounds.md).
 
 Looked into and dropped: [scrolling combat text](plans/combat-text.md).
