@@ -20,7 +20,10 @@ required-dependencies:
 
 enable-nolib-creation: no
 
-manual-changelog: CHANGELOG.md
+# Without the markup the platforms would show the file as plain text.
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
 
 ignore:
   - tests

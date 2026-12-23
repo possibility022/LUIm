@@ -1,6 +1,9 @@
 # Fetched by the packager or by tools/libs.ps1
 /libs/
 
+# What the packager builds
+/.release/
+
 # The owner's game settings, for reading only. Never commit them: the repository is public.
 /reference/
 

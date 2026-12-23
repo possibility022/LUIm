@@ -126,7 +126,7 @@ local function IsLast(window) return window:GetPage() == Installer.lastPage.id e
 
 local function Create()
 	Installer.window = UI:CreateSettingsWindow({
-		name = "Installer", title = "LUIm", version = C_AddOns.GetAddOnMetadata(LUIm.name, "Version"), search = false,
+		name = "Installer", title = "LUIm", version = LUIm.GetVersion(), search = false,
 		groups = GetGroups(),
 		footer = {
 			left = {{text = L["Not Now"], style = "Link", onClick = function()

@@ -27,7 +27,7 @@ end
 local function Create()
 	local window
 	window = UI:CreateSettingsWindow({
-		name = "Options", title = "LUIm", version = C_AddOns.GetAddOnMetadata(LUIm.name, "Version"), groups = CreateGroups(),
+		name = "Options", title = "LUIm", version = LUIm.GetVersion(), groups = CreateGroups(),
 		footer = {right = {{text = L["Done"], style = "Primary", onClick = function() window:Hide() end}}},
 	})
 	Options.window = window

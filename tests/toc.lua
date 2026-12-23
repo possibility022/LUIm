@@ -31,7 +31,8 @@ listing:close()
 local toc = assert(ReadFile("LUIm.toc"), "LUIm.toc exists")
 Check(toc:find("## Interface: 120107, 16001\n", 1, true), "both clients are declared")
 Check(toc:find("## SavedVariables: LUImDB\n", 1, true), "the settings are saved in LUImDB")
-Check(toc:find("\n## Version: %d+%.%d+%.%d+\n"), "there is a version")
+Check(toc:find("\n## Version: @project%-version@\n"), "the packager fills in the version")
+Check(not toc:find("## Author") and not toc:find("## X%-Curse%-Project%-ID"), "no author and no project id before the owner gives them")
 
 local listed = {}
 local function Add(path, from)
@@ -64,5 +65,23 @@ end
 local required = toc:match("\n## Dependencies: ([^\n]+)\n")
 Check(required == "SharedMedia", "the game does not load LUIm without SharedMedia, in the spelling of its folder")
 Check(ReadFile(".pkgmeta"):find("\nrequired%-dependencies:\n  %- " .. required:lower() .. "\n"), "and the package says so")
+
+local pkgmeta = ReadFile(".pkgmeta")
+Check(pkgmeta:find("\nmanual%-changelog:\n  filename: CHANGELOG%.md\n  markup%-type: markdown\n"), "the changelog is uploaded as Markdown")
+
+-- The workflow of GitHub: least rights, actions at a commit, and nothing is uploaded without a tag.
+local workflow = assert(ReadFile(".github/workflows/build.yml"), "there is a workflow")
+Check(workflow:find("\npermissions:\n  contents: read\n") and not workflow:find(": write"), "the workflow may only read")
+local actions = 0
+for action in workflow:gmatch("uses: ([^\n]+)") do
+	local commit = action:match("^[%w%-]+/[%w%-]+@(%x+) # v[%d%.]+$")
+	Check(commit and #commit == 40, "an action at a commit, with its version: " .. action)
+	actions = actions + 1
+end
+Check(actions >= 2, "the actions were found")
+local release = workflow:match("\n  release:\n(.*)$")
+Check(release and release:find("\n?    if: startsWith%(github%.ref, 'refs/tags/'%)\n") and release:find("\n    needs: test\n"), "a release only for a tag, after the tests")
+Check(release:find("BigWigsMods/packager@", 1, true) and select(2, workflow:gsub("BigWigsMods/packager@", "")) == 1, "only the release runs the packager")
+Check(release:find("CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}", 1, true), "the token is a secret of the repository")
 
 print("TOC checks passed: " .. passed)
