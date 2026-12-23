@@ -1,7 +1,7 @@
 # Plan: the look of the damage meter
 
-**Status (2026-12-22): planned, no code is written.** The look was chosen by the owner, the steps are proposed. Do not start before the owner
-says so. The meter must keep working, see [scrolling combat text](combat-text.md).
+**Status (2026-12-23): steps 1, 3 and 4 are written** (`modules/damagemeter/`). Step 2 is left out and waits for the owner, see there; step 5 is
+open. The look was chosen by the owner, who then approved the steps. The meter must keep working, see [scrolling combat text](combat-text.md).
 
 ## Goal
 
@@ -57,6 +57,18 @@ Read in the interface code of the game; the same in Retail and Forever.
    the one in use with a name that starts with `LUIm`; the layouts of the player are never changed (as in rule 3). Out of combat only, and
    when the player lets go of a slider, not at each step. Do not call `DamageMeter:SetBarHeight()` and the like: that writes into the
    tables of the game and can taint them. If the way through the layout does not work, ask the owner; the page then links to the Edit Mode.
+
+   **Not built (2026-12-23), the owner decides.** By the documentation of the game `EDIT_MODE_LAYOUTS_UPDATED` is sent synchronously. When an addon
+   calls `SetActiveLayout`, the Edit Mode would therefore take over the layout for all its frames in the addon's name: action bars, unit frames and
+   the meter itself, whose code then may not calculate with secret values any more. That is the damage that `SetBarHeight()` would do, only wider.
+   The simulator does nothing at these calls, so it could not show more. Two ways are left, neither was tried:
+   - LUIm makes the text of a layout with `C_EditMode.ConvertLayoutInfoToString`, a copy of the one in use with other values for the meter, and the
+     player pastes it into "Import" of the Edit Mode. The game does the rest itself, so nothing can be tainted. **Recommended.**
+   - LUIm saves the layout itself and reloads the interface at once. Whether the layout is kept, and whether the moment before the reload does harm,
+     only the game can show.
+
+   Until then the settings page says what to set in the Edit Mode and what the values are now. Neither the thin style of the game nor its setting for
+   icons is needed: LUIm arranges the text, the line and the icon itself.
 3. **The window for one player** and the second and third window get the same look.
 4. **Settings page** with the table above, and the layouts of the installer.
 5. **In the game**, both clients: a fight alone and in a group, all kinds of lists, resizing, the switch in the dock, no taint errors.
