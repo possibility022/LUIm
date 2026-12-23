@@ -321,8 +321,12 @@ To check in the game, in Forever first, **with BetterBags turned off** and `/con
 Vendor (2026-12-23): `modules/vendor/`, stage 2 of [plans/bags.md](plans/bags.md): the goods as a list or as icons, buying, buying back, repairing, junk, and what the
 vendor does by itself (all off by default). How it works and what is different from the plan is in "Stage 2, as it was built" there.
 
-- The window of the game stays open under a hidden frame. The owner allowed that workaround for this window only.
-- Left out: a menu on the items in the bags for the lists, favorites of the bags (there are none), and `SellAllJunkItems`, which knows no exceptions.
+- The window of the game stays open under a hidden frame. The owner allowed that workaround for this window and, on 2026-12-23, for the bags of the game.
+- Left out: a menu on the items in the bags for the lists, and `SellAllJunkItems`, which knows no exceptions.
+- **Favorites** (2026-12-23, `modules/bags/favorites.lua`): the star at the top of the bags and the bank turns on marking; then a click marks all items of a kind.
+  LUIm never sells them, whatever the lists say. Not Alt and a click: the game treats every click with a key held in a way of its own, and the player can give the
+  keys other meanings, so it cannot be ruled out that the click does something else as well. The marks are kept in the profile, like the lists of the vendor.
+- **Restocking** buys whole bundles, so there may be up to one less than a bundle too many.
 
 To check in the game, in Forever first, **with BetterBags turned off** and `/console taintLog 1`:
 
@@ -331,6 +335,8 @@ To check in the game, in Forever first, **with BetterBags turned off** and `/con
 - A right click on an item in the bags **sells** it while a vendor is open and **uses** it afterwards. Items that can still be given back: the question of the game comes.
 - Buying one, several, more than a stack, limited goods, with a special currency. Buying back. Laying an item down on the goods. Repairing all, one item, with the guild.
 - First with cheap things, each switch alone: junk with an exception, repairs with a limit, restocking of water or arrows. Leaving in the middle. Holding Shift.
+- Favorites: mark a gray item and one of the list "sell as well", then sell junk with the button and by itself: both stay. While marking is on, a click must neither use nor
+  pick up an item; afterwards items can be used as before, also in a fight. The star in the bank, and the group in the settings of the bags.
 - Turned off in the settings, the window of the game is back in its place. With BetterBags on, its window is there and nothing of LUIm's.
 
 Bank (2026-12-23): `modules/bank/`, stage 3 of [plans/bags.md](plans/bags.md): all tabs of the bank in one window like the one of the bags, **beside** the window of

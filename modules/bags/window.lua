@@ -31,6 +31,7 @@ local BAR, EDGE = 16, 3 -- of a window that scrolls: the bar at the right, and t
 ---@field sections LUImItemSection[]
 ---@field shown table<Button, boolean>
 ---@field search string
+---@field marking boolean? @ a click marks favorites, see favorites.lua
 ---@field late boolean? @ something changed under the mouse, and waits to be arranged
 local Window = {}
 Window.__index = Window
@@ -47,7 +48,7 @@ end
 local function PaintTool(tool, hovered)
 	local icon = Value(tool.info.icon)
 	tool.icon:SetTexture(icon == "close" and UI:Icon("close") or ICONS .. icon .. ".tga")
-	if hovered then
+	if hovered or Value(tool.info.active) then
 		tool.icon:SetVertexColor(LUIm:GetAccent())
 	else
 		tool.icon:SetVertexColor(0.75, 0.75, 0.75)
@@ -55,7 +56,7 @@ local function PaintTool(tool, hovered)
 end
 
 --- Add a button at the top right, to the left of those before it.
----@param info table @ {icon, title, text?, onClick}; all but the last may be functions. `icon` is a file of media/icons
+---@param info table @ {icon, title, text?, active?, onClick}; all but the last may be functions. An active one is lit. `icon` is a file of media/icons
 ---@return Button
 function Window:AddTool(info)
 	local tool = CreateFrame("Button", nil, self.frame)
@@ -241,6 +242,7 @@ function Window:Draw(sections, own)
 	if last and last.rows > 1 then self.nextColumn = #sections[#sections].items % columns end
 	if self.nextColumn == 0 then self.nextColumn = columns end
 	self.lastTop = last and last.top + HEAD + max(last.rows - 1, 0) * step or 0
+	Bags.PlaceMarks(self)
 end
 
 --- Show what has changed without moving anything: what is gone leaves an empty place, and what is new comes into the free room of the last line.
@@ -264,6 +266,7 @@ function Window:Keep(sections)
 			end
 		end
 	end
+	Bags.PlaceMarks(self)
 end
 
 --- Whether everything has to keep its place now. Over the title and the search there is nothing to hit by mistake.
@@ -343,6 +346,7 @@ function Window:Show()
 end
 
 function Window:Hide()
+	Bags.SetMarking(self, false)
 	self.input:SetValue("", true) -- also what is being typed right now
 	self:Search("")
 	self.frame:Hide()

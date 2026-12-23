@@ -326,7 +326,8 @@ for _, forever in ipairs({true, false}) do
 		settings.groupOrder = {"junk", "junk", "gone", "free"}
 		bags:Update()
 		Check(Shown(bags):find("^Junk: Broken Tooth x2 | Free places"), "the order of the groups: " .. Shown(bags))
-		Check(#bags.GetGroupOrder(settings) == 9, "none is lost")
+		Check(#bags.GetGroupOrder(settings) == 10, "none is lost")
+		Check(bags.GetGroupOrder(settings)[1] == "favorite" and bags.GetGroupOrder(settings)[2] == "junk", "favorites stand first until they get another place")
 		settings.groupOrder = {"new", "quest", "equipment", "use", "crafting", "rest", "keys", "junk", "free"}
 		bags:Update()
 		ui.Click(bags.window.headers[3])
@@ -567,6 +568,95 @@ for _, forever in ipairs({true, false}) do
 	end
 
 	-- ################################################################################################################
+	-- ##### Favorites ################################################################################################
+	-- ################################################################################################################
+	do
+		local game, client, bags = Start({forever = forever, combined = true, prepare = function(client)
+			client.bags[0].size = 8
+			client.bags[0][1], client.bags[0][2], client.bags[0][3], client.bags[0][4] = {id = 4, count = 3}, {id = 7}, {id = 1}, {id = 4, count = 5}
+		end})
+		local env, ui = game.env, game.ui
+		local settings = bags.db.profile
+		env.ToggleAllBags() ui.Update(0)
+		local window = bags.window
+		local function Marks()
+			local list = {}
+			for _, child in ipairs({window.content:GetChildren()}) do
+				if child:IsVisible() and child.star then list[#list + 1] = child end
+			end
+			return list
+		end
+		-- The one over a place of the first bag.
+		local function Mark(slot)
+			local button = bags.GetButton(bags:GetPlace(0, slot))
+			if not button:IsVisible() then return end
+			for _, mark in ipairs(Marks()) do
+				if mark:GetLeft() == button:GetLeft() and mark:GetTop() == button:GetTop() then
+					Check(mark:GetFrameLevel() > button:GetFrameLevel() and mark:GetWidth() == button:GetWidth(), "it covers the item")
+					return mark
+				end
+			end
+		end
+		local function Star(slot)
+			local button, count = bags.GetButton(bags:GetPlace(0, slot)), 0
+			for _, region in ipairs({button:GetRegions()}) do
+				if region.GetTexture and region:GetTexture() == bags.STAR and region:IsShown() then count = count + 1 end
+			end
+			return count > 0
+		end
+		Check(#Marks() == 0, "nothing lies over the items")
+		ui.Click(window.tools[4])
+		Check(window.marking and #Marks() == 4 and not Mark(5), "the tool lays one over each item, but not over free places: " .. #Marks())
+		ui.Click(Mark(1))
+		Check(settings.favorites[4] and bags.IsFavorite(4) and Star(1) and Star(4) and not Star(2), "a click marks all of the kind")
+		Check(#client.used == 0, "and the item is not used")
+		ui.Click(Mark(4))
+		Check(not bags.IsFavorite(4) and next(settings.favorites) == nil and not Star(1), "a second one takes it back")
+
+		-- In a fight, and with things that come meanwhile.
+		ui.combat = true
+		ui.Click(Mark(2))
+		client.bags[0][6] = {id = 11}
+		client.bags[0][3] = nil
+		ui.Fire("BAG_UPDATE", 0) ui.Update(0)
+		Check(bags.IsFavorite(7) and Mark(6) and not Mark(3), "it follows what is in the bags")
+		ui.combat = false
+
+		-- The group, also for junk that is not shown.
+		Check(Shown(bags):find("Other: Broken Tooth", 1, true) and not Shown(bags):find("Junk", 1, true), "a favorite is no junk: " .. Shown(bags))
+		settings.junk = false
+		bags:Update()
+		Check(Shown(bags):find("Broken Tooth", 1, true), "and does not disappear with it")
+		settings.groups.favorite = true
+		bags:Update()
+		Check(Shown(bags):find("^Favorites: Broken Tooth |"), "the group: " .. Shown(bags))
+		-- Nothing moves under the mouse.
+		window.view.hovered = true
+		local left = Mark(1):GetLeft()
+		ui.Click(Mark(1))
+		Check(Star(1) and Mark(1):GetLeft() == left and Shown(bags):find("^Favorites: Broken Tooth |"), "what is clicked stays where it is")
+		window.view.hovered = false
+		ui.Leave(Mark(1))
+		Check(Shown(bags):find("^Favorites: Bread x5, Bread x3, Broken Tooth |"), "and moves when the mouse is gone: " .. Shown(bags))
+		CheckGeometry(client, bags)
+
+		env.CloseAllBags() ui.Update(0)
+		env.ToggleAllBags() ui.Update(0)
+		Check(not window.marking and #Marks() == 0, "closing the window ends it")
+		ui.Click(bags.GetButton(bags:GetPlace(0, 1)))
+		Check(#client.used == 1, "the items can be used again")
+
+		-- Kept in the profile.
+		game.LUIm.db:SetProfile("Other")
+		Check(not bags.IsFavorite(4), "another profile has its own")
+		game.LUIm.db:SetProfile("Default")
+		Check(bags.IsFavorite(4), "and back")
+		bags:SetEnabled(false)
+		Check(bags.IsFavorite(4), "known while the bags are off")
+		Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+	end
+
+	-- ################################################################################################################
 	-- ##### Settings #################################################################################################
 	-- ################################################################################################################
 	do
@@ -607,7 +697,7 @@ for _, forever in ipairs({true, false}) do
 			for _, id in ipairs(order) do seen[id] = true end
 			local count = 0
 			for _ in pairs(seen) do count = count + 1 end
-			Check(#order == 9 and count == 9, "each group is there once")
+			Check(#order == 10 and count == 10, "each group is there once")
 		end
 		Check(bags.db.profile.x == bags.info.defaults.profile.x, "the position is back")
 		Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))

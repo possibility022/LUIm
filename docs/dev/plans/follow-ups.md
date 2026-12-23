@@ -1,6 +1,6 @@
 # Plan: what follows from the owner's decisions
 
-**Status (2026-12-23): decided by the owner, no code is written.** Details marked "proposed" are approved.
+**Status (2026-12-23): decided by the owner. The bags are written, see the notes there; the damage meter is not.** Details marked "proposed" are approved.
 
 ## Bags
 
@@ -11,6 +11,11 @@
   Selling by hand with a right click stays possible.
 - **Restocking may buy slightly too much:** when goods come only in fives or two hundreds, it buys enough to reach the wanted number, so less than one such
   bundle too much. It still needs the room and the money for it.
+
+As it was built: marking is a mode of the window, a star at the top of the bags and the bank. While it is on, plain buttons of LUIm lie over the items and take the click.
+With Alt it could not be ruled out that the game does something with the click too: it treats any click with a key held differently, and the player can change what the keys
+mean. There is also a list in the settings. The favorites are in the profile of the bags, like the lists of the vendor, and count for the vendor also while the bags of LUIm
+are off. The group stands first until the player gives it another place. A gray favorite is not among the junk.
 
 ## Damage meter: height, space and numbers go into the Edit Mode by themselves
 

@@ -16,8 +16,9 @@ local ipairs, pairs, sort = ipairs, pairs, table.sort
 -- ####################################################################################################################
 
 --- {id, title}. The ids are saved in the settings and never change. With `choice` the player can do without the group, and its items go where
---- they would be otherwise.
+--- they would be otherwise. With `first` it stands in front as long as the player has given it no other place.
 Bags.GROUPS = {
+	{id = "favorite", title = L["Favorites"], choice = true, first = true},
 	{id = "new", title = L["New"], choice = true},
 	{id = "quest", title = L["Quest"], choice = true},
 	{id = "equipment", title = L["Equipment"], choice = true},
@@ -57,8 +58,10 @@ function Bags.IsFree(item) return not item.link and item.bag ~= Bags.KEYS end
 ---@return string? id
 function Bags.GetGroup(item, settings)
 	if not item.link then return settings.free ~= "none" and Bags.IsFree(item) and "free" or nil end
-	-- As the game sees it: gray, and a vendor takes it.
-	if item.quality == POOR and not item.worthless then return settings.junk and "junk" or nil end
+	local favorite = Bags.IsFavorite(item.id)
+	if favorite and settings.groups.favorite then return "favorite" end
+	-- As the game sees it: gray, and a vendor takes it. What the player wants to keep is no junk.
+	if item.quality == POOR and not item.worthless and not favorite then return settings.junk and "junk" or nil end
 	if item.new and settings.groups.new then return "new" end
 	if item.quest and settings.groups.quest then return "quest" end
 	local group = item.bag == Bags.KEYS and "keys" or CLASSES[item.class]
@@ -66,7 +69,7 @@ function Bags.GetGroup(item, settings)
 	return "rest"
 end
 
---- The groups in the order of the player. One that is missing in the settings comes last, and one that is there twice counts once.
+--- The groups in the order of the player. One that is missing in the settings comes last or first, and one that is there twice counts once.
 ---@param settings table
 ---@return string[] ids
 function Bags.GetGroupOrder(settings)
@@ -76,6 +79,11 @@ function Bags.GetGroupOrder(settings)
 			seen[id] = true
 			ids[#ids + 1] = id
 		end
+	end
+	local placed = {}
+	for _, id in ipairs(settings.groupOrder) do placed[id] = true end
+	for _, group in ipairs(Bags.GROUPS) do
+		if group.first and not placed[group.id] then Add(group.id) end
 	end
 	for _, id in ipairs(settings.groupOrder) do Add(id) end
 	for _, group in ipairs(Bags.GROUPS) do Add(group.id) end

@@ -4,7 +4,8 @@
 --- - Only one thing is on the way at a time. The next one waits until the last one has been seen in the bags, or is given up.
 --- - What is sold is chosen when it begins, by the numbers the client gives to every single item (GUID). So it does not matter where they lie, and what
 ---   is bought back meanwhile stays. Right before one is sold everything about it is read again.
---- - Restocking counts what has arrived before it buys more, so it never has more than what was wanted.
+--- - A favorite of the bags is never sold here, whatever else is said about it.
+--- - Restocking counts what has arrived before it buys more. Goods that come in bundles may be too many, but by less than one bundle.
 
 -- ####################################################################################################################
 -- ##### Setup and Locals #############################################################################################
@@ -16,7 +17,8 @@ local L = LUIm.L
 local Bags = LUIm:GetModule("Bags") ---@type LUImBags
 local Vendor = LUIm:GetModule("Vendor") ---@type LUImVendor
 
-local floor, ipairs, issecretvalue, min, next, pairs, sort, type = math.floor, ipairs, issecretvalue, math.min, next, pairs, table.sort, type
+local ceil, floor, ipairs, issecretvalue, min, next, pairs, sort, type =
+	math.ceil, math.floor, ipairs, issecretvalue, math.min, next, pairs, table.sort, type
 local bitand = bit.band
 
 local PACE = 0.2 -- seconds until the next look
@@ -104,8 +106,8 @@ end
 -- ##### Selling ######################################################################################################
 -- ####################################################################################################################
 
--- The bags have no favorites of their own. Those of the auction house count, if the game tells them here.
-local function IsFavorite(id)
+-- The favorites of the auction house count too, if the game tells them here.
+local function IsAuctionFavorite(id)
 	local house = _G.C_AuctionHouse
 	if not house or type(house.IsFavoriteItem) ~= "function" or type(house.MakeItemKey) ~= "function" then return false end
 	if type(house.FavoritesAreAvailable) == "function" and not house.FavoritesAreAvailable() then return false end
@@ -121,7 +123,8 @@ local function GetSellable(bag, slot)
 	local info = _G.C_Container.GetContainerItemInfo(bag, slot)
 	if not info or issecretvalue(info.itemID) or issecretvalue(info.quality) or issecretvalue(info.hyperlink) or issecretvalue(info.stackCount) then return end
 	local id, link, settings = info.itemID, info.hyperlink, Vendor.db.profile
-	if not id or not link or not info.quality or info.isLocked or info.hasNoValue or settings.keep[id] then return end
+	if not id or not link or Bags.IsFavorite(id) then return end
+	if not info.quality or info.isLocked or info.hasNoValue or settings.keep[id] then return end
 	-- What is restocked is not sold either, or it would go back and forth at every vendor.
 	if settings.stock[id] or info.quality ~= POOR and not settings.also[id] then return end
 	local name, _, _, _, _, _, _, _, _, _, price = _G.C_Item.GetItemInfo(link)
@@ -129,7 +132,7 @@ local function GetSellable(bag, slot)
 		_G.C_Item.RequestLoadItemDataByID(id) -- for the next time
 		return
 	end
-	if not price or price <= 0 or IsFavorite(id) then return end
+	if not price or price <= 0 or IsAuctionFavorite(id) then return end
 	if _G.C_Container.GetContainerItemEquipmentSetInfo(bag, slot) then return end
 	local place = _G.ItemLocation:CreateFromBagAndSlot(bag, slot)
 	if not _G.C_Item.DoesItemExist(place) or _G.C_Item.CanBeRefunded(place) then return end
@@ -308,15 +311,16 @@ end
 
 local function Count(id) return _G.C_Item.GetItemCount(id) or 0 end
 
---- How many of an item to buy now, in one purchase.
+--- How many of an item to buy now, in one purchase. The last bundle is bought whole, so up to one less than a bundle may be too many.
 ---@param good LUImGood
 ---@param wanted number
 ---@return number? count @ 0 if nothing is missing, or it is not possible; nothing if the game has not loaded the item yet
 function Vendor:GetMissing(good, wanted)
 	local room = self.GetRoom(good.id)
 	if not room then return end
-	local count = min(wanted - Count(good.id), self:GetMost(good), room, self:GetPerCall(good))
-	return floor(count / good.stack) * good.stack
+	local bundles = ceil((wanted - Count(good.id)) / good.stack)
+	if bundles <= 0 then return 0 end
+	return floor(min(bundles * good.stack, self:GetMost(good), room, self:GetPerCall(good)) / good.stack) * good.stack
 end
 
 local function CreateRestock(self)

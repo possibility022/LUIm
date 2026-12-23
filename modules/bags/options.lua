@@ -155,8 +155,17 @@ local function CreateGroupSections()
 	return Bags.CreateGroupSections(Bags, {}, L["Gray items. Turned off they are in the bags, but not in the window."])
 end
 
+local function CreateFavoriteSections()
+	return {Bags.CreateListSection({
+		title = L["Favorites"], note = L["The star at the top of the bags or the bank marks them with a click."],
+		getList = function() return Bags.db.profile.favorites end,
+		onChange = function() LUIm.callbacks:Fire("FavoritesChanged") end,
+	})}
+end
+
 function Bags:CreateGroupPages()
 	return {{title = L["Contents"], pages = {
 		{id = "bags:groups", title = L["Groups"], desc = L["A click on the title of a group in the window folds it."], sections = CreateGroupSections},
+		{id = "bags:favorites", title = L["Favorites"], desc = L["LUIm never sells them, neither as junk nor from a list. Selling by hand stays possible."], sections = CreateFavoriteSections},
 	}}}
 end

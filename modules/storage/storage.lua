@@ -33,7 +33,7 @@ local Storage = LUIm:NewModule("Storage", {
 		remember = true, own = true, others = true,
 		columns = 12, size = 36, space = 5, height = 420, fontSize = 12, opacity = 0.8, neon = "top",
 		order = "usual", priceOf = "stack",
-		groups = {new = false, quest = true, equipment = true, use = true, crafting = true},
+		groups = {favorite = false, new = false, quest = true, equipment = true, use = true, crafting = true},
 		groupOrder = {"quest", "equipment", "use", "crafting", "rest", "keys", "junk"},
 		junk = true, free = "none", folded = {},
 		point = "CENTER", x = 0, y = 60, locked = false,

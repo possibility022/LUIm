@@ -459,6 +459,32 @@ for _, forever in ipairs({true, false}) do
 	end
 
 	-- ################################################################################################################
+	-- ##### Favorites ################################################################################################
+	-- ################################################################################################################
+	do
+		local game, client, bank, module, bags = Start({forever = forever})
+		local ui = game.ui
+		bank.Open()
+		local window = module.window
+		ui.Click(window.tools[3])
+		local item
+		for button in pairs(window.shown) do
+			local other = bags.GetItemOf(button)
+			if other.link then item = other end
+		end
+		local used, mark = #client.used, nil
+		for _, child in ipairs({window.content:GetChildren()}) do
+			if child:IsVisible() and child.star and child.id == item.id then mark = child end
+		end
+		ui.Click(mark)
+		Check(bags.IsFavorite(item.id) and #client.used == used, "marked in the bank too, without using the item")
+		module.db.profile.groups.favorite = true
+		module:Update()
+		Check(Shown(module, bags):find("^Favorites: " .. item.name), "a group of their own: " .. Shown(module, bags))
+		Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+	end
+
+	-- ################################################################################################################
 	-- ##### Settings #################################################################################################
 	-- ################################################################################################################
 	do
@@ -495,7 +521,7 @@ for _, forever in ipairs({true, false}) do
 			end
 			local order, seen, count = bags.GetGroupOrder(module.db.profile), {}, 0
 			for _, id in ipairs(order) do if not seen[id] then seen[id], count = true, count + 1 end end
-			Check(#order == 9 and count == 9, "each group is there once")
+			Check(#order == 10 and count == 10, "each group is there once")
 		end
 		Check(module.db.profile.x == module.info.defaults.profile.x, "the position is back")
 		Check(bags.db.profile.size == 36 and bags.db.profile.columns == 8 and bags.db.profile.x == bags.info.defaults.profile.x, "the bags keep their own settings")

@@ -170,6 +170,19 @@ WriteIcon("sets", {{8, 4, 3, 8, 5, 12, 7.5, 11, 7.5, 20, 16.5, 20, 16.5, 11, 19,
 -- The buttons of the bags.
 WriteIcon("order", {{4, 6, 20, 6}, {4, 12, 15, 12}, {4, 18, 10, 18}})
 WriteIcon("tidy", {{19, 3, 13, 10, round = true}, {8, 9.5, 14.5, 15, round = true}, {8, 9.5, 3, 17, 9, 21, 14.5, 15, round = true}, {8.5, 14.5, 6, 18.5, round = true}})
+-- A favorite: the outline of a star again and again, each time smaller, so that it is full.
+do
+	local lines = {}
+	for size = 1, 4 do
+		local star = {round = true, half = 1.4}
+		for i = 0, 10 do
+			local angle, radius = math.rad(i * 36 - 90), (i % 2 == 0 and 2.5 or 1.1) * size
+			star[2 * i + 1], star[2 * i + 2] = 12 + radius * math.cos(angle), 12.6 + radius * math.sin(angle)
+		end
+		lines[size] = star
+	end
+	WriteIcon("star", lines)
+end
 
 -- Everything there is to look at: a chest, with a lens over it.
 WriteIcon("storage", {{10, 19, 3, 19, 3, 5, 21, 5, 21, 10}, {3, 10, 12, 10}, Arc(15.5, 15, 3.8, 3.8, 0, 360), {18.4, 17.9, 21.5, 21, round = true, half = 1.2}})

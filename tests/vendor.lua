@@ -728,6 +728,43 @@ for _, forever in ipairs({true, false}) do
 			game.env.C_AuctionHouse = {MakeItemKey = function(id) return id end, IsFavoriteItem = function(key) return key == GRAY end}
 		end)
 		Check(Content(client):find("Gray Sword"), "a favorite stays")
+		-- Favorites of the bags: whatever the lists say, with and without the bags of LUIm, and also when one is marked while it sells.
+		local function Mark(game, ...) for _, id in ipairs({...}) do game.LUIm:GetModule("Bags").SetFavorite(id, true) end end
+		client = Visit(Junk(), function(_, _, _, game) Mark(game, TOOTH) end)
+		Check(Content(client) == "Broken Tooth 3, Bread 1, Hearthstone 1, Broken Tooth 2", "a favorite is not junk: " .. Content(client))
+		client = Visit(Junk(), function(settings, _, _, game)
+			settings.also[BREAD], settings.also[TOOTH] = true, true
+			Mark(game, BREAD, TOOTH)
+		end)
+		Check(Content(client) == "Broken Tooth 3, Bread 1, Hearthstone 1, Broken Tooth 2", "it is stronger than the list of what is sold as well: " .. Content(client))
+		client = Visit(Junk(), function(settings, _, _, game)
+			settings.also[BREAD] = true
+			Mark(game, BREAD)
+			game.LUIm:GetModule("Bags"):SetEnabled(false)
+		end)
+		Check(Content(client) == "Bread 1, Hearthstone 1", "without the bags of LUIm too: " .. Content(client))
+		client = Visit(Junk(), function(settings, _, _, game)
+			settings.also[BREAD] = true
+			local use = game.env.C_Container.UseContainerItem
+			game.env.C_Container.UseContainerItem = function(...)
+				use(...)
+				Mark(game, BREAD, CLOTH, GRAY)
+			end
+		end)
+		Check(Content(client):find("Bread 1, Torn Cloth 1, Gray Sword 1", 1, true), "marked while it sells, the rest stays: " .. Content(client))
+		do
+			local game, client, server, vendor, settings = Start({forever = forever})
+			Fill(client, Junk())
+			settings.also[BREAD] = true
+			Mark(game, TOOTH, BREAD)
+			server.Open()
+			Wait(game, 0.2)
+			local _, count = vendor:FindJunk()
+			Check(count == 2, "the button for junk counts without them: " .. count)
+			vendor:SellJunk()
+			Wait(game, 5)
+			Check(Content(client) == "Broken Tooth 3, Bread 1, Hearthstone 1, Broken Tooth 2" and #server.used == 2, "and sells without them: " .. Content(client))
+		end
 		client, server = Visit(Junk(), function(_, server) server.buysNothing = true end)
 		Check(#server.used == 0, "nothing is offered to who buys nothing")
 		client, server, game = Visit({{id = TOOTH, refused = true}, {id = CLOTH}})
@@ -843,12 +880,27 @@ for _, forever in ipairs({true, false}) do
 		local function Want(id, count) return function(settings) settings.stock[id] = count end end
 
 		local server, client, printed = Visit({{id = BREAD, count = 3}}, {{ORE, 5}, {BREAD, 25, 5}}, Want(BREAD, 50))
-		Check(Total(server, BREAD) == 45 and #server.bought == 3 and client.money == 100000 - 225, "what is missing, in several steps: " .. Total(server, BREAD))
-		Check(printed:find("bought 45 Bread for 2s 25c", 1, true), "and one line: " .. printed)
+		Check(Total(server, BREAD) == 50 and #server.bought == 3 and client.money == 100000 - 250, "what is missing, in several steps: " .. Total(server, BREAD))
+		Check(printed:find("bought 50 Bread for 2s 50c", 1, true), "and one line: " .. printed)
 		server = Visit({{id = BREAD, count = 3}}, {{BREAD, 25, 5}}, Want(BREAD, 20))
-		Check(Total(server, BREAD) == 15, "never more than what is missing")
+		Check(Total(server, BREAD) == 20, "three too many, because they come by five")
+		server = Visit({{id = BREAD, count = 5}}, {{BREAD, 25, 5}}, Want(BREAD, 20))
+		Check(Total(server, BREAD) == 15, "none too many when it fits")
+		server = Visit({{id = BREAD, count = 19}}, {{BREAD, 25, 5}}, Want(BREAD, 20))
+		Check(Total(server, BREAD) == 5, "one missing is one bundle")
+		server = Visit({{id = BREAD, count = 19}}, {{BREAD, 25, 5, 4}}, Want(BREAD, 20))
+		Check(#server.bought == 0, "no bundle that is not whole")
+		server = Visit({{id = BREAD, count = 19}}, {{BREAD, 25, 5}}, function(settings, _, client) settings.stock[BREAD], client.money = 20, 24 end)
+		Check(#server.bought == 0, "nor one that cannot be paid")
+		for have = 0, 21 do
+			local _, client, shop, vendor = Start({forever = forever})
+			Fill(client, {have > 0 and {id = BREAD, count = have} or nil})
+			shop.goods = {{BREAD, 1, 5}}
+			local all = have + vendor:GetMissing(vendor:FindPlain(BREAD), 20)
+			Check(have >= 20 and all == have or have < 20 and all >= 20 and all < 25, "never a whole bundle too many: " .. all)
+		end
 		server = Visit({}, {{ARROW, 10, 200, nil, 200}}, Want(ARROW, 350))
-		Check(Total(server, ARROW) == 200, "goods by two hundred")
+		Check(Total(server, ARROW) == 400, "goods by two hundred")
 		server, _, printed = Visit({{id = BREAD, count = 20}}, {{BREAD, 25, 5}}, Want(BREAD, 20))
 		Check(#server.bought == 0 and printed == "", "nothing is missing")
 		server = Visit({}, {{BREAD, 25, 5}}, function(settings, server) settings.stock[BREAD], server.shift = 20, true end)
@@ -946,6 +998,13 @@ for _, forever in ipairs({true, false}) do
 		Check(settings.also[BREAD] and not settings.keep[BREAD] and not keep.object.lines[2].frame:IsShown(), "it is only in one of them")
 		ui.Click(keep.object.lines[1].remove.frame)
 		Check(settings.keep[TOOTH] == nil, "and taken off")
+		window:OpenPage("bags:favorites")
+		local bags = LUIm:GetModule("Bags")
+		Drop(Lists()[1], BREAD)
+		Check(bags.IsFavorite(BREAD) and Lists()[1].object.lines[1].name:GetText() == "Bread", "favorites have a list too")
+		ui.Click(Lists()[1].object.lines[1].remove.frame)
+		Check(not bags.IsFavorite(BREAD), "and are taken off there")
+		window:OpenPage("vendor:sell")
 		local add
 		for _, row in ipairs(vendor:CreatePages()[1].pages[3].sections()[2].rows) do if row.kind == "input" then add = row end end
 		Check(add.set("4") == nil and settings.stock[BREAD] == 1 and add.set(Link(ORE)) == nil and settings.stock[ORE] == 1, "by number or link")

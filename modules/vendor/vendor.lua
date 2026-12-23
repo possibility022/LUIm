@@ -129,6 +129,7 @@ end
 function Vendor:OnEnable()
 	if not self:HasVendor() then return end
 	LUIm.RegisterCallback(self, "ColorsChanged", "Update")
+	LUIm.RegisterCallback(self, "FavoritesChanged", "QueueRefresh") -- there may be more or less junk
 	LUIm.RegisterCallback(self, "BagsChanged", "UpdateGame") -- the ones of LUIm came or went
 	self:RegisterEvent("MERCHANT_SHOW", "OnMerchantShow")
 	self:RegisterEvent("MERCHANT_CLOSED", "OnMerchantClosed")
