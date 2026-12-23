@@ -65,5 +65,8 @@
   belong to the Edit Mode of the game, where LUIm can set them on a click, in a layout of its own (new, reloads the interface).
 - Vendor: all goods in one list to scroll, or as icons with prices, with search, buying any number, buying back, repairing and selling junk. If you turn it on, it sells
   junk with exceptions, repairs up to a limit, also with the money of the guild, and restocks what you always want to have. One line in the chat says what was done.
+- Conversations: one window for what characters say, for their quests and for the rewards. Large, light text on black, answers as full rows, and buttons that are always at the same place. 1 to 9
+  choose an answer or a reward and Space does what the button at the right does; a coin can mark the most valuable reward. Nothing is accepted or chosen by itself. Hold Shift to
+  get the window of the game. With the addon Spoken there are buttons to stop, repeat and pause the voice. While another addon shows the conversations, LUIm leaves them alone.
 - The windows of bags, bank and vendor are dragged by every empty place of them, unless they are locked.
 - Favorites: the star at the top of the bags or the bank marks items that LUIm never sells. They have a star on the icon and can have a group of their own.
