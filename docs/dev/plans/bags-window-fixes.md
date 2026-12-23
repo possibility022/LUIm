@@ -6,9 +6,11 @@
 
 **Seen and wanted:** the tab "Worn", which shows what a character wears, is not needed at all. Remove it.
 
-**Notes from reading the code:** the places are `Bags.PLACES` in `modules/bags/places.lua`. The owner spoke of the tab only, so keep
-reading and saving the worn items for the tooltips and the search unless the owner says otherwise. The search then has to show a worn item
-without a tab to go to.
+**Decided by the owner (2026-12-23):** the worn items go away entirely. What a character wears does not need to show up in the search
+either, nor in the tooltips.
+
+**Notes from reading the code:** the places are `Bags.PLACES` in `modules/bags/places.lua`; `modules/storage/` reads, saves and counts
+the worn items.
 
 ## The list of what was found elsewhere
 
