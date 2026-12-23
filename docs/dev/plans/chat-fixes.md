@@ -1,0 +1,36 @@
+# Plan: corrections for the chat
+
+**Status (2026-12-23): reported by the owner from the game, not started.** The plan it corrects: [chat.md](chat.md).
+
+## The tabs appear late
+
+**Seen:** with the mouse over the place of the tabs they appear only after a moment, not at once. The owner wonders whether the hidden
+box to type into, which lies in the same place, is the reason.
+
+**Wanted:** the tabs appear at once.
+
+**Notes from reading the code, not checked in the game:**
+
+- `modules/chat/tabs.lua` adds no delay: it follows the alpha the game gives the tabs. The delay is probably the game's own, which waits a
+  moment (`CHAT_TAB_SHOW_DELAY`) before it fades the tabs in. Check this in the code of the client first, and whether the box plays a part.
+- Do not write that global: the code of the game reads it, so it would be tainted.
+- If the game offers no clean way, this falls under rule 6 of `AGENTS.md`: describe the way to the owner and ask before building it.
+
+## The chat stands away from the edge
+
+**Seen:** the chat is a bit away from the edge of the screen. The owner did not know whether that is meant to be so.
+
+**Wanted:**
+
+- The chat fully in the lower left corner, at the edge, even if it then covers some of the buttons beside the chat.
+- A setting of the module decides it.
+- Perhaps in the installer as well.
+
+**Notes from reading the code, not checked in the game:**
+
+- LUIm does not place the chat: the Edit Mode of the game does, and [chat.md](chat.md) says LUIm does not move it. This request changes that.
+- The game probably keeps room beside and below the window (its clamp insets), so that it cannot be dragged into the corner by hand.
+- `modules/damagemeter/editmode.lua` is the pattern there is for writing into a layout of LUIm in the Edit Mode, on a click and with a reload.
+- If the only way is a workaround (rule 6), ask the owner first.
+
+**Open:** whether the setting is on by default, and which layouts of the installer turn it on.
