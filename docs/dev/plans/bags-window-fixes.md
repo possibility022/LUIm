@@ -26,7 +26,7 @@ list 400 wide, without wrapping, and writes the name of the character and the na
 
 **Seen:** the button for favorites does not work well for the owner, because what it means gets mixed up.
 
-**Wanted:** a favorite is still never sold by itself, and it also moves into a section of its own in the bags.
+**Wanted:** a favorite is still never sold by itself, and it also leaves its usual group and moves into a group of its own in the bags.
 
 **Notes from reading the code, not checked in the game:** the marks are in `modules/bags/favorites.lua` (`Bags.IsFavorite`, callback
 `FavoritesChanged`), the groups of the bags in `modules/bags/groups.lua`.
