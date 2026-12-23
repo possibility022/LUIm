@@ -1,9 +1,11 @@
 --- The damage meter of the game in the look of LUIm. It counts, sorts, fills and scrolls as before; only its surface is drawn here. This file
---- has the windows: background, neon line and title, entries.lua has the entries, options.lua the settings and the picture in the installer.
+--- has the windows: background, neon line and title, entries.lua has the entries, editmode.lua writes what belongs to the game into its Edit Mode,
+--- options.lua has the settings and the picture in the installer.
 ---
 --- In a fight the values are secret, and the code of the game calculates with them, which it can only do as long as nothing of an addon is in
 --- its tables. So the frames are changed with their own methods and watched with secure hooks, and what is known about them is kept here. No
---- function that changes a setting of the meter is ever called, and no value or size is read from the frames.
+--- function that changes a setting of the meter is ever called, and no value or size is read from the frames. The one exception is editmode.lua, which
+--- reloads the interface right after it.
 
 -- ####################################################################################################################
 -- ##### Setup and Locals #############################################################################################
@@ -36,7 +38,9 @@ local type, unpack = type, unpack
 ---@field windows table<number, LUImMeterWindow>
 local Meter = LUIm:NewModule("DamageMeter", {
 	title = L["Damage Meter"], desc = L["The damage meter of the game with thin lines in the colors of the classes on a dark panel."],
-	defaults = {profile = {opacity = 0.3, neon = "top", title = "mouse", icons = false, font = "LUIm Prototype", fontSize = 16}},
+	defaults = {profile = {opacity = 0.3, neon = "top", title = "mouse", icons = false, font = "LUIm Prototype", fontSize = 16},
+		-- What editmode.lua has done for this character: the names of its layout, of the one before, and of the one to look for after the reload.
+		char = {}},
 	options = function(self) return self:CreateSections() end,
 })
 
@@ -333,6 +337,7 @@ function Meter:OnEnable()
 	if not hooked then self:RegisterEvent("ADDON_LOADED", "OnAddonLoaded") end
 	LUIm.RegisterCallback(self, "ColorsChanged", "Update")
 	self:Update()
+	self:CheckLayout()
 end
 
 function Meter:OnDisable() self:Update() end

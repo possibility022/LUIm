@@ -7,9 +7,6 @@ local Meter = LUIm:GetModule("DamageMeter") ---@type LUImDamageMeter
 
 local ipairs, issecretvalue, type = ipairs, issecretvalue, type
 
--- What the look was drawn for. Both are settings of the Edit Mode, which shows them without a number.
-local HEIGHT, SPACE = 23, 6
-
 local function GetMeter()
 	local meter = _G.DamageMeter
 	return meter and type(meter.GetBarHeight) == "function" and type(meter.GetBarSpacing) == "function" and meter or nil
@@ -24,8 +21,10 @@ local function DescribeEditMode()
 	local meter = GetMeter()
 	if not meter then return L["There is no damage meter in this game."] end
 	return L["Height of the entries, space between them, numbers, place and size belong to the game and are changed in its Edit Mode; the menu behind the wheel of the meter opens it. The look is made for entries %d high and %d apart, now they are %d and %d."]
-		:format(HEIGHT, SPACE, meter:GetBarHeight(), meter:GetBarSpacing())
+		:format(Meter.HEIGHT, Meter.SPACE, meter:GetBarHeight(), meter:GetBarSpacing())
 end
+
+local function IsLayoutHidden() return not Meter.enabled or GetMeter() == nil end
 
 function Meter:CreateSections()
 	local function Row(kind, name, key, row)
@@ -55,7 +54,14 @@ function Meter:CreateSections()
 			Row("dropdown", L["Font"], "font", {items = function() return LUIm:GetMediaItems("font") end}),
 			Row("slider", L["Size of the text"], "fontSize", {min = 8, max = 24, step = 1, desc = L["The text is smaller where the entries are too low for it."]}),
 		}},
-		{title = L["Edit Mode"], rows = {{kind = "text", text = DescribeEditMode}}},
+		{title = L["Edit Mode"], rows = {
+			{kind = "text", text = DescribeEditMode},
+			{kind = "text", hidden = IsLayoutHidden, text = function()
+				return self.DescribeLayout() .. " " .. L["LUIm can set height, space and numbers there by itself, in a layout of its own. This is new and has not been proven in the game yet: if something is wrong afterwards, go back with the button here, or choose your old layout in the Edit Mode."]
+			end},
+			{kind = "buttons", hidden = IsLayoutHidden, buttons = {{text = L["Set up the Edit Mode"], onClick = function() self:AskForLayout() end}}},
+			{kind = "buttons", hidden = function() return IsLayoutHidden() or not self:CanReturn() end, buttons = {{text = L["Back to your layout"], onClick = function() self:AskForReturn() end}}},
+		}},
 	}
 end
 
