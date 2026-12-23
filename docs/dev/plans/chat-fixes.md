@@ -34,3 +34,24 @@ box to type into, which lies in the same place, is the reason.
 - If the only way is a workaround (rule 6), ask the owner first.
 
 **Open:** whether the setting is on by default, and which layouts of the installer turn it on.
+
+## The font of the chat and of the speech bubbles
+
+**Seen:** the font of the chat is good, but might be one size smaller. In the speech bubbles it is definitely too big: with the short
+word "thanks" the last letter goes to a second line.
+
+**Wanted:**
+
+- Smaller text in the speech bubbles, so that a short word stays on one line.
+- Perhaps the chat one size smaller.
+
+**Notes from reading the code, not checked in the game:**
+
+- LUIm does not touch the speech bubbles: no code here sets their font or their size. Find out first where it comes from: the game
+  itself, Prat (it has a part for bubbles) or another addon.
+- The wrapped last letter may not be the size alone: the width of a bubble may not fit the font in it.
+- The size of the chat text is the one of the game, set for each window with a right click on its tab. LUIm only changes the face
+  (`modules/chat/chat.lua`), and its face, Noto Sans SemiCondensed Bold, may look bigger than the one of the game.
+- If the game offers no clean way to change the bubbles, rule 6 of `AGENTS.md` applies.
+
+**Open:** whether the smaller size of the chat should be done by LUIm, or whether the setting of the game is enough.
