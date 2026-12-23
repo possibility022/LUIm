@@ -1,7 +1,17 @@
 # Plan: nameplates
 
-**Status (2026-12-22): planned, no code is written.** Decided by the owner: for now LUIm suggests the addon Kui Nameplates and has no nameplates of its
-own. The rest is proposed. Do not start before the owner says so.
+**Status (2026-12-23): written**, in `installer/addons.lua`, tested offline in `tests/addons.lua`; not tried in a game. Decided by the owner: for now LUIm
+suggests the addon Kui Nameplates and has no nameplates of its own.
+
+What was built differs from the plan in one point, on Retail: **the addon is not suggested there.** The newest release of the original that could be
+found is 2.29.20 of 2025-07-08, made for patch 11.x. Its source (github.com/kesava-wow/kuinameplates2) names the interfaces 120107 and 16001 since the
+end of 2026, but no release with that was found. So the page only has the entry on Retail when the addon is installed. Once a release for 12.1 is out,
+remove the `IsForever` line in `DescribeNameplates`.
+
+For the owner to decide: as the original names Forever's interface in its source too, a release of it may later be the better one to suggest there.
+
+To check in the game (Forever), on the page "Other Addons" of `/luim install`: the entry "Kui Nameplates" says that the addon is there; with it turned
+off and after `/reload`, that it is not loaded; it has no switch.
 
 ## What to build
 
