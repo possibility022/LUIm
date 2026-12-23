@@ -1,6 +1,7 @@
 # Plan: the list of quests
 
-**Status (2026-12-23): planned, no code is written.** The owner chose tabs together with scrolling, and wants one look for everything in the list. The
+**Status (2026-12-23): written as plan B up to its step 3, not tried in the game** (`modules/quests/`). Step 4, the other sections, is open. "As it was built" below says why plan A
+failed, how it works, what is different and what to check. The owner chose tabs together with scrolling, and wants one look for everything in the list. The
 rest is proposed and approved.
 
 ## Goal
@@ -78,3 +79,76 @@ The simulator does not know taint. What cannot be decided offline is decided by 
 - Plan A: scrolling in combat has to be tried. If it leads to a blocked action, the list stays where it is until the fight is over.
 - Values that can be secret in combat (cooldown and number of an item) go straight to widgets that accept them. No polling for the range of an item.
 - Hook, never replace the functions of the game; write no field that they read.
+
+## As it was built
+
+Read in the code of the game and of the addons on 2026-12-23, and tried in the simulators of both clients. Nothing was tried in the game.
+
+### Why plan A failed
+
+Two of its three criteria, the same in both clients:
+
+- **The game sets height and place again at every update.** Tried in the simulator for Forever: the list was made 2000 high and moved to the middle; after one update of the game it was
+  808 high and back at its old place. `UpdateHeight` and `ManageFramePositions` do that, the Edit Mode does the like. So the list can be neither longer than what is seen, which
+  scrolling needs, nor hang from its lower edge. The Edit Mode ends at a height of 1000.
+- **A change of the size writes into the list.** `OnSizeChanged` calls `MarkDirty`, which sets the field `dirty`. Done by an addon, the next update runs tainted, with the buttons of the
+  items in it. A comment in the addon TellMeWhen describes a real case where this blocked `UseQuestLogSpecialItem`.
+
+### How it works
+
+| What | How |
+|---|---|
+| Reading | only functions of the client (`C_QuestLog`, `GetQuestLogLeaderBoard`, `C_ContentTracking`, ...). Those the game wrote in Lua, such as `QuestCache` and `QuestUtil`, keep what they found and are not called |
+| Order | as in the game: the campaign first, then callings, then the order of the watched quests. Tasks of a place are left out, and nothing in arenas |
+| Hiding the game's list | the sections LUIm draws, the title and the background get a hidden frame as parent (`SetParent` of the client). `ObjectiveTrackerFrame` itself is not touched: its `Hide`, `SetPoint` and `SetScale` belong to the Edit Mode and write into it. The game goes on filling the sections |
+| Clicks | no function of the client opens a quest. Outside of fights a secure button lies over the entry under the mouse and clicks the button the game made for it. So left, right, Shift and links are the game's own |
+| Items | up to 12 secure buttons (`LUImQuestItem1` and so on, also for macros) in a strip beside the list, on the side towards the middle of the screen. It has a place on the screen and is not tied to the list |
+| The game's list | is shown as soon as another section has something, or a quest is offered or handed in by a sign in the list. `Update` of the sections is hooked to notice that |
+
+### What is different from the plan
+
+- **In a fight** a click follows the quest and Shift takes it off the list. There is no menu and a quest cannot be opened: the secure button may not be moved then. The same goes for a
+  quest the game has no button for, because its own list is folded or full. The tooltip says so.
+- **Automatic direction** is up when the lower edge is in the lowest quarter of the screen, not when the middle is in the lower half: at the usual place in "LUI" the middle is a little below
+  the one of the screen. "Compact" sets "up" itself.
+- **Place:** left of the columns of action bars, in line with the frames of the bosses. In "Compact" there is only room for 230 between the bar of the target's casts and the bosses.
+  The installer knows the place (`getAreas`) and no longer looks at the list of the game while the module is on.
+- A timer is shown in Retail only; in Forever the game shows none either.
+
+### Left out
+
+- **Step 4:** scenarios, bonus objectives, world quests, recipes, the Trading Post and the others. The list of the game stands in for LUIm's then, at its place in the Edit Mode, with fonts,
+  headers and lines of LUIm. In Retail that is often the case.
+- The button to look for a group for a quest (Retail), the sign on the map beside a title (the followed quest has a line at its side), and the animations.
+- What the game skips because its own list is full stays unknown to LUIm: it would not be seen in the game either.
+
+### Other addons at the list of the game
+
+- **Spoken** puts its buttons on the entries of the game; they are hidden with them, and LUIm has its own.
+- **SkillUpForever** puts a column below the list of the game and reads its background for that. The column stays where the list of the game would be, and may stand alone at the right edge.
+  It knows some other lists by name, not the one of LUIm.
+- **Auctionator** has a button at the recipes. It is there whenever recipes are, as the list of the game is shown then.
+- **ForeverDungeonJournal** has a list of its own and does not use the one of the game.
+
+### Questions for the owner
+
+- Which of the other sections comes first? In dungeons it would be the scenario, in Retail the world quests and bonus objectives.
+- Is it right that a click in a fight follows the quest, or should it do nothing?
+- The column of SkillUpForever: is it in the way where it stands now?
+- Should the list hide in fights with bosses, as an option?
+
+### To check in the game
+
+Forever first. No "action blocked" and no errors anywhere.
+
+- Many quests: order, levels, objectives that count, a finished and a failed quest, one that is handed in by a click. The height of long titles right after the login.
+- Left click, right click with each entry of the menu, Shift-click, and a link into the chat; then the same after a fight. Hovering while the objectives change.
+- **Items:** use one outside and inside of a fight, on a target, with a cooldown; a quest with an item that is taken or handed in during a fight. Then use an item in the list of the game,
+  with the module off and without a reload.
+- Scrolling and tabs, also in a fight. The wheel over the list moves the camera when everything fits.
+- Direction up, at the minimap of "Compact"; dragging; the columns of action bars beside it.
+- An achievement that is tracked: its tab, a click on it.
+- A dungeon, a recipe that is tracked, a quest that is offered by an item: the list of the game comes and goes, also in a fight, and nothing jumps.
+- Edit Mode with the list of the game: open, move it, change its size and the size of its text, save. `/reload` in a fight.
+- Spoken: play and stop, and its own setting for the buttons in the list.
+- Turned off: the list of the game is complete, with its own fonts and headers.

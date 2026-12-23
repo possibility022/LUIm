@@ -554,12 +554,16 @@ for _, h in ipairs({"LEFT", "RIGHT"}) do
 	end
 end
 
--- The list of quests of the game is where the columns go.
+-- The list of quests of the game is where the columns go. The one of LUIm leaves room for them.
 game, LUIm, installer, unitframes = Start()
 local quests = game.env.CreateFrame("Frame", "ObjectiveTrackerFrame", game.env.UIParent)
 quests:SetSize(260, 400)
 quests:SetPoint("TOPRIGHT", game.env.UIParent, "TOPRIGHT", -5, -280)
 game.Choose("few")
+Check(game.Fit():find("everything fits", 1, true), "with the list of LUIm it is not used: " .. game.Fit())
+LUIm.db.profile.modules.Quests = false
+LUIm:UpdateModules()
+installer.window:RefreshPage()
 Check(game.Fit():find("Bar 5 and the list of quests", 1, true), "that the columns cover the list of quests is said before: " .. game.Fit())
 quests:Hide()
 installer.window:RefreshPage()

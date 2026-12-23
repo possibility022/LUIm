@@ -88,8 +88,8 @@ are the other two of that drawing. The names are proposed.
 
 ## Questions for the owner
 
-- The list of quests of the game is at its default place below the minimap, where the columns go. Until [quests.md](quests.md) is written it has to be moved in the Edit Mode.
-  Should LUIm's list leave room for columns by itself?
+- The list of quests of the game is at its default place below the minimap, where the columns go. Answered by [quests.md](quests.md): the list of LUIm leaves room for them.
+  The one of the game, which is shown now and then, still has to be moved in the Edit Mode.
 - Are 0.95 for columns and 0.75 for the rows of Compact good to read and to click?
 
 ## To check in the game

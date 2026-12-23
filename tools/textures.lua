@@ -134,6 +134,9 @@ WriteIcon("chat", {{3, 4, 21, 4, 21, 16, 11, 16, 6, 20, 6, 16, 3, 16, 3, 4}})
 WriteIcon("damage", {{4, 20, 4, 12}, {10, 20, 10, 5}, {16, 20, 16, 9}, {3, 20, 21, 20}})
 WriteIcon("raid", {Square(4, 4), Square(14, 4), Square(4, 14), Square(14, 14)})
 WriteIcon("none", {{5, 5, 19, 19}, {5, 19, 19, 5}})
+-- The play button at a quest: full, as it is drawn small.
+WriteIcon("play", {{7, 4.5, 19, 12, 7, 19.5, 7, 4.5, round = true}, {9.5, 9, 9.5, 15, half = 2.3}, {13.5, 11.5, 13.5, 12.5, half = 2.2}, {15.5, 12, 15.51, 12, half = 1.3}})
+WriteIcon("stop", {{12, 12, 12.01, 12, half = 6}})
 -- A warning: who has the enemy's attention.
 WriteIcon("threat", {{12, 3.5, 21.5, 20, 2.5, 20, 12, 3.5, round = true}, {12, 9.5, 12, 13.5, round = true, half = 1.2}, Dot(12, 17, 1.3)})
 -- The menu.

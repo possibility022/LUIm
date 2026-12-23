@@ -176,7 +176,7 @@ end)
 game.ui.Click(Cards(installer)[2].frame)
 installer.window:OpenPage("modules")
 local rows = installer.window.pages.view.blocks[1].entries
-Check(#rows == 15, "every module can be chosen")
+Check(#rows == 16, "every module can be chosen")
 rows[1].row.spec.set(false)
 Check(unitframes.enabled, "which also waits")
 Press(game, "Right", "Install")
