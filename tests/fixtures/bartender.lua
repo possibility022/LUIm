@@ -65,7 +65,7 @@ return function(game, saved)
 		return left, bottom, right, top
 	end
 
-	function bartender:GetModule() return {LIST_ACTIONBARS = BARS} end
+	function bartender:GetModule(name) return name == "BagBar" and {button_count = 7} or {LIST_ACTIONBARS = BARS} end
 	function bartender:UpdateModuleConfigs()
 		assert(not game.ui.combat, "action bars are protected in combat")
 		self.updates = self.updates + 1

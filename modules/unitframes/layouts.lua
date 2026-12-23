@@ -10,7 +10,7 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local UnitFrames = LUIm:GetModule("UnitFrames") ---@type LUImUnitFrames
 
-local abs, ceil, ipairs, max, min = math.abs, math.ceil, ipairs, math.max, math.min
+local abs, ceil, ipairs, max, min, pairs = math.abs, math.ceil, ipairs, math.max, math.min, pairs
 
 -- ####################################################################################################################
 -- ##### Layouts ######################################################################################################
@@ -18,6 +18,8 @@ local abs, ceil, ipairs, max, min = math.abs, math.ceil, ipairs, math.max, math.
 
 -- Bars that touch, in a frame that is as high as both.
 local NO_GAP, NO_FOOT = 2, -2
+-- Player and target are as far from the middle of the screen, on both sides of it, and so are their cast bars.
+local FROM_MIDDLE, CASTBAR_FROM_MIDDLE = 235, 390
 -- Numbers in the lower corners of the frame instead of below it.
 local INSIDE = {format = "short", x = 0, y = 0}
 
@@ -27,17 +29,17 @@ UnitFrames.info.layouts = {
 		style = {healthTexture = "LUIm Flat", powerTexture = "LUIm Flat Lower", castbarTexture = "LUIm Flat"},
 		units = {
 			player = {
-				x = -230, y = -371, foot = NO_FOOT,
+				x = -FROM_MIDDLE, y = -371, foot = NO_FOOT,
 				power = {y = NO_GAP},
 				texts = {
 					health = INSIDE,
 					power = {format = "short", point = "BOTTOMLEFT", relativePoint = "BOTTOMLEFT", x = 0, y = 0, whenEmpty = false},
 				},
 				icons = {role = {enabled = false}},
-				castbar = {width = 250, height = 20, icon = false, point = "CENTER", relativePoint = "CENTER", x = -230, y = -340},
+				castbar = {point = "CENTER", relativePoint = "CENTER", x = -CASTBAR_FROM_MIDDLE, y = -120},
 			},
 			target = {
-				x = 235, y = -371, foot = NO_FOOT,
+				x = FROM_MIDDLE, y = -371, foot = NO_FOOT,
 				power = {y = NO_GAP},
 				texts = {
 					name = {relativePoint = "TOPLEFT", x = 0, y = 8}, -- above the crown of a leader
@@ -45,7 +47,7 @@ UnitFrames.info.layouts = {
 					percent = {y = 6},
 					power = {format = "short", point = "BOTTOMRIGHT", relativePoint = "BOTTOMRIGHT", x = 0, y = 0, whenEmpty = false},
 				},
-				castbar = {point = "CENTER", relativePoint = "CENTER", x = 390, y = -120},
+				castbar = {point = "CENTER", relativePoint = "CENTER", x = CASTBAR_FROM_MIDDLE, y = -120},
 				buffs = {point = "TOPLEFT", relativePoint = "BOTTOMLEFT", y = -6, growY = "DOWN"},
 				debuffs = {point = "TOPRIGHT", relativePoint = "BOTTOMRIGHT", y = -39, growY = "DOWN"},
 			},
@@ -59,6 +61,31 @@ UnitFrames.info.layouts = {
 		},
 	},
 }
+
+-- Until 2026-12-23 "Compact" had the player 5 closer to the middle than the target, with a slim cast bar right above the frame.
+local OLD_PLACE = {point = "CENTER", anchor = "", x = -230, y = -371}
+local OLD_CASTBAR = {width = 250, height = 20, icon = false, point = "CENTER", relativePoint = "CENTER", x = -230, y = -340}
+
+local function HasValues(settings, values)
+	for key, value in pairs(values) do
+		if settings[key] ~= value then return false end
+	end
+	return true
+end
+
+--- Bring a profile up to date that was made before the layout "Compact" changed. It happens once in each profile, when that is first used
+--- again. What the player has changed stays.
+function UnitFrames:UpdateProfile()
+	local profile = self.db.profile
+	if profile.mirrored then return end
+	profile.mirrored = true
+	if LUIm.db.profile.layout ~= "compact" then return end
+	local player, new = profile.units.player, LUIm:GetLayoutSettings(self, "compact").units.player
+	if HasValues(player, OLD_PLACE) then player.x = new.x end
+	if HasValues(player.castbar, OLD_CASTBAR) then
+		for key in pairs(OLD_CASTBAR) do player.castbar[key] = new.castbar[key] end
+	end
+end
 
 -- ####################################################################################################################
 -- ##### Pictures #####################################################################################################

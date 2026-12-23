@@ -40,7 +40,7 @@ Check(unitframes.db.profile.units.player.x == -200, "also not by a choice")
 Press(game, "Right", "Install")
 local units = unitframes.db.profile.units
 Check(not installer.window:IsShown() and LUIm.db.profile.layout == "compact", "without settings nothing is asked")
-Check(units.player.x == -230 and units.player.foot == -2 and not units.raid.enabled, "the module has its part of the layout")
+Check(units.player.x == -235 and units.player.foot == -2 and not units.raid.enabled, "the module has its part of the layout")
 Check(units.player.width == 250 and units.target.debuffs.enabled, "the rest are the defaults")
 Check(not LUIm.db.profile.accent.custom, "also of the shared settings")
 for key, unit in pairs(unitframes.info.defaults.profile.units) do
@@ -55,6 +55,19 @@ for _, key in ipairs({"player", "target"}) do
 	Check(frame.Health:GetBottom() == frame.Power:GetTop() and frame.Power.barTexture:find("flatlower"), "health and power are one piece: " .. key)
 end
 Check(player.Castbar:GetBottom() >= player:GetTop(), "the cast bar stays clear of the frame")
+local target = unitframes.frames.target[1]
+Check(units.player.x == -units.target.x and units.player.y == units.target.y and units.player.width == units.target.width, "player and target mirror each other")
+Check(units.player.castbar.x == -units.target.castbar.x and units.player.castbar.point == "CENTER" and units.target.castbar.point == "CENTER", "their cast bars do too")
+for key, value in pairs(units.target.castbar) do
+	if key ~= "x" and type(value) ~= "table" then Check(units.player.castbar[key] == value, "everything else at the cast bars is equal: " .. key) end
+end
+Check(player.Castbar:GetTop() == target.Castbar:GetTop() and player.Castbar:GetWidth() == 360 and target.Castbar:GetWidth() == 360 and player.Castbar:GetHeight() == target.Castbar:GetHeight(),
+	"on the screen as well")
+local middle = game.env.UIParent:GetWidth() / 2
+Check(math.abs(middle - player.Castbar:GetRight() - (target.Castbar:GetLeft() - middle)) < 0.01, "with the same distance from the middle")
+Check(player.Castbar.iconHolder:IsShown() and player.Castbar.iconHolder:GetWidth() == target.Castbar.iconHolder:GetWidth()
+	and math.abs(player.Castbar:GetLeft() - player.Castbar.iconHolder:GetRight() - (target.Castbar:GetLeft() - target.Castbar.iconHolder:GetRight())) < 0.01, "and the icon at the left of both")
+Check(LUIm:GetModule("Bags").db.profile.x == -615 and LUIm:GetModule("Bags").db.profile.y == 217 and LUIm:GetModule("DamageMeter").db.profile.neon == "none", "other modules have their part")
 Check(player.Health:GetHeight() == 30 and player.Power:GetHeight() == 10, "the bars of the player are as high as the ones of the target")
 Check(player.Health.barTexture:find("flat") and player.Castbar.barTexture:find("flat"), "with their texture")
 for _, layout in ipairs(LUIm.layouts) do
@@ -89,6 +102,53 @@ Check(units.player.foot == 1, "in any module")
 LUIm.layouts[2].profile = {accent = {custom = true, b = 0.5}}
 LUIm:SetLayout("compact")
 Check(LUIm.db.profile.accent.custom and LUIm.db.profile.accent.b == 0.5, "a layout can also change the shared settings")
+
+-- ##### Profiles from before the cast bars mirrored each other #######################################################
+local OLD = {x = -230, y = -371, castbar = {width = 250, height = 20, icon = false, point = "CENTER", relativePoint = "CENTER", x = -230, y = -340}}
+local function Old(layout, change)
+	local player = LUIm.Copy(OLD)
+	if change then change(player) end
+	return layout, player
+end
+local function StartOld(profiles)
+	local saved = {profileKeys = {}, profiles = {}, namespaces = {UnitFrames = {profiles = {}}}}
+	for name, make in pairs(profiles) do
+		local layout, player = make()
+		saved.profiles[name] = {installed = true, layout = layout}
+		saved.namespaces.UnitFrames.profiles[name] = {units = {player = player}}
+	end
+	game, LUIm, installer, unitframes = Start({savedVariables = saved})
+	Check(#game.ui.errors == 0, "it starts with old settings: " .. tostring(game.ui.errors[1]))
+end
+local function IsNew(bar)
+	return bar.width == 360 and bar.height == 33 and bar.icon and bar.x == -390 and bar.y == -120 and bar.point == "CENTER" and bar.relativePoint == "CENTER"
+end
+StartOld({
+	Default = function() return Old("compact") end,
+	Later = function() return Old("compact", function(player) player.castbar.alpha = 0.5 end) end,
+	MovedBar = function() return Old("compact", function(player) player.castbar.y = -300 end) end,
+	MovedFrame = function() return Old("compact", function(player) player.y = -350 end) end,
+	Lui = function() return Old("lui") end,
+})
+units = unitframes.db.profile.units
+Check(units.player.x == -235 and IsNew(units.player.castbar) and unitframes.frames.player[1].Castbar:GetWidth() == 360, "a saved profile of Compact with the old values gets the new ones")
+Check(unitframes.db.sv.profiles.Later.units.player.x == -230, "one that is not in use is left alone")
+LUIm.db:SetProfile("Later")
+game.ui.Update(1)
+units = unitframes.db.profile.units
+Check(units.player.x == -235 and IsNew(units.player.castbar) and units.player.castbar.alpha == 0.5 and unitframes.frames.player[1].Castbar:GetWidth() == 360, "until it is used")
+units.player.x, units.player.castbar.x, units.player.castbar.y, units.player.castbar.width, units.player.castbar.height, units.player.castbar.icon = -230, -230, -340, 250, 20, false
+LUIm.db:SetProfile("MovedBar")
+units = unitframes.db.profile.units
+Check(units.player.x == -235 and units.player.castbar.y == -300 and units.player.castbar.width == 250, "a cast bar that was changed stays")
+LUIm.db:SetProfile("MovedFrame")
+units = unitframes.db.profile.units
+Check(units.player.x == -230 and IsNew(units.player.castbar), "and so does a frame that was moved")
+LUIm.db:SetProfile("Lui")
+units = unitframes.db.profile.units
+Check(units.player.x == -230 and units.player.castbar.width == 250, "another layout is not touched")
+LUIm.db:SetProfile("Later")
+Check(unitframes.db.profile.units.player.x == -230 and unitframes.db.profile.units.player.castbar.width == 250, "it happens once: who wants the old values can have them")
 
 -- ##### Not now ######################################################################################################
 game, LUIm, installer = Start()

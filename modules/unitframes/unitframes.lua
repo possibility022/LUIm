@@ -258,6 +258,7 @@ function UnitFrames:UpdateNow()
 end
 
 function UnitFrames:OnEnable()
+	self:UpdateProfile()
 	LUIm.RegisterCallback(self, "ColorsChanged", function()
 		UpdateColors()
 		self:Update()
@@ -282,6 +283,7 @@ function UnitFrames:OnDisable()
 end
 
 function UnitFrames:OnProfileChanged()
+	self:UpdateProfile()
 	for key, frames in pairs(self.frames) do
 		for _, frame in ipairs(frames) do frame.settings = self.db.profile.units[key] end
 	end
