@@ -54,14 +54,21 @@ if ($docker -and -not (& docker image ls --quiet $image)) {
 
 # --- Assemble the addons folder ---
 $files = Get-AddonFiles
+$required = @(Get-RequiredAddons)
 if (Test-Path -LiteralPath $addons) {
     Assert-NoLinks $addons
-    $foreign = @(Get-ChildItem -LiteralPath $addons -Force | Where-Object { $_.Name -ne $addonName })
+    $foreign = @(Get-ChildItem -LiteralPath $addons -Force | Where-Object { $_.Name -ne $addonName -and $required -notcontains $_.Name })
     if ($foreign) { throw "Refusing to wipe ${addons}: it has something in it that is not from this script: $($foreign[0].Name)" }
     Remove-Item -LiteralPath $addons -Recurse -Force
 }
 New-Item -ItemType Directory -Force -Path $addons, $logs, $shots, $sessionWtf | Out-Null
 Copy-Addon $files (Join-Path $addons $addonName)
+# Required addons are only there by name: an empty one is enough to load, and what it would bring has a substitute in core/media.lua.
+foreach ($name in $required) {
+    New-Item -ItemType Directory -Force -Path (Join-Path $addons $name) | Out-Null
+    $interface = Select-String -LiteralPath (Join-Path $repo "$addonName.toc") -Pattern '^## Interface:'
+    [System.IO.File]::WriteAllText((Join-Path $addons "$name/$name.toc"), "$($interface.Line)`n## Title: $name (stand-in)`n")
+}
 
 # --- Run ---
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'

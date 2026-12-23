@@ -16,9 +16,12 @@ Media:Register("font", "LUIm Prototype", FOLDER .. "fonts\\Prototype.ttf", Media
 Media:Register("border", "LUIm Glow", FOLDER .. "borders\\glow.tga")
 Media:Register("border", "LUIm Neon", FOLDER .. "borders\\neon.tga") -- a glow, to be colored
 Media:Register("statusbar", "LUIm Flat", FOLDER .. "statusbars\\flat.tga")
-Media:Register("statusbar", "LUIm Flat Lower", FOLDER .. "statusbars\\flatlower.tga") -- goes on where the one above ends
 Media:Register("statusbar", "LUIm Gradient", FOLDER .. "statusbars\\gradient.tga")
 Media:Register("statusbar", "LUIm Smooth", FOLDER .. "statusbars\\smooth.tga")
+
+-- "Flat" comes with the addon SharedMedia, which LUIm requires. Should it have another name there one day, "LUIm Flat" looks the same.
+-- The other one was a texture of LUIm that somebody may have chosen.
+local SUBSTITUTES = {Flat = "LUIm Flat", ["LUIm Flat Lower"] = "LUIm Flat"}
 
 -- What an entry of a dropdown shows its medium with.
 local PREVIEW = {font = "font", statusbar = "texture", background = "texture"}
@@ -28,7 +31,7 @@ local PREVIEW = {font = "font", statusbar = "texture", background = "texture"}
 ---@param name string
 ---@return string?
 function LUIm:GetMedia(kind, name)
-	return Media:Fetch(kind, name)
+	return Media:Fetch(kind, name, true) or Media:Fetch(kind, SUBSTITUTES[name] or name)
 end
 
 --- Everything there is of a kind, as items for a dropdown of the toolkit.
