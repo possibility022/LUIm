@@ -1,6 +1,7 @@
 # Plan: the dock covers things of the game on a battleground
 
-**Status (2026-12-23): reported by the owner from the game, not started.**
+**Status (2026-12-23): written, not tried in the game**, as a part of the [small frames of the game](game-frames.md). `UIWidgetTopCenterContainerFrame` stands
+below the dock and its second bar by default. By the code of both clients it is not protected, and the game places it only once. To check on a battleground.
 
 **Seen:** on a battleground some things of the game lie behind the dock, for example the state of the resources in Arathi Basin.
 

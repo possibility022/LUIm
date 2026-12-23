@@ -78,6 +78,9 @@ LUIm.ColorGroups = {
 	{id = "other", title = L["Other"], colors = {
 		{"Experience", L["Experience"], 0.56, 0.48, 1},
 		{"Honor", L["Honor"], 0.88, 0.31, 0.25},
+		{"Breath", L["Breath"], 0, 0.6, 1},
+		{"Fatigue", L["Fatigue"], 1, 1, 0.5},
+		{"FeignDeath", L["Feigned death"], 0.92, 0.63, 0},
 		{"Good", L["Good"], 0, 1, 0},
 		{"Medium", L["Medium"], 1, 1, 0},
 		{"Bad", L["Bad"], 0.8, 0.3, 0.2},
