@@ -4,7 +4,7 @@
 
 **Seen:** on a battleground some things of the game lie behind the dock, for example the state of the resources in Arathi Basin.
 
-**Wanted:** both can be seen. How is not decided.
+**Wanted:** both can be seen.
 
 **Notes from reading the code, not checked in the game:**
 
@@ -12,10 +12,7 @@
   resources of a battleground there too, probably in `UIWidgetTopCenterContainerFrame`. LUIm does nothing with it.
 - The same frame is likely to have things of other places (dungeons, events), so the fix should not be for battlegrounds only.
 
-**Suggestion of the agent who wrote this, not yet approved:**
+**Decided by the owner (2026-12-23):** the things of the game move, so that they stand below the dock. The dock stays.
 
-1. The things of the game stand below the dock while the dock is at the top. Check first whether that frame can be moved without taint
-   and without the game putting it back; if only a workaround does it, rule 6 applies.
-2. Otherwise the dock moves out of the way while the game shows something there.
-
-The owner can unlock the dock and drag it elsewhere already.
+Check first whether that frame can be moved without taint and without the game putting it back. If only a workaround does it, rule 6
+applies: describe it to the owner and ask before building it.
