@@ -140,6 +140,7 @@ installer\bartender.lua
 installer\xloot.lua
 installer\nameplates.lua
 installer\addons.lua
+installer\chat.lua
 installer\game.lua
 
 ### Settings Window ###

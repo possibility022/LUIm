@@ -1,6 +1,6 @@
 # Plan: the installer sets the chat up as the owner has it
 
-**Status (2026-12-23): wanted by the owner, not started.**
+**Status (2026-12-23): written, not tried in the game.** What was built, and two questions, are at the end.
 
 **Wanted:** the installer sets by default, in every layout, what the owner has now in Forever: the font of the chat, the text in the box
 to type into, and the speech bubbles.
@@ -31,3 +31,25 @@ Paragraph, PopupMessage, Sounds. `EventNames` has the value 3.
 - [chat-fixes.md](chat-fixes.md) asks where the big text of the bubbles came from: it is the part `Bubbles` of Prat.
 
 **Open:** whether the other modules of Prat that the owner turned off are turned off for every player too.
+
+## What was found and built
+
+- **Font of the chat, box to type into, backgrounds:** they are the defaults of the module "Chat", and no layout changes them, so every layout has what the owner has. A test keeps it so.
+  The size in the box comes from the game.
+- **Size of the text, 12:** a page "Chat" in the installer (`installer/chat.lua`). The menu of the game does two things when a size is chosen: `SetFont` on the window and
+  `SetChatWindowSize`, which saves it for the character. Both are plain functions of the client, so LUIm calls these two and nothing of the game's own Lua. The main window gets it and
+  every window that has the same size. It is chosen from the start for a profile in which nothing was installed yet, and only happens when "Install" is pressed. Later the player has to choose it.
+- With the part "Font" of Prat on, Prat sets the size at every login, to 12 when nothing else was chosen there. Then the page only says so. This may be where the owner's 12 comes from.
+- **The black background of 16 %** is left out: it is the background of the game, which LUIm hides, so nobody would see it.
+- **Speech bubbles:** they are only smaller with Prat, by "Set up Prat" on the page "Other Addons", as before. The page "Chat" says so. It is **not** chosen from the start: it changes the
+  profile another addon uses, and rule 3 of `AGENTS.md` wants the player to choose that.
+
+**Questions for the owner:**
+
+- May "Set up Prat" be chosen from the start at the first time, like the size of the text? It still would only happen with "Install", on a copy.
+- The other modules of Prat, see "Open" above. They stay as each player has them.
+
+To check in the game:
+
+- A new character without Prat, or with its "Font" off: after "Install" the text has the size 12, also after `/reload` and the next login. A right click on the tab shows 12.
+- Whispers, typing and the chat in a fight work as before, without "action blocked".

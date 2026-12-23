@@ -13,7 +13,9 @@
 local LUIm = select(2, ...)
 local L = LUIm.L
 
-local hooksecurefunc, ipairs, pairs, type = hooksecurefunc, ipairs, pairs, type
+local floor, hooksecurefunc, ipairs, pairs, type = math.floor, hooksecurefunc, ipairs, pairs, type
+
+local SAVED_WINDOWS = _G.NUM_CHAT_WINDOWS or 10
 
 ---@class LUImChatWindow
 ---@field name string @ global name of the window
@@ -127,6 +129,31 @@ local function UpdateFont(window, wanted)
 	elseif window.font then
 		if not Chat:IsLeftToPrat("font") then frame:SetFont(window.font, size, flags or "") end
 		window.font = nil
+	end
+end
+
+--- The size of the text in the main window, a setting of the game that the player changes with a right click on a tab.
+---@return number? size @ nil when there is no such window, or its size cannot be saved
+function Chat:GetTextSize()
+	local main = _G.ChatFrame1
+	if not main or type(_G.SetChatWindowSize) ~= "function" then return end
+	local _, size = main:GetFont()
+	return size and floor(size + 0.5)
+end
+
+--- Set it for the main window and for those that have the same size, as the menu of the game does: the window gets it, and the game saves it. Only on a click of the player.
+---@param size number
+function Chat:SetTextSize(size)
+	local before = self:GetTextSize()
+	if not before then return end
+	for _, name in ipairs(_G.CHAT_FRAMES or {}) do
+		local frame = _G[name]
+		local file, current, flags = frame:GetFont()
+		-- The windows for whispers have higher numbers. They get the size of the main window when they open, and it is not saved.
+		if file and floor(current + 0.5) == before then
+			frame:SetFont(file, size, flags or "")
+			if frame:GetID() <= SAVED_WINDOWS then _G.SetChatWindowSize(frame:GetID(), size) end
+		end
 	end
 end
 

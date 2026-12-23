@@ -14,6 +14,7 @@ LUIm.Sharing.core.installed = false -- see LUIm.Sharing.Create
 
 ---@class LUImInstaller
 ---@field window UIWindow? @ once it was opened
+---@field first boolean? @ see Installer.IsFirstTime
 local Installer = {pages = {}}
 LUIm.Installer = Installer
 
@@ -23,11 +24,20 @@ function Installer:AddPage(page)
 	self.pages[#self.pages + 1] = page
 end
 
+--- Whether nothing was installed in this profile yet. While the pages do their work it is still what the player saw, although the layout resets the profile.
+---@return boolean
+function Installer.IsFirstTime()
+	if Installer.first ~= nil then return Installer.first end
+	return not LUIm.db.profile.installed
+end
+
 --- Do what was chosen. An error on one page does not stop the others.
 function Installer:Install()
+	self.first = self.IsFirstTime()
 	for _, page in ipairs(self.pages) do
 		if page.install then LUIm.Call(page.install) end
 	end
+	self.first = nil
 	LUIm.db.profile.installed = true
 	LUIm:ApplyProfile()
 	if self.window then self.window:Hide() end

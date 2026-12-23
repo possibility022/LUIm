@@ -61,6 +61,13 @@ function Chat:HasPratBubbles()
 	return module ~= nil and module:IsEnabled() and module.db ~= nil and module.db.profile.font == true
 end
 
+--- Whether Prat sets the size of the text in the windows. It does so at every login, from settings of its own; without any it is 12.
+---@return boolean
+function Chat:HasPratSize()
+	local module = FindModule("Font")
+	return module ~= nil and module:IsEnabled()
+end
+
 local waiting = false
 
 local function Update()
