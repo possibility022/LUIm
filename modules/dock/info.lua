@@ -61,7 +61,7 @@ local function GetLastBag() return GetReagentBag() or _G.NUM_BAG_SLOTS or 4 end
 
 Dock:AddEntry({
 	id = "bags", title = L["Free bag slots"], icon = "bags", place = "dock", sample = "00",
-	desc = L["Bags for one kind of things only, such as reagents, are not counted."],
+	desc = L["Bags for one kind of things only, such as reagents, are not counted. While this is off, the menu of the dock has a button for the bags."],
 	native = Dock.GetBagButton,
 	available = function() return _G.C_Container ~= nil and type(_G.C_Container.GetContainerNumFreeSlots) == "function" end,
 	events = {"BAG_UPDATE_DELAYED", "PLAYER_ENTERING_WORLD"},
