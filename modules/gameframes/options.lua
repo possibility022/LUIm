@@ -18,6 +18,8 @@ local function Row(kind, name, key, row)
 end
 
 local function NoTimers() return not GameFrames.db.profile.timers end
+local function NoBuffTimes() return not GameFrames.HasBuffTimes() end
+local function BuffTimesOff() return NoBuffTimes() or not GameFrames.db.profile.buffTimes end
 
 local function CreatePlaceSection(place)
 	local function GetSettings() return GameFrames.db.profile.places[place.id] end
@@ -53,6 +55,11 @@ function GameFrames:CreateSections()
 		}},
 		{title = L["Group finder"], note = L["The eye while you wait for a group. The Edit Mode of the game moves it."], rows = {
 			Row("toggle", L["In the look of LUIm"], "eye", {}),
+		}},
+		{title = L["Your buffs"], note = L["The Edit Mode of the game moves them and has their size."], rows = {
+			Row("toggle", L["Own font for the time"], "buffTimes", {disabled = NoBuffTimes, desc = L["The numbers below your buffs and debuffs. The game gives them their color."]}),
+			Row("dropdown", L["Font"], "buffFont", {items = function() return LUIm:GetMediaItems("font") end, disabled = BuffTimesOff}),
+			Row("slider", L["Font size"], "buffFontSize", {min = 8, max = 20, step = 1, disabled = BuffTimesOff}),
 		}},
 		{title = L["Places"], note = L["What appears during a fight stands where the game puts it, until the fight is over."], rows = {
 			{kind = "toggle", name = L["Lock positions"], desc = L["Unlocked, a colored area for each frame below with a place of its own can be dragged with the mouse, outside of combat."],

@@ -408,4 +408,76 @@ do
 	end
 end
 
+-- ##### Time Below the Buffs #########################################################################################
+do
+	local times
+	local function AddBuffs(game)
+		local env = game.env
+		times = {}
+		local function CreateAuras(name, count)
+			local frame = env.CreateFrame("Frame", name, env.UIParent)
+			frame.system, frame.auraFrames = 6, {}
+			frame:SetPoint("TOPRIGHT", env.UIParent, "TOPRIGHT", -200, 0)
+			for i = 1, count do
+				local button = env.CreateFrame("Button", nil, frame)
+				button.Duration = button:CreateFontString()
+				button.Duration:SetFontObject("GameFontNormalSmall")
+				frame.auraFrames[i], times[#times + 1] = button, button.Duration
+			end
+			return frame
+		end
+		local buffs = CreateAuras("BuffFrame", 3)
+		buffs.ConsolidatedBuffs = {Tooltip = {Auras = CreateAuras(nil, 2)}}
+		local debuffs = CreateAuras("DebuffFrame", 2)
+		-- What the client draws by itself has a frame in place of the text.
+		debuffs.auraFrames[3] = {isAuraAnchor = true, Duration = {SetFont = function() error("not a text") end}}
+	end
+	local function Have(size, file)
+		for _, time in ipairs(times) do
+			local now, points = time:GetFont()
+			if points ~= size or not now:find(file, 1, true) then return false end
+		end
+		return #times == 7
+	end
+	local function AreOfGame()
+		for _, time in ipairs(times) do if time:GetFontObject() ~= "GameFontNormalSmall" then return false end end
+		return true
+	end
+	local game = Start(nil, AddBuffs)
+	Check(Have(12, "Prototype"), "all of them have the font of the numbers of LUIm")
+	Check(#game.env.BuffFrame.points == 1 and game.env.BuffFrame.points[1][4] == -200, "the Edit Mode has their place")
+	game.settings().buffFont, game.settings().buffFontSize = "LUIm Noto Sans", 14
+	game.ui.combat = true
+	game.module:Update()
+	Check(Have(12, "Prototype"), "a change waits for the end of a fight")
+	game.EndCombat()
+	Check(Have(14, "Noto"), "another font and size")
+	local media = game.env.LibStub("LibSharedMedia-3.0")
+	game.settings().buffFont = "Late"
+	game.module:Update()
+	Check(not Have(14, "Late"), "a font that is not there yet")
+	media:Register("font", "Late", "Interface\\Late.ttf")
+	Check(Have(14, "Late"), "is used as soon as another addon brings it")
+	game.settings().buffFont = "LUIm Noto Sans"
+	game.settings().buffTimes = false
+	game.module:Update()
+	Check(AreOfGame(), "turned off, the font of the game is back")
+	game.settings().buffTimes = true
+	game.module:Update()
+	Check(Have(14, "Noto"), "and on again")
+	game.module:SetEnabled(false)
+	Check(AreOfGame(), "the module turned off")
+	NoErrors(game)
+
+	game = Start({profile = {buffTimes = false}}, AddBuffs)
+	Check(AreOfGame(), "nothing is touched while it is off")
+	-- Where the game changes the font all the time, LUIm would lose every time.
+	game = Start(nil, function(other)
+		AddBuffs(other)
+		other.env.SMALLER_AURA_DURATION_FONT_MIN_THRESHOLD = 3600
+	end)
+	Check(AreOfGame() and not game.module.HasBuffTimes(), "it is left to the game there")
+	NoErrors(game)
+end
+
 print("Game frame checks passed: " .. passed)

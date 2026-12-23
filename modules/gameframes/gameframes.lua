@@ -2,13 +2,14 @@
 ---   timers.lua   the bars for breath, fatigue and feigned death in the look of LUIm
 ---   eye.lua      the look of the button of the group finder
 ---   places.lua   objectives of a zone, bars for capturing and rolls for loot at a place of the player
+---   buffs.lua    the font of the time below the buffs of the player
 ---   options.lua  the page in the settings
 ---
 --- All of these frames belong to the game, which shows, fills and hides them. LUIm calls methods of the frames themselves (points, parent, textures,
 --- fonts) and hooks functions, but writes no field of theirs and calls no function that the game wrote in Lua: both would taint what the game does
 --- with them afterwards.
 ---
---- What the Edit Mode of the game moves, LUIm does not move: the timers and the eye, on both clients. It is recognized by the field `system`.
+--- What the Edit Mode of the game moves, LUIm does not move: the timers, the eye and the buffs, on both clients. It is recognized by the field `system`.
 
 ---@class LUIm
 local LUIm = select(2, ...)
@@ -18,10 +19,11 @@ local ipairs, unpack = ipairs, unpack
 
 ---@class LUImGameFrames : LUImModule
 local GameFrames = LUIm:NewModule("GameFrames", {
-	title = L["Game Frames"], desc = L["The timers for breath and the like, the eye of the group finder, and places for more frames."],
+	title = L["Game Frames"], desc = L["Timers like breath, the eye of the group finder, the time below your buffs, and places for more."],
 	defaults = {profile = {
 		timers = true, width = 250, height = 20, fontSize = 12,
 		eye = true,
+		buffTimes = true, buffFont = "LUIm Prototype", buffFontSize = 12,
 		unlocked = false,
 		-- own: at this place and not where the game has it. The ids are those of places.lua.
 		places = {
@@ -30,6 +32,7 @@ local GameFrames = LUIm:NewModule("GameFrames", {
 			loot = {own = false, point = "BOTTOM", x = 0, y = 300},
 		},
 	}},
+	sharing = {buffFontSize = LUIm.Sharing.Range(6, 100)},
 	layouts = {
 		compact = {places = {capture = {point = "BOTTOMRIGHT", x = -35, y = 344}}}, -- the minimap is at the bottom there
 	},
