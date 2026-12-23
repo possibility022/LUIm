@@ -71,6 +71,14 @@ modules\chat\options.lua
 modules\damagemeter\damagemeter.lua
 modules\damagemeter\entries.lua
 modules\damagemeter\options.lua
+modules\bags\bags.lua
+modules\bags\items.lua
+modules\bags\prices.lua
+modules\bags\groups.lua
+modules\bags\buttons.lua
+modules\bags\window.lua
+modules\bags\game.lua
+modules\bags\options.lua
 
 ### Installer ###
 installer\installer.lua

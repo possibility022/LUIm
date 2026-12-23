@@ -19,6 +19,7 @@ return function(game)
 	env.Enum.TooltipDataType = {Item = 0, Unit = 2}
 	env.Enum.TooltipDataLineType = {None = 0, UnitName = 2, UnitOwner = 16, UnitLevel = 47, UnitType = 48, UnitDead = 49}
 	local calls = {tooltip = {}, line = {}, after = {}}
+	game.tooltipCalls = calls
 	local function Adder(list)
 		return function(kind, func)
 			assert(kind and func)

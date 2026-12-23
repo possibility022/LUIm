@@ -43,6 +43,7 @@ return function(options)
 		local ok, err = pcall(func, ...)
 		if not ok then env.geterrorhandler()(err) end
 	end
+	env.wipe = function(list) for key in pairs(list) do list[key] = nil end return list end
 	env.strmatch = string.match
 	env.strlenutf8 = function(text) return (select(2, text:gsub("[^\128-\191]", ""))) end
 	env.tContains = function(list, value)
