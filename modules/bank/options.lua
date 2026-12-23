@@ -8,13 +8,24 @@ local Bank = LUIm:GetModule("Bank") ---@type LUImBank
 
 local insert = table.insert
 
+-- One window at the bank or two.
+local function CreateChoice(self)
+	return {hidden = function() return not self:HasChoice() end, rows = {
+		Bags.CreateSettingRow(self, "dropdown", L["At the bank"], "window", {
+			items = {{value = "luim", text = L["Only this window"]}, {value = "game", text = L["The one of the game too"]}},
+			desc = L["It counts from the next visit on."],
+		}),
+	}}
+end
+
 function Bank:CreateSections()
 	local look = Bags.CreateWindowSection(self)
 	insert(look.rows, 4, Bags.CreateSettingRow(self, "slider", L["Height"], "height",
 		{min = 200, max = 1400, step = 10, desc = L["At most. What does not fit can be scrolled."]}))
 	return {
 		Bags.CreateObstacleSection(self),
-		{rows = {{kind = "text", text = L["The window of the game stays open beside this one. It decides which bank is shown and where a right click in the bags puts an item, and has the tabs to buy, the money and the button that deposits everything."]}}},
+		CreateChoice(self),
+		{hidden = function() return self:IsAlone() end, rows = {{kind = "text", text = L["The window of the game stays open beside this one. It decides which bank is shown and where a right click in the bags puts an item, and has the tabs to buy, the money and the button that deposits everything."]}}},
 		look,
 		Bags.CreateOrderSection(self, L["Only how the items are shown. They stay in their places in the bank."]),
 		Bags.CreatePositionSection(self),
