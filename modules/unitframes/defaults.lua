@@ -28,6 +28,9 @@ local function Color(r, g, b, a) return {r = r, g = g, b = b, a = a or 1} end
 
 local defaults = UnitFrames.info.defaults.profile
 
+-- Whether UnitFrames:UpdateProfile has seen the profile.
+defaults.mirrored = false
+
 defaults.style = {
 	healthTexture = "LUIm Gradient", powerTexture = "LUIm Smooth", castbarTexture = "LUIm Gradient",
 	font = "LUIm Prototype", numberFont = "LUIm Prototype", outline = "",
