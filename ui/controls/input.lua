@@ -165,7 +165,8 @@ function Input:Paint()
 end
 
 function Input:PaintHelp()
-	self.help:SetShown(self.box:GetText() == "")
+	-- While a long text is pasted this runs very often, so it does not ask for the text itself.
+	self.help:SetShown(self.box:GetNumLetters() == 0)
 end
 
 ---@return any @ the committed value: a number with `numeric`, else a text
@@ -264,7 +265,7 @@ TextArea.__index = TextArea
 --- A box for long texts. Enter starts a new line; leaving the area, also with Escape, commits. The owner gives the frame
 --- its width; `height` is the frame's.
 ---@param parent Frame
----@param options table @ {value?, height?, width?, help?, readOnly?, onChange = function(text), onCommit = function(text)}
+---@param options table @ {value?, height?, width?, help?, readOnly?, selectAll? = a click selects everything, for a text to be copied, onEscape?, onChange = function(text), onCommit = function(text)}
 ---@return UITextArea
 function UI:CreateTextArea(parent, options)
 	local frame = CreateFrame("Frame", nil, parent)
@@ -299,7 +300,12 @@ function UI:CreateTextArea(parent, options)
 		PaintBox(area)
 		area:Commit()
 	end)
-	box:SetScript("OnEscapePressed", function() box:ClearFocus() end)
+	box:SetScript("OnEscapePressed", function()
+		box:ClearFocus()
+		if options.onEscape then options.onEscape() end
+	end)
+	-- When the button goes down the client puts the cursor there, which ends a selection.
+	if options.selectAll then box:SetScript("OnMouseUp", function() area:SelectAll() end) end
 	box:SetScript("OnTextChanged", function(_, byPlayer)
 		if byPlayer and area.readOnly and box:GetText() ~= area.value then
 			-- Still selectable and copyable, which a disabled box is not.

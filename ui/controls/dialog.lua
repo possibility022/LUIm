@@ -51,15 +51,19 @@ function Dialog:Create(parent)
 	UI:Register(self, UI.ORDER_WINDOW)
 end
 
+function Dialog:CreateArea()
+	self.area = UI:CreateTextArea(self.frame, {readOnly = true, selectAll = true, onEscape = function() self:Cancel() end})
+end
+
 -- ####################################################################################################################
 -- ##### Showing ######################################################################################################
 -- ####################################################################################################################
 
 --- Ask something. Buttons stand at the right in the order given; one whose onClick returns false keeps the dialog open.
 --- With `input` there is a field, its text goes to onClick and Enter presses the Primary button. Escape cancels, and so does
---- closing the owner. An owner that is not on the screen cannot ask: the dialog counts as cancelled at once.
+--- closing the owner. `area` is a long text for the player to copy; it is selected already. An owner that is not on the screen cannot ask: the dialog counts as cancelled at once.
 ---@param owner table @ a window of the toolkit or a frame
----@param options table @ {title?, text?, input = {value?, help?, maxLetters?}?, buttons = {{text, style?, onClick = function(inputText)}}?, onCancel?}
+---@param options table @ {title?, text?, input = {value?, help?, maxLetters?}?, area = {value}?, buttons = {{text, style?, onClick = function(inputText)}}?, onCancel?}
 function UI:ShowDialog(owner, options)
 	Dialog:Show(owner, options)
 end
@@ -106,6 +110,11 @@ function Dialog:Show(owner, options)
 		self.input.box:SetMaxLetters(options.input.maxLetters or 0)
 		self.input:SetValue(options.input.value or "", true)
 	end
+	if options.area and not self.area then self:CreateArea() end
+	if self.area then
+		self.area.frame:SetShown(options.area ~= nil)
+		self.area:SetValue(options.area and options.area.value, true)
+	end
 	for i, spec in ipairs(self.specs) do
 		local button = self.buttons[i]
 		if not button then
@@ -125,7 +134,7 @@ function Dialog:Show(owner, options)
 	for i = 1, #self.specs do self.buttons[i]:Style() end
 	self:Style()
 	self:PushEscape()
-	if options.input then self.input:Focus() end
+	if options.input then self.input:Focus() elseif options.area then self.area:SelectAll() end
 end
 
 --- Close it without calling anything.
@@ -187,7 +196,7 @@ function Dialog:Style()
 	UI:PaintEdge(self.edge, theme.Edge)
 	UI:PaintEdge(self.outline, theme.Outline)
 	local pad, gap = Pixel:Snap(frame, theme.Pad), Pixel:Snap(frame, theme.Gap)
-	local width = Pixel:Length(frame, theme.Width)
+	local width = Pixel:Length(frame, self.options.area and theme.AreaWidth or theme.Width)
 	local y = pad
 
 	local function PlaceText(text)
@@ -206,6 +215,14 @@ function Dialog:Style()
 		self.input.frame:ClearAllPoints()
 		self.input.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", pad, -y)
 		y = y + self.input.frame:GetHeight() + gap
+	end
+	if self.options.area then
+		local area = self.area
+		area.width, area.height = width - 2 * pad, theme.AreaHeight
+		area:Style()
+		area.frame:ClearAllPoints()
+		area.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", pad, -y)
+		y = y + area.frame:GetHeight() + gap
 	end
 
 	y = y + Pixel:Snap(frame, theme.ButtonTop)

@@ -198,7 +198,7 @@ UI:RegisterTheme("Dark", {
 			Line = {Color = "Line", Alpha = 0.13, Size = 1},
 		},
 		Dialog = {
-			Width = 380, Pad = 22, Gap = 12, ButtonTop = 6, ButtonGap = 8,
+			Width = 380, AreaWidth = 520, AreaHeight = 170, Pad = 22, Gap = 12, ButtonTop = 6, ButtonGap = 8,
 			Scrim = {Color = "Black", Alpha = 0.60}, Fill = "Raised",
 			Edge = {Color = "Line", Alpha = 0.34, Size = 1}, Outline = {Color = "Black", Alpha = 0.85, Size = 1, Outset = 1},
 		},

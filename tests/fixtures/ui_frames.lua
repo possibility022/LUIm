@@ -359,7 +359,7 @@ return function(options)
 	end
 	function Region:TextChanged(byPlayer)
 		if self.multiLine then
-			local lines = 1 + select(2, self.text:gsub("\n", ""))
+			local lines = 1 + select(2, (self.text or ""):gsub("\n", ""))
 			self:SetHeight(lines * FontSize(self))
 		end
 		for _, entry in ipairs(late) do
@@ -384,6 +384,7 @@ return function(options)
 	function Region:HasFocus() return focus == self end
 	function Region:SetMultiLine(multiLine) self.multiLine = multiLine end
 	function Region:SetMaxLetters(letters) self.maxLetters = letters end
+	function Region:GetNumLetters() return select(2, self.text:gsub("[^\128-\191]", "")) end
 	function Region:HighlightText(from, to) self.highlight = {from or 0, to or -1} end
 	function Region:SetCursorPosition(position) self.cursorPosition = position end
 	function Region:SetTextInsets(...) self.insets = {...} end

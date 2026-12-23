@@ -81,7 +81,7 @@ Closing a window keeps what was typed too; if the setting has a `confirm`, the w
 | `slider` | `min`, `max`, `step`, `dragStep` (a coarser one for the thumb), `bigMin`, `bigMax` (for typed values), `percent`, `format`, `setOnRelease` |
 | `color` | `hasAlpha`. `get` returns `r, g, b, a` or a table, `set(r, g, b, a)`. Never asks |
 | `input` | `help`, `maxLetters`, `numeric`, `min`, `max`, `format`, `parse`. Set on Enter and when the field is left |
-| `textarea` | `help`, `height`, `readOnly` |
+| `textarea` | `help`, `height`, `readOnly`, `maxLetters` |
 | `buttons` | `buttons = {{text, style?, onClick, tooltip?, width?, disabled?, confirm?}}` |
 | `text` | `text`, `font` (a role of the theme, `"Body"` without it) |
 | `custom` | `create(parent)` returns `{frame, Measure = function(self, width) -> height?, Refresh?, SetEnabled?}`; `Refresh` returns `true` when the height is another one now; `flush` drops the side margins. `create` can run more than once, see below |
@@ -121,13 +121,13 @@ Each has `frame`, `SetValue` (calls nothing back), `GetValue` and `SetEnabled`. 
 | `UI:CreateIconButton(parent, o)` | `icon`, `size`, `glyph`, `onClick`, `tooltip`; no value |
 | `UI:CreateToggle(parent, o)` | `value`, `onChange(checked)`, `tooltip` |
 | `UI:CreateInput(parent, o)` | `value`, `help`, `width`, `icon`, `maxLetters`, `align`, `numeric`, `min`, `max`, `format`, `parse`, `onChange(text)`, `onCommit(value)`, `onEnter`, `onEscape`, `onArrow`, `tooltip` |
-| `UI:CreateTextArea(parent, o)` | `value`, `width`, `height`, `help`, `readOnly`, `onChange(text)`, `onCommit(text)` |
+| `UI:CreateTextArea(parent, o)` | `value`, `width`, `height`, `help`, `readOnly`, `selectAll` (by a click, for a text to be copied), `onEscape`, `onChange(text)`, `onCommit(text)` |
 | `UI:CreateSlider(parent, o)` | `min`, `max`, `step`, `value`, `bigMin`, `bigMax`, `percent`, `format`, `width`, `onChange(value)`, `onCommit(value)` |
 | `UI:CreateDropdown(parent, o)` | `items`, `value`, `multi`, `placeholder`, `width`, `menuWidth`, `filter`, `onChange(value, checked)`, `tooltip` |
 | `UI:CreateSwatch(parent, o)` | `value`, `hasAlpha`, `onChange(r, g, b, a)`, `onClose()`, `tooltip` |
 | `UI:CreateTabs(parent, o)` | `tabs = {{id, text}}`, `selected`, `pad`, `onSelect(id)` |
 | `UI:CreateScroll(parent)` | none; put content in `child` and call `SetContentHeight` |
-| `UI:ShowDialog(owner, o)` | `title`, `text`, `input`, `buttons = {{text, style, onClick}}`, `onCancel`. Cancelled at once when the owner is not open |
+| `UI:ShowDialog(owner, o)` | `title`, `text`, `input`, `area = {value}` (a long text to be copied, selected already), `buttons = {{text, style, onClick}}`, `onCancel`. Cancelled at once when the owner is not open |
 
 Entries of a dropdown are plain values or `{value, text, font?, texture?, color?, disabled?, header?}`.
 
