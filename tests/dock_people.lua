@@ -399,4 +399,195 @@ do
 	Check(#ui.errors == 0, ui.errors[1])
 end
 
+-- ##### Which row is lit #############################################################################################
+do
+	local game, dock, client = Start()
+	local ui, env = game.ui, game.env
+	ui.Enter(dock.entryCells.guild)
+	local panel = env.LUImDockPeople
+	local rows = panel.rows
+	local function Lit()
+		local names = {}
+		for i, row in ipairs(rows) do if row.hover:IsShown() then names[#names + 1] = i end end
+		return table.concat(names, " ")
+	end
+	local function Run(row, event, over)
+		row.hovered = over
+		ui.Run(row, event)
+	end
+	Check(Lit() == "", "none at first")
+	ui.Leave(dock.entryCells.guild)
+	Run(rows[2], "OnEnter", true)
+	Check(Lit() == "2", "under the mouse")
+	-- The mouse goes on a link: the client says that it left the row, but it is still there.
+	Run(rows[2], "OnLeave", true)
+	Run(rows[2], "OnHyperlinkEnter", true)
+	Check(Lit() == "2", "over a link of it")
+	ui.Update(1)
+	Check(panel:IsVisible(), "and the list stays open")
+	Run(rows[2], "OnHyperlinkLeave", true)
+	Check(Lit() == "2", "beside the link again")
+	-- Straight onto a link, without a word about the row.
+	Run(rows[2], "OnHyperlinkLeave", false)
+	Run(rows[3], "OnHyperlinkEnter", true)
+	Check(Lit() == "3", "only that one")
+	-- The new row is heard of before the old one is left.
+	rows[3].hovered = false
+	Run(rows[4], "OnEnter", true)
+	Run(rows[3], "OnLeave", false)
+	Check(Lit() == "4", "in the other order")
+	Run(rows[4], "OnHyperlinkLeave", false)
+	Check(Lit() == "", "none is left over")
+	ui.Update(1)
+	Check(not panel:IsVisible(), "from a link out of the list, which closes")
+
+	-- Drawn anew under the mouse.
+	ui.Enter(dock.entryCells.guild)
+	Run(rows[1], "OnEnter", true)
+	client.members[1].online = false
+	ui.Fire("GUILD_ROSTER_UPDATE")
+	ui.Update(0)
+	Check(Lit() == "1", "new data leave it")
+	rows[1].hovered, rows[2].hovered = false, true
+	ui.Fire("GUILD_ROSTER_UPDATE")
+	ui.Update(0)
+	Check(Lit() == "2", "and find the mouse")
+	rows[2].hovered = false
+	ui.Leave(dock.entryCells.guild)
+	ui.Update(1)
+	Check(Lit() == "", "closed")
+	Check(#ui.errors == 0, ui.errors[1])
+end
+
+-- ##### How wide the list is #########################################################################################
+do
+	-- The columns fill the row from its left to its right end.
+	local function CheckColumns(game, why)
+		local panel = game.env.LUImDockPeople
+		Check(panel:GetWidth() >= 320, why .. ": not too narrow: " .. panel:GetWidth())
+		for _, row in ipairs(panel.rows) do
+			if row:IsVisible() and row.person then
+				local right
+				for _, text in ipairs(row.texts) do
+					if text:IsShown() then
+						Check(Near(text:GetLeft(), right and right + 12 or row:GetLeft()), why .. ": one beside the other: " .. text:GetLeft() .. " " .. (right or row:GetLeft()))
+						right = text:GetRight()
+					end
+				end
+				Check(Near(right, row:GetRight()), why .. ": to the end of the row: " .. right .. " " .. row:GetRight())
+			end
+		end
+		CheckOnScreen(game, why)
+		return panel
+	end
+	local function Cut(panel)
+		for _, row in ipairs(panel.rows) do
+			if row:IsVisible() and row.person and row.texts[1]:IsTruncated() then return true end
+		end
+		return false
+	end
+	local function Names(count, length)
+		return function(game, client)
+			for i = 1, count do
+				game.ui.protectedNames["f" .. i] = ("N"):rep(length)
+				client.net[i] = Friend("|Kf" .. i .. "|k", i, {clientProgram = "App"})
+			end
+		end
+	end
+	-- Protected names of friends who are only in the app.
+	for _, count in ipairs({0, 1, 3, 40}) do
+		local game, dock = Start({prepare = Names(count, 20)})
+		game.ui.Enter(dock.entryCells.friends)
+		local panel = CheckColumns(game, count .. " friends")
+		Check(count == 0 or panel.widths[1] >= 150 and not Cut(panel), count .. " friends: every name can be read")
+		Check(#game.ui.errors == 0, game.ui.errors[1])
+	end
+	-- Even where nothing can be measured, the texts say themselves that they are cut off.
+	for length, cut in pairs({[36] = false, [60] = true}) do
+		local game, dock = Start({prepare = function(game, client)
+			Names(30, 10)(game, client)
+			game.ui.protectedNames.f29 = ("N"):rep(length)
+			client.net[1].gameAccountInfo = {isOnline = true, clientProgram = "WoW", wowProjectID = 1, characterLevel = 60, areaName = ("Z"):rep(30), gameAccountID = 1}
+			client.net[1].note = ("o"):rep(28)
+		end})
+		game.ui.Enter(dock.entryCells.friends)
+		local panel = game.env.LUImDockPeople
+		panel.measure.GetWidth = function() return 0 end
+		dock:RedrawPanel(dock.entriesById.friends)
+		local before = panel:GetWidth()
+		Check(panel.widths[1] == 150 and not Cut(panel), "enough for those that are seen")
+		for _ = 1, 9 do game.ui.Wheel(panel, -1) end
+		CheckColumns(game, "scrolled to a long name")
+		Check(panel.widths[1] == 220 and panel:GetWidth() == before + 70 and Cut(panel) == cut, "wider, but not without end")
+		Check(#game.ui.errors == 0, game.ui.errors[1])
+	end
+	local game, dock = Start()
+	game.ui.Enter(dock.entryCells.guild)
+	CheckColumns(game, "the guild")
+	Check(#game.ui.errors == 0, game.ui.errors[1])
+end
+
+-- ##### A click opens the window of the game #########################################################################
+do
+	local opened = {}
+	local game, dock = Start({prepare = function(game)
+		for name, id in pairs({QuickJoinToastButton = "friends", GuildMicroButton = "guild"}) do
+			game.env.CreateFrame("Button", name, game.env.UIParent):SetScript("OnClick", function(_, button) opened[#opened + 1] = id .. " " .. button end)
+		end
+	end})
+	local ui, env = game.ui, game.env
+	local settings = dock.db.profile
+	for _, id in ipairs({"friends", "guild"}) do
+		local cell = dock.entryCells[id]
+		opened = {}
+		ui.Enter(cell.button)
+		local panel = env.LUImDockPeople
+		Check(panel:IsVisible() and cell.button.protected and not panel.protected and not cell.protected, id .. ": the list opens under the mouse, through the button")
+		ui.Click(cell.button)
+		Check(#opened == 1 and opened[1] == id .. " LeftButton" and not panel:IsVisible(), id .. ": a click opens the window, and the list is out of the way")
+		ui.Click(cell.button, "RightButton")
+		Check(#opened == 2 and not panel:IsVisible(), id .. ": so does the other button")
+		ui.Leave(cell.button)
+		-- In a fight it is the same: the click is the one of the player.
+		ui.combat = true
+		ui.Enter(cell.button)
+		ui.Click(cell.button)
+		Check(#opened == 3 and not panel:IsVisible(), id .. ": in a fight")
+		ui.Leave(cell.button)
+		game.EndCombat()
+		-- A button that is disabled opens nothing.
+		dock.entriesById[id].native():Disable()
+		ui.Enter(cell.button)
+		ui.Click(cell.button)
+		Check(#opened == 3 and panel:IsVisible(), id .. ": the game does not allow it")
+		dock.entriesById[id].native():Enable()
+		ui.Leave(cell.button)
+		ui.Update(1)
+	end
+
+	-- With lists that open by a click the left button is for the list.
+	settings.peopleByClick = true
+	dock:Update()
+	local panel = env.LUImDockPeople
+	for _, id in ipairs({"friends", "guild"}) do
+		local cell = dock.entryCells[id]
+		opened = {}
+		ui.Enter(cell.button)
+		Check(not panel:IsVisible() and env.GameTooltip.lines[2] == "Left-click for the list, right-click for the window of the game.", id .. ": the tooltip says it")
+		ui.Click(cell.button)
+		Check(#opened == 0 and panel:IsVisible() and panel.cell == cell, id .. ": left opens the list")
+		ui.Click(cell.button)
+		Check(#opened == 0 and not panel:IsVisible(), id .. ": and closes it")
+		ui.Click(cell.button)
+		ui.Click(cell.button, "RightButton")
+		Check(#opened == 1 and opened[1] == id .. " RightButton" and not panel:IsVisible(), id .. ": right opens the window")
+		ui.Leave(cell.button)
+	end
+	settings.peopleByClick = false
+	dock:Update()
+	ui.Click(dock.entryCells.guild.button)
+	Check(#opened == 2, "back to every button")
+	Check(#ui.errors == 0, ui.errors[1])
+end
+
 print("Friends and guild checks passed: " .. passed)
