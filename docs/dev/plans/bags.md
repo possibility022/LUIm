@@ -1,8 +1,8 @@
 # Plan: bags and the vendor
 
-**Status (2026-12-23): stages 1 to 3 are written** (`modules/bags/`, `modules/vendor/`, `modules/bank/`), checked offline and in the simulator, not in the
-game. Stage 4 is open, and a question about the bank, see "Stage 3, as it was built". What was "proposed" here has been approved. What differs from the plan and
-what the next stages need is in "Stage 1, as it was built" and the two sections after it.
+**Status (2026-12-23): all four stages are written** (`modules/bags/`, `modules/vendor/`, `modules/bank/`, `modules/storage/`), checked offline and in the
+simulator, not in the game. Open are the guild bank, which was left out, and a question about the bank, see "Stage 3, as it was built". What was "proposed" here has
+been approved. What differs from the plan is in "Stage 1, as it was built" and the three sections after it.
 
 ## Goal
 
@@ -193,6 +193,26 @@ only while it is closed. The game would go on opening and closing it, so clicks 
   (`C_Bank.CloseBankFrame`) by itself.
 - For buying tabs, money and "deposit all" the player would have to turn the window of the game on again and open the bank a second time. It must never come back during a visit:
   its scripts would then run as those of an addon.
+
+## Stage 4, as it was built
+
+- **A module of its own, "What Is Where"** (its name in the settings file is "Storage"). It only reads, by itself and without the windows of LUIm, so it works beside
+  BetterBags too. `BankFrame` and `BankPanel` are not touched, not even asked.
+- **A window of its own** instead of changing the one of the bags or the bank: those hold buttons of the game, which use and move real items. The buttons here are plain ones,
+  for a tooltip and a link. It opens from the dock, from a button in the windows of the bags and the bank (which takes the search along), from the settings, and with
+  `/luim items`, or `/luim items <name>` to search everywhere.
+- **Numbers in the tooltip:** carried (what is worn counts, as the game counts it), bank, bank of the warband, the other characters in the color of their class, and the sum.
+  At most eight characters have a line of their own.
+- **Saved** is a number for each kind of item: `{[key] = count}` for the bags, for what is worn and for every tab of the bank. The key is the id, or for items that are more
+  than that the part of the link that says so, without the level and specialization of the character.
+- **When it is saved:** a second after the last change, three after a loading screen, not in a fight. The bank is read while it is open and saved with the rest or as it
+  closes. What changed right before a logout is read once more as the character leaves.
+- **What is not believed:** the client takes items away for a loading screen and brings them back in pieces, and says nothing about it. A place that suddenly has nothing, or
+  items the client does not know, is read again up to five times, a second apart, before it counts.
+- **Search everywhere** asks the game for the names in pieces, 250 in a picture, and shows at most 100 rows.
+- The price of a remembered item is that of the auction house even if it is bound, except for what is worn: whether it is bound is not saved.
+- **The guild bank is still open and was left out.** It belongs to a guild and not to a character, others change it, and it can only be read tab by tab after asking the
+  server. It would be one more owner beside the characters and the warband in `modules/storage/`.
 
 ## The window of the game's vendor
 

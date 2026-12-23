@@ -5,7 +5,7 @@ Technical rules are in `AGENTS.md`. Update this file when a decision is made or 
 Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plans/minimap.md),
 [tooltip](plans/tooltip.md), [information in the dock](plans/dock-info.md), [friends and guild](plans/friends-guild.md),
 [buttons of addons](plans/addon-buttons.md), [chat](plans/chat.md), [damage meter](plans/damage-meter.md),
-[places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md) (what is where is open, and a question about the bank). Not started: [threat meter](plans/threat.md).
+[places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md) (the guild bank is open, and a question about the bank). Not started: [threat meter](plans/threat.md).
 Corrections that are open: none. Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md).
 Added on 2026-12-23, not started, from the modules of LUI that were missing: [list of quests](plans/quests.md),
 [small frames of the game](plans/game-frames.md), [menu for groups](plans/raid-menu.md), [sharing profiles](plans/profile-sharing.md),
@@ -347,6 +347,24 @@ To check in the game, in Forever first, **with BetterBags turned off** and `/con
 - Something bought for a special currency, that can still be given back: held over LUIm's window with the warband's bank it is covered, and the window of the game asks.
 - Buying a tab or putting in a bag while the window is open. Walking away and Escape while an item is moved. A full bank: scrolling, search, how fast it opens.
 - Where the window stands: it must not cover the window of the game or its tabs at the right. It has to be moved on a small screen.
+
+What is where (2026-12-23): `modules/storage/`, stage 4 of [plans/bags.md](plans/bags.md): remembers what every character carries, wears and has in the bank, and the bank of the
+warband. Numbers in the tooltip, a window to look at all of it, and a search through everything. "Stage 4, as it was built" in the plan has the rest.
+
+- It only reads and works beside BetterBags. What is saved is in `LUImDB` for the account, not in a profile.
+- Left out: the guild bank.
+- For others: the callback `StorageChanged`, `Storage:GetCounts(id)`, `Storage:GetContents(owner, place)`. `Bags.SetButton(item, button)` shows any item at a plain button in a
+  window made with `Bags.CreateWindow`, and `Window:Draw(sections, own)` leaves room for something else than items.
+
+To check in the game, in Forever first, **BetterBags may stay on**:
+
+- After the login, a few seconds later: `/luim items` shows the bags and what is worn. After opening the bank once: the bank, also away from it, with the time.
+- The tooltip of an item: the numbers are right, also after looting, selling, mailing and in a fight. No line where there is nothing. Beside the lines of other addons.
+- **After loading screens** (flight, dungeon, hearthstone), a `/reload` and a logout right after a change: nothing is missing in the window, and what was mailed or sold right
+  before the logout is gone. The order of events at a logout and at closing the bank could only be read, not tried.
+- A second character: both are in the menu, with money and the color of the class; the search finds the items of both, and a click opens the place and marks the item.
+- Retail: the bank of the warband, pets in cages, keystones, crafted items with their quality; how long the first search takes with many items.
+- Forgetting a character, and turning off remembering.
 
 Places for the bars of Bartender4 (2026-12-23): `installer/bartender.lua`, arrangements to choose from on the page "Other Addons" of the installer, see
 [plans/action-bars.md](plans/action-bars.md), which also has the open questions and what to check in the game. "Current" is the default and moves nothing. The others
