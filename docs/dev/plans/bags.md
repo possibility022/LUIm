@@ -51,7 +51,34 @@ Each one can be used by itself.
 
 1. **The bags:** `modules/bags/`: window, groups, sorting (also by price), search, money. Opened by the game's keys and the button in the dock.
 2. **The vendor:** the list, buying (also stacks), buying back, repairing, junk (`C_MerchantFrame.SellAllJunkItems`), and what it does by itself, see below.
-3. **The bank**, with the same window. Bank tabs, the bank of the warband and the guild bank come last, where the client has them.
+3. **The bank**, with the same window, and with bank tabs and the bank of the warband where the client has them.
+4. **What is where:** numbers, looking into the bank from anywhere, other characters, searching all of them. See below. The guild bank comes last.
+
+## What is where: bank and other characters
+
+Wanted by the owner on 2026-12-23. The details are proposed.
+
+- **How many:** the tooltip of an item says how many are carried, how many are in the bank, and which other characters have some, with a sum. Only lines that
+  are not zero. For the own character the game counts (`C_Item.GetItemCount`), also away from the bank.
+- **The bank from anywhere:** LUIm remembers what is in the bank whenever it is open. Away from the bank the same window shows it as it was, clearly marked with
+  the time of the last visit; items there can be looked at and linked, not moved.
+- **Other characters:** a menu at the top of the window changes to another character: bags, bank, worn items and money. Also only to look at. A
+  character is known after logging in with it once with LUIm on, its bank after opening it once; until then the page says so.
+- **Search everywhere:** the search has a switch "this window / everywhere". Everywhere lists item, number, and where it is: character, bags or bank. A
+  click opens that place and lights up the item.
+- The bank of the warband is kept once for the account, not for each character.
+
+**Saving:**
+
+- In `LUImDB`, for the whole account and not in a profile, so that it is not part of the export of [profiles](profile-sharing.md) and changing the
+  profile changes nothing. The key of a character is `LUIm.db.keys.char`.
+- Only item link (or number, where nothing else is needed), count and place. Same items are added up for the search. Names, icons and quality come from the game.
+- Written in one piece after a change has settled, and when the bank closes; not at every event, not in a fight.
+- The settings list the known characters with the date and can forget one, or all. A setting turns off remembering.
+- Values that are secret or not loaded are not saved; a place that could not be read keeps what was known, never "empty".
+
+**To be tested:** two characters with the same name on two realms, a bank that was never opened, sold and mailed items, a damaged entry, a character
+that no longer exists, a search with thousands of items without a noticeable pause.
 
 ## What the vendor does by itself
 
@@ -85,6 +112,8 @@ That there are settings for all of it, and the first row of the vendor, are the 
 | | repair by itself; limit; money of the guild | off; none; off |
 | | restocking, with its list | off |
 | Bank | the same as for the bags, apart from them | icons in a row: 12 |
+| What is where | numbers in the tooltip: bags and bank; other characters | on; on |
+| | remember the bank and this character; list of characters, forget one | on |
 
 A change shows at once while the window is open. Changes that need new places for the buttons wait until a fight is over.
 
