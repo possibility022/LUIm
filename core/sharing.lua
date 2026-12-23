@@ -306,7 +306,7 @@ function Sharing.Export()
 	for _, change in ipairs(prepared) do LUIm.Call(change, core, modules) end
 	local name = LUIm.db:GetCurrentProfile()
 	local ok, data = pcall(Encode, {
-		name = not NamesSomebody(name) and name or nil, version = C_AddOns.GetAddOnMetadata(LUIm.name, "Version"),
+		name = not NamesSomebody(name) and name or nil, version = LUIm.GetVersion(),
 		core = CheckCore(core), modules = CheckModules(modules),
 	})
 	if not ok or type(data) ~= "string" then return nil, L["The text could not be made."] end

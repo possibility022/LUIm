@@ -6,6 +6,7 @@ std = "lua51"
 max_line_length = false
 exclude_files = {
 	"libs/",
+	".release/",    -- what the packager builds
 	"reference/",   -- saved variables of the owner, not in git
 	".claude/worktrees/", -- agent worktrees are separate checkouts
 	"tests/",       -- fixtures define WoW globals on purpose

@@ -17,6 +17,13 @@ for key in pairs(env) do
 end
 Check(rawget(env, "LUI") == nil and rawget(env, "LUI_ExteDB") == nil, "nothing of the old addon is touched")
 
+-- ##### Version ######################################################################################################
+Check(LUIm.GetVersion() == "0.1.0", "the version of the TOC")
+env.C_AddOns.GetAddOnMetadata = function() return "@project-version@" end
+Check(LUIm.GetVersion() == "dev", "a working tree, where the packager has filled in nothing")
+env.C_AddOns.GetAddOnMetadata = function() return "v1.2.0-beta1" end
+Check(LUIm.GetVersion() == "v1.2.0-beta1", "a tag as it is")
+
 -- ##### Client #######################################################################################################
 Check(LUIm.IsRetail and not LUIm.IsForever, "Retail is recognized")
 local forever = Addon({forever = true}).LUIm

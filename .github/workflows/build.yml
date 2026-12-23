@@ -1,0 +1,50 @@
+# Tests and luacheck on every push. On a tag the packager also builds the zip and uploads it to CurseForge, which needs
+# two things that the owner sets later: the secret CF_API_TOKEN, and "## X-Curse-Project-ID:" in LUIm.toc. Without one of
+# them the packager skips the upload and still succeeds. See docs/dev/plans/publishing.md.
+name: Build
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the tools of the tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends luajit lua-check subversion
+      - name: Fetch the libraries
+        shell: pwsh
+        run: ./tools/libs.ps1
+      - name: Tests and luacheck
+        shell: pwsh
+        run: ./tests/run.ps1
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      # The whole history: the packager reads the version from the tags.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Say when nothing can be uploaded
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: |
+          if [ -z "$CF_API_TOKEN" ] || ! grep -q '^## X-Curse-Project-ID:' LUIm.toc; then
+            echo "::warning::Nothing is uploaded: the secret CF_API_TOKEN or the project id in LUIm.toc is missing."
+          fi
+      - name: Package and upload
+        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}

@@ -12,6 +12,14 @@ local geterrorhandler, pcall, print, select = geterrorhandler, pcall, print, sel
 
 LUIm.name = addonName
 
+--- The version the packager has written into the TOC. A working tree still has the keyword there.
+---@return string?
+function LUIm.GetVersion()
+	local version = C_AddOns.GetAddOnMetadata(addonName, "Version")
+	if version and version:find("^@") then return "dev" end
+	return version
+end
+
 -- ####################################################################################################################
 -- ##### Client #######################################################################################################
 -- ####################################################################################################################

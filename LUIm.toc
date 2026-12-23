@@ -1,7 +1,8 @@
 ## Interface: 120107, 16001
 ## Title: LUIm
 ## Notes: A complete replacement for the user interface.
-## Version: 0.1.0
+## Version: @project-version@
+## Category: UI Overhaul
 ## SavedVariables: LUImDB
 ## Dependencies: SharedMedia
 ## OptionalDeps: Masque

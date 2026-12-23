@@ -66,7 +66,7 @@ local function AddSkin()
 	Masque:AddSkin(LUIm.MASQUE_SKIN, {
 		API_VERSION = 120001, Shape = "Square", Template = Masque:GetSkin(template) and template or nil,
 		Description = L["The icons of LUIm: a thick edge in the color of the kind, a black line and a small shadow."],
-		Version = C_AddOns.GetAddOnMetadata(LUIm.name, "Version"),
+		Version = LUIm.GetVersion(),
 		Icon = Layer(Inner({TexCoords = {0.08, 0.92, 0.08, 0.92}})),
 		Backdrop = Layer(Inner({Color = {0, 0, 0, 0.5}, UseColor = true})),
 		Normal = Layer(CreateFrameLayer),
