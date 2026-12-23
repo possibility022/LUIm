@@ -1,6 +1,8 @@
 --- The window: what one character carries, wears or has in the bank, or the bank of the warband, drawn as by the bags, and the list of a search through
 --- everything. It opens from the dock, from the windows of the bags and the bank, from the settings and with /luim items.
 ---
+--- It has no title. The character and the places are there instead, in one line with the buttons; in a narrow window the places get a line of their own.
+---
 --- The items are only remembered. Their buttons are plain ones of LUIm: they show a tooltip and a link, and can do nothing else.
 
 -- ####################################################################################################################
@@ -11,6 +13,7 @@
 local LUIm = select(2, ...)
 local L = LUIm.L
 local Bags = LUIm:GetModule("Bags") ---@type LUImBags
+local Bank = LUIm:GetModule("Bank") ---@type LUImBank
 local Dock = LUIm:GetModule("Dock") ---@type LUImDock
 local Storage = LUIm:GetModule("Storage") ---@type LUImStorage
 local UI = LUIm.UI
@@ -19,8 +22,13 @@ local C_Timer, CreateFrame, floor, format, ipairs, max, min, pairs, sort, tremov
 	C_Timer, CreateFrame, math.floor, string.format, ipairs, math.max, math.min, pairs, table.sort, table.remove, type, wipe
 
 local ACCOUNT = Storage.ACCOUNT
-local STRIP, STRIP_TOP = 42, 36 -- the line with the character and the places; where it begins, see PAD and TITLE in the window of the bags
-local CHOICE = 220 -- width of the menu with the characters
+-- What is needed below the line with the buttons, see Window:SetStrip: with everything in one line, and with the places below the character.
+local STRIP_ONE, STRIP_TWO = 8, 42
+local LEFT, CHOICE_TOP = 10, 7 -- the middle of the menu is the one of the buttons
+local PLACES_ONE, PLACES_TWO = 3, 36 -- the top of the places
+local CHOICE, LEAST = 220, 130 -- width of the menu with the characters, and in one line with the places
+local BESIDE = 14 -- between two of them
+local DATE = 8.5 -- room for the day, in heights of the font; always the same, so that the places do not move
 local ROW, ROW_ICON = 30, 24 -- in the list of what was found
 local BAR = 16 -- room for the bar beside them
 local MOST = 100 -- rows
@@ -30,6 +38,9 @@ local FIRST_KEY = 10 ^ 7 -- for the items here; those of places are smaller
 
 local TITLES = {bags = L["Bags"], bank = L["Bank"], worn = L["Worn"]}
 local PLACES = {"bags", "bank", "worn"}
+
+-- The bank of the warband is one place only. `place` stays what was chosen for a character, for the way back.
+local function GetPlace(self) return self.owner == ACCOUNT and "bank" or self.place end
 
 -- ####################################################################################################################
 -- ##### Items ########################################################################################################
@@ -123,9 +134,9 @@ local function LightUp(window, sections, key)
 	end
 end
 
-local function WriteTime(time)
-	if time <= 0 then return "" end
-	return L["as of %s"]:format(_G.date("%Y-%m-%d %H:%M", time))
+local function WriteTime(time, form)
+	if not time or time <= 0 then return "" end
+	return L["as of %s"]:format(_G.date(form, time))
 end
 
 local function Explain(self, known, any)
@@ -140,7 +151,8 @@ end
 
 local function DrawPlace(self)
 	local window = self.window
-	local contents, time = self:GetContents(self.owner, self.place)
+	local place = GetPlace(self)
+	local contents, time = self:GetContents(self.owner, place)
 	local shown, count = {}, 0
 	for key, number in pairs(contents or {}) do
 		count = count + 1
@@ -148,7 +160,7 @@ local function DrawPlace(self)
 		items[count] = item
 		Describe(item, key, number)
 		item.key = FIRST_KEY + count
-		item.bound = self.place == "worn" -- of the others it is not known; the price of the auction house stays
+		item.bound = place == "worn" -- of the others it is not known; the price of the auction house stays
 		if Bags.Matches(item, window.search) then
 			shown[#shown + 1] = item
 			Bags.SetButton(item, GetButton(window, #shown))
@@ -167,7 +179,8 @@ local function DrawPlace(self)
 	local lit = LightUp(window, sections, self.lit)
 	if lit and self.reveal then window.scroll:Reveal(window.content:GetTop() - lit:GetTop() - 6, lit:GetHeight() + 12) end
 	self.reveal = nil
-	window:SetStatus(contents and WriteTime(time) or "")
+	window:SetStatus(contents and WriteTime(time, "%Y-%m-%d") or "")
+	window.seen = contents and WriteTime(time, "%Y-%m-%d %H:%M") or ""
 	local record = self:GetRecord(self.owner)
 	window:SetInfo(record and record.money and LUIm.WriteMoney(record.money, true) or "")
 	window.empty:SetText(Explain(self, contents ~= nil, #sections > 0))
@@ -196,7 +209,7 @@ local function CollectEntries(self)
 	wipe(unknown)
 	local asked = {}
 	local owners = self:GetCharacters()
-	owners[#owners + 1] = ACCOUNT
+	if Bank:HasWarbandBank() then owners[#owners + 1] = ACCOUNT end
 	for _, owner in ipairs(owners) do
 		for _, place in ipairs(PLACES) do
 			for key, count in pairs(self:GetContents(owner, place) or {}) do
@@ -384,21 +397,20 @@ local function WriteName(self, owner)
 	return format("|cff%02x%02x%02x%s|r", floor(r * 255 + 0.5), floor(g * 255 + 0.5), floor(b * 255 + 0.5), self:GetName(owner))
 end
 
-local function HasWarband() return _G.C_Bank ~= nil and _G.Enum.BankType ~= nil and _G.Enum.BankType.Account ~= nil end
-
 local function GetChoices()
 	local self, choices = Storage, {}
 	local owners = self:GetCharacters()
 	-- The own character is always there, if only to say that nothing is known yet.
 	if owners[1] ~= self:GetOwn() then table.insert(owners, 1, self:GetOwn()) end
-	if HasWarband() then owners[#owners + 1] = ACCOUNT end
+	if Bank:HasWarbandBank() then owners[#owners + 1] = ACCOUNT end
 	for i, owner in ipairs(owners) do choices[i] = {value = owner, text = WriteName(self, owner)} end
 	return choices
 end
 
 -- Another view: it begins at the top. With a key that item is lit up and scrolled to.
 local function Show(self, owner, place, everywhere, key)
-	self.owner, self.place, self.everywhere = owner, owner == ACCOUNT and "bank" or place, everywhere or false
+	self.owner, self.everywhere = owner, everywhere or false
+	if owner ~= ACCOUNT then self.place = place end
 	self.lit, self.reveal = key, key ~= nil
 	self.window.scroll:ScrollTo(0)
 	self:Refresh()
@@ -416,14 +428,30 @@ function Storage:ShowPlace(owner, place, key)
 end
 
 local function DrawStrip(self)
-	local window, settings = self.window, self.db.profile
+	local window, settings, frame = self.window, self.db.profile, self.window.frame
 	local width = settings.columns * (settings.size + settings.space) - settings.space
 	local tabs = {}
 	for _, place in ipairs(self.owner == ACCOUNT and {"bank"} or PLACES) do tabs[#tabs + 1] = {id = place, text = TITLES[place]} end
-	window.choice:SetWidth(min(CHOICE, floor(width * 0.45)))
+	window.places:SetTabs(tabs, GetPlace(self))
+	-- The one place of the warband does not change the lines: nothing is to jump when the character changes.
+	if #tabs == #PLACES or not window.needed then window.needed = window.places:GetNaturalWidth() end
+
+	window.room = width + BAR - window:GetToolWidth() - BESIDE
+	local left = UI.Pixel:Floor(frame, window.room - window.needed - BESIDE) -- for the character, with everything in one line
+	local single = left >= LEAST
+	window.choice:SetWidth(min(CHOICE, single and max(LEAST, left - BESIDE - DATE * settings.fontSize) or window.room))
 	window.choice:SetItems(GetChoices)
 	window.choice:SetValue(self.owner)
-	window.places:SetTabs(tabs, self.place)
+	window.places.frame:ClearAllPoints()
+	if single then
+		window.places.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", LEFT + window.choice.frame:GetWidth() + BESIDE, -PLACES_ONE)
+		window.places.frame:SetPoint("TOPRIGHT", frame, "TOPLEFT", LEFT + window.room, -PLACES_ONE)
+	else
+		window.places.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", LEFT, -PLACES_TWO)
+		window.places.frame:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -LEFT, -PLACES_TWO)
+	end
+	window:SetStrip((single or self.everywhere) and STRIP_ONE or STRIP_TWO)
+	window.order:SetShown(not self.everywhere) -- the list of what was found is sorted by name
 	window.places.frame:SetShown(not self.everywhere)
 	window.choice.frame:SetShown(not self.everywhere)
 	window.scope:SetShown(self.everywhere)
@@ -433,13 +461,29 @@ local function DrawStrip(self)
 	LUIm.SetFont(window.scope, settings.fontSize)
 end
 
+-- The day or the number of what was found, at the right end of the line with the places. It stays away if it would touch something; the time is also in
+-- the tooltip of the menu.
+local function PlaceStatus(self)
+	local window = self.window
+	local status, places = window.status, window.places.frame
+	local width, room = status:GetStringWidth(), window.room
+	status:ClearAllPoints()
+	if self.everywhere then
+		status:SetPoint("RIGHT", window.frame, "TOPLEFT", LEFT + room, -CHOICE_TOP - 13)
+		window.scope:SetWidth(max(1, width > 0 and room - width - BESIDE or room))
+		return status:Show()
+	end
+	status:SetPoint("RIGHT", places, "RIGHT", 0, 0)
+	status:SetShown(window.places:GetNaturalWidth() + BESIDE + width <= places:GetWidth())
+end
+
 -- ####################################################################################################################
 -- ##### Window #######################################################################################################
 -- ####################################################################################################################
 
 local function CreateWindow(self)
 	local window = Bags.CreateWindow({
-		name = "LUImStorage", title = L["What Is Where"], scroll = true,
+		name = "LUImStorage", scroll = true,
 		getSettings = function() return self.db.profile end,
 		close = function() self:Close() end,
 		change = function() self:Refresh() end,
@@ -451,22 +495,27 @@ local function CreateWindow(self)
 	})
 	local frame = window.frame
 	frame:SetFrameStrata("HIGH") -- above the bags and the bank, which it can be opened from
-	window:SetStrip(STRIP)
-	Bags.AddOrderTool(window, self)
+	window.order = Bags.AddOrderTool(window, self)
 
-	window.choice = UI:CreateDropdown(frame, {items = GetChoices, width = CHOICE, onChange = function(owner) Show(self, owner, self.place) end})
-	window.choice.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -STRIP_TOP - 4)
+	window.choice = UI:CreateDropdown(frame, {
+		items = GetChoices, width = CHOICE, onChange = function(owner) Show(self, owner, self.place) end,
+		tooltip = function() return window.seen end,
+	})
+	window.choice.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", LEFT, -CHOICE_TOP)
 	window.places = UI:CreateTabs(frame, {tabs = {}, onSelect = function(place) Show(self, self.owner, place) end})
-	window.places.frame:SetPoint("TOPLEFT", window.choice.frame, "TOPRIGHT", 14, 4)
-	window.places.frame:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -STRIP_TOP)
 	window.scope = frame:CreateFontString(nil, "ARTWORK")
-	window.scope:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -STRIP_TOP - 9)
+	window.scope:SetPoint("LEFT", frame, "TOPLEFT", LEFT, -CHOICE_TOP - 13)
+	window.scope:SetJustifyH("LEFT")
+	window.scope:SetWordWrap(false)
 	window.scope:SetTextColor(0.8, 0.8, 0.8)
 	LUIm.SetFont(window.scope, 12)
 	window.scope:SetText(L["On all characters. A click opens the place."])
 
 	window.switch = UI:CreateToggle(frame, {
-		tooltip = L["Search everywhere: the bags, the bank and what is worn of all characters, and the bank of the warband."],
+		tooltip = function()
+			if Bank:HasWarbandBank() then return L["Search everywhere: the bags, the bank and what is worn of all characters, and the bank of the warband."] end
+			return L["Search everywhere: the bags, the bank and what is worn of all characters."]
+		end,
 		onChange = function(everywhere) Show(self, self.owner, self.place, everywhere) end,
 	})
 	window.switch.frame:SetPoint("LEFT", window.input.frame, "RIGHT", 10, 0)
@@ -493,9 +542,13 @@ function Storage:Refresh()
 	-- The one that was shown may have been forgotten.
 	if self.owner ~= ACCOUNT and not self:GetRecord(self.owner) then self.owner = self:GetOwn() end
 	DrawStrip(self)
-	if self.everywhere then return DrawEverywhere(self) end
-	for _, row in ipairs(rows) do row:Hide() end
-	DrawPlace(self)
+	if self.everywhere then
+		DrawEverywhere(self)
+	else
+		for _, row in ipairs(rows) do row:Hide() end
+		DrawPlace(self)
+	end
+	PlaceStatus(self)
 end
 
 function Storage:UpdateWindow()
@@ -513,7 +566,7 @@ local EVENTS = {
 --- Open the window, or bring it to the front.
 ---@param search string? @ look for this everywhere
 function Storage:Open(search)
-	if not self.enabled or not self:HasItems() then return LUIm:Print(L["\"What Is Where\" is turned off in the settings."]) end
+	if not self.enabled or not self:HasItems() then return LUIm:Print(L["\"All Items\" is turned off in the settings."]) end
 	self.window = self.window or CreateWindow(self)
 	local window = self.window
 	if not self.open then
@@ -556,7 +609,7 @@ end
 ---@param window LUImItemWindow
 function Storage:AddTool(window)
 	local tool = window:AddTool({
-		icon = "storage", title = L["What is where"], text = L["The bank from anywhere, the other characters, and a search through everything."],
+		icon = "storage", title = L["All Items"], text = L["The bank from anywhere, the other characters, and a search through everything."],
 		onClick = function() self:Open(window.input:GetText()) end,
 	})
 	-- It is the last one, so nothing has to move.
@@ -566,7 +619,7 @@ end
 local function IsThere() return Storage:IsWanted() and Storage:HasItems() end
 
 Dock:AddEntry({
-	id = "storage", title = L["What is where"], icon = "storage", place = "dock",
+	id = "storage", title = L["All Items"], icon = "storage", place = "dock",
 	desc = L["Opens the window with the bank and the other characters."],
 	available = IsThere,
 	tooltip = function(self)

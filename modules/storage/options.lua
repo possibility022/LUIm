@@ -1,9 +1,10 @@
---- The page of "What Is Where" in the settings window.
+--- The page of "All Items" in the settings window.
 
 ---@class LUIm
 local LUIm = select(2, ...)
 local L = LUIm.L
 local Bags = LUIm:GetModule("Bags") ---@type LUImBags
+local Bank = LUIm:GetModule("Bank") ---@type LUImBank
 local Storage = LUIm:GetModule("Storage") ---@type LUImStorage
 
 local C_Timer, format, insert, ipairs = C_Timer, string.format, table.insert, ipairs
@@ -50,13 +51,14 @@ local function CreateKnownSection(self)
 	end
 	local characters = self:GetCharacters()
 	for _, owner in ipairs(characters) do Add(owner, owner) end
-	if self:GetRecord(self.ACCOUNT).bankSeen then Add(self.ACCOUNT, L["Warband bank"]) end
+	if Bank:HasWarbandBank() and self:GetRecord(self.ACCOUNT).bankSeen then Add(self.ACCOUNT, L["Warband bank"]) end
 	if #section.rows == 0 then
 		section.rows[1] = {kind = "text", text = L["None yet."]}
 	else
 		insert(section.rows, {kind = "buttons", buttons = {{
 			text = L["Forget all"], style = "Danger", onClick = function() self:ForgetAll() end,
-			confirm = L["Forget everything that is saved about all characters and the bank of the warband? This cannot be undone."],
+			confirm = Bank:HasWarbandBank() and L["Forget everything that is saved about all characters and the bank of the warband? This cannot be undone."]
+				or L["Forget everything that is saved about all characters? This cannot be undone."],
 		}}})
 	end
 	return section

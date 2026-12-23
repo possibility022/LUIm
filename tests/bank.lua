@@ -192,6 +192,9 @@ for _, forever in ipairs({true, false}) do
 		ui.Click(tabs[1])
 		Check(window.status:GetText() == "7 of 12 free", "all of them again")
 
+		Bags.CheckWindow(Check, game, window, module.db.profile)
+		module:Refresh(true)
+
 		-- Search.
 		window:Search("helm")
 		Check(Shown(module, bags) == "Equipment: Iron Helm", "the search leaves only what fits: " .. Shown(module, bags))
@@ -456,6 +459,8 @@ for _, forever in ipairs({true, false}) do
 		before = before:gsub("bankType=%d", "")
 		Check(bank.Snapshot():gsub("bankType=%d;?", ""):gsub(";", "") == before:gsub(";", ""), "and nothing was written")
 		Check(module:GetObstacle():find("BetterBags", 1, true) and #game.ui.errors == 0, "the settings say why")
+		local rows = game.LUIm:GetModule("Bags").CreateObstacleSection(module).rows
+		Check(not rows[2].hidden() and rows[2].buttons[1].confirm():find("BetterBags", 1, true), "with the button to change it")
 	end
 
 	-- ################################################################################################################

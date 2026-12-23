@@ -5,6 +5,7 @@
 ---@class LUIm
 local LUIm = select(2, ...)
 local L = LUIm.L
+local Bank = LUIm:GetModule("Bank") ---@type LUImBank
 local Storage = LUIm:GetModule("Storage") ---@type LUImStorage
 
 local canaccesstable, ipairs, issecretvalue, pairs, sort, type = canaccesstable, ipairs, issecretvalue, pairs, table.sort, type
@@ -60,7 +61,7 @@ local function AddNumbers(tooltip, data)
 	if settings.own then
 		local carried = Ask(id, false, false)
 		if carried then
-			local bank, account = Ask(id, true, false), Ask(id, false, true)
+			local bank, account = Ask(id, true, false), Bank:HasWarbandBank() and Ask(id, false, true)
 			Add(tooltip, L["Carried"], carried)
 			Add(tooltip, L["In the bank"], bank and bank - carried)
 			Add(tooltip, L["In the warband bank"], account and account - carried)

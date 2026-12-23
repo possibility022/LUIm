@@ -59,6 +59,17 @@ function Bank:HasBank()
 		and frame ~= nil and type(frame.GetActiveBankType) == "function" and panel ~= nil and type(panel.SetBankType) == "function"
 end
 
+--- Whether there is a bank of the warband at all. Everything that names it to the player asks here.
+---
+--- `Enum.BankType.Account` is in both clients, and `C_Bank.CanViewBank` only answers at a banker, where the game asks it for the tabs of its own window. So
+--- away from there it counts which client it is: Retail has this bank, Forever does not.
+---@return boolean
+function Bank:HasWarbandBank()
+	local api, kinds = _G.C_Bank, _G.Enum.BankType
+	if type(api) ~= "table" or not kinds or kinds.Account == nil then return false end
+	return LUIm.IsRetail or type(api.CanViewBank) == "function" and api.CanViewBank(kinds.Account) == true
+end
+
 --- Why there is only the window of the game.
 ---@return string? reason @ for the player
 function Bank:GetObstacle()
