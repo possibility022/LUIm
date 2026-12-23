@@ -66,8 +66,15 @@ Looked up on 2026-12-23:
   be copied into LUIm; requiring the addon is the only way to use them.
 - `LibSharedMedia-3.0`, which LUIm carries already, is only the library through which addons share media. It has no `Flat`.
 
-**Open, ask the owner:** `Flat` is a single gray, which `tools/textures.lua` can draw. Is the requirement still wanted then? It would be
-one more addon that every player of LUIm needs, for a picture of one color.
+**Decided by the owner (2026-12-23):** LUIm does not require SharedMedia. Its own flat bar has to look exactly as `Flat` does.
+
+How to get exactly that:
+
+- `Flat` is 32 x 32 points, every one of them gray 143, 143, 143 and fully opaque. In `tools/textures.lua` write `flat.tga` and
+  `flatlower.tga` as that one value, 143 / 255: no gradient, no grain, no darker foot. Nothing is taken from the file of SharedMedia.
+- The same color on every point, stretched and tinted by the game, gives the same picture as `Flat`.
+- Check in `tests/` that every point of both files is 143 and opaque. The bars have to use these textures where `Flat` was in the owner's
+  profile.
 
 ## Copying textures or fonts of LUI
 
