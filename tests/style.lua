@@ -64,6 +64,21 @@ backdrop:SetFillColor(0, 0, 1, 0)
 Check(backdrop.pieces[8].color[1] == 1 and backdrop.pieces[8].color[4] == 0.7, "the shadow can have any color")
 Check(backdrop.fill.color[3] == 1 and backdrop.fill.color[4] == 0, "the fill too")
 
+-- ##### Panel ########################################################################################################
+do
+	local parent = env.CreateFrame("Frame", nil, env.UIParent)
+	parent:SetFrameLevel(5)
+	local panel = LUIm:CreatePanel(parent)
+	panel:SetSize(200, 100)
+	panel:SetPoint("BOTTOMLEFT", env.UIParent, "BOTTOMLEFT", 100, 100)
+	Check(panel:GetFrameLevel() == 4 and panel.backdrop:GetFrameLevel() == 4, "a panel is behind its parent")
+	Check(panel.backdrop.fill.color[4] == 0.3 and panel.backdrop.pieces[8].color[4] == 0.3, "its shadow is as faint as the surface")
+	Check(Is(panel.backdrop.fill, 101, 101, 198, 98) and Is(panel.backdrop.pieces[3], 96, 96, 5, 5), "which ends where the shadow begins, so nothing is darker")
+	panel:SetOpacity(0.6)
+	Check(panel.backdrop.fill.color[4] == 0.6 and panel.backdrop.pieces[1].color[4] == 0.6, "both follow the setting")
+	Check(LUIm:CreatePanel(env.UIParent, 1):GetFrameLevel() >= 0, "it never goes below the lowest level")
+end
+
 -- ##### Neon #########################################################################################################
 do
 	local file = assert(io.open("media/borders/neoncorner.tga", "rb"))
