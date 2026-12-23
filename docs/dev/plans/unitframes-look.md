@@ -52,6 +52,23 @@ Looked up on 2026-12-23 on the owner's computer and in the history of `FireSiku/
   before 2012 is not in Git. No other license was found, and no proof of who drew them either.
 - SharedMedia has a `Minimalist.tga` too, with other content.
 
+## The flat bar, and addons that LUIm requires
+
+**Decided by the owner (2026-12-23):** the flat texture becomes one even color, like `Flat`. If it comes from a shared package of media,
+LUIm may simply require that addon.
+
+Looked up on 2026-12-23:
+
+- In the TOC: `## Dependencies: SharedMedia`. The game then does not load LUIm without that addon (`## OptionalDeps` only sets the order).
+- In `.pkgmeta`: `required-dependencies:` with `- sharedmedia`. The wiki of the BigWigs packager says it shows on CurseForge. That the apps
+  then install the addon by themselves is common, but no page read for this says so. Nothing was found about Wago and WoWInterface.
+- SharedMedia on CurseForge: by Elkano, **All Rights Reserved**, made for Retail and Forever, updated in October 2026. So its files may not
+  be copied into LUIm; requiring the addon is the only way to use them.
+- `LibSharedMedia-3.0`, which LUIm carries already, is only the library through which addons share media. It has no `Flat`.
+
+**Open, ask the owner:** `Flat` is a single gray, which `tools/textures.lua` can draw. Is the requirement still wanted then? It would be
+one more addon that every player of LUIm needs, for a picture of one color.
+
 ## Copying textures or fonts of LUI
 
 The owner asked whether files of LUI may be copied and changed so little that nobody sees it, so that LUIm has the rights to them.
