@@ -450,6 +450,8 @@ function Vendor:OpenWindow()
 	if not Bags.open then
 		Bags:SetOpen(true)
 		self.visit.bags = Bags.open
+	else
+		Bags:ShowOwn()
 	end
 end
 

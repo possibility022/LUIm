@@ -146,9 +146,9 @@ local owners = {} -- button -> item
 local function GetParent(window, bag)
 	local parent = parents[bag]
 	if not parent then
-		parent = CreateFrame("Frame", nil, window.content)
+		parent = CreateFrame("Frame", nil, window.main.content)
 		parent:SetID(bag)
-		parent:SetAllPoints(window.content)
+		parent:SetAllPoints(window.main.content)
 		parents[bag] = parent
 	end
 	return parent
@@ -165,7 +165,7 @@ function Bags.CreateButton(window, item)
 	button:SetID(item.slot)
 	button:Hide()
 	button:HookScript("OnLeave", function() window:CheckMouse() end)
-	if window.scroll then button:EnableMouseWheel(false) end -- the wheel is for what is behind it
+	if window.main.scroll then button:EnableMouseWheel(false) end -- the wheel is for what is behind it
 	buttons[item.key], owners[button] = button, item
 	return true
 end

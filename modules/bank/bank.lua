@@ -315,6 +315,25 @@ function Bank:Dismiss()
 	self:SetOpen(false)
 end
 
+--- The player looks for this bank in the bags. If it is open, bring the window with it to the front, also one that was closed during this visit.
+---@param kind number @ see Enum.BankType
+---@param search string @ what is searched for in the bags
+---@return boolean there
+function Bank:ComeForward(kind, search)
+	if not self.kind or self.kind ~= kind then return false end
+	self.dismissed, self.tab = nil, nil -- the search is for all of it
+	self:SetOpen(true)
+	if not self.open then return false end
+	if self.window.input:GetText() ~= search then
+		self.window.input:SetValue(search, true)
+		self.window:Search(search)
+	else
+		self:Refresh(true)
+	end
+	self.window.frame:Raise()
+	return true
+end
+
 -- ####################################################################################################################
 -- ##### Module #######################################################################################################
 -- ####################################################################################################################

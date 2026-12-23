@@ -2,6 +2,8 @@
 --- items.lua reads what is in a place, prices.lua what it is worth, groups.lua sorts, buttons.lua has the buttons, window.lua the window,
 --- favorites.lua has the items the player has marked, game.lua follows the bags of the game, lists.lua and options.lua are for the settings.
 ---
+--- The same window also shows what is only remembered about the bank and the other characters, see places.lua, and searches all of it, see elsewhere.lua.
+---
 --- Sorting is only how the items are shown. LUIm never moves, uses or sells one: every click on an item is handled by the game's own button, and
 --- the button that tidies the real bags calls the function of the game for that.
 ---
@@ -22,6 +24,11 @@ local C_Timer, CreateFrame, InCombatLockdown, ipairs, issecretvalue, pairs, type
 ---@field window LUImItemWindow? @ made when the bags of the game are taken
 ---@field taken boolean? @ the bags of the game are hidden, and LUIm shows its own
 ---@field open boolean?
+---@field owner string @ whose items are shown, see places.lua
+---@field place "bags"|"worn"|"bank"
+---@field lit (number|string)? @ an item that was chosen in the list of what was found
+---@field reveal boolean? @ it has to be brought into sight
+---@field unfolded boolean? @ the player has unfolded that list, or folded it; without a choice the settings count
 ---@field items LUImItem[] @ every place of the bags, also the empty ones
 local Bags = LUIm:NewModule("Bags", {
 	title = L["Bags"], desc = L["All bags in one window, sorted into groups, with a search and the prices of the auction house."],
@@ -31,6 +38,8 @@ local Bags = LUIm:NewModule("Bags", {
 		groups = {favorite = false, new = true, quest = true, equipment = true, use = true, crafting = true},
 		groupOrder = {"new", "quest", "equipment", "use", "crafting", "rest", "keys", "junk", "free"},
 		junk = true, free = "one", folded = {}, favorites = {}, -- id of the item -> true
+		-- The search beyond what is shown: what it looks through, whether it counts "items" or "places", and whether the list unfolds by "click" or "auto".
+		searchElsewhere = true, searchOthers = true, searchBanks = true, searchWorn = true, searchCount = "items", searchUnfold = "click",
 		point = "BOTTOMRIGHT", x = -20, y = 90, locked = false,
 	}},
 	options = function(self) return self:CreateSections() end,
@@ -109,11 +118,17 @@ end
 function Bags:Refresh(anew)
 	if not self.open then return end
 	if IsBlocked() then return LUIm:RunOutOfCombat(self.Refresh, self, true) end
+	if anew then self:DrawLine() end
+	if not self:IsOwn() then return self:DrawPlace() end
+	self:LeavePlace()
 	local window = self.window
 	local free, total = ReadAll()
 	local sections = self.Arrange(self.items, self.db.profile)
+	self:UnfoldLit(sections)
 	if anew or not window:IsHeld() then window:Draw(sections) else window:Keep(sections) end
+	self:LightUp(sections)
 	window:SetStatus(L["%d of %d free"]:format(free, total))
+	window:FitTitle()
 	self:UpdateMoney()
 end
 
@@ -124,9 +139,9 @@ local function Run()
 	Bags:Refresh()
 end
 
--- Looting and selling change many places at once: they are drawn together, in the next picture.
+-- Looting and selling change many places at once: they are drawn together, in the next picture. While something else is shown they only stay dirty.
 local function Queue()
-	if queued or not Bags.open then return end
+	if queued or not Bags.open or not Bags:IsOwn() then return end
 	queued = true
 	C_Timer.After(0, Run)
 end
@@ -138,13 +153,23 @@ function Bags:QueueAll()
 end
 
 function Bags:UpdateMoney()
+	if not self:IsOwn() then return end
 	local money = _G.GetMoney()
 	if not issecretvalue(money) then self.window:SetInfo(LUIm.WriteMoney(money)) end
+	self:PlaceMore()
 end
 
 -- ####################################################################################################################
 -- ##### Events #######################################################################################################
 -- ####################################################################################################################
+
+-- An item of the bags the game did not know when it was read.
+local function IsMissing(id)
+	for _, item in ipairs(Bags.items) do
+		if item.id == id and item.link and not item.loaded then return true end
+	end
+	return false
+end
 
 -- Only while the window is open.
 local EVENTS = {
@@ -157,10 +182,17 @@ local EVENTS = {
 	ITEM_LOCK_CHANGED = function(self, bag, slot)
 		if slot then self:UpdateLock(bag, slot) end -- without it the place is one on the body
 	end,
-	GET_ITEM_INFO_RECEIVED = function(self, id, success)
-		if success and self:IsAwaited(id) then self:QueueAll() end
-	end,
 	PLAYER_MONEY = Bags.UpdateMoney,
+}
+
+-- These also while the bags of the game are not LUIm's, and everything in the window is remembered.
+local SHARED_EVENTS = {
+	GET_ITEM_INFO_RECEIVED = function(self, id, success)
+		if not success then return end
+		-- Remembered items are asked for in the same way, by the thousand: the bags are only read again for one of their own.
+		if self:IsAwaited(id) and self.taken and IsMissing(id) then self:QueueAll() end
+		self:OnSavedLoaded(id)
+	end,
 	UI_SCALE_CHANGED = function(self) self:Refresh(true) end,
 	DISPLAY_SIZE_CHANGED = function(self) self:Refresh(true) end,
 }
@@ -171,8 +203,10 @@ local listener
 local function Listen()
 	if not listener then
 		listener = CreateFrame("Frame")
-		listener:SetScript("OnEvent", function(_, event, ...) EVENTS[event](Bags, ...) end)
+		listener:SetScript("OnEvent", function(_, event, ...) (EVENTS[event] or SHARED_EVENTS[event])(Bags, ...) end)
 	end
+	for event in pairs(SHARED_EVENTS) do listener:RegisterEvent(event) end
+	if not Bags.taken then return end
 	for event in pairs(EVENTS) do listener:RegisterEvent(event) end
 end
 
@@ -196,7 +230,7 @@ local function PlayBagSound(name)
 	if sounds and sounds[name] then _G.PlaySound(sounds[name]) end
 end
 
---- Open or close the window. Both are called by game.lua, which follows the bags of the game.
+--- Open or close the window. Both are called by game.lua, which follows the bags of the game, and by Bags:Find for the command. It opens with the own bags.
 ---@param open boolean
 function Bags:SetOpen(open)
 	if not self.window or open == (self.open or false) then return end
@@ -206,8 +240,11 @@ function Bags:SetOpen(open)
 	end
 	if open then
 		self.open = true
-		if not InCombatLockdown() then self.PrepareButtons() end
+		self:ResetPlace()
+		self:AskAgain()
+		if self.taken and not InCombatLockdown() then self.PrepareButtons() end
 		Listen()
+		self:FollowPlaces(true)
 		for _, bag in ipairs(self.GetCarried()) do dirty[bag] = true end
 		self:ForgetMissingPrices()
 		self.window:Show()
@@ -217,9 +254,15 @@ function Bags:SetOpen(open)
 		self.window:Hide()
 		self.open = nil
 		listener:UnregisterAllEvents()
+		self:FollowPlaces(false)
 		self:ForgetNew()
 		PlayBagSound("IG_BACKPACK_CLOSE")
 	end
+end
+
+--- Close the window, also where the bags of the game are not LUIm's.
+function Bags:Close()
+	if self.taken then self:CloseGame() else self:SetOpen(false) end
 end
 
 --- A bag was put on, taken off or changed for another one.
@@ -265,23 +308,24 @@ local function CreateWindow()
 	local window = Bags.CreateWindow({
 		name = "LUImBags", title = L["Bags"],
 		getSettings = function() return Bags.db.profile end,
-		close = function() Bags:CloseGame() end,
+		close = function() Bags:Close() end,
 		change = function() Bags:Refresh(true) end,
+		search = function() Bags:OnSearch() end,
 	})
 	Bags.AddOrderTool(window, Bags)
 	if type(_G.C_Container.SortBags) == "function" then
 		window:AddTool({
 			icon = function() return "tidy" end, title = L["Tidy the bags"],
 			text = L["The game sorts the real bags: it moves the items to other places and puts stacks together."],
+			hidden = function() return not Bags:IsOwn() end, -- nothing is moved that cannot be seen
 			onClick = function() _G.C_Container.SortBags() end,
 		})
 	end
 	Bags.AddMarkTool(window)
-	LUIm:GetModule("Storage"):AddTool(window)
 	return window
 end
 
---- The window with all its buttons, made once. Outside of combat only.
+--- The window, made once. The buttons of the game come later, see Bags.PrepareButtons.
 function Bags:PrepareWindow()
 	if not self.window then self.window = CreateWindow() end
 end
@@ -295,13 +339,12 @@ function Bags:Update()
 	if self.window then
 		self.window:Paint()
 		self:Refresh(true)
+		self:CountElsewhere()
 	end
 end
 
 function Bags:OnEnable()
 	if not self:HasBags() then return end
-	LUIm.RegisterCallback(self, "ColorsChanged", "Update")
-	LUIm.RegisterCallback(self, "FavoritesChanged", function() self:Refresh() end)
 	self:RegisterEvent("ADDON_LOADED", "OnAddonLoaded")
 	self:RegisterEvent("BAG_CONTAINER_UPDATE", "OnBagsChanged")
 	self:WatchPrices()

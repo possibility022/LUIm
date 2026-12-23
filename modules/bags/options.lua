@@ -83,6 +83,21 @@ function Bags.CreatePositionSection(module)
 	}}
 end
 
+-- What the search finds beyond the shown place, see elsewhere.lua.
+local function CreateSearchSection(self)
+	local function IsOff() return not self:HasPlaces() or not self.db.profile.searchElsewhere end
+	return {title = L["Search"], note = L["The number beside the search says how much there is elsewhere, and a click on it where. It comes from what the module \"All Items\" remembers."], rows = {
+		Row(self, "toggle", L["Search elsewhere"], "searchElsewhere", {desc = L["Beyond what the window shows."], disabled = function() return not self:HasPlaces() end}),
+		Row(self, "toggle", L["Other characters"], "searchOthers", {disabled = IsOff}),
+		Row(self, "toggle", L["Banks"], "searchBanks", {disabled = IsOff}),
+		Row(self, "toggle", L["Worn items"], "searchWorn", {disabled = IsOff}),
+		Row(self, "dropdown", L["The number counts"], "searchCount", {items = {{value = "items", text = L["Items"]}, {value = "places", text = L["Places"]}},
+			desc = L["Items: with their stacks added up. Places: the bags, the bank and what is worn of a character are one each."], disabled = IsOff}),
+		Row(self, "dropdown", L["The list unfolds"], "searchUnfold", {items = {{value = "click", text = L["By a click"]}, {value = "auto", text = L["By itself"]}},
+			desc = L["By itself: when there is nothing in what the window shows."], disabled = IsOff}),
+	}}
+end
+
 function Bags:CreateSections()
 	local order = self.CreateOrderSection(self, L["Only how the items are shown. They stay in their places in the bags."])
 	order.rows[#order.rows + 1] = Row(self, "toggle", L["Value in the tooltip"], "tooltip", {desc = L["What an item of the bags or the bank is worth, and where that is known from."]})
@@ -94,6 +109,7 @@ function Bags:CreateSections()
 		self.CreateObstacleSection(self),
 		self.CreateWindowSection(self, L["Rows get longer by themselves when the window would not fit on the screen."]),
 		order,
+		CreateSearchSection(self),
 		self.CreatePositionSection(self),
 	}
 end

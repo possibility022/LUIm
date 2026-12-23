@@ -94,8 +94,9 @@ modules\vendor\options.lua
 modules\storage\storage.lua
 modules\storage\reader.lua
 modules\storage\tooltip.lua
-modules\storage\window.lua
 modules\storage\options.lua
+modules\bags\places.lua
+modules\bags\elsewhere.lua
 
 ### Installer ###
 installer\installer.lua

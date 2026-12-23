@@ -484,6 +484,19 @@ do
 	Check(bars[1].entries[1] == "future" and bars[2].entries[1] == "other" and #bars == 3, "unknown entries are kept")
 	Check(dock.bars[2]:IsShown() == false and List(dock, 3) == "instances", "but not shown")
 
+	-- "All Items" had an entry once. Saved arrangements with it still work, also where it was alone on a bar.
+	do
+		local old = {bars = {{entries = {"bags", "storage", "durability"}}, {entries = {"storage"}, point = "LEFT", x = 0, y = 0}, {entries = {"gold"}, point = "RIGHT", x = 0, y = 0}}, off = {}}
+		local oldGame, oldDock = StartWith({arrangement = old})
+		Check(List(oldDock, 1):find("^bags durability") and List(oldDock, 3):find("^gold"), "the others stay where they were: " .. List(oldDock, 1) .. ", " .. List(oldDock, 3))
+		Check(not oldDock.bars[2]:IsShown(), "a bar with nothing else is not shown")
+		oldDock:SetArranging(true)
+		oldDock:MoveEntry("gold", 1)
+		oldDock:SetArranging(false)
+		Check(old.bars[1].entries[2] == "storage" and #oldDock.db.profile.arrangement.bars == 3, "and nothing of the arrangement is lost")
+		Check(#oldGame.ui.errors == 0, "no errors: " .. tostring(oldGame.ui.errors[1]))
+	end
+
 	-- An entry that opens a panel: only an icon, at the right end of the dock.
 	dock:MoveEntry("gold", "off")
 	local panel = dock.entryCells.panel

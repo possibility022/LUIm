@@ -3,6 +3,9 @@
 ---
 --- It is dragged by every empty place: the frame itself is the handle. So nothing that only lies there may take clicks, see LetClicksThrough, and what
 --- is there to be clicked lies above the frame.
+---
+--- A window can have more than one area for items, of which one is shown, see Window:UseArea. The window of the bags has its second one for items that are
+--- only remembered, so that they never come near the buttons of the game.
 
 -- ####################################################################################################################
 -- ##### Setup and Locals #############################################################################################
@@ -25,15 +28,28 @@ local ABOVE = 10 -- levels of the buttons above the window. On the same level as
 local MARGIN = 10 -- what stays free of the screen above and below
 local BAR, EDGE = 16, 3 -- of a window that scrolls: the bar at the right, and the shadow of the icons, which the area would cut off
 
----@class LUImItemWindow
----@field frame Frame
+---@class LUImItemArea
 ---@field content Frame @ the buttons are in it
----@field view Frame @ the part of the content that can be seen, which is all of it in a window that does not scroll
+---@field view Frame @ the part of the content that can be seen, which is all of it in an area that does not scroll
 ---@field scroll table? @ see UI:CreateScroll
+---@field edge number @ room around the content for the shadow of the icons
+---@field bar number @ what an area that scrolls adds to the width for its bar; without it the bar is in the space at the edge of the window
+---@field size {columns: number, height: number}? @ always that large, instead of what the settings say
+---@field columns number @ as it was drawn last
+---@field height number @ of all items, as they were drawn last
+---@field wanted number @ the columns of the settings at that time
+---@field step number @ from one icon to the next at that time
+---@field headers Button[]
+---@field shown table<Button, boolean>
+
+---@class LUImItemWindow : LUImItemArea @ what is in the shown area is in the window too
+---@field frame Frame
+---@field main LUImItemArea @ the buttons of the game are in this one
+---@field area LUImItemArea @ the shown one
+---@field areas LUImItemArea[]
 ---@field strip number @ how much room there is between the title and the items
 ---@field info table @ see Bags.CreateWindow
 ---@field sections LUImItemSection[]
----@field shown table<Button, boolean>
 ---@field search string
 ---@field marking boolean? @ a click marks favorites, see favorites.lua
 ---@field late boolean? @ something changed under the mouse, and waits to be arranged
@@ -60,14 +76,13 @@ local function PaintTool(tool, hovered)
 end
 
 --- Add a button at the top right, to the left of those before it.
----@param info table @ {icon, title, text?, active?, onClick}; all but the last may be functions. An active one is lit. `icon` is a file of media/icons
+---@param info table @ {icon, title, text?, active?, hidden?, onClick}; all but the last may be functions. An active one is lit. `icon` is a file of media/icons
 ---@return Button
 function Window:AddTool(info)
 	local tool = CreateFrame("Button", nil, self.frame)
 	tool.info = info
 	tool:SetSize(TOOL, TOOL)
 	tool:SetFrameLevel(self.frame:GetFrameLevel() + ABOVE)
-	tool:SetPoint("TOPRIGHT", self.frame, "TOPRIGHT", -PAD - #self.tools * (TOOL + 4), -PAD)
 	tool.icon = tool:CreateTexture(nil, "ARTWORK")
 	tool.icon:SetSize(TOOL - 4, TOOL - 4)
 	tool.icon:SetPoint("CENTER", tool, "CENTER", 0, 0)
@@ -88,7 +103,23 @@ function Window:AddTool(info)
 	end)
 	self.tools[#self.tools + 1] = tool
 	PaintTool(tool)
+	self:PlaceTools()
 	return tool
+end
+
+--- Show the buttons that are wanted now, without gaps.
+function Window:PlaceTools()
+	local count = 0
+	for _, tool in ipairs(self.tools) do
+		local hidden = Value(tool.info.hidden) or false
+		if tool.info.hidden then tool:SetShown(not hidden) end
+		if not hidden then
+			tool:ClearAllPoints()
+			tool:SetPoint("TOPRIGHT", self.frame, "TOPRIGHT", -PAD - count * (TOOL + 4), -PAD)
+			count = count + 1
+		end
+	end
+	self.toolWidth = count * (TOOL + 4)
 end
 
 -- ####################################################################################################################
@@ -200,8 +231,9 @@ function Window:Draw(sections, own)
 	for i, section in ipairs(sections) do PrepareHeader(self, i, section, settings) end
 	for i = #sections + 1, #self.headers do self.headers[i]:Hide() end
 
-	-- What does not fit on the screen gets longer rows, or can be scrolled in a window that is made for that.
-	local columns, edge = settings.columns, self.edge
+	-- What does not fit on the screen gets longer rows, or can be scrolled in an area that is made for that.
+	local size = self.area.size
+	local columns, edge = size and size.columns or settings.columns, self.edge
 	local most = max(columns, floor((UIParent:GetWidth() - 2 * (MARGIN + PAD) + settings.space) / step))
 	local around = 2 * PAD + TITLE + FOOT + self.strip + edge
 	local room = UIParent:GetHeight() - 2 * MARGIN - around
@@ -211,10 +243,11 @@ function Window:Draw(sections, own)
 		height = LayOut(self.headers, sections, columns, settings)
 	end
 	local width = columns * step - settings.space
-	self.columns = columns
+	local area = self.area
+	self.columns, area.columns, area.height, area.wanted, area.step = columns, columns, height, settings.columns, step
 	if self.scroll then
 		if #sections == 0 then height = own or 2 * step end -- room to say why
-		self.frame:SetSize(width + 2 * PAD + BAR, min(height, room, settings.height) + around)
+		self.frame:SetSize(width + 2 * PAD + self.bar, min(size and size.height or min(height, settings.height), room) + around)
 		self.scroll:SetContentHeight(height + 2 * edge)
 	else
 		self.frame:SetSize(width + 2 * PAD, height + around)
@@ -274,10 +307,6 @@ function Window:Keep(sections)
 	Bags.PlaceMarks(self)
 end
 
---- How wide the buttons at the top right are, with the room to their left.
----@return number
-function Window:GetToolWidth() return #self.tools * (TOOL + 4) end
-
 --- Whether everything has to keep its place now. Over the title and the search there is nothing to hit by mistake.
 function Window:IsHeld() return self.sections ~= nil and self.view:IsMouseOver() end
 
@@ -290,6 +319,11 @@ end
 function Window:Search(text)
 	self.search = UI:Fold(text)
 	if self.info.search then return self.info.search() end
+	self:PaintMatches()
+end
+
+--- Darken what is not searched for.
+function Window:PaintMatches()
 	for button in pairs(self.shown) do Bags.PaintMatch(button, Bags.Matches(Bags.GetItemOf(button), self.search)) end
 end
 
@@ -330,14 +364,59 @@ local function LetClicksThrough(window, area)
 	area:SetMouseMotionEnabled(true)
 end
 
+-- ####################################################################################################################
+-- ##### Areas ########################################################################################################
+-- ####################################################################################################################
+
+local function PlaceArea(window, area)
+	area.view:ClearAllPoints()
+	area.view:SetPoint("TOPLEFT", window.frame, "TOPLEFT", PAD - area.edge, -PAD - TITLE - window.strip + area.edge)
+	area.view:SetPoint("BOTTOMRIGHT", window.frame, "BOTTOMRIGHT", (area.scroll and area.bar == 0) and 0 or -PAD, PAD + FOOT)
+end
+
+--- Make an area for items. It is hidden until `UseArea`.
+---@param scrolls boolean? @ too many items are scrolled instead of longer rows
+---@param bar number? @ see LUImItemArea
+---@return LUImItemArea
+function Window:CreateArea(scrolls, bar)
+	local area = {headers = {}, shown = {}, edge = scrolls and EDGE or 0, bar = bar or 0}
+	if scrolls then
+		area.scroll = UI:CreateScroll(self.frame)
+		area.view, area.content = area.scroll.frame, area.scroll.child
+	else
+		area.content = CreateFrame("Frame", nil, self.frame)
+		area.view = area.content
+	end
+	LetClicksThrough(self, area.view)
+	self.areas[#self.areas + 1] = area
+	PlaceArea(self, area)
+	area.view:Hide()
+	return area
+end
+
+--- Show another area. Its items have to be drawn anew. What is in the other one is hidden with it: nothing is done to the buttons themselves, as when the
+--- window closes.
+---@param area LUImItemArea
+function Window:UseArea(area)
+	if area == self.area then return end
+	if self.area then
+		self.area.shown = self.shown
+		self.area.view:Hide()
+	end
+	self.area = area
+	self.view, self.content, self.scroll, self.edge, self.bar = area.view, area.content, area.scroll, area.edge, area.bar
+	self.headers, self.shown = area.headers, area.shown
+	self.sections, self.late = nil, nil
+	area.view:Show()
+	self:PlaceTools()
+end
+
 --- Make room between the title and the items. It counts from the next `Draw` on.
 ---@param height number
 function Window:SetStrip(height)
 	if self.strip == height then return end
 	self.strip = height
-	self.view:ClearAllPoints()
-	self.view:SetPoint("TOPLEFT", self.frame, "TOPLEFT", PAD - self.edge, -PAD - TITLE - height + self.edge)
-	self.view:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", -PAD, PAD + FOOT)
+	for _, area in ipairs(self.areas) do PlaceArea(self, area) end
 end
 
 --- Colors and what depends on the settings only.
@@ -353,10 +432,23 @@ function Window:Paint()
 	LUIm.SetFont(self.title, settings.fontSize + 2)
 	LUIm.SetFont(self.status, settings.fontSize)
 	LUIm.SetFont(self.money, settings.fontSize)
+	self:PlaceTools()
 end
 
 function Window:SetStatus(text) self.status:SetText(text) end
 function Window:SetInfo(text) self.money:SetText(text) end
+
+--- Leave the title out while it does not fit beside the status and the buttons, and then the status too.
+function Window:FitTitle()
+	local title, status = self.title, self.status
+	local room = self.frame:GetWidth() - 2 * PAD - self.toolWidth
+	local first, second = title:GetStringWidth(), status:GetStringWidth()
+	local both = first + (second > 0 and second + 10 or 0) <= room
+	title:SetShown(both)
+	status:SetShown(both or second <= room)
+	status:ClearAllPoints()
+	if both then status:SetPoint("LEFT", title, "RIGHT", 10, 0) else status:SetPoint("LEFT", title, "LEFT", 0, 0) end
+end
 
 function Window:Show()
 	self:Paint()
@@ -375,7 +467,7 @@ end
 ---@return LUImItemWindow
 function Bags.CreateWindow(info)
 	local frame = CreateFrame("Frame", info.name, UIParent)
-	local window = setmetatable({frame = frame, info = info, tools = {}, headers = {}, shown = {}, lines = {}, search = ""}, Window)
+	local window = setmetatable({frame = frame, info = info, tools = {}, areas = {}, lines = {}, strip = 0, search = ""}, Window)
 	frame:Hide()
 	frame:SetFrameStrata("MEDIUM") -- as the bags of the game
 	frame:SetToplevel(true)
@@ -402,16 +494,8 @@ function Bags.CreateWindow(info)
 	window.money:SetJustifyH("RIGHT")
 	window.money:SetTextColor(0.9, 0.9, 0.9)
 
-	window.edge = info.scroll and EDGE or 0
-	if info.scroll then
-		window.scroll = UI:CreateScroll(frame)
-		window.view, window.content = window.scroll.frame, window.scroll.child
-	else
-		window.content = CreateFrame("Frame", nil, frame)
-		window.view = window.content
-	end
-	LetClicksThrough(window, window.view)
-	window:SetStrip(0)
+	window.main = window:CreateArea(info.scroll, info.scroll and BAR)
+	window:UseArea(window.main)
 
 	window.input = UI:CreateInput(frame, {
 		help = L["Search"], icon = "search", maxLetters = 40,
