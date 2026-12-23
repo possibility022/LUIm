@@ -1,6 +1,9 @@
 # Plan: a switch for the threat meter in the dock
 
-**Status (2026-12-22): planned, no code is written.** The owner wants the switch, only when such an addon is there, and for now only for
+**Status (2026-12-23): started on the branch `feature/threat`, not merged.** The files of neither addon have been read: CurseForge
+asks a person to confirm the download. Written so far: the switch, for Omen only and after the names of its older versions (`Omen:Toggle`,
+`OmenAnchor`; without both there is no switch). Before a merge: read both addons, check those names and that `Toggle` changes nothing
+else, add Forever Meter, then the choice for both at once on the settings page. The owner wants the switch, only when such an addon is there, and for now only for
 addons that run in both clients: **Omen 3 - Reforged** and **Forever Meter**. The rest is proposed. Do not start before the owner says so.
 
 ## Goal

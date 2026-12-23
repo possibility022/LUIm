@@ -136,3 +136,49 @@ Dock.features[#Dock.features + 1] = {
 		if unitFrames and unitFrames.groupsHidden then SetGroupsShown(true) end
 	end,
 }
+
+-- ####################################################################################################################
+-- ##### Threat Meter #################################################################################################
+-- ####################################################################################################################
+
+-- LUIm measures no threat: the switch shows and hides the window of an addon, only through what that addon offers itself.
+-- The names of Omen are those of its older versions. Without both of them there is no switch.
+local hiddenByDock = false
+local followed = {} -- the windows whose OnShow and OnHide are hooked
+
+-- The addon and its window, or nil.
+local function GetThreatMeter()
+	local omen, window = _G.Omen, _G.OmenAnchor
+	if type(omen) ~= "table" or type(omen.Toggle) ~= "function" or not window then return nil end
+	-- A protected window could not follow the switch in combat.
+	if window:IsProtected() then return nil end
+	if not followed[window] then
+		followed[window] = true
+		-- The addon shows and hides it by itself too; the switch follows.
+		local function Follow() if Dock.enabled and Dock.shown then Dock:Paint() end end
+		window:HookScript("OnShow", Follow)
+		window:HookScript("OnHide", Follow)
+	end
+	return omen, window
+end
+
+local function SetThreatShown(shown)
+	local omen = GetThreatMeter()
+	if not omen then return end
+	hiddenByDock = not shown
+	LUIm.Call(omen.Toggle, omen, shown)
+end
+
+Dock.features[#Dock.features + 1] = {
+	id = "threat", title = L["Threat"], icon = "threat",
+	desc = L["Shows or hides the window of your threat meter."],
+	available = function() return GetThreatMeter() ~= nil end,
+	isOn = function()
+		local _, window = GetThreatMeter()
+		return window ~= nil and window:IsShown() and true or false
+	end,
+	set = SetThreatShown,
+	restore = function()
+		if hiddenByDock then SetThreatShown(true) end
+	end,
+}

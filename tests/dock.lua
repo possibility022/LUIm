@@ -617,6 +617,63 @@ do
 	Check(Switch(dock, "damage"):IsShown(), "there when it does")
 end
 
+-- ##### Threat meter #################################################################################################
+-- A stand-in for Omen with what LUIm calls: the names of its older versions.
+local function StartWithOmen(change)
+	local game = Load()
+	Client(game, {})
+	local env = game.env
+	local window = env.CreateFrame("Frame", "OmenAnchor", env.UIParent)
+	local omen = {calls = 0}
+	function omen:Toggle(shown)
+		self.calls = self.calls + 1
+		if shown then window:Show() else window:Hide() end
+	end
+	env.Omen, env.OmenAnchor = omen, window
+	if change then change(env, window, omen) end
+	game.Login()
+	game.ui.Update(0)
+	return game, game.LUIm:GetModule("Dock"), window, omen
+end
+do
+	local game, dock, window, omen = StartWithOmen()
+	local threat = Switch(dock, "threat")
+	Check(threat and threat:IsShown() and threat.on, "a switch for the threat meter that is there")
+	Check(#dock.shown == 4, "the fourth one")
+	CheckGeometry(dock, #dock.menu, 4, "four switches")
+	Check(omen.calls == 0, "nothing is changed at the login")
+	Press(game, dock, "threat")
+	Check(not window:IsShown() and not threat.on, "it hides the window")
+	Press(game, dock, "threat")
+	Check(window:IsShown() and threat.on, "and shows it again")
+	window:Hide()
+	Check(not threat.on, "it follows the window when the addon hides it")
+	window:Show()
+	Check(threat.on, "and when the addon shows it")
+	StartCombat(game)
+	Press(game, dock, "threat")
+	Check(not window:IsShown() and not threat.on, "also in combat")
+	EndCombat(game)
+	dock:SetEnabled(false)
+	Check(window:IsShown(), "without the dock the window it hid comes back")
+	window:Hide()
+	window:Show() -- the hooks stay while the module is off
+	Check(#game.ui.errors == 0, game.ui.errors[1])
+end
+do
+	local game, dock, window, omen = StartWithOmen(function(_, window) window:Hide() end)
+	dock:SetEnabled(false)
+	Check(not window:IsShown() and omen.calls == 0, "a window the player closed stays closed")
+end
+do
+	local _, dock = StartWithOmen(function(_, window) window.protected = true end)
+	Check(not Switch(dock, "threat"), "no switch for a protected window")
+end
+do
+	local _, dock = StartWithOmen(function(_, _, omen) omen.Toggle = false end)
+	Check(not Switch(dock, "threat"), "no switch for an addon without the function")
+end
+
 -- ##### Textures #####################################################################################################
 do
 	local LUIm = Start().LUIm
