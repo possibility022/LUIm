@@ -33,6 +33,25 @@ arrangement of "Compact". The owner makes no screenshot of LUIm for now.
 The owner still has these settings and says to take them from there: `SavedVariables/LUI.lua` of the account in the client of Forever.
 "Textures" means how they look; for files of LUI see below.
 
+## Where the files of the owner's look come from
+
+Looked up on 2026-12-23 on the owner's computer and in the history of `FireSiku/LUI` on GitHub.
+
+| Used in the profile `Foreverv1` | File | Comes from |
+|---|---|---|
+| Bars, `Flat` | `SharedMedia/statusbar/Flat.tga` | the addon SharedMedia (by Elkano), not LUI; it has no license file |
+| Some bars, `LUI_Minimalist` | `LUI/media/statusbars/Minimalist.tga` | LUI |
+| Shadow around the frames, `glow` (default) | `LUI/media/borders/glow.tga` | LUI |
+| Font, Prototype (default) | `LUI/media/fonts` | already in LUIm, with its own terms |
+
+- `Flat` is one single gray (143 of 255) on 32 x 32 points. There is nothing in it to copy. It darkens every color to 56 %.
+- `LUIm Flat` (`tools/textures.lua`) has the same brightness on average, but a gradient and a grain, which `Flat` has not. That is one
+  visible difference.
+- `glow.tga`, `Minimalist.tga` and the gradient are in the history of LUI since its first commit there (2012-09-06, "3.7.2"), which
+  already has the text of the GPL v3. Until 2024-01-29 they lay under `media/textures/`. Nobody is named as their author, and what was
+  before 2012 is not in Git. No other license was found, and no proof of who drew them either.
+- SharedMedia has a `Minimalist.tga` too, with other content.
+
 ## Copying textures or fonts of LUI
 
 The owner asked whether files of LUI may be copied and changed so little that nobody sees it, so that LUIm has the rights to them.
