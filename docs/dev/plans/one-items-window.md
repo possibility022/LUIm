@@ -1,6 +1,6 @@
 # Plan: one window for all items
 
-**Status (2026-12-23): decided by the owner, not started.** Comes after [bags-dock-fixes.md](bags-dock-fixes.md) and before the [bank window](bank-window.md). Details marked "proposed" are approved.
+**Status (2026-12-23): written, checked offline and in the simulator, not in the game.** Came after [bags-dock-fixes.md](bags-dock-fixes.md) and before the [bank window](bank-window.md). What was "proposed" was approved. See "As it was built" at the end.
 
 ## Goal
 
@@ -39,3 +39,21 @@ that stays**. What the second window can do goes into it and is not lost.
 - The key, with the bags last left on another character: the own bags are shown.
 - Using, equipping, moving and selling items after looking at other places, also in a fight. No "action blocked".
 - The search finds something in the bank and on another character: the number beside it is right, the list unfolds, and the click leads there.
+- At a mailbox or a vendor, while something else is shown: the own bags come forward. At the banker: the tab "Bank" brings the real bank to the front.
+- With BetterBags on: the bag key opens BetterBags, `/luim items` the window of LUIm with remembered items. Its X and Escape close it.
+- `/luim items` in the chat: the next letters go into the search. The first search with many characters: does the game stop for a moment?
+- The list beside the window with the bags in a corner, on a small screen, and after dragging the window: it does not leave the screen.
+
+## As it was built
+
+- `modules/bags/places.lua` has the line with the character and the places, what is remembered, and the command. `modules/bags/elsewhere.lua` has the number and the list.
+- The window has two areas (`Window:CreateArea`, `Window:UseArea`): one with the buttons of the game, one with plain ones for everything remembered. While the second is shown the
+  first is hidden as a whole, which is what happens when the window closes. Nothing is done to the buttons, so it needs no workaround, also in a fight. The own bags are not read meanwhile.
+- The remembered area is as wide as the own bags and at least as high, so that the tabs stay under the mouse. It is paler, says "as of <day>", and the tooltip of the menu has the time too. The button that
+  tidies the bags is hidden there.
+- The list is **beside** the window instead of in it: the own items keep their places and can be used meanwhile. It has up to 100 hits, ten in sight. A click on one folds it, keeps the search and lays a
+  frame around the item.
+- In a narrow window the number loses its word, and then the money makes room for it.
+- At the banker the tab "Bank" and hits in the bank bring LUIm's bank window to the front (`Bank:ComeForward`), with the search, if the window of the game shows that bank. Otherwise the remembered one is shown.
+- The settings are in the section "Search" on the page of the bags. The saved values of the old window (place, size, groups) are not used any more; nothing deletes what was remembered.
+- Left out: nothing of the plan.

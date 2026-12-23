@@ -10,8 +10,8 @@ Corrections that are open: [chat](plans/chat-fixes.md), [color of the experience
 Added on 2026-12-23, not started, from the modules of LUI that were missing: [list of quests](plans/quests.md),
 [small frames of the game](plans/game-frames.md), [menu for groups](plans/raid-menu.md), [sharing profiles](plans/profile-sharing.md),
 [small extras](plans/extras.md). New as well: [talking to characters](plans/dialogs.md), [XLoot in the installer](plans/xloot.md). Not wanted: themes, the side pictures of LUI and panels behind the raid frames.
-Written, not tried in the game: [corrections for the layout "Compact"](plans/compact-layout.md), [friends, guild and clicks on the dock](plans/people-fixes.md), [the buttons of addons](plans/addon-buttons-fixes.md), [what follows from the owner's decisions](plans/follow-ups.md) about bags, vendor and damage meter.
-Next: [corrections for bags and dock](plans/bags-dock-fixes.md), then [one window for all items](plans/one-items-window.md) and [one window at the bank in Forever](plans/bank-window.md).
+Written, not tried in the game: [corrections for the layout "Compact"](plans/compact-layout.md), [friends, guild and clicks on the dock](plans/people-fixes.md), [the buttons of addons](plans/addon-buttons-fixes.md), [one window for all items](plans/one-items-window.md), [what follows from the owner's decisions](plans/follow-ups.md) about bags, vendor and damage meter.
+Next: [corrections for bags and dock](plans/bags-dock-fixes.md), then [one window at the bank in Forever](plans/bank-window.md).
 Last of all, after every other plan: [three rounds for the settings of every module](plans/settings-rounds.md).
 
 Looked into and dropped: [scrolling combat text](plans/combat-text.md).
@@ -370,7 +370,11 @@ To check in the game, in Forever first, **with BetterBags turned off** and `/con
 - Where the window stands: it must not cover the window of the game or its tabs at the right. It has to be moved on a small screen.
 
 All items, first called "What Is Where" (2026-12-23): `modules/storage/`, stage 4 of [plans/bags.md](plans/bags.md): remembers what every character carries, wears and has in the bank, and the bank of the
-warband. Numbers in the tooltip, a window to look at all of it, and a search through everything. "Stage 4, as it was built" in the plan has the rest.
+warband. Numbers in the tooltip. "Stage 4, as it was built" in the plan has the rest. Its own window is gone: the one of the bags shows all of it and searches it, see
+[plans/one-items-window.md](plans/one-items-window.md), which also has what to check in the game.
+
+- **One window** (2026-12-23, `modules/bags/places.lua`, `elsewhere.lua`): it always opens with the own bags, which alone have buttons of the game. `Bags:ShowPlace(owner, place, key)` shows
+  something else, `Bags:ShowOwn()` goes back, `Bags:Find(text)` is the command. With another addon for bags the same window opens with remembered items only.
 
 - It only reads and works beside BetterBags. What is saved is in `LUImDB` for the account, not in a profile.
 - Left out: the guild bank.
