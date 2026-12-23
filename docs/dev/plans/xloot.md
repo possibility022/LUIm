@@ -38,5 +38,5 @@ Installed: XLoot with Frame, Group, Master, Monitor, Options and Toast. Nothing 
   a transfer of settings of its own (`XLoot_Options/Transfer.lua`).
 - How to make XLoot apply a changed profile at once, or whether a `/reload` is needed.
 
-**Open, ask the owner:** whether the installer also takes over the choices about looting by itself (`autoloots` and the item list).
-They change what is looted, not only the look, and LUIm is public.
+**Decided by the owner (2026-12-23):** the installer does not take over the choices about looting by itself (`autoloots` and
+`autoloot_item_list`). It leaves them as the player has them.
