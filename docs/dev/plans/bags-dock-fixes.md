@@ -41,9 +41,21 @@ The icon with three lines becomes a **gear**. Only this one: look for other plac
 
 The owner finds the name odd and thinks it is not needed. Whether that means only the name or the window with it is being asked. **Do not change it before the answer is here.**
 
+## 5. No "Warband bank" in Forever
+
+The window with what every character has offers "Warband bank" in its list of characters, also in Forever, where the owner took it for a character they do not have.
+`HasWarband` in `modules/storage/window.lua` only asks whether `Enum.BankType.Account` exists, and it does in both clients.
+
+- Ask the client whether there really is such a bank, for example with `IsAccountBankEnabled` (`PlayerInfoDocumentation.lua`) or `C_Bank.CanViewBank`. Find out first what they
+  answer away from a banker: on Retail the entry has to stay there. If no answer can be trusted away from a banker, offer it only once its contents
+  are known, or on a client where it is known to exist.
+- Look for the same question elsewhere (settings page, texts, search, tooltips, `modules/bank/`): Forever shows the word "warband" nowhere unless the client has one.
+- One place for this question, as the plan for the [bank window](bank-window.md) needs it too.
+
 ## To check in the game
 
 - The button: BetterBags is off after the reload, for this character only, and its settings are still there after turning it on again.
 - The key, with and without Shift, opens and closes the bags. Using and equipping items from them works, also in a fight.
 - A click on the entry, on the dock and on another bar, before, during and after a fight. No "action blocked".
 - Both new icons can be recognized.
+- Forever: the list of characters has no "Warband bank". Retail: it is still there.
