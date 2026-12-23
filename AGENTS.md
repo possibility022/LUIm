@@ -22,7 +22,7 @@ unit frames, protected frames or the TOC file.
 | `core/database.lua` | AceDB database `LUImDB`, profile changes. |
 | `core/sharing.lua` | A profile as a text, and a new profile from one. A text is never trusted: only settings that are known, with possible values, get through (**read its head first**). |
 | `core/colors.lua` | Shared colors, accent. |
-| `core/media.lua` | Fonts and textures through LibSharedMedia. |
+| `core/media.lua` | Fonts and textures through LibSharedMedia. The addon SharedMedia is **required** (`## Dependencies` in the TOC, `required-dependencies` in `.pkgmeta`): its `Flat` is the texture of the unit frames. Copy nothing of it; tests and simulator run without its files, `LUIm Flat` stands in. |
 | `core/style.lua` | The shared look: `LUIm:CreateBackdrop(owner)` (fill and soft shadow), `LUIm:CreateIcon(owner)` with `LUIm:CreateIconEdge(owner)`, `LUIm:CreateBar(parent)`, and `LUIm:CreatePanel(parent, opacity)`, a see-through surface behind something. Also `LUIm.SetFont(text, size, flags)`, `LUIm:CreateNeonCorners(owner, distance)` and `LUIm:CreateNeonLine(parent)`, `LUIm.SetNeonGlow(texture)`. |
 | `core/mover.lua` | `LUIm:CreateMover(owner, get, move)`: the cover a frame is dragged with while it is unlocked. `LUIm.MakeDraggable(handle, get, move)` does the same with a part of the frame or with its whole background, as the windows of LUIm are dragged. `LUIm.KeepOnScreen(point, x, y, width, height)`. |
 | `core/mapbuttons.lua` | The buttons other addons put at the minimap: finding them, and `LUIm.ResizeMap(width, height)`, which takes them along. |

@@ -6,7 +6,7 @@ Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plan
 [tooltip](plans/tooltip.md), [information in the dock](plans/dock-info.md), [friends and guild](plans/friends-guild.md),
 [buttons of addons](plans/addon-buttons.md), [chat](plans/chat.md), [damage meter](plans/damage-meter.md),
 [places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md) (the guild bank is open). Not started: [threat meter](plans/threat.md).
-Corrections that are open: [chat](plans/chat-fixes.md) (its place is a question for the owner), [color of the experience bar](plans/dock-xp-color.md), [place of the bar with information](plans/dock-info-bar.md), [an action the game blocks](plans/blocked-action.md) (set aside), [the look of the unit frames](plans/unitframes-look.md), [the chat in the installer](plans/installer-chat.md), [publishing](plans/publishing.md), [addons the installer suggests](plans/installer-addons.md), [the ways through the installer](plans/installer-paths.md), [the glow of things to use and Kui Nameplates in the installer](plans/npc-names-and-glow.md). Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md), [the window of the bags](plans/bags-window-fixes.md), [one icon for the bags](plans/dock-bags-icon.md).
+Corrections that are open: [chat](plans/chat-fixes.md) (its place is a question for the owner), [color of the experience bar](plans/dock-xp-color.md), [place of the bar with information](plans/dock-info-bar.md), [an action the game blocks](plans/blocked-action.md) (set aside), [the chat in the installer](plans/installer-chat.md), [publishing](plans/publishing.md), [addons the installer suggests](plans/installer-addons.md), [the ways through the installer](plans/installer-paths.md), [the glow of things to use and Kui Nameplates in the installer](plans/npc-names-and-glow.md). Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md), [the window of the bags](plans/bags-window-fixes.md), [one icon for the bags](plans/dock-bags-icon.md), [the look of the unit frames](plans/unitframes-look.md).
 Added on 2026-12-23 from the modules of LUI that were missing: the list of quests (written since, see below; scenarios, world quests and the like are open),
 small frames of the game and a menu for groups (written since, see below),
 small extras (written since, see below). New as well: talking to characters (written since, see below), [XLoot in the installer](plans/xloot.md), [place and time of the buffs](plans/buffs.md). Not wanted: themes, the side pictures of LUI and panels behind the raid frames.
@@ -28,6 +28,7 @@ read from, not a code base to continue.
 - **Unit frames:** built on oUF. The default look of LUI's bars must be kept, above all the border and the soft shadow.
 - **Textures:** LUIm draws its own (2026-12-22). They look like LUI's but no graphics file is copied, because the origin of LUI's
   files is not documented.
+- **Required addon:** SharedMedia (2026-12-23), for the flat texture of the bars. Nothing of it is copied. Without it the game does not load LUIm.
 - **Fonts of the unit frames:** Prototype, the font of LUI's unit frames, for numbers and for names (2026-12-22). It is free for personal use
   and may be passed on together with its `Prototype.txt`. It has no Cyrillic and few Polish letters. The rest of LUIm, and who chooses it for the names, has
   Noto Sans SemiCondensed Bold, taken from the Noto project (SIL Open Font License).
@@ -123,8 +124,8 @@ Since 2026-12-23 the cast bars of player and target in "Compact" are alike and m
 [plans/compact-layout.md](plans/compact-layout.md), which has what overlaps with the owner's arrangement of the bars, and what to check in the game.
 
 "Compact" on purpose differs from the old settings. The bars of the player are as high as the ones of the target (30 and 10, not 20 and 20).
-Health and power touch and share one shading, "LUIm Flat" and "LUIm Flat Lower", drawn for LUIm in place of "Armory" and about as dark as
-the "Flat" of SharedMedia, which the owner liked. The focus is placed from the middle of the screen, and the shards of warlocks stay above the frame.
+Since the evening of 2026-12-23 the bars have the look of the owner's LUI in Forever in every layout: "Flat" of SharedMedia, which LUIm requires, and a black line
+between health and power, which touched before, see [plans/unitframes-look.md](plans/unitframes-look.md). The focus is placed from the middle of the screen, and the shards of warlocks stay above the frame.
 
 Stage 4 has started with the dock (2026-12-22): `modules/dock/`. The panel behind the chat came with the chat;
 the one behind the damage meter with that. The switches are Chat, Damage and Group, and Threat for an addon with a threat meter
