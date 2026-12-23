@@ -52,6 +52,12 @@ The window with what every character has offers "Warband bank" in its list of ch
 - Look for the same question elsewhere (settings page, texts, search, tooltips, `modules/bank/`): Forever shows the word "warband" nowhere unless the client has one.
 - One place for this question, as the plan for the [bank window](bank-window.md) needs it too.
 
+## 6. The tab is kept when the character changes
+
+In the same window: with "Bags" chosen, going to "Warband bank" and back to the character leaves the tab on "Bank", so it takes two clicks to be where one was. The bank of
+the warband has only that one tab and must not change the choice: back at a character, the tab chosen last for a character is shown again. This matters on
+Retail also after part 5. A test for it.
+
 ## To check in the game
 
 - The button: BetterBags is off after the reload, for this character only, and its settings are still there after turning it on again.
