@@ -14,7 +14,7 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local Installer = LUIm.Installer ---@type LUImInstaller
 
-local C_AddOns, InCombatLockdown, ipairs, pairs = C_AddOns, InCombatLockdown, ipairs, pairs
+local C_AddOns, InCombatLockdown, ipairs, pairs, tconcat = C_AddOns, InCombatLockdown, ipairs, pairs, table.concat
 
 -- ####################################################################################################################
 -- ##### Masque #######################################################################################################
@@ -256,7 +256,19 @@ local function CreateSections()
 	return sections
 end
 
+local function Describe()
+	local names = {}
+	for _, addon in ipairs(ADDONS) do
+		if IsChosen(addon) then names[#names + 1] = addon.name end
+	end
+	local text = #names > 0 and L["Set up: %s."]:format(tconcat(names, ", "))
+	if replaceBags and Installer.IsModuleChosen(LUIm:GetModule("Bags")) then
+		text = (text and text .. " " or "") .. L["The bags of LUIm take the place of the other ones. The interface is loaded again for this."]
+	end
+	return text or L["Nothing is changed."]
+end
+
 Installer:AddPage({
-	id = "addons", title = L["Other Addons"], desc = L["LUIm can set up addons that go with it. It works on copies of their profiles, unless it says otherwise."],
-	sections = CreateSections, install = SetUpChosen, finish = ReplaceBags,
+	id = "addons", quick = true, title = L["Other Addons"], desc = L["LUIm can set up addons that go with it. It works on copies of their profiles, unless it says otherwise."],
+	sections = CreateSections, summary = Describe, install = SetUpChosen, finish = ReplaceBags,
 })

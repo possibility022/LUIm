@@ -612,4 +612,20 @@ game.ui.Update(1)
 game.SetUp("few")
 Check(#game.ui.errors == 0 and game.bartender.db:GetCurrentProfile() == "LUIm Mine", "the bars go to their places without the unit frames")
 
+-- ##### What was chosen for the modules counts too ###################################################################
+do
+	local game, LUIm, installer = Start()
+	game.Choose("few")
+	local before = game.Fit()
+	installer:SetWay("steps")
+	local map = LUIm:GetModule("Minimap")
+	installer.ChooseSetting(map, map.info.choices[1], 400)
+	installer.window:OpenPage("addons")
+	game.ui.Update(1)
+	local after, now = game.Fit():match("^(.-)\n(.*)$")
+	Check(not before:find("Minimap", 1, true) and after and after:find("Minimap", 1, true), "a larger map is in the way of the columns: " .. game.Fit())
+	Check(not now:find("Minimap", 1, true), "but not of the present settings")
+	Check(#game.ui.errors == 0, "without errors: " .. tostring(game.ui.errors[1]))
+end
+
 print("Bar checks passed: " .. passed)

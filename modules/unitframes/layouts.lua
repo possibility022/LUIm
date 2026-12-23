@@ -126,15 +126,15 @@ local function GetBarColor(bar, resource)
 end
 
 -- A frame with its bars. Returns the box around it.
-local function DrawFrame(canvas, settings)
+local function DrawFrame(canvas, settings, style)
 	local scale = canvas.scale
 	local frame = canvas:Box(1, 0, 0, 0)
 	frame:SetSize(settings.width * scale, UnitFrames.GetHeight(settings) * scale)
-	local health = canvas:Box(2, GetBarColor(settings.health))
+	local health = canvas:Bar(2, style.healthTexture, GetBarColor(settings.health))
 	health:SetSize(settings.width * scale, settings.health.height * scale)
 	health:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
 	if settings.power.enabled then
-		local power = canvas:Box(2, GetBarColor(settings.power, "MANA"))
+		local power = canvas:Bar(2, style.powerTexture, GetBarColor(settings.power, "MANA"))
 		power:SetSize(settings.width * scale, settings.power.height * scale)
 		power:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, settings.foot > 0 and settings.foot * scale or 0)
 	end
@@ -146,7 +146,7 @@ function UnitFrames.info.drawLayout(canvas, profile)
 	for _, key in ipairs(SHOWN) do
 		local settings = profile.units[key]
 		if settings.enabled then
-			DrawFrame(canvas, settings):SetPoint(settings.point, canvas, settings.point, settings.x * scale, settings.y * scale)
+			DrawFrame(canvas, settings, profile.style):SetPoint(settings.point, canvas, settings.point, settings.x * scale, settings.y * scale)
 			local castbar = settings.castbar
 			if castbar and castbar.enabled and castbar.screen then
 				local r, g, b = LUIm:GetColor(LUIm.playerClass)
@@ -159,7 +159,7 @@ function UnitFrames.info.drawLayout(canvas, profile)
 	local party = profile.units.party
 	local step = UnitFrames.GetHeight(party) + party.spacing
 	for i = 1, party.enabled and PARTY or 0 do
-		DrawFrame(canvas, party):SetPoint(party.point, canvas, party.point, party.x * scale, (party.y + ((PARTY + 1) / 2 - i) * step) * scale)
+		DrawFrame(canvas, party, profile.style):SetPoint(party.point, canvas, party.point, party.x * scale, (party.y + ((PARTY + 1) / 2 - i) * step) * scale)
 	end
 end
 
@@ -293,6 +293,35 @@ function UnitFrames.info.getAreas(add, profile)
 			local area, castbar = UnitFrames.GetUnitArea(profile.units, info.key)
 			add(info.title, area.left, area.bottom, area.right, area.top)
 			if castbar then add(L["%s: cast bar"]:format(info.title), castbar.left, castbar.bottom, castbar.right, castbar.top) end
+		end
+	end
+end
+
+-- What the installer asks for, see installer/steps.lua. The frames that are often not wanted have a line around their place.
+local OUTLINED = {"raid", "boss", "arena"}
+
+local function CreateUnitChoice(key, name)
+	return {
+		kind = "toggle", name = name, hidden = function() return not UnitFrames:IsAvailable(key) end,
+		read = function(settings) return settings.units[key].enabled end, set = function(settings, value) settings.units[key].enabled = value end,
+	}
+end
+
+UnitFrames.info.choices = {
+	{
+		kind = "dropdown", name = L["Texture of the bars"], items = function() return LUIm:GetMediaItems("statusbar") end,
+		read = function(settings) return settings.style.healthTexture end,
+		set = function(settings, value) settings.style.healthTexture, settings.style.powerTexture = value, value end,
+	},
+	CreateUnitChoice("party", L["Party"]), CreateUnitChoice("raid", L["Raid"]), CreateUnitChoice("arena", L["Arena Enemies"]),
+}
+
+function UnitFrames.info.drawPreview(canvas, profile)
+	UnitFrames.info.drawLayout(canvas, profile)
+	for _, key in ipairs(OUTLINED) do
+		if profile.units[key].enabled and UnitFrames:IsAvailable(key) then
+			local area = UnitFrames.GetUnitArea(profile.units, key)
+			canvas:Outline(area.left, area.bottom, area.right, area.top)
 		end
 	end
 end

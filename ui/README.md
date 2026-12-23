@@ -106,6 +106,7 @@ A slider with `confirm` sets its value when it is released. `UI:RegisterRow(kind
 | `ForgetSections()` | the same for the pages that are not open, when they are opened next |
 | `IsBusy()` | the player is typing, dragging, choosing, answering or searching; `RebuildPage` and `SetPages` would interrupt that |
 | `SetPages(groups)` | describe the whole window anew |
+| `RefreshFooter()` | ask `hidden = function(window)` of the buttons in the footer again; happens by itself when a page opens |
 | `ShowSearch(shown)`, `Search(text)`, `StopSearch()` | `search = false` in the options leaves the field out |
 
 `UI:CreateWindow` makes the same window without pages: `SetNav`, `SetHeader`, `SetTabs`, and `content` for your own frames.

@@ -74,3 +74,9 @@ function GameFrames:CreateSections()
 	for _, place in ipairs(self.places) do sections[#sections + 1] = CreatePlaceSection(place) end
 	return sections
 end
+
+-- What the installer asks for, and its picture, see installer/steps.lua.
+GameFrames.info.choices = {
+	{kind = "toggle", key = "timers", name = L["Timers in the look of LUIm"], desc = L["The bars for breath, fatigue and feigned death."]},
+	{kind = "toggle", key = "buffTimes", name = L["Own font for the time"], hidden = NoBuffTimes, desc = L["The numbers below your buffs and debuffs. The game gives them their color."]},
+}

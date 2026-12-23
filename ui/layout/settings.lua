@@ -280,6 +280,7 @@ function Window:ShowRecord(record, keepField)
 		record.tab = tab
 		self:ShowSections(record)
 	end)
+	self:RefreshFooter()
 	self:ShowSections(record)
 end
 

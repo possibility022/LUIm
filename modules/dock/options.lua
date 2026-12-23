@@ -181,3 +181,32 @@ function Dock:CreatePages()
 		sections = function() return {CreateArrangeSection(), CreateEntrySection(), CreateBarSections()} end,
 	}}
 end
+
+-- What the installer asks for, and its picture, see installer/steps.lua.
+Dock.info.choices = {
+	{kind = "slider", key = "scale", name = L["Scale"], min = 0.5, max = 2, step = 0.05, percent = true},
+	{kind = "dropdown", key = "progressStyle", name = L["Experience and reputation"],
+		desc = L["Bars for experience, reputation and honor: a strip with text below the dock, or a thin line at its bottom."],
+		items = {{value = "below", text = L["Below the dock"]}, {value = "inside", text = L["In the dock"]}, {value = "off", text = L["Off"]}}},
+}
+local WIDTH, HEIGHT = 830, 26 -- about, for a dock that was not made yet because the module is off
+function Dock.info.drawPreview(canvas, settings, getSettings)
+	local scale, isFirst = canvas.scale, true
+	local function Draw(_, left, bottom, right, top)
+		if not left then return end
+		local bar = canvas:Box(1, 0.04, 0.04, 0.04)
+		bar:SetSize((right - left) * scale, (top - bottom) * scale)
+		bar:SetPoint("BOTTOMLEFT", canvas, "BOTTOMLEFT", left * scale, bottom * scale)
+		if isFirst and settings.progressStyle ~= "off" then
+			local line = canvas:Box(2, LUIm:GetAccent())
+			line:SetSize((right - left) * 0.6 * scale, settings.progressStyle == "below" and 3 or 1)
+			line:SetPoint(settings.progressStyle == "below" and "TOPLEFT" or "BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 0)
+		end
+		isFirst = false
+	end
+	if Dock.frame then return Dock.info.getAreas(Draw, settings, getSettings) end
+	local width, height = WIDTH * settings.scale, HEIGHT * settings.scale
+	local x, y = LUIm.KeepOnScreen("TOP", settings.x, settings.y, width, height)
+	local left, top = (UIParent:GetWidth() - width) / 2 + x, UIParent:GetHeight() + y
+	Draw(nil, left, top - height, left + width, top)
+end

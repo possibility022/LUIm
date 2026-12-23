@@ -53,7 +53,7 @@ local Quests = LUIm:NewModule("Quests", {
 	drawLayout = function(canvas, settings)
 		local scale = canvas.scale
 		local left, bottom, right, top = LUIm:GetModule("Quests"):GetPlaceOf(settings)
-		local panel = canvas:Box(1, 0, 0, 0, 0.35)
+		local panel = canvas:Box(1, 0, 0, 0, settings.opacity)
 		panel:SetSize((right - left) * scale, (top - bottom) * scale)
 		panel:SetPoint("BOTTOMLEFT", canvas, "BOTTOMLEFT", left * scale, bottom * scale)
 		-- Three quests, a title and two objectives each.

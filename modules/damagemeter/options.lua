@@ -93,3 +93,12 @@ function Meter.info.drawLayout(canvas, settings)
 		bar:SetPoint("TOPLEFT", box, "TOPLEFT", 1, -i * height * scale / 4)
 	end
 end
+
+-- What the installer asks for, and its picture, see installer/steps.lua.
+Meter.info.choices = {
+	{kind = "slider", key = "opacity", name = L["Background"], min = 0, max = 1, step = 0.05, percent = true},
+	{kind = "dropdown", key = "neon", name = L["Neon line"], items = {
+		{value = "top", text = L["Top"]}, {value = "bottom", text = L["Bottom"]}, {value = "both", text = L["Both"]}, {value = "none", text = L["None"]},
+	}},
+	{kind = "toggle", key = "icons", name = L["Icons"], desc = L["The class or specialization beside the name. The spells of one player always have their icon."]},
+}

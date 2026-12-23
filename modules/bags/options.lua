@@ -194,3 +194,26 @@ function Bags:CreateGroupPages()
 		{id = "bags:favorites", title = L["Favorites"], desc = L["LUIm never sells them, neither as junk nor from a list. Selling by hand stays possible. In the bags they have a group of their own."], sections = CreateFavoriteSections},
 	}}}
 end
+
+-- What the installer asks for, and its picture, see installer/steps.lua.
+--- @param columns number @ the largest number of icons in a row
+function Bags.CreateChoices(columns)
+	return {
+		{kind = "slider", key = "columns", name = L["Icons in a row"], min = 6, max = columns, step = 1},
+		{kind = "slider", key = "size", name = L["Size of the icons"], min = 24, max = 56, step = 1},
+		{kind = "slider", key = "opacity", name = L["Background"], min = 0, max = 1, step = 0.05, percent = true},
+		{kind = "dropdown", key = "neon", name = L["Neon line"], items = {
+				{value = "top", text = L["Top"]}, {value = "bottom", text = L["Bottom"]}, {value = "both", text = L["Both"]}, {value = "none", text = L["None"]},
+			}},
+	}
+end
+
+--- A window with icons. About as large as the real one, whose height depends on what is in it.
+function Bags.DrawWindow(canvas, settings, lines)
+	local step = settings.size + settings.space
+	local box = canvas:Window(settings, settings.columns * step - settings.space + 24, settings.height or lines * step + 60)
+	canvas:Icons(box, settings.columns, settings.size, settings.space, 45)
+end
+
+Bags.info.choices = Bags.CreateChoices(24)
+function Bags.info.drawPreview(canvas, settings) Bags.DrawWindow(canvas, settings, 7) end

@@ -35,5 +35,10 @@ Installer:AddPage({
 		Row("glow", L["Sparkles in place of outlines"], L["Turns off \"Outline Mode\" in the graphics options of the game. Things to use sparkle like loot instead."]),
 		Row("icon", L["An icon above the nearest thing"], L["Always and also from afar, and not only with a gamepad. It is above what the key for interacting would use."]),
 	}}},
+	forget = function() chosen = {} end,
+	summary = function()
+		if chosen.glow and chosen.icon then return L["Sparkles in place of outlines, and an icon above the nearest thing."] end
+		return chosen.glow and L["Sparkles in place of outlines"] or chosen.icon and L["An icon above the nearest thing"] or nil
+	end,
 	install = InstallMarks,
 })

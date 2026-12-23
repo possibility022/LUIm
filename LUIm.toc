@@ -135,6 +135,7 @@ modules\extras\options.lua
 ### Installer ###
 installer\installer.lua
 installer\pages.lua
+installer\steps.lua
 installer\profiles.lua
 installer\bartender.lua
 installer\xloot.lua

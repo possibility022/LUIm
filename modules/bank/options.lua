@@ -41,3 +41,7 @@ function Bank:CreatePages()
 		{id = "bank:groups", title = L["Groups"], desc = L["A click on the title of a group in the window folds it."], sections = CreateGroups},
 	}}}
 end
+
+-- What the installer asks for, and its picture, see installer/steps.lua.
+Bank.info.choices = Bags.CreateChoices(24)
+Bank.info.drawPreview = Bags.DrawWindow

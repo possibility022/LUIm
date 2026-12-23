@@ -377,7 +377,7 @@ do
 	Check(game.Block("XLoot") and not game.Row("XLoot", 3).spec.get(), "XLoot is on the page, and not chosen by itself")
 	installer:Install()
 	Check(xloot.db:GetCurrentProfile() == "Default" and xloot.applied == 0, "nothing happens without a choice")
-	installer:Show()
+	installer:Show() installer.window:OpenPage("addons")
 	game.Choose("XLoot")
 	game.SetUp()
 	local function Near(a, b) return math.abs(a - b) < 0.5 end

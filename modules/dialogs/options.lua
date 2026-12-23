@@ -58,3 +58,14 @@ function Dialogs:CreateSections()
 		}},
 	}
 end
+
+-- What the installer asks for, and its picture, see installer/steps.lua.
+Dialogs.info.choices = {
+	{kind = "slider", key = "scale", name = L["Scale"], min = 0.5, max = 2, step = 0.05, percent = true},
+	{kind = "slider", key = "fontSize", name = L["Font size"], min = 10, max = 24, step = 1},
+	{kind = "slider", key = "opacity", name = L["Background"], min = 0, max = 1, step = 0.05, percent = true},
+}
+function Dialogs.info.drawPreview(canvas, settings)
+	local box = canvas:Window(settings, settings.width * settings.scale, settings.height * settings.scale)
+	canvas:Lines(box, 10, settings.fontSize * settings.scale, 40 * settings.scale)
+end

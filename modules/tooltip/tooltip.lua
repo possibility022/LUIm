@@ -45,6 +45,10 @@ local Tooltip = LUIm:NewModule("Tooltip", {
 		-- About where it was in the settings of LUI.
 		compact = {x = -550, y = 330},
 	},
+	choices = { -- for the installer, see installer/steps.lua
+		{kind = "slider", key = "scale", name = L["Scale"], min = 0.5, max = 2, step = 0.05, percent = true},
+		{kind = "toggle", key = "hideInCombat", name = L["Hide units in combat"], desc = L["No tooltips of characters and creatures during a fight."]},
+	},
 	drawLayout = function(canvas, settings)
 		local module = LUIm:GetModule("Tooltip")
 		local width, height = module:GetBoxSize(settings)

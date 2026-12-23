@@ -58,3 +58,10 @@ function Chat.info.drawLayout(canvas, settings)
 		line:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT", 3, (i - 0.5) * height * scale / (#LINES + 1))
 	end
 end
+
+-- What the installer asks for, and its picture, see installer/steps.lua.
+Chat.info.choices = {
+	{kind = "slider", key = "opacity", name = L["Background"], min = 0, max = 1, step = 0.05, percent = true},
+	{kind = "toggle", key = "keepTabs", name = L["Always show the tabs"], desc = L["Otherwise they appear while the mouse is over the chat, and for a new whisper."]},
+	{kind = "toggle", key = "hideButtons", name = L["Hide the buttons too"], desc = L["The buttons beside the chat come and go with the tabs."]},
+}
