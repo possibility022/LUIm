@@ -299,6 +299,11 @@ for _, forever in ipairs({true, false}) do
 		server.Open()
 		server.WalkAway()
 		Check(bags.open, "bags that were open before stay open")
+		bags:ShowPlace(bags.owner, "worn")
+		Check(not bags:IsOwn(), "something else is looked at")
+		server.Open()
+		Check(bags.open and bags:IsOwn(), "at a vendor the own bags come forward, for selling")
+		server.WalkAway()
 		env.ToggleAllBags() ui.Update(0)
 		server.Open()
 		server.popups.CONFIRM_REFUND_TOKEN_ITEM, server.repairMode = true, true

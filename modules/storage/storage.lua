@@ -1,6 +1,6 @@
 --- All items: what every character of the account carries, wears and has in the bank, and the bank of the warband. This file has the settings and what is
---- saved. reader.lua reads what the character in play has, tooltip.lua writes the numbers into the tooltips, window.lua is the window to look at all of it
---- and to search it, options.lua has the page in the settings.
+--- saved. reader.lua reads what the character in play has, tooltip.lua writes the numbers into the tooltips, options.lua has the page in the settings. The
+--- window of the bags shows and searches all of it, see modules/bags/places.lua and elsewhere.lua.
 ---
 --- It only reads and uses none of LUIm's own windows for that, so it works beside any other addon for bags. Nothing here can move or use an item.
 ---
@@ -24,22 +24,12 @@ local L = LUIm.L
 local huge, pairs, sort, tonumber, type = math.huge, pairs, table.sort, tonumber, type
 
 ---@class LUImStorage : LUImModule
----@field window LUImItemWindow? @ made when it is first opened
 ---@field revision number @ another one after every change of what is saved
 local Storage = LUIm:NewModule("Storage", { -- first it was called "What Is Where"
 	title = L["All Items"],
-	desc = L["What all your characters have, in the tooltips and in a window with a search."],
-	defaults = {profile = {
-		remember = true, own = true, others = true,
-		columns = 12, size = 36, space = 5, height = 420, fontSize = 12, opacity = 0.8, neon = "top",
-		order = "usual", priceOf = "stack",
-		groups = {favorite = false, new = false, quest = true, equipment = true, use = true, crafting = true},
-		groupOrder = {"quest", "equipment", "use", "crafting", "rest", "keys", "junk"},
-		junk = true, free = "none", folded = {},
-		point = "CENTER", x = 0, y = 60, locked = false,
-	}},
+	desc = L["What all your characters have, in the tooltips, in the window of the bags and in its search."],
+	defaults = {profile = {remember = true, own = true, others = true}},
 	options = function(self) return self:CreateSections() end,
-	-- The window comes and goes, so it needs no room of its own on the screen.
 })
 
 Storage.revision = 0
@@ -303,21 +293,15 @@ end
 
 --- Bring everything up to date after a change of the settings.
 function Storage:Update()
-	if not self.enabled then return end
-	self:UpdateReader()
-	self:UpdateWindow()
+	if self.enabled then self:UpdateReader() end
 end
 
 function Storage:OnEnable()
 	if not self:HasItems() then return end
-	LUIm.RegisterCallback(self, "ColorsChanged", "Update")
 	self:HookTooltip()
 	self:UpdateReader()
 end
 
-function Storage:OnDisable()
-	self:StopReader()
-	self:Close()
-end
+function Storage:OnDisable() self:StopReader() end
 
 function Storage:OnProfileChanged() if self:HasItems() then self:Update() end end

@@ -532,6 +532,54 @@ for _, forever in ipairs({true, false}) do
 		Check(bags.db.profile.size == 36 and bags.db.profile.columns == 8 and bags.db.profile.x == bags.info.defaults.profile.x, "the bags keep their own settings")
 		Check(#game.ui.errors == 0, "no errors: " .. tostring(game.ui.errors[1]))
 	end
+	-- ################################################################################################################
+	-- ##### The Bank in the Window of the Bags #######################################################################
+	-- ################################################################################################################
+	do
+		local game, client, bank, module, bags = Start({forever = forever, prepare = function(_, started)
+			local env = started.env
+			env.GetInventoryItemLink, env.GetInventoryItemID = function() end, function() end
+			env.GetServerTime, env.date = os.time, os.date
+		end})
+		local env, ui = game.env, game.ui
+		local own = game.LUIm:GetModule("Storage"):GetOwn()
+		bank.Open()
+		for _ = 1, 10 do ui.Update(1) end
+		Check(bags:IsOwn() and module.open, "at the banker both windows are open, the bags with the own ones")
+		local before = bank.Snapshot()
+		bags.window.input:SetValue("ore", true) bags.window:Search("ore")
+		bags.window.places.onSelect("bank")
+		Check(bags:IsOwn() and bags.window.places.selected == "bags", "the tab leads to the real bank, and the bags stay")
+		Check(module.window.search == "ore" and module.window.input:GetText() == "ore", "which is searched too")
+		ui.Click(module.window.tools[1])
+		ui.Update(0)
+		Check(not module.open and bank.frame:IsShown(), "closed during the visit")
+		bags:ShowPlace(own, "bank", ORE)
+		Check(module.open and module.window.frame:IsVisible() and bags:IsOwn(), "it comes back")
+		module.tab = 6
+		game.LUIm:GetModule("Storage"):OpenRecord("Twink - Realm")
+		game.LUIm:GetModule("Storage"):Tell()
+		bags:ShowPlace("Twink - Realm", "bank")
+		Check(not bags:IsOwn(), "the bank of somebody else is a remembered one, also at the banker")
+		bags.window.choice.options.onChange(own)
+		Check(bags:IsOwn() and bags.window.choice:GetValue() == own and module.open and not module.tab, "back at the own character it is the real bank, all of it, and the own bags")
+		if module:HasWarbandBank() then
+			bags:ShowPlace("account", "bank")
+			Check(bags.owner == "account" and not bags:IsOwn(), "the window of the game shows the other bank: this one is a remembered one")
+			bags:ShowOwn()
+			bank.Select(ACCOUNT)
+			bags:ShowPlace("account", "bank")
+			Check(bags:IsOwn() and module.open, "and now it is the real one")
+			bank.Select(CHARACTER)
+		end
+		Check(bank.Snapshot() == before and bank.moved == 0, "nothing the clicks of the game read has changed")
+		bank.Close()
+		ui.Update(0)
+		bags:Find()
+		bags.window.places.onSelect("bank")
+		Check(not bags:IsOwn() and bags.place == "bank" and not module.open, "away from the banker it is what is remembered")
+		Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+	end
 end
 
 print("Bank checks passed: " .. passed)

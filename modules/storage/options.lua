@@ -66,14 +66,10 @@ end
 
 function Storage:CreateSections()
 	if not self:HasItems() then return {{rows = {{kind = "text", text = L["This game does not have what this module needs."]}}}} end
-	local look = Bags.CreateWindowSection(self)
-	look.rows[1].min = 10 -- there have to be the characters and the places above them
-	insert(look.rows, 4, Bags.CreateSettingRow(self, "slider", L["Height"], "height",
-		{min = 200, max = 1400, step = 10, desc = L["At most. What does not fit can be scrolled."]}))
 	return {
 		{rows = {
-			{kind = "text", text = L["Works beside every addon for bags. The window opens from the dock, from the bags and the bank of LUIm, with /luim items, and here."]},
-			{kind = "buttons", buttons = {{text = L["Open the window"], onClick = function() self:Open() end}}},
+			{kind = "text", text = L["The window of the bags shows all of it, and its search looks through it. Beside another addon for bags it opens with /luim items, or here. What the search looks through is set on the page of the bags."]},
+			{kind = "buttons", buttons = {{text = L["Open the window"], onClick = function() Bags:Find() end}}},
 		}},
 		{title = L["Numbers in the tooltip"], rows = {
 			Bags.CreateSettingRow(self, "toggle", L["Bags and bank"], "own", {desc = L["How many of an item you carry, and how many are in the bank."]}),
@@ -84,8 +80,5 @@ function Storage:CreateSections()
 				{desc = L["Saved on this computer only, for all characters of the account. Turned off, what is known stays until you forget it."]}),
 		}},
 		CreateKnownSection(self),
-		look,
-		Bags.CreateOrderSection(self, L["Only how the items are shown."]),
-		Bags.CreatePositionSection(self),
 	}
 end

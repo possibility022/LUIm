@@ -144,6 +144,7 @@ end
 -- ####################################################################################################################
 
 local wanted = false
+local front = false -- the game has opened bags for something: the own ones are needed, whatever the window shows
 local queued = false
 
 --- Open or close the window as the game wants it.
@@ -153,6 +154,8 @@ function Bags:FollowGame()
 	-- A single bag that is still open must not count for the next time.
 	if not wanted then CloseFrames() end
 	self:SetOpen(wanted)
+	if front then self:ShowOwn() end
+	front = false
 end
 
 local function Follow(open)
@@ -166,10 +169,14 @@ end
 -- With separate bags the game would open the ones that are still closed first. There is only one window here: it closes.
 local function OnToggle() Follow(not Bags.open and IsGameOpen()) end
 local function OnChange() Follow(IsGameOpen()) end
+local function OnOpen()
+	front = true
+	OnChange()
+end
 
 local HOOKS = {
 	ToggleAllBags = OnToggle, ToggleBackpack = OnToggle, ToggleBag = OnToggle,
-	OpenAllBags = OnChange, OpenBackpack = OnChange, OpenBag = OnChange, OpenAllBagsMatchingContext = OnChange,
+	OpenAllBags = OnOpen, OpenBackpack = OnOpen, OpenBag = OnOpen, OpenAllBagsMatchingContext = OnOpen,
 	CloseAllBags = OnChange, CloseBackpack = OnChange, CloseBag = OnChange,
 	-- Something that fills the screen may take the bags along.
 	ContainerFrame_SetFullScreenFrame = function() if Bags.taken then HideFrames() end end,
@@ -200,6 +207,7 @@ local function Update()
 	local self = Bags
 	local take = self.enabled and not self:GetObstacle()
 	if take and not self.taken then
+		self:SetOpen(false) -- it may show remembered bags
 		self:PrepareWindow()
 		wanted = IsGameOpen()
 		HideFrames()

@@ -197,6 +197,9 @@ only while it is closed. The game would go on opening and closing it, so clicks 
 
 ## Stage 4, as it was built
 
+**Since 2026-12-23 there is no window of its own any more:** the one of the bags shows and searches all of it, see [one-items-window.md](one-items-window.md). What is said about the window
+below is how it was before.
+
 - **A module of its own, "What Is Where"**, called "All Items" since 2026-12-23 (its name in the settings file is "Storage"). It only reads, by itself and without the windows of LUIm, so it works beside
   BetterBags too. `BankFrame` and `BankPanel` are not touched, not even asked.
 - **A window of its own** instead of changing the one of the bags or the bank: those hold buttons of the game, which use and move real items. The buttons here are plain ones,
