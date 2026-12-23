@@ -10,8 +10,8 @@
 --- setting, at every depth: COMMON for all, `info.sharing` for a module, LUIm.Sharing.core for what is not in a module. `extras` in such a table names
 --- the settings that have no default; they need a rule too.
 ---
---- `info.trusted = {"sell", ...}` of a module has the settings that make LUIm sell or spend something. They are only taken over when the player
---- wants that too.
+--- `info.trusted = {"sell", ...}` of a module has the settings that make LUIm sell or spend something, or do something to other players. They are only
+--- taken over when the player wants that too.
 ---
 --- The text is "LUIm:<format>:<checksum>:<data>". The data is a table, as CBOR, compressed and in Base64:
 ---   {name?, version, core = settings, modules = {[name] = settings}}, all without what is as by default.
@@ -26,6 +26,8 @@ local L = LUIm.L
 
 local format, gmatch, gsub, ipairs, next, pairs, pcall, strlenutf8, tonumber, type =
 	string.format, string.gmatch, string.gsub, ipairs, next, pairs, pcall, strlenutf8, tonumber, type
+
+local HasWord = LUIm.HasWord
 
 ---@class LUImSharing
 local Sharing = {}
@@ -209,16 +211,6 @@ local function CleanName(name, most)
 	return clean ~= "" and clean or nil
 end
 
--- Whether a word, or several, stand in a text by themselves. Both in the form for searching.
-local function HasWord(text, word)
-	local from, to = text:find(word, 1, true)
-	while from do
-		if not text:sub(from - 1, from - 1):find("[%w\128-\255]") and not text:sub(to + 1, to + 1):find("[%w\128-\255]") then return true end
-		from, to = text:find(word, from + 1, true)
-	end
-	return false
-end
-
 -- Whether a text has the name of a character of the player or of a realm in it. Characters are "Name - Realm", in Forever "Name Surname".
 local function NamesSomebody(text)
 	text = LUIm.UI:Fold(text)
@@ -332,7 +324,7 @@ end
 ---@field version string? @ of LUIm, that wrote it
 ---@field core table @ settings that are not as by default
 ---@field modules table<string, table>
----@field trades boolean @ it has settings that sell or spend something
+---@field trades boolean @ it has settings of `info.trusted`
 
 --- What is in a text. Nothing is changed.
 ---@param text string
@@ -385,7 +377,7 @@ end
 --- Make a new profile. It is not switched to. Without a good name nothing happens.
 ---@param content LUImSharedProfile
 ---@param name string
----@param trusted boolean @ also take over what sells or spends something
+---@param trusted boolean @ also take over the settings of `info.trusted`
 ---@return string? problem @ for the player
 function Sharing.Create(content, name, trusted)
 	local problem = Sharing.CheckName(name)
