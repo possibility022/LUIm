@@ -618,11 +618,8 @@ do
 end
 
 -- ##### Threat meter #################################################################################################
--- A stand-in for Omen with what LUIm calls: the names of its older versions.
-local function StartWithOmen(change)
-	local game = Load()
-	Client(game, {})
-	local env = game.env
+-- Stand-ins with what LUIm calls of the two addons.
+local function AddOmen(env)
 	local window = env.CreateFrame("Frame", "OmenAnchor", env.UIParent)
 	local omen = {calls = 0}
 	function omen:Toggle(shown)
@@ -630,18 +627,35 @@ local function StartWithOmen(change)
 		if shown then window:Show() else window:Hide() end
 	end
 	env.Omen, env.OmenAnchor = omen, window
-	if change then change(env, window, omen) end
+	return window, omen
+end
+local function AddForeverMeter(env)
+	local window = env.CreateFrame("Frame", "ForeverMeterFrame", env.UIParent)
+	local meter = {calls = 0}
+	env.ForeverMeterFrame = window
+	env.ForeverMeter_Toggle = function()
+		meter.calls = meter.calls + 1
+		window:SetShown(not window:IsShown())
+	end
+	return window, meter
+end
+local function StartWith(add, change)
+	local game = Load()
+	Client(game, {})
+	local window, addon = add(game.env)
+	if change then change(game.env, window, addon) end
 	game.Login()
 	game.ui.Update(0)
-	return game, game.LUIm:GetModule("Dock"), window, omen
+	return game, game.LUIm:GetModule("Dock"), window, addon
 end
-do
-	local game, dock, window, omen = StartWithOmen()
+for _, add in ipairs({AddOmen, AddForeverMeter}) do
+	local game, dock, window, addon = StartWith(add)
 	local threat = Switch(dock, "threat")
 	Check(threat and threat:IsShown() and threat.on, "a switch for the threat meter that is there")
 	Check(#dock.shown == 4, "the fourth one")
 	CheckGeometry(dock, #dock.menu, 4, "four switches")
-	Check(omen.calls == 0, "nothing is changed at the login")
+	Check(addon.calls == 0, "nothing is changed at the login")
+	Check(dock:CreateThreatSection() == nil, "nothing to choose with one meter")
 	Press(game, dock, "threat")
 	Check(not window:IsShown() and not threat.on, "it hides the window")
 	Press(game, dock, "threat")
@@ -661,16 +675,47 @@ do
 	Check(#game.ui.errors == 0, game.ui.errors[1])
 end
 do
-	local game, dock, window, omen = StartWithOmen(function(_, window) window:Hide() end)
+	local other, meter
+	local game, dock, window, omen = StartWith(AddOmen, function(env) other, meter = AddForeverMeter(env) end)
+	Press(game, dock, "threat")
+	Check(not window:IsShown() and other:IsShown() and meter.calls == 0, "with both the switch is for Omen")
+	local section = dock:CreateThreatSection()
+	local row = section.rows[1]
+	Check(#row.items() == 2 and row.get() == "omen", "and there is a choice")
+	row.set("forevermeter")
+	Check(Switch(dock, "threat").on, "the switch shows the chosen one")
+	Press(game, dock, "threat")
+	Check(not other:IsShown() and meter.calls == 1 and omen.calls == 1, "and switches it")
 	dock:SetEnabled(false)
-	Check(not window:IsShown() and omen.calls == 0, "a window the player closed stays closed")
+	Check(window:IsShown() and other:IsShown(), "both come back without the dock")
+	local sharing = dock.info.sharing
+	Check(sharing.threatMeter("forevermeter") == "forevermeter" and not sharing.threatMeter("x"), "a profile text can only name a known one")
 end
 do
-	local _, dock = StartWithOmen(function(_, window) window.protected = true end)
+	local _, dock = StartWith(AddForeverMeter)
+	dock.db.profile.threatMeter = "omen"
+	dock:Update()
+	Check(Switch(dock, "threat").on, "the one that is there, whatever is chosen")
+end
+do
+	local game, dock, window = StartWith(AddOmen)
+	Press(game, dock, "threat")
+	window:Show()
+	window:Hide() -- by the player, in the addon
+	dock:SetEnabled(false)
+	Check(not window:IsShown(), "what the player closed after the dock had hidden it stays closed")
+end
+do
+	local game, dock, window, omen = StartWith(AddOmen, function(_, window) window:Hide() end)
+	dock:SetEnabled(false)
+	Check(not window:IsShown() and omen.calls == 0 and #game.ui.errors == 0, "a window the player closed stays closed")
+end
+do
+	local _, dock = StartWith(AddOmen, function(_, window) window.protected = true end)
 	Check(not Switch(dock, "threat"), "no switch for a protected window")
 end
 do
-	local _, dock = StartWithOmen(function(_, _, omen) omen.Toggle = false end)
+	local _, dock = StartWith(AddOmen, function(_, _, omen) omen.Toggle = false end)
 	Check(not Switch(dock, "threat"), "no switch for an addon without the function")
 end
 

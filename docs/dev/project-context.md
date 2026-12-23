@@ -128,7 +128,8 @@ the "Flat" of SharedMedia, which the owner liked. The focus is placed from the m
 
 Stage 4 has started with the dock (2026-12-22): `modules/dock/`. The panel behind the chat came with the chat;
 the one behind the damage meter with that. The switches are Chat, Damage and Group, and Threat for an addon with a threat meter
-(not finished, see [plans/threat.md](plans/threat.md)).
+(Omen or Forever Meter, `modules/dock/features.lua`, see [plans/threat.md](plans/threat.md),
+which has what to check in the game).
 Damage sets the CVar `damageMeterEnabled`, the switch of the game's own settings.
 
 The owner tried a first version in Forever: the switches seemed to work, the tiles were too big. Mock-ups for the game are drawn for a

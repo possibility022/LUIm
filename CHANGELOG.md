@@ -35,6 +35,7 @@
   opens and closes the bags, one on durability the character. Durability pulses while items are low, faster and in red while one is broken; the limit can be changed.
 - Friends and guild on the dock: how many are online, and a list of them under the mouse or by a click, with level, zone, note and rank, the message of the
   day, and friends in other games. A click on a name whispers, with Alt it invites. A click on the number opens the window of the game.
+- A switch "Threat" in the dock while Omen 3 - Reforged or Forever Meter is there: it shows and hides the window of the meter, with a choice on the page of the dock when both are.
 - Buttons of addons in the dock: a panel, under the mouse or by a click, takes the buttons that addons put at the minimap. Which addons are in it can be
   chosen; the others stay at the map. Buttons that are hidden at the map are in it too, and addons that only have one for panels like this; a setting leaves them out.
 - Minimap: a square map with neon corners in the accent color. The name of the zone and the coordinates appear under the mouse, a right click opens the
