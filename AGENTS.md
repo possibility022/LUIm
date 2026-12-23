@@ -35,7 +35,7 @@ unit frames, protected frames or the TOC file.
 | `modules/tooltip/` | The tooltips of the game. `tooltip.lua` has the look, the place and the settings, `unit.lua` the head for characters and creatures. No size of a tooltip is ever read: it can be secret. |
 | `modules/chat/` | The look of the chat windows. `chat.lua` has the windows, the panel and the font, `tabs.lua` the tabs and the buttons beside the chat, `box.lua` the box to type into, `prat.lua` says what is left to the addon Prat, `options.lua` has the settings. No message is ever read, and the chat is never opened to type. |
 | `modules/damagemeter/` | The look of the game's damage meter. `damagemeter.lua` has the windows with panel, neon line and title, `entries.lua` the entries, `options.lua` the settings and the picture in the installer. LUIm counts nothing, and never calls a function of the game that changes a setting of the meter: that would taint its tables. |
-| `installer/` | The installer: `installer.lua` is the window, `pages.lua` its pages, `addons.lua` the page for other addons, `profiles.lua` copies the profile of another addon and switches to it. Opens at the first login and with `/luim install`. |
+| `installer/` | The installer: `installer.lua` is the window, `pages.lua` its pages, `addons.lua` the page for other addons, `bartender.lua` the space and the arrangements of the bars of Bartender4 for it, `profiles.lua` copies the profile of another addon and switches to it. Opens at the first login and with `/luim install`. |
 | `options/` | The settings window, one file per page. It is built when it is first opened. |
 | `ui/` | Self-contained UI toolkit, API in `ui/README.md`. **It must not know LUIm, Ace or LibStub** (a test checks this). `/luim ui` opens its gallery. |
 | `libs/` | LibStub, CallbackHandler-1.0, AceDB-3.0, LibSharedMedia-3.0, oUF. **Not in git**: fetched by the packager or `tools/libs.ps1`, both from `.pkgmeta`. |
@@ -77,8 +77,11 @@ function module:OnProfileChanged() self:Update() end   -- still on, but every se
 - `pages = function(self)` in the table returns more pages below the one of the module, see `modules/unitframes/options.lua`.
 - `layouts = {compact = {size = 180}}` in the table is what a layout of the installer changes on the defaults of the module. Every new
   module gets it, unless the defaults fit all layouts. The installer finds it, and the switch for the module, by itself. With
-  `drawLayout = function(canvas, settings)` the module is also in the picture of a layout, see `modules/unitframes/layouts.lua`.
+  `drawLayout = function(canvas, settings)` the module is also in the picture of a layout, see `modules/unitframes/layouts.lua`. With
+  `getAreas = function(add, settings)` it tells what it needs on the screen, so that the installer can say what action bars would cover.
 - Something to install that is not a setting of a module gets a page: `LUIm.Installer:AddPage(page)`, see `installer/installer.lua`.
+- Another arrangement of the action bars is an entry in `ARRANGEMENTS` in `installer/bartender.lua`, with places for each layout. `tests/bars.lua` checks
+  that nothing overlaps; add its id there. A new layout needs places in every arrangement.
 - Another addon to set up is an entry in `ADDONS` in `installer/addons.lua`. Its settings are only changed through
   `Installer.UseProfileCopy`, see `installer/profiles.lua`.
 - `enabled = false` in the table makes a module start turned off. The state is kept per profile.

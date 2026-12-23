@@ -18,6 +18,8 @@
 - One look for all icons: a thick edge in the color of the kind, a black line and a small shadow. Auras, the icon of the cast bar and totems have
   it, and with the addon Masque there is a skin "LUIm" for action bars and your own buffs.
 - The installer can set up Bartender4, Masque and Prat to match, on copies of their profiles.
+- The installer has arrangements for the bars of Bartender4: leave them where they are, few bars, rows and columns, or blocks. Each has a picture, and the page says before
+  what would overlap on your screen. Frames of bosses and arena enemies move aside for columns.
 - Dock: a slim bar with the menu of the game, a clock, and switches that show and hide the chat, the damage meter of the game and the
   party and raid frames. A click on the clock hides all three or brings them back. It takes the place of the game's own menu and can be
   dragged anywhere when it is unlocked in the settings.

@@ -1,7 +1,8 @@
 # Plan: where the bars of Bartender4 stand
 
-**Status (2026-12-23): planned, no code is written.** The installer offers several arrangements to choose from, one of them the present one: the
-owner's decision of 2026-12-23. Before that only one was planned, C below. The steps are proposed and approved.
+**Status (2026-12-23): steps 1 to 3 are written, nothing was tried in the game.** Step 4 is open, see "To check in the game". The installer offers several arrangements
+to choose from, one of them the present one: the owner's decision of 2026-12-23. Before that only one was planned, C below. "As built" says what differs
+from the plan.
 
 ## Goal
 
@@ -62,3 +63,39 @@ are the other two of that drawing. The names are proposed.
 - Places are fixed numbers in Bartender4. The columns are 595 high and always there: on a low screen they reach the frames of a large raid at the bottom
   right, and the damage meter has to stand to the left of them or below. Check both.
 - Only outside of combat.
+
+## As built
+
+- `installer/bartender.lua` has the list `ARRANGEMENTS`, `tests/bars.lua` measures every one with both layouts on both clients at 1920 x 1080. The page is still in
+  `installer/addons.lua`. "Current" is the default, and with it and without the space Bartender4 is not touched at all.
+- **Columns have a scale of 0.95**, so they are 565 high and four are 185 wide. At full size they do not fit between the minimap (816 above the edge) and the numbers
+  above the raid (240). "Blocks" has 0.95 everywhere, so that the left block stays clear of the chat at its usual place.
+- **Compact has places of its own**: two rows at a scale of 0.75 fit below the frames, and columns stand above the minimap. The third bar is a block of 3 x 4 between
+  the frames of player and target. The right block is beside the auras of the target, so the two blocks are not symmetrical. Only the first line of the auras of the
+  target counts; more lines would reach the rows.
+- The line for pet and stances does not fit between three rows and the cast bar. With A they are in two rows beside the bars, with B above the blocks.
+- In the middle are bars 1, 6 and 5. In B the left block is 13, the right one 3, the column 4.
+- The bars in an arrangement are turned on, also one that was always hidden. The number of buttons, spells, keys, fading (except the columns of C) and all other
+  conditions stay. Spells fly out upwards from rows and to the left from columns.
+- **Bosses and arena** move by the width of the columns, and only if those would cover them. LUIm remembers the place from before. It comes back with another arrangement,
+  and also when Bartender4 changes to a profile without one; a frame that was moved by hand meanwhile stays. After another layout they move again.
+- A copy that is there is used again. If it has an arrangement while the player is back on the old profile, "Current" takes the places of the old profile into the
+  copy: it means the bars the player sees.
+- In the simulator for Forever the real Bartender4 put its buttons exactly where the tests expect them, with all arrangements in the layout "LUI".
+- The page works out what would overlap: bars, LUIm's frames, and as far as they are shown the chat, the damage meter and the list of quests. It names it for "Install" and
+  for "Set up only these addons", because only the first one replaces the settings of LUIm. It can be installed all the same.
+- Bars that are not in the arrangement, the bags and the menu of Bartender4 stay where they are. Action bars among them are part of the check.
+
+## Questions for the owner
+
+- The list of quests of the game is at its default place below the minimap, where the columns go. Until [quests.md](quests.md) is written it has to be moved in the Edit Mode.
+  Should LUIm's list leave room for columns by itself?
+- Are 0.95 for columns and 0.75 for the rows of Compact good to read and to click?
+
+## To check in the game
+
+- Both clients, each arrangement with both layouts: do the bars stand as in the picture, also after `/reload`? Change from one to another, then back to the old profile in Bartender4.
+- Bosses, and in Retail arena enemies, stand left of the columns, and go back with the old profile.
+- Every class with stances or a pet; a vehicle; a raid; many auras on the target with Compact.
+- A small screen and another UI scale: does the page name what does not fit?
+- A change of the specialization, if Bartender4 has a profile for each one.
