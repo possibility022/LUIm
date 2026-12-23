@@ -35,10 +35,11 @@ had no space before becomes 55 wider, all of it to the right. The owner has corr
 - A bar keeps its middle, or the edge of the screen it stands at, when its space changes. Down as well as across.
 - Only when the space really changes, so that nothing moves the second time. A bar without a saved place is left alone.
 
-## 4. Open: player and target
+## 4. Player and target mirror each other
 
 Both are 250 wide, at `x = -230` and `x = 235`, so the middle between them is 2.5 to the right. With -235 for the player everything mirrors, also the focus and the target of the target at -465 and 465.
-The owner is being asked. **Do not change it before the answer is here.**
+Decided by the owner: the player goes to -235 in `compact`. A saved profile with that layout and exactly the old `x = -230` gets the new value once, together with the change of the cast bar
+in part 1; whoever moved the frame keeps their place. Correct the comments that name the space between the frames, and look at what is tied to the player.
 
 ## To check in the game
 
