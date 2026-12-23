@@ -15,15 +15,30 @@ screen: the same size, the same height on the screen, everything else the same t
   player still has exactly the old values, it gets the new ones. Whoever changed something keeps it.
 - Tests: size, texts and icon are equal, the places mirror each other; the change of a saved profile, and that one with other values stays.
 
-## 2. Open: the middle of the screen
+## 2. The settings of the owner become part of the layout
 
-Found while looking into this. The owner is being asked whether it is to be corrected as well. **Do not change it before the answer is here.**
+The owner arranged the bars in the game and wants LUIm to take over what is set there now. Read from the saved settings on 2026-12-23, 11:12. **Their profile has these values already: do not
+change a saved profile for this part.**
 
-- **Player and target:** both are 250 wide, at `x = -230` and `x = 235`. The middle between them is 2.5 to the right. With -235 for the player everything mirrors,
-  also the focus and the target of the target at -465 and 465.
-- **Bartender4, a fault of LUIm:** setting it up with "Current" raises the space between the buttons to 5 but leaves the upper left corner of a bar where it was. A row of twelve that had
-  no space before becomes 55 wider, all of it to the right. In the owner's profile that is 28.5 off the middle, while it was 1 before. A bar should keep its middle, or the edge
-  of the screen it stands at, when its space changes. A copy that is set up already has to be thought of, without moving a bar twice.
+- **Bars 1, 6 and 5** are three full rows in the middle, 50 apart: `BOTTOM`, `x = -301.5`, `y = 50.5`, `100.5`, `150.5` in the settings of Bartender4, scale 1, space 5. In the terms of
+  `installer/bartender.lua` that is about `Row(-297.5, 48.5, 1)`, `Row(-297.5, 98.5, 1)`, `Row(-297.5, 148.5, 1)`.
+- **Bars 13, 3 and 4** are columns at the right edge as before: `RIGHT`, `x = -143`, `-96`, `-49`, `y = 261.5`, twelve rows. The other bars were not touched.
+- Proposed: an arrangement of its own for the installer with exactly these places, for the layout `compact` ("Three full rows", bars in their full size). For `lui` it has places too, or the
+  installer says that it is made for Compact. `tests/bars.lua` checks that nothing overlaps; if something does, report it and do not move the owner's bars.
+- **Bags** in `compact`: `x = -615`, `y = 217` (the point as it is). **Damage meter** in `compact`: `neon = "none"`.
+
+## 3. A bar keeps its middle when its space changes
+
+A fault of LUIm in `installer/bartender.lua`: setting up Bartender4 with "Current" raises the space between the buttons to 5 but leaves the upper left corner of a bar where it was. A row of twelve that
+had no space before becomes 55 wider, all of it to the right. The owner has corrected it by hand in their profile.
+
+- A bar keeps its middle, or the edge of the screen it stands at, when its space changes. Down as well as across.
+- Only when the space really changes, so that nothing moves the second time. A bar without a saved place is left alone.
+
+## 4. Open: player and target
+
+Both are 250 wide, at `x = -230` and `x = 235`, so the middle between them is 2.5 to the right. With -235 for the player everything mirrors, also the focus and the target of the target at -465 and 465.
+The owner is being asked. **Do not change it before the answer is here.**
 
 ## To check in the game
 
