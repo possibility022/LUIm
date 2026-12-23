@@ -1,6 +1,42 @@
 # Plan: the glow of things to use, and KuiNameplates in the installer
 
-**Status (2026-12-23): wanted by the owner, not started.**
+**Status (2026-12-23): written**, in `modules/extras/glow.lua`, `installer/game.lua` and `installer/nameplates.lua`; tested offline in `tests/extras.lua` and
+`tests/addons.lua` and in the simulators, not tried in a game.
+
+## What was built
+
+**The glow** is a section "Things to use" on the page "Extras" and a page "Things to Use" in the installer. What is shown is read from the game, so it is in no
+profile, and an import never changes it. What the game had before the first change is kept for the account; "Back to How It Was" brings it back. Turning "Extras" off
+changes nothing there. The settings of the game, the same in both clients:
+
+| Choice | Sets |
+|---|---|
+| Glow: Sparkles (the owner's) | `graphicsOutlineMode` 0, `raidGraphicsOutlineMode` 0, `outlineModeShowLootEffectWhenDisabled` 1 |
+| Glow: Outline | the two outline modes 2 |
+| Glow: None | all three 0 |
+| Icon above the nearest one: Always, also from afar (the owner's) | `SoftTargetInteract` 3, `SoftTargetInteractArc` 2, `SoftTargetInteractRange` 60, `SoftTargetIconInteract` 1, `SoftTargetIconGameObject` 1, `SoftTargetLowPriorityIcons` 1 |
+| Icon: As the game has it at first | the same: 1, 0, 10, 1, 0, 0 |
+| Icon: None | the three for icons 0 |
+
+- The icon was not in the plan: the addon that is gone had changed these settings too, and they are part of what the owner sees.
+- A choice puts back what an earlier one had changed and it does not set itself, so no wide search stays behind "None".
+- In the installer nothing is chosen at first, because a setting of the game may change only on a click.
+- `SoftTargetInteract` and `SoftTargetInteractRange` are closed to addons in a fight, so everything waits for its end.
+- Not known: whether the glow of NPCs to hand a quest to comes from these settings.
+- The setting `Outline` (outlines of characters) is left alone. Forever does not offer it in its options.
+
+**KuiNameplates:** every value named below is a default of the addon. The settings of the owner differ from the defaults in `auraWidth` 24 (20),
+`auraTextSize` 13 (11) and `minimapButton` false (true) only. The installer writes all settings, so a player who has changed something gets what the owner has.
+Left out are `seenAuras`, `minimapAngle`, `hiddenAuras`, `maxDistance` (a setting of the game) and `thinCast` (a mark of the addon). It draws anew through its own
+command `/kui fontface`.
+
+## To check in the game
+
+1. "Extras", "Things to use": which choice is shown at first (expected with the owner: "Sparkles" and "Always, also from afar"). Choose each one near a chest, a herb
+   and an NPC with a quest: what changes, and is `/reload` needed?
+2. "Back to How It Was", also after `/reload` and with another character.
+3. Choose something in a fight: it says that it waits, and changes after it.
+4. Installer, "Other Addons", Kui Nameplates: the warning, then "Set up only these addons". The nameplates change at once, and after `/reload` it is still so.
 
 **Decided by the owner (2026-12-23):**
 
@@ -22,7 +58,6 @@
 `hideOnFriends = true`, `friendNameSize = 11`, `titleSize = 10`, `nameSize = 11`, `showTitle = true`, `friendLevel = false`,
 `nameOnlyOffset = 0`.
 
-Which of these differ from the defaults of the addon has not been checked; whoever builds it compares them with its `config.lua`.
 `seenAuras` and `minimapAngle` are not settings to take over.
 
 ## Allowed by the owner: the settings are overwritten
