@@ -1,4 +1,5 @@
---- What the layouts of the installer change on the unit frames, and how they look in its small pictures.
+--- What the layouts of the installer change on the unit frames, how they look in its small pictures, and how much of the
+--- screen the frames need.
 
 -- ####################################################################################################################
 -- ##### Setup and Locals #############################################################################################
@@ -6,9 +7,10 @@
 
 ---@class LUIm
 local LUIm = select(2, ...)
+local L = LUIm.L
 local UnitFrames = LUIm:GetModule("UnitFrames") ---@type LUImUnitFrames
 
-local ipairs = ipairs
+local abs, ceil, ipairs, max, min = math.abs, math.ceil, ipairs, math.max, math.min
 
 -- ####################################################################################################################
 -- ##### Layouts ######################################################################################################
@@ -106,5 +108,139 @@ function UnitFrames.info.drawLayout(canvas, profile)
 	local step = UnitFrames.GetHeight(party) + party.spacing
 	for i = 1, party.enabled and PARTY or 0 do
 		DrawFrame(canvas, party):SetPoint(party.point, canvas, party.point, party.x * scale, (party.y + ((PARTY + 1) / 2 - i) * step) * scale)
+	end
+end
+
+-- ####################################################################################################################
+-- ##### Space ########################################################################################################
+-- ####################################################################################################################
+
+-- Worked out from settings that may belong to a layout nobody has installed yet, so no frame can be asked.
+
+local MEMBERS = {party = 4, maintank = 4} -- without the player
+local ICONS = 4 -- auras beside a frame that count: a full line would reach across the screen
+local RAID_GROUPS, RAID_MEMBERS = 8, 5
+
+local function Join(area, other)
+	area.left, area.bottom = min(area.left, other.left), min(area.bottom, other.bottom)
+	area.right, area.top = max(area.right, other.right), max(area.top, other.top)
+end
+
+local function Shift(area, x, y) return {left = area.left + x, bottom = area.bottom + y, right = area.right + x, top = area.top + y} end
+
+local function GetScreen() return {left = 0, bottom = 0, right = UIParent:GetWidth(), top = UIParent:GetHeight()} end
+
+-- A rectangle at a point of another one. The distance is scaled with the frame it belongs to.
+local function PlaceAt(other, relativePoint, settings, width, height, scale)
+	local toX, toY = LUIm.GetFractions(relativePoint)
+	local fromX, fromY = LUIm.GetFractions(settings.point)
+	local left = other.left + toX * (other.right - other.left) + settings.x * scale - fromX * width
+	local bottom = other.bottom + toY * (other.top - other.bottom) + settings.y * scale - fromY * height
+	return {left = left, bottom = bottom, right = left + width, top = bottom + height}
+end
+
+-- What a unit stands on: the screen or the frame it is tied to, with the same exceptions as UnitFrames:GetAnchor.
+local GetFrames
+local function GetGround(units, key)
+	local settings = units[key]
+	local seen, anchor = {[key] = true}, settings.anchor
+	while units[anchor] do
+		if seen[anchor] then return GetScreen(), settings.point end -- a circle
+		seen[anchor] = true
+		anchor = units[anchor].anchor
+	end
+	anchor = settings.anchor
+	if not units[anchor] or not UnitFrames.frames[anchor] and not (units[anchor].enabled and UnitFrames:IsAvailable(anchor)) then
+		return GetScreen(), settings.point
+	end
+	return GetFrames(units, anchor)[1], settings.relativePoint or settings.point, true
+end
+
+--- Whether a unit is tied to the frame of another one, and goes where that one goes.
+function UnitFrames.IsTied(units, key) return select(3, GetGround(units, key)) == true end
+
+-- All frames of a unit without what is around them.
+function GetFrames(units, key)
+	local settings, info = units[key], UnitFrames.unitInfo[key]
+	local scale = settings.scale
+	local width, height = settings.width * scale, UnitFrames.GetHeight(settings) * scale
+	local ground, relativePoint = GetGround(units, key)
+	local count = info.count or MEMBERS[key] and MEMBERS[key] + (settings.showPlayer and 1 or 0) or 1
+	local _, _, x, y = unpack(UnitFrames.directions[settings.grow or "DOWN"])
+	x, y = x * (width + (settings.spacing or 0) * scale), y * (height + (settings.spacing or 0) * scale)
+	local first
+	if info.group then -- all of them together have the place
+		local all = PlaceAt(ground, relativePoint, settings, width + abs(x) * (count - 1), height + abs(y) * (count - 1), 1)
+		first = {left = x < 0 and all.right - width or all.left, bottom = y < 0 and all.top - height or all.bottom}
+		first.right, first.top = first.left + width, first.bottom + height
+	else
+		first = PlaceAt(ground, relativePoint, settings, width, height, 1)
+		if info.usual and select(2, LUIm.GetFractions(settings.point)) == 0.5 then first = Shift(first, 0, -y * (info.usual - 1) / 2) end
+	end
+	local frames = {}
+	for i = 1, count do frames[i] = Shift(first, x * (i - 1), y * (i - 1)) end
+	return frames
+end
+
+-- One line of auras.
+local function GetAuraLine(frame, settings, scale)
+	local count = min(settings.count, settings.perRow)
+	local from, to = LUIm.GetFractions(settings.point), LUIm.GetFractions(settings.relativePoint)
+	if from ~= to then count = min(count, ICONS) end
+	return PlaceAt(frame, settings.relativePoint, settings, (count * (settings.size + settings.spacing) - settings.spacing) * scale, settings.size * scale, scale)
+end
+
+local function GetRaidArea(units)
+	local settings = units.raid
+	local ground, relativePoint = GetGround(units, "raid")
+	local perRow = settings.groupsPerRow
+	local rows = settings.compact and 1 or ceil(RAID_GROUPS / perRow)
+	local height = RAID_MEMBERS * (UnitFrames.GetHeight(settings) + settings.spacing) - settings.spacing
+	local label = settings.labels.enabled and settings.labels.size + settings.labels.spacing or 0
+	local area = PlaceAt(ground, relativePoint, settings, perRow * (settings.width + settings.groupSpacing) - settings.groupSpacing, height, 1)
+	local more = (rows - 1) * (height + settings.groupSpacing * 2 + label)
+	if settings.point:find("BOTTOM") then area.top = area.top + more else area.bottom = area.bottom - more end
+	area.top = area.top + label
+	return area
+end
+
+--- The space of all frames of a unit with their auras, cast bars and the frames that belong to them.
+---@param units table @ settings of all units
+---@param key string @ a unit without a parent
+---@return table area @ left, bottom, right, top
+---@return table? castbar @ the same for a cast bar with a place of its own on the screen
+function UnitFrames.GetUnitArea(units, key)
+	if key == "raid" then return GetRaidArea(units) end
+	local settings, area, screenCastbar = units[key], nil, nil
+	local scale, castbar = settings.scale, settings.castbar
+	for _, frame in ipairs(GetFrames(units, key)) do
+		area = area or Shift(frame, 0, 0)
+		Join(area, frame)
+		if castbar and castbar.enabled then
+			local bar = PlaceAt(castbar.screen and GetScreen() or frame, castbar.relativePoint, castbar, castbar.width * scale, castbar.height * scale, scale)
+			if castbar.icon then bar.left = bar.left - (castbar.iconGap + castbar.iconSize) * scale end
+			if castbar.screen then screenCastbar = bar else Join(area, bar) end
+		end
+		for _, auras in ipairs({settings.buffs or false, settings.debuffs or false}) do
+			if auras and auras.enabled then Join(area, GetAuraLine(frame, auras, scale)) end
+		end
+		for _, info in ipairs(UnitFrames.units) do
+			local child = units[info.key]
+			if info.parent == key and child.enabled then
+				local size = info.suffix and scale or child.scale -- those of a group are scaled with it
+				Join(area, PlaceAt(frame, child.relativePoint, child, child.width * size, UnitFrames.GetHeight(child) * size, size))
+			end
+		end
+	end
+	return area, screenCastbar
+end
+
+function UnitFrames.info.getAreas(add, profile)
+	for _, info in ipairs(UnitFrames.units) do
+		if not info.parent and profile.units[info.key].enabled and UnitFrames:IsAvailable(info.key) then
+			local area, castbar = UnitFrames.GetUnitArea(profile.units, info.key)
+			add(info.title, area.left, area.bottom, area.right, area.top)
+			if castbar then add(L["%s: cast bar"]:format(info.title), castbar.left, castbar.bottom, castbar.right, castbar.top) end
+		end
 	end
 end

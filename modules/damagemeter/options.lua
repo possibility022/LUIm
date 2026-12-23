@@ -60,6 +60,11 @@ function Meter:CreateSections()
 end
 
 -- The window stands where the player has it, because no layout moves it.
+-- The game keeps its place, so no layout changes it.
+function Meter.info.getAreas(add)
+	if _G.DamageMeter and _G.DamageMeter:IsShown() then add(Meter.info.title, LUIm.GetArea(_G.DamageMeter)) end
+end
+
 function Meter.info.drawLayout(canvas, settings)
 	local frame = _G.DamageMeter
 	local left, bottom, width, height

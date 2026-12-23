@@ -28,6 +28,23 @@ function LUIm.KeepOnScreen(point, x, y, width, height)
 	return max(left, min(right, x)), max(bottom, min(top, y))
 end
 
+--- Where a corner, a side or the middle is in a rectangle: 0 to 1 from the left and from the bottom.
+---@param point string
+---@return number x, number y
+function LUIm.GetFractions(point)
+	return point:find("LEFT") and 0 or point:find("RIGHT") and 1 or 0.5, point:find("BOTTOM") and 0 or point:find("TOP") and 1 or 0.5
+end
+
+--- Where a frame is, in units of UIParent from the bottom left. Nothing while it has no place, or when that is secret.
+---@param frame Region
+---@return number? left, number? bottom, number? right, number? top
+function LUIm.GetArea(frame)
+	local left, bottom, width, height = frame:GetLeft(), frame:GetBottom(), frame:GetWidth(), frame:GetHeight()
+	if issecretvalue(left) or issecretvalue(width) or issecretvalue(height) or not left or not bottom then return end
+	local scale = frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
+	return left * scale, bottom * scale, (left + width) * scale, (bottom + height) * scale
+end
+
 --- Where the mouse is, in units of UIParent from the bottom left.
 ---@return number x, number y
 function LUIm.GetCursor()
