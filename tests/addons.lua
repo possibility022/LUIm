@@ -66,6 +66,28 @@ local MASQUE = {
 	}}},
 }
 
+-- What XLoot has by itself, with its anchors in sight, and how it takes over the settings of a profile.
+local function AddXLoot(game, saved)
+	local env = game.env
+	local xloot = {applied = 0}
+	env.XLootADB, env.XLoot = saved, xloot
+	xloot.db = env.LibStub("AceDB-3.0"):New("XLootADB", {profile = {skin = "smooth", skin_anchors = false}}, true)
+	local width, height = env.UIParent:GetWidth(), env.UIParent:GetHeight()
+	local function Anchor(y) return {direction = "up", visible = true, scale = 1, spacing = 2, x = width * 0.75, y = height * y} end
+	xloot.parts = {
+		Frame = xloot.db:RegisterNamespace("Frame", {profile = {frame_scale = 1, frame_snap = true, frame_position_x = width / 2, frame_position_y = height / 2,
+			autoloots = {currency = "never", quest = "never", list = "solo"}, autoloot_item_list = ""}}),
+		Group = xloot.db:RegisterNamespace("Group", {profile = {roll_width = 325, roll_anchor = Anchor(0.4)}}),
+		Monitor = xloot.db:RegisterNamespace("Monitor", {profile = {anchor = Anchor(0.15), threshold_own = 2, threshold_other = 3, show_coin = false, show_xp = false, show_totals = false}}),
+	}
+	function xloot:ApplyOptions(all)
+		assert(self == xloot and all == true)
+		xloot.applied, xloot.skin, xloot.rolls = xloot.applied + 1, xloot.db.profile.skin, xloot.parts.Group.profile.roll_anchor
+	end
+	xloot.db.RegisterCallback(xloot, "OnProfileChanged", function() xloot:ApplyOptions(true) end)
+	return xloot
+end
+
 local function Start(options)
 	options = options or {}
 	local game = Addon({files = false, forever = options.forever, savedVariables = {profileKeys = {}, profiles = {Default = {installed = true}}}})
@@ -80,6 +102,7 @@ local function Start(options)
 	game.env.LUImDB.global = options.global
 	if options.bartender ~= false then game.bartender = AddBartender(game, Copy(options.bartender or BARTENDER)) end
 	loaded.BlizzBuffsFacade = options.buffs ~= false
+	if options.xloot then game.xloot = AddXLoot(game, Copy(options.xloot)) end
 	if options.prepare then options.prepare(game.env) end
 	game.LoadAddon()
 	game.Login()
@@ -89,10 +112,20 @@ local function Start(options)
 	installer.window:OpenPage("addons")
 	game.ui.Update(1)
 	function game.Blocks() return installer.window.pages.view.blocks end
-	function game.Row(i, k) return game.Blocks()[i].entries[k].row end
-	function game.Choose(i, wanted) game.Row(i, 3).spec.set(wanted ~= false) end
+	-- The part of the page for an addon, by its name. "button" is the last one, with the button that sets up only the addons.
+	function game.Block(name)
+		if name == "button" then return game.Blocks()[#game.Blocks()] end
+		for _, block in ipairs(game.Blocks()) do
+			if block.section.title == name then return block end
+		end
+	end
+	function game.Row(name, k)
+		local entry = game.Block(name).entries[k]
+		return entry and entry.row
+	end
+	function game.Choose(name, wanted) game.Row(name, 3).spec.set(wanted ~= false) end
 	function game.SetUp()
-		game.Row(#game.Blocks(), 1).spec.buttons[1].onClick()
+		game.Row("button", 1).spec.buttons[1].onClick()
 		game.ui.Update(1)
 		Check(#game.ui.errors == 0, "without errors: " .. tostring(game.ui.errors[1]))
 	end
@@ -128,7 +161,7 @@ Check(not next(game.masque.reskinned), "nothing is drawn again that has another 
 
 -- ##### Nothing without a choice #####################################################################################
 game, LUIm, installer = Start()
-Check(game.Row(4, 1).spec.buttons[1].disabled(), "there is nothing to set up at first")
+Check(game.Row("button", 1).spec.buttons[1].disabled(), "there is nothing to set up at first")
 installer:Install()
 Check(game.bartender.db:GetCurrentProfile() == "Mine" and game.masque.db:GetCurrentProfile() == "Default", "to install LUIm changes no other addon")
 local bars, skins = Save(game)
@@ -136,10 +169,10 @@ Check(Same(bars.profiles, BARTENDER.profiles) and Same(skins, MASQUE), "nor its 
 
 -- ##### Copies #######################################################################################################
 game, LUIm, installer = Start()
-Check(game.Row(1, 2).label:GetText():find("LUIm Mine", 1, true), "the page says how the copy is called")
-game.Choose(1)
-Check(not game.Row(4, 1).spec.buttons[1].disabled(), "but after a choice")
-game.Choose(2)
+Check(game.Row("Bartender4", 2).label:GetText():find("LUIm Mine", 1, true), "the page says how the copy is called")
+game.Choose("Bartender4")
+Check(not game.Row("button", 1).spec.buttons[1].disabled(), "but after a choice")
+game.Choose("Masque")
 game.SetUp()
 Check(LUIm.db.profile.layout == false, "the layout stays as it is with the button of the page")
 Check(game.bartender.db:GetCurrentProfile() == "LUIm Mine" and game.masque.db:GetCurrentProfile() == "LUIm Default", "both use a copy now")
@@ -156,7 +189,7 @@ for _, id in ipairs({"Bartender4", "Bartender4_1", "Blizzard Buffs", "Blizzard B
 end
 Check(groups.Bartender4_1.Upgraded and groups.BetterBags.SkinID == "Dream" and groups.Bartender4000.SkinID == "Dream", "the groups of others keep theirs")
 Check(game.printed[#game.printed]:find("\"Default\" is unchanged", 1, true), "the player hears of it: " .. game.printed[#game.printed])
-Check(not game.Row(1, 3).spec.get(), "what is done is not chosen any more")
+Check(not game.Row("Bartender4", 3).spec.get(), "what is done is not chosen any more")
 
 -- In the copy a nested table must not be the one of the original.
 actionbars[1].position.x, actionbars[1].states.stance.MAGE.a = 99, 99
@@ -182,8 +215,8 @@ bars.profileKeys["Player - Realm"], skins.profileKeys["Player - Realm"] = "Mine"
 bars.profiles.Mine.outofrange = "changed"
 local before = Copy(bars)
 game, LUIm, installer = Start({bartender = bars, masque = skins, global = game.env.LUImDB.global})
-Check(game.Row(1, 2).label:GetText():find("there already", 1, true), "the page says that there is a copy")
-game.Choose(1)
+Check(game.Row("Bartender4", 2).label:GetText():find("there already", 1, true), "the page says that there is a copy")
+game.Choose("Bartender4")
 game.SetUp()
 actionbars = game.bartender.db:GetNamespace("ActionBars").profile.actionbars
 Check(game.bartender.db:GetCurrentProfile() == "LUIm Mine" and game.bartender.db.profile.outofrange == "hotkey", "the copy is used again")
@@ -191,8 +224,8 @@ Check(actionbars[1].position.x == 99 and actionbars[1].padding == 5, "with what 
 Check(game.masque.db:GetCurrentProfile() == "Default", "what was not chosen stays")
 local updates = game.bartender.updates
 actionbars[2].padding = 0
-Check(game.Row(1, 2).label:GetText():find("in use", 1, true), "the page says that it is in use")
-game.Choose(1)
+Check(game.Row("Bartender4", 2).label:GetText():find("in use", 1, true), "the page says that it is in use")
+game.Choose("Bartender4")
 game.SetUp()
 Check(game.bartender.db:GetCurrentProfile() == "LUIm Mine" and actionbars[2].padding == 5 and game.bartender.updates == updates + 1, "a copy is not copied again")
 Check(not bars.profiles["LUIm LUIm Mine"], "under no other name either")
@@ -204,7 +237,7 @@ local long = ("\195\179"):rep(50)
 game, LUIm, installer = Start({masque = {profileKeys = {["Player - Realm"] = long}, profiles = {[long] = {}}}})
 local name = installer.GetCopyName("MasqueDB")
 Check(name == "LUIm " .. ("\195\179"):rep(41), "a long name is cut between two letters")
-game.Choose(2)
+game.Choose("Masque")
 game.SetUp()
 Check(game.masque.db:GetCurrentProfile() == name and game.masque.db.profile.Groups.Bartender4_3.SkinID == "Default", "and works")
 Check(game.masque.db.profile.Groups.Bartender4.SkinID == "LUIm", "without any settings from before too")
@@ -218,8 +251,8 @@ game, LUIm, installer = Start({
 	bartender = {profileKeys = {["Player - Realm"] = "LUIm"}, profiles = {LUIm = {outofrange = "none"}}, namespaces = {PetBar = {profiles = {LUIm = {padding = 1}}}}},
 	masque = {profileKeys = {["Player - Realm"] = "Default"}, profiles = {Default = {}, ["LUIm Default"] = {Groups = {Bartender4 = {SkinID = "Dream", Inherit = false}}}}},
 })
-game.Choose(1)
-game.Choose(2)
+game.Choose("Bartender4")
+game.Choose("Masque")
 game.SetUp()
 Check(game.bartender.db:GetCurrentProfile() == "LUIm 2" and game.masque.db:GetCurrentProfile() == "LUIm Default 2", "a profile of the player is not taken for a copy")
 bars, skins = Save(game)
@@ -230,7 +263,7 @@ Check(Same(skins.profiles["LUIm Default"], {Groups = {Bartender4 = {SkinID = "Dr
 game = Start({masque = {profileKeys = {["Player - Realm"] = "Default"}, profiles = {Default = {Groups = {
 	Masque = {Disabled = true, SkinID = "Dream"}, Bartender4 = {Disabled = true}, BetterBags = {SkinID = "Dream", Inherit = false},
 }}}}})
-game.Choose(2)
+game.Choose("Masque")
 game.SetUp()
 groups = game.masque.db.profile.Groups
 Check(not groups.Masque.Disabled and not groups.Bartender4.Disabled and groups.Masque.SkinID == "Dream", "the skin shows although all of Masque was off")
@@ -241,21 +274,21 @@ game, LUIm, installer = Start()
 local db, wanted = game.bartender.db, nil
 function db:IsDualSpecEnabled() return true end
 function db:SetDualSpecProfile(profile) wanted = profile self:SetProfile(profile) end
-game.Choose(1)
+game.Choose("Bartender4")
 game.SetUp()
 Check(wanted == "LUIm Mine", "a profile that belongs to a specialization is changed there")
 
 -- ##### Missing ######################################################################################################
 game, LUIm, installer = Start({masque = false, buffs = false})
-Check(game.Row(2, 3).spec.disabled() and not game.Row(1, 3).spec.disabled(), "a missing addon cannot be chosen")
-Check(game.Row(2, 2).label:GetText():find("not installed", 1, true) and game.Row(2, 1).label:GetText():find("Blizz Buffs", 1, true), "but is suggested")
-game.Choose(1)
-game.Choose(2)
+Check(game.Row("Masque", 3).spec.disabled() and not game.Row("Bartender4", 3).spec.disabled(), "a missing addon cannot be chosen")
+Check(game.Row("Masque", 2).label:GetText():find("not installed", 1, true) and game.Row("Masque", 1).label:GetText():find("Blizz Buffs", 1, true), "but is suggested")
+game.Choose("Bartender4")
+game.Choose("Masque")
 game.SetUp()
 Check(game.bartender.db:GetCurrentProfile() == "LUIm Mine" and game.env.MasqueDB == nil, "the other one is set up without it")
 game = Start({masque = false, bartender = false})
 installer = game.LUIm.Installer
-game.Choose(1)
+game.Choose("Bartender4")
 installer:Install()
 Check(#game.ui.errors == 0 and game.env.Bartender4DB == nil, "nothing happens when both are missing")
 game.env.MasqueDB = {}
@@ -300,8 +333,8 @@ end
 
 -- ##### Combat #######################################################################################################
 game, LUIm, installer = Start()
-game.Choose(1)
-game.Choose(2)
+game.Choose("Bartender4")
+game.Choose("Masque")
 game.ui.combat = true
 installer:Install()
 Check(game.bartender.db:GetCurrentProfile() == "Mine" and game.masque.db:GetCurrentProfile() == "Default" and not game.env.Bartender4DB.profiles["LUIm Mine"], "nothing happens in combat")
@@ -313,13 +346,54 @@ Check(game.bartender.db:GetCurrentProfile() == "LUIm Mine" and game.masque.db:Ge
 game, LUIm, installer = Start()
 Check(not pcall(installer.UseProfileCopy, "MasqueDB", function() error("broken") end) and game.masque.db:GetCurrentProfile() == "Default", "an error does not switch the profile")
 
+-- ##### XLoot ########################################################################################################
+do
+	local XLOOT = {
+		profileKeys = {["Player - Realm"] = "Default"},
+		profiles = {Default = {skin_anchors = true}},
+		namespaces = {
+			Frame = {profiles = {Default = {autoloots = {quest = "always"}, autoloot_item_list = "Linen Cloth", frame_scale = 2}}},
+			Group = {profiles = {Default = {roll_anchor = {scale = 1.25, direction = "down"}}}},
+		},
+	}
+	game, LUIm, installer = Start({xloot = XLOOT})
+	local xloot, env = game.xloot, game.env
+	-- The owner's screen, on which the places have to be the ones of the owner.
+	env.UIParent.rect = {0, 0, 3440 / 1.2, 1200}
+	Check(game.Block("XLoot") and not game.Row("XLoot", 3).spec.get(), "XLoot is on the page, and not chosen by itself")
+	installer:Install()
+	Check(xloot.db:GetCurrentProfile() == "Default" and xloot.applied == 0, "nothing happens without a choice")
+	installer:Show()
+	game.Choose("XLoot")
+	game.SetUp()
+	local function Near(a, b) return math.abs(a - b) < 0.5 end
+	local rolls, monitor, frame = xloot.parts.Group.profile.roll_anchor, xloot.parts.Monitor.profile, xloot.parts.Frame.profile
+	Check(xloot.db:GetCurrentProfile() == "LUIm Default" and xloot.applied == 1 and xloot.skin == "modern" and xloot.rolls == rolls, "it uses a copy, which is complete when XLoot sees it")
+	Check(Near(rolls.x * 1.25, 2054.3) and Near(rolls.y * 1.25, 744.7) and rolls.visible == false, "the rolls are where the owner has them, also with another scale")
+	Check(rolls.scale == 1.25 and rolls.direction == "down" and rolls.spacing == 2, "which stays")
+	Check(Near(monitor.anchor.x, 1896.8) and Near(monitor.anchor.y, 749.4) and monitor.anchor.visible == false, "so is the list")
+	Check(Near(frame.frame_position_x * 2, 1420) and Near(frame.frame_position_y * 2, 1075.8) and frame.frame_snap == true, "and the window, which still opens at the mouse")
+	Check(monitor.show_coin and monitor.show_xp and monitor.show_skill and monitor.threshold_own == 0 and monitor.threshold_other == 3 and monitor.show_totals == false, "the list shows more")
+	Check(frame.autoloots.quest == "always" and frame.autoloots.currency == "never" and frame.autoloots.list == "solo" and frame.autoloot_item_list == "Linen Cloth", "what is looted by itself is a choice of the player")
+	Check(xloot.db.profile.skin_anchors == true, "everything else is copied")
+	env.UIParent.rect = {0, 0, 1024, 768}
+	rolls.visible = true
+	game.Choose("XLoot")
+	game.SetUp()
+	Check(xloot.applied == 2 and rolls.visible == false and rolls.x * 1.25 == 1024 - 360 and monitor.anchor.x == 1024 - 360 - 157.5, "again it hears of the changes, and on a narrow screen the rolls fit")
+	game.ui.Fire("PLAYER_LOGOUT")
+	Check(Same(env.XLootADB.profiles.Default, XLOOT.profiles.Default) and Same(env.XLootADB.namespaces.Frame.profiles.Default, XLOOT.namespaces.Frame.profiles.Default)
+		and Same(env.XLootADB.namespaces.Group.profiles.Default, XLOOT.namespaces.Group.profiles.Default), "the profile of the player is unchanged")
+	Check(#game.ui.errors == 0, "without errors: " .. tostring(game.ui.errors[1]))
+end
+
 -- ##### Nameplates ###################################################################################################
--- Three addons that can be set up, then the nameplates if there is something to say, then the button.
+-- Only on the page when there is something to say.
 local function Nameplates(forever, kui)
 	game, LUIm, installer = Start({forever = forever, kui = kui})
-	if #game.Blocks() == 4 then return end
-	Check(#game.Blocks() == 5 and game.Row(4, 3) == nil, "the nameplates have two texts and nothing to choose")
-	return game.Row(4, 1).label:GetText() .. " | " .. game.Row(4, 2).label:GetText()
+	if not game.Block("Kui Nameplates") then return end
+	Check(game.Row("Kui Nameplates", 3) == nil, "the nameplates have two texts and nothing to choose")
+	return game.Row("Kui Nameplates", 1).label:GetText() .. " | " .. game.Row("Kui Nameplates", 2).label:GetText()
 end
 for _, forever in ipairs({true, false}) do
 	local on = forever and "Forever: " or "Retail: "
@@ -334,8 +408,8 @@ for _, forever in ipairs({true, false}) do
 end
 local text = Nameplates(true)
 Check(text and text:find("unofficial", 1, true) and text:find("not installed", 1, true) and text:find("CurseForge", 1, true), "Forever: a missing one is suggested")
-Check(game.Row(5, 1).spec.buttons[1].disabled(), "it is nothing to set up")
-game.Choose(1)
+Check(game.Row("button", 1).spec.buttons[1].disabled(), "it is nothing to set up")
+game.Choose("Bartender4")
 game.SetUp()
 Check(not table.concat(game.printed):find("Kui", 1, true), "and is not set up with the others")
 Check(not Nameplates(false), "Retail: a missing one is not suggested")
@@ -352,22 +426,22 @@ local function Mine()
 		hiddenAuras = {renew = {name = "Renew"}}, seenAuras = {wrack = {id = 5}}, unknown = "x"}
 end
 local mine = Kui(Mine())
-Check(#game.Blocks()[4].entries == 3 and game.Row(4, 2).label:GetText():find("overwritten and cannot be brought back", 1, true), "what happens is said before")
-Check(game.Row(4, 3).spec.get() == false and game.Row(5, 1).spec.buttons[1].disabled() and Same(mine, Mine()), "it is not chosen by itself, and nothing is touched")
-game.Choose(1)
+Check(#game.Block("Kui Nameplates").entries == 3 and game.Row("Kui Nameplates", 2).label:GetText():find("overwritten and cannot be brought back", 1, true), "what happens is said before")
+Check(game.Row("Kui Nameplates", 3).spec.get() == false and game.Row("button", 1).spec.buttons[1].disabled() and Same(mine, Mine()), "it is not chosen by itself, and nothing is touched")
+game.Choose("Bartender4")
 game.SetUp()
 installer:Install()
 Check(Same(mine, Mine()) and #game.commands == 0, "nor when others are set up, or LUIm is installed")
 mine = Kui(Mine())
-game.Choose(4)
+game.Choose("Kui Nameplates")
 Check(Same(mine, Mine()), "nor by choosing it alone")
 game.SetUp()
 Check(mine.font == "francois" and mine.nameSize == 11 and mine.nameOnly == true and mine.auraWidth == 24 and mine.minimapButton == false and mine.width == 132, "it has the settings then")
 Check(mine.minimapAngle == 77 and mine.maxDistance == 60 and mine.hiddenAuras.renew and mine.seenAuras.wrack and mine.unknown == "x" and mine.titleSize == nil, "the rest stays, and nothing is added")
 Check(table.concat(game.commands, ",") == "fontface francois" and game.env.KuiNameplatesForeverDB == mine, "and the addon draws anew")
-Check(game.Row(4, 3) == nil and game.Row(4, 2).label:GetText():find("already", 1, true), "there is nothing more to do")
+Check(game.Row("Kui Nameplates", 3) == nil and game.Row("Kui Nameplates", 2).label:GetText():find("already", 1, true), "there is nothing more to do")
 mine = Kui(Mine())
-game.Choose(4)
+game.Choose("Kui Nameplates")
 game.ui.combat = true
 game.SetUp()
 Check(Same(mine, Mine()), "not in a fight")
@@ -376,6 +450,6 @@ Check(mine.font == "francois" and #game.ui.errors == 0, "but after it")
 mine = Mine()
 mine.nameSize = "large"
 Kui(mine)
-Check(game.Row(4, 3) == nil and game.Row(4, 2).label:GetText():find("It is there", 1, true), "an unknown version is left alone")
+Check(game.Row("Kui Nameplates", 3) == nil and game.Row("Kui Nameplates", 2).label:GetText():find("It is there", 1, true), "an unknown version is left alone")
 
 print("Addon checks passed: " .. passed)

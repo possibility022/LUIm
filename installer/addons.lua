@@ -1,5 +1,5 @@
 --- The page of the installer for other addons: Bartender4 (see bartender.lua) and Masque, so that action buttons and buffs look like the icons of
---- LUIm, and Prat, so that it leaves the look of the chat to LUIm.
+--- LUIm, and Prat, so that it leaves the look of the chat to LUIm. XLoot is in xloot.lua.
 --- It works on copies of their profiles, see profiles.lua, and only when the player chooses it.
 --- KuiNameplates has no profiles. The owner allowed for this addon only that its settings are overwritten, see nameplates.lua.
 --- Another addon for bags can make room for the bags of LUIm. That needs a reload, so it is the last thing "Install" does.
@@ -90,6 +90,7 @@ local ADDONS = {
 		text = L["More for the chat: times, short names of channels, names in the color of the class, links and text to copy. LUIm only changes the look of the chat, so the two go well together. Here Prat stops styling the box to type into and the buttons beside the chat, which LUIm does, and the text in speech bubbles gets smaller. It is called \"Prat 3.0\" at CurseForge, Wago and WoWInterface. If something looks wrong afterwards, type /reload."],
 		change = LeaveLookToLUIm, refresh = function() _G.Prat.Addon:UpdateProfile() end,
 	},
+	Installer.XLoot,
 	Installer.Nameplates,
 }
 
