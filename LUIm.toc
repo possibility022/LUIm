@@ -100,6 +100,11 @@ modules\storage\tooltip.lua
 modules\storage\options.lua
 modules\bags\places.lua
 modules\bags\elsewhere.lua
+modules\gameframes\gameframes.lua
+modules\gameframes\timers.lua
+modules\gameframes\eye.lua
+modules\gameframes\places.lua
+modules\gameframes\options.lua
 modules\extras\extras.lua
 modules\extras\invite.lua
 modules\extras\messages.lua
