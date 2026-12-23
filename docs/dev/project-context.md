@@ -35,6 +35,9 @@ read from, not a code base to continue.
 - **Colors of creatures:** as in LUI (2026-12-22). The name has the color of the resource; power, its number and the cast bar the one of the
   class, which is the warrior for most. Only health in the color of the class goes by reaction.
 - **Settings:** drawn with the UI toolkit in `ui/`, taken over from LUI Exte.
+- **Windows are dragged by every empty place** of their background, not only by a title line (2026-12-23). This is the rule for every new window: the window itself is the
+  handle (`LUIm.MakeDraggable`), areas that only lie there let clicks through (`SetMouseClickEnabled(false)`), and buttons lie above it on a frame level of their own.
+  "Lock position" stops it. `Bags.CreateWindow` does all of it.
 - **Colors:** different colors must be supported everywhere. LUI's class colors are the defaults.
 - **Artwork** (orb, top bar, corner pieces): to be renewed. More modern, but keeping the neon feeling.
   Decided on 2026-12-22: the direction "Dock" in place of the orb and its navigation bar, whose buttons were hard to hit and which could
@@ -299,6 +302,10 @@ To check in the game, in Forever first:
 - The Edit Mode: height, padding, text size and transparency follow at once. "Edit Mode" and all other entries in the menu behind the wheel still work.
 - The switch in the dock with the module on and off. Turned off: everything of the game is back, also without `/reload`.
 
+Corrections for the bags and the dock (2026-12-23), see [plans/bags-dock-fixes.md](plans/bags-dock-fixes.md), which also has what to check in the game: a button that makes
+the bags of LUIm the ones in use, a click on the free bag slots, new icons, "All Items" without a title and in Forever without a warband, windows that are dragged by their
+background. The X and the order button of "All Items" did nothing in the owner's game. The likely cause is changed; it is not proven.
+
 Bags (2026-12-23): `modules/bags/`, stage 1 of [plans/bags.md](plans/bags.md): one window with groups, orders (also by price), search and money. How it works:
 
 - The buttons are those of the game, and their click stays the game's own. The head of `modules/bags/buttons.lua` says what must never be written to them.
@@ -359,7 +366,7 @@ To check in the game, in Forever first, **with BetterBags turned off** and `/con
 - Buying a tab or putting in a bag while the window is open. Walking away and Escape while an item is moved. A full bank: scrolling, search, how fast it opens.
 - Where the window stands: it must not cover the window of the game or its tabs at the right. It has to be moved on a small screen.
 
-What is where (2026-12-23): `modules/storage/`, stage 4 of [plans/bags.md](plans/bags.md): remembers what every character carries, wears and has in the bank, and the bank of the
+All items, first called "What Is Where" (2026-12-23): `modules/storage/`, stage 4 of [plans/bags.md](plans/bags.md): remembers what every character carries, wears and has in the bank, and the bank of the
 warband. Numbers in the tooltip, a window to look at all of it, and a search through everything. "Stage 4, as it was built" in the plan has the rest.
 
 - It only reads and works beside BetterBags. What is saved is in `LUImDB` for the account, not in a profile.
@@ -393,9 +400,9 @@ that is added with `Dock:AddEntry` can be moved the same way: with `enter` and `
 `value` it is only an icon. Specialization and loot are not there in Forever, which has no specializations to choose. Checked offline and in the
 simulator for both clients only.
 
-For the owner to decide: in the old LUI a click on some entries opened a window of the game, the bags for example. An addon that opens them taints them,
-so the entries do not do that; the menu of the dock has buttons for most. A protected button like those could lie above an entry, but then the bar of
-that entry could no longer change in a fight.
+In the old LUI a click on some entries opened a window of the game. An addon that opens them taints them, so no function here does that. Decided by the owner on
+2026-12-23: an entry may have a protected button above it that clicks one of the game (`native`). The free bag slots have it; the others are planned in
+[plans/people-fixes.md](plans/people-fixes.md). The bar of such an entry keeps its place and form in a fight.
 
 In Forever the owner saw only the icons of most entries, without their values (2026-12-22). The likely cause is changed, see
 [plans/dock-fixes.md](plans/dock-fixes.md); whether that was it only the game can show.

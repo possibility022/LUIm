@@ -30,7 +30,7 @@ One window for everything a character says: talking (gossip), several quests to 
 - **Keys:** 1 to 9 choose a row or a reward, Space does what the main button does, Escape closes. In the settings, on by default.
 - **Rewards** are icons as in [icons.md](icons.md) with name and quality. The chosen one has an edge in the accent; completing waits until one is chosen. With
   Auctionator or the price of the vendor, the most valuable one can be marked (off by default).
-- It can be moved and scaled, and has the neon line. It keeps its size while a conversation goes on, so that the buttons do not jump.
+- It can be moved, by every empty place of its background and not only by a title line (decided by the owner on 2026-12-23), and scaled, and has the neon line. It keeps its size while a conversation goes on, so that the buttons do not jump.
 
 ## What is known
 
