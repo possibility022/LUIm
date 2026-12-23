@@ -21,3 +21,12 @@ off.
 
 **Notes from reading the code, not checked in the game:** `modules/bags/elsewhere.lua` gives the column `where` a fixed width of 118 in a
 list 400 wide, without wrapping, and writes the name of the character and the name of the place into it.
+
+## Favorites get a section of their own
+
+**Seen:** the button for favorites does not work well for the owner, because what it means gets mixed up.
+
+**Wanted:** a favorite is still never sold by itself, and it also moves into a section of its own in the bags.
+
+**Notes from reading the code, not checked in the game:** the marks are in `modules/bags/favorites.lua` (`Bags.IsFavorite`, callback
+`FavoritesChanged`), the groups of the bags in `modules/bags/groups.lua`.
