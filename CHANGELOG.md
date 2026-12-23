@@ -41,6 +41,9 @@
   real bags. While another addon shows the bags, such as BetterBags, LUIm leaves them alone.
 - Bank: all tabs in one window like the one of the bags, with groups, orders and a search, beside the window of the game. It shows the bank you have open there, your
   own or that of the warband.
+- What is where: the tooltip of an item says how many you carry, how many are in the bank and which other characters have some. A window shows the bank from anywhere and the
+  bags, bank, worn items and money of your other characters, and searches all of it. It opens from the dock and with `/luim items`, and works beside other addons for bags.
+  Characters can be forgotten, and remembering can be turned off.
 - Tooltips: black with a neon line in the accent color. The one of a character or creature always has level, name, race or kind, health and target in the
   same places. The race of a player is green or red by faction, and players of the other faction have a slightly red background, which can be turned off. Tooltips without a place of their own open at a corner that can be moved, and those of units can be hidden in combat.
 - Chat: the windows stand on one see-through panel. The tabs appear under the mouse and for a new whisper, with a line in the accent color below the

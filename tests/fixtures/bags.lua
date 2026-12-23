@@ -81,7 +81,7 @@ local function Client(game, options)
 		end,
 		GetDetailedItemLevelInfo = function(source) return ITEMS[GetId(source)][6] end,
 		RequestLoadItemDataByID = function(id) client.asked[id] = true end,
-		GetItemQualityColor = function(quality) return quality / 10, 0, 0 end,
+		GetItemQualityColor = function(quality) return quality / 10, 0, 0, "ff000000" end,
 	}
 	env.C_NewItems = {
 		IsNewItem = function(bag, slot) return client.new[bag .. ":" .. slot] == true end,

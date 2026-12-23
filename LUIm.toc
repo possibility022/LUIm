@@ -88,6 +88,11 @@ modules\vendor\automatic.lua
 modules\vendor\window.lua
 modules\vendor\game.lua
 modules\vendor\options.lua
+modules\storage\storage.lua
+modules\storage\reader.lua
+modules\storage\tooltip.lua
+modules\storage\window.lua
+modules\storage\options.lua
 
 ### Installer ###
 installer\installer.lua

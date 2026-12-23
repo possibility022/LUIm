@@ -186,7 +186,8 @@ end
 
 --- Arrange everything anew.
 ---@param sections LUImItemSection[]
-function Window:Draw(sections)
+---@param own number? @ how high something else is that the owner of a window that scrolls puts there, when there are no items
+function Window:Draw(sections, own)
 	local settings = self.info.getSettings()
 	local step = settings.size + settings.space
 	self.late, self.sections = nil, sections
@@ -206,7 +207,7 @@ function Window:Draw(sections)
 	local width = columns * step - settings.space
 	self.columns = columns
 	if self.scroll then
-		if #sections == 0 then height = 2 * step end -- room to say why
+		if #sections == 0 then height = own or 2 * step end -- room to say why
 		self.frame:SetSize(width + 2 * PAD + BAR, min(height, room, settings.height) + around)
 		self.scroll:SetContentHeight(height + 2 * edge)
 	else

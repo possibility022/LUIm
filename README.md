@@ -8,7 +8,7 @@ switches for parts of the interface, bars for experience, reputation and honor, 
 
 ## Use
 
-`/luim` opens the settings. `/luim ui` shows all controls of the UI toolkit the settings are made with.
+`/luim` opens the settings. `/luim items` opens "What Is Where", and with a name behind it searches for an item everywhere. `/luim ui` shows all controls of the UI toolkit the settings are made with.
 
 LUIm has its own folder (`LUIm`) and its own settings (`LUImDB`).
 

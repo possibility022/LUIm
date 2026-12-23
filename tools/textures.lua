@@ -171,6 +171,9 @@ WriteIcon("sets", {{8, 4, 3, 8, 5, 12, 7.5, 11, 7.5, 20, 16.5, 20, 16.5, 11, 19,
 WriteIcon("order", {{4, 6, 20, 6}, {4, 12, 15, 12}, {4, 18, 10, 18}})
 WriteIcon("tidy", {{19, 3, 13, 10, round = true}, {8, 9.5, 14.5, 15, round = true}, {8, 9.5, 3, 17, 9, 21, 14.5, 15, round = true}, {8.5, 14.5, 6, 18.5, round = true}})
 
+-- Everything there is to look at: a chest, with a lens over it.
+WriteIcon("storage", {{10, 19, 3, 19, 3, 5, 21, 5, 21, 10}, {3, 10, 12, 10}, Arc(15.5, 15, 3.8, 3.8, 0, 360), {18.4, 17.9, 21.5, 21, round = true, half = 1.2}})
+
 -- Dark at the top, bright at the bottom.
 Write("media/statusbars/gradient.tga", 64, 64, function(_, y)
 	return Lerp(0.43, 0.865, y / 63), 1
