@@ -194,6 +194,7 @@ return function(options)
 	function Region:SetFrameStrata(strata) self.strata = strata end
 	function Region:GetFrameStrata() return self.strata or (self.parent and self.parent.GetFrameStrata and self.parent:GetFrameStrata()) or "MEDIUM" end
 	function Region:RegisterEvent(event) self.events = self.events or {} self.events[event] = true end
+	function Region:IsEventRegistered(event) return self.events ~= nil and self.events[event] == true end
 	function Region:UnregisterEvent(event) if self.events then self.events[event] = nil end end
 	function Region:UnregisterAllEvents() self.events = nil end
 	function Region:SetScrollChild(child) self.scrollChild = child end
@@ -223,6 +224,15 @@ return function(options)
 	function Region:IsForbidden() return false end
 	function Region:SetMouseClickEnabled(enabled) self.mouseClick = enabled end
 	function Region:SetMouseMotionEnabled(enabled) self.mouseMotion = enabled end
+	-- What the client allows only outside of a fight.
+	function Region:EnableKeyboard(enabled)
+		assert(not ui.combat, "protected in combat")
+		self.keyboard = enabled
+	end
+	function Region:SetPropagateKeyboardInput(propagate)
+		assert(not ui.combat, "protected in combat")
+		self.passesKeys = propagate
+	end
 	function Region:EnableMouse(enabled) self.mouse = enabled end
 	function Region:RegisterForDrag(...) self.dragButtons = select("#", ...) > 0 end
 	for _, name in ipairs({"SetMovable", "SetClampedToScreen", "SetToplevel", "Raise",
@@ -319,6 +329,7 @@ return function(options)
 	function Region:SetWordWrap(wrap) self.wrap = wrap end
 	function Region:SetMaxLines(lines) self.maxLines = lines end
 	function Region:SetNonSpaceWrap() end
+	function Region:SetSpacing(space) self.spacing = space end
 	function Region:SetAlphaFromBoolean(value, yes, no) self.alpha = value and yes or no end
 	function Region:SetReverse() end
 	function Region:SetDrawEdge() end

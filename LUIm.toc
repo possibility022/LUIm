@@ -98,6 +98,13 @@ modules\storage\storage.lua
 modules\storage\reader.lua
 modules\storage\tooltip.lua
 modules\storage\options.lua
+modules\dialogs\dialogs.lua
+modules\dialogs\game.lua
+modules\dialogs\talk.lua
+modules\dialogs\quests.lua
+modules\dialogs\window.lua
+modules\dialogs\keys.lua
+modules\dialogs\options.lua
 modules\bags\places.lua
 modules\bags\elsewhere.lua
 modules\gameframes\gameframes.lua
