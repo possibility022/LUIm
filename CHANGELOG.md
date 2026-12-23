@@ -5,6 +5,8 @@
 - Installer with two layouts to choose from, LUI and Compact. It opens at the first login and with `/luim install`.
 - Settings window, opened with `/luim`.
 - Profiles that can be created, copied, reset and deleted.
+- Profiles as a text: export the current one, for another account or for somebody else, and make a new profile from such a text. The page says what is in it before, an existing profile
+  is never replaced, and what LUIm sells, repairs and buys by itself is only taken over when you want it.
 - Shared colors for classes, resources, reactions and factions, all of them adjustable.
 - Accent color: the class color or one of your own.
 - Modules can be turned on and off for each profile.

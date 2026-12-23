@@ -30,6 +30,7 @@ local SINGLE_BARS = {"PetBar", "StanceBar", "BagBar"}
 LUIm.defaults.global.barArrangements = {}
 -- The frames that moved aside in this profile of LUIm: {bars = profile of Bartender4, id = arrangement, units = {[key] = {from, x, y, point, anchor}}}, or false.
 LUIm.defaults.profile.movedForBars = false
+LUIm.Sharing.core.movedForBars = false -- it names a profile of another addon, see also MoveBack
 
 -- ####################################################################################################################
 -- ##### Arrangements #################################################################################################
@@ -371,6 +372,11 @@ local function MoveBack(units, moved)
 		if settings and settings.x == place.x and settings.y == place.y and settings.point == place.point and settings.anchor == place.anchor then settings.x = place.from end
 	end
 end
+
+-- In a text for somebody else the frames are where they were without the bars, which are not in it.
+LUIm.Sharing.BeforeExport(function(core, modules)
+	if core.movedForBars then MoveBack(modules.UnitFrames.units, core.movedForBars.units) end
+end)
 
 local function UpdateFrames(keys)
 	local UnitFrames = LUIm:GetModule("UnitFrames")

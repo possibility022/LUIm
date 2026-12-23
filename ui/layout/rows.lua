@@ -480,6 +480,7 @@ Kinds.textarea = {
 	end,
 	Bind = function(row, spec)
 		row.control.readOnly = spec.readOnly
+		row.control.box:SetMaxLetters(spec.maxLetters or 0)
 		row.control.help:SetText(row:Field(spec.help) or "")
 	end,
 	Refresh = function(row, spec, _, first) row.control:SetValue(row:Ask(spec.get), first) end,

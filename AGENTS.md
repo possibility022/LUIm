@@ -20,6 +20,7 @@ unit frames, protected frames or the TOC file.
 | `core/text.lua` | Numbers and money as texts: `LUIm.WriteNumber(value)`, `LUIm.WriteMoney(copper, short)`. |
 | `core/combat.lua` | `LUIm:RunOutOfCombat(func, ...)` |
 | `core/database.lua` | AceDB database `LUImDB`, profile changes. |
+| `core/sharing.lua` | A profile as a text, and a new profile from one. A text is never trusted: only settings that are known, with possible values, get through (**read its head first**). |
 | `core/colors.lua` | Shared colors, accent. |
 | `core/media.lua` | Fonts and textures through LibSharedMedia. |
 | `core/style.lua` | The shared look: `LUIm:CreateBackdrop(owner)` (fill and soft shadow), `LUIm:CreateIcon(owner)` with `LUIm:CreateIconEdge(owner)`, `LUIm:CreateBar(parent)`, and `LUIm:CreatePanel(parent, opacity)`, a see-through surface behind something. Also `LUIm.SetFont(text, size, flags)`, `LUIm:CreateNeonCorners(owner, distance)` and `LUIm:CreateNeonLine(parent)`, `LUIm.SetNeonGlow(texture)`. |
@@ -90,6 +91,9 @@ function module:OnProfileChanged() self:Update() end   -- still on, but every se
 - Another addon to set up is an entry in `ADDONS` in `installer/addons.lua`. Its settings are only changed through
   `Installer.UseProfileCopy`, see `installer/profiles.lua`.
 - `enabled = false` in the table makes a module start turned off. The state is kept per profile.
+- A setting that is an empty table by default, or can be something else than its default, needs a rule in `sharing = {...}`, or it is missing in the text of an
+  exported profile; numbers that make frames or sizes need limits there. Settings that sell or spend something are named in `trusted`. See the head of
+  `core/sharing.lua`; `tests/sharing.lua` tries every row of the settings.
 - Read `module.db.profile` when you need it. Never keep it in a local: it is another table after a change of the profile.
 - `set` functions of an options page also run while the module is off, so what they call has to cope with that.
 - Changes to protected frames go through `LUIm:RunOutOfCombat`. The work may run later: check then that it is still wanted

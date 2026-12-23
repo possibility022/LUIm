@@ -17,8 +17,8 @@ local LUIm = select(2, ...)
 local Dock = LUIm:GetModule("Dock") ---@type LUImDock
 local Pixel, SetFont, KeepOnScreen = LUIm.UI.Pixel, LUIm.SetFont, LUIm.KeepOnScreen
 
-local CreateFrame, floor, ipairs, issecretvalue, max, pairs, select, tinsert, tremove =
-	CreateFrame, math.floor, ipairs, issecretvalue, math.max, pairs, select, table.insert, table.remove
+local CreateFrame, floor, ipairs, issecretvalue, max, pairs, select, tinsert, tremove, type =
+	CreateFrame, math.floor, ipairs, issecretvalue, math.max, pairs, select, table.insert, table.remove, type
 local InCombatLockdown = InCombatLockdown
 
 local HEIGHT = 26
@@ -124,6 +124,45 @@ local function Complete(arrangement)
 		end
 	end
 	return arrangement
+end
+
+-- What may be in the text of a profile, see core/sharing.lua. It has bars and entries of its own, so the defaults do not tell.
+do
+	local Sharing = LUIm.Sharing
+	local MOST = 40 -- bars, and entries on one of them
+	local RULES = {
+		point = Sharing.Point, x = Sharing.Place, y = Sharing.Place, size = Sharing.Scale, space = Sharing.Range(0, 100), direction = Sharing.OneOf("auto", "row", "column"),
+	}
+	for key, value in pairs(NEW_BAR) do
+		if type(value) == "boolean" then RULES[key] = function(saved) if type(saved) == "boolean" then return saved end end end
+	end
+	local function IsEntry(id) return type(id) == "string" and Dock.entriesById[id] and id or nil end
+	local GetOff = Sharing.Map(IsEntry, Sharing.Yes)
+
+	function Dock.info.sharing.arrangement(saved)
+		if type(saved) ~= "table" or type(saved.bars) ~= "table" then return end
+		local placed = {}
+		local GetEntries = Sharing.List(function(id)
+			if not IsEntry(id) or placed[id] then return end
+			placed[id] = true
+			return id
+		end, MOST)
+		local result = {bars = {}, off = GetOff(saved.off)}
+		for i = 1, MOST do
+			local bar = saved.bars[i]
+			if type(bar) ~= "table" then break end
+			local new = {entries = GetEntries(bar.entries) or {}}
+			if i > 1 then
+				for key, rule in pairs(RULES) do
+					if bar[key] ~= nil then new[key] = rule(bar[key]) end
+				end
+				-- A place is needed as a whole.
+				if not new.point or not new.x or not new.y then new.follow = true end
+			end
+			result.bars[i] = new
+		end
+		return result
+	end
 end
 
 local default

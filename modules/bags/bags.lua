@@ -16,6 +16,7 @@
 ---@class LUIm
 local LUIm = select(2, ...)
 local L = LUIm.L
+local Sharing = LUIm.Sharing
 
 local C_Timer, CreateFrame, InCombatLockdown, ipairs, issecretvalue, pairs, type, wipe =
 	C_Timer, CreateFrame, InCombatLockdown, ipairs, issecretvalue, pairs, type, wipe
@@ -42,6 +43,9 @@ local Bags = LUIm:NewModule("Bags", {
 		searchElsewhere = true, searchOthers = true, searchBanks = true, searchWorn = true, searchCount = "items", searchUnfold = "click",
 		point = "BOTTOMRIGHT", x = -20, y = 90, locked = false,
 	}},
+	sharing = {
+		groupOrder = Sharing.List(Sharing.Word, 40), folded = Sharing.Map(Sharing.Word, Sharing.Yes), favorites = Sharing.Map(Sharing.Whole, Sharing.Yes),
+	},
 	options = function(self) return self:CreateSections() end,
 	pages = function(self) return self:CreateGroupPages() end,
 	-- Left of the minimap, which is in that corner there, and above its lower half. The window comes and goes, so it needs no room of its own on the screen: there is no
