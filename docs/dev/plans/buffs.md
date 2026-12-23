@@ -1,6 +1,36 @@
 # Plan: the player's buffs, their place and their time
 
-**Status (2026-12-23): wanted by the owner, not started.**
+**Status (2026-12-23): the font of the time is written**, in `modules/gameframes/buffs.lua`, tested offline in `tests/gameframes.lua` and in the simulators, not tried
+in a game. **The place is left out and waits for a decision of the owner**, see below.
+
+## What was built
+
+"Game Frames", "Your buffs": the time below the buffs and debuffs has the font of the numbers of the unit frames (Prototype, 12). Font and size can be chosen, or the
+font of the game kept. It is on by default.
+
+- A skin of Masque can give this text a place and a size, but no font (`Core/Regions/Text.lua`), and BlizzBuffsFacade does not hand the text to Masque.
+- The game gives the text its font once, when it makes the buttons. So one call of `SetFont` for each text is enough, without a hook or a change of a field.
+- In Taiwan (zhTW) the game chooses between two fonts all the time. The setting is not available there.
+- Left out: the color, which the game sets all the time (yellow, white in the last minute), and the place of the text, which depends on the Edit Mode. The private auras
+  of bosses are drawn by the client.
+
+## The place: a question for the owner
+
+The Edit Mode of the game has the place of both frames, in both clients (`BuffFrame.system`). It has replaced `SetPoint` of the frame with a function of its own that
+notes what the frame snaps to, and it sets the place again with every change of a layout. A call by LUIm would taint that. The one clean way is to write into a
+layout of LUIm in the Edit Mode, as for the damage meter, and the owner allowed that for the damage meter only.
+
+**May LUIm write the place of the buffs into its own layout of the Edit Mode too**, on a click and with a reload? If so, the damage meter, the buffs and
+[the chat](chat-fixes.md) should share the code of `modules/damagemeter/editmode.lua` and one click, because each writing needs a reload.
+
+Until then the place is set by hand in the Edit Mode. By default the bar at the minimap and the dock count on the buffs being at the top right.
+
+## To check in the game
+
+1. The font of the time below buffs and debuffs, with and without Masque (the simulator has no fonts of addons, so nobody has seen it yet): does it fit, is 12 the right size, does "60 m" have room between two icons?
+2. It stays after `/reload`, a change of zone, a fight, a change of the layout of the Edit Mode, and closing the Edit Mode.
+3. Right click on a buff still removes it, in a fight and outside.
+4. Turned off, the numbers look as the game has them.
 
 ## Place, set by the installer
 
@@ -35,4 +65,4 @@ The further settings of the two frames (direction, size and so on) stand in the 
   Find out whether Masque lets a skin set font, size and place of that text.
 - If neither Masque nor the game offers a clean way, rule 6 of `AGENTS.md` applies.
 
-**Open, ask the owner:** what the numbers shall look like, for example the font of the numbers of the unit frames, and their place.
+**For the owner to decide:** whether the font of the numbers of the unit frames is right. It can be changed in the settings.
