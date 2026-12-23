@@ -35,8 +35,22 @@ Decided by the owner: a click on these entries opens Blizzard's own window. The 
 - When the lists are set to open by a click, the left button opens the list and the right one the window of the game. The tooltip or the hint in the panel says it.
 - After the window was opened, the panel closes, so that it does not lie over it.
 
+## 4. Low durability pulses
+
+The owner wants to notice it when items are about to break. The entry `durability` in `modules/dock/info.lua` turns red below 30 percent today and does no more.
+
+- **Low** (below the limit, or `GetInventoryAlertStatus` answers 1 for a slot, which is when the game shows its figure in yellow): icon and number pulse slowly and softly between full and about
+  40 percent opacity.
+- **Broken** (0 percent, or that function answers 2): faster and in red. As long as it is so, no end by itself; it ends as soon as the items are repaired or taken off.
+- An `AnimationGroup` on the cell, only while it is needed and seen, no `OnUpdate`. It works in a fight. A cell on a bar that is only there under the mouse: the bar shows itself while
+  something is broken, proposed, if that is simple; otherwise it pulses when it is seen.
+- Settings: pulsing on or off (on), and the limit from 10 to 50 percent (30), which is also the one for the color. Events: `UPDATE_INVENTORY_ALERTS` in addition.
+- The figure of the game stays as it is. Make the pulsing something any entry can ask for, for example a third value of `value`.
+- Tests: above and below the limit, broken, repaired, turned off, the entry taken off the dock while it pulses.
+
 ## To check in the game
 
 - Move slowly and fast over every row of the guild, also after scrolling: exactly the row under the mouse is lit. A click still whispers, Alt and a click invites.
 - The names of all friends can be read, with none, one and many of them online.
 - A click on friends, guild and durability, before and after a fight. No "action blocked", also when using something in the opened window.
+- Durability below the limit pulses slowly, a broken item faster, and both stop at once after the repair.
