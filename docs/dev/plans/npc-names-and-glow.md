@@ -1,6 +1,6 @@
 # Plan: the glow of things to use, and KuiNameplates in the installer
 
-**Status (2026-12-23): wanted by the owner, not started.** The part about KuiNameplates waits for one answer (below).
+**Status (2026-12-23): wanted by the owner, not started.**
 
 **Decided by the owner (2026-12-23):**
 
@@ -25,12 +25,12 @@
 Which of these differ from the defaults of the addon has not been checked; whoever builds it compares them with its `config.lua`.
 `seenAuras` and `minimapAngle` are not settings to take over.
 
-## Open, ask the owner
+## Allowed by the owner: the settings are overwritten
 
-KuiNameplates (Forever) has no profiles. Rule 3 in `AGENTS.md` lets the installer change another addon only in a copy of the profile
-whose name starts with `LUIm`, so here that is not possible: the installer would write over the player's own settings. See
-[nameplates.md](nameplates.md). Build it only if the owner allows this exception; then only on the player's click, saying that the
-settings are overwritten. Otherwise the installer can only name the settings for the player to set by hand with `/kui`.
+KuiNameplates (Forever) has no profiles, so the installer cannot work on a copy, as rule 3 in `AGENTS.md` asks. **The owner allows
+(2026-12-23) that the installer writes over the player's settings of this addon**, on the player's click only. The page says before the
+click that they are overwritten. Whoever builds it adds this exception to rule 3. It holds for this addon only, see also
+[nameplates.md](nameplates.md).
 
 ## Kept for later
 
