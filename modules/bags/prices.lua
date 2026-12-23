@@ -80,7 +80,7 @@ end
 local SOURCES = {auction = L["Auction house"], vendor = L["Vendor"]}
 
 local function AddValue(tooltip)
-	local item = Bags.open and Bags.db.profile.tooltip and tooltip == _G.GameTooltip and Bags.GetItemOf(tooltip:GetOwner())
+	local item = Bags.db.profile.tooltip and tooltip == _G.GameTooltip and Bags.GetItemOf(tooltip:GetOwner())
 	if not item or not item.link then return end
 	local price, source = Bags:GetPrice(item)
 	if not price then return end
@@ -92,7 +92,7 @@ end
 
 local hooked = false
 
---- Add the line with the value to the tooltips of the items in the window.
+--- Add the line with the value to the tooltips of the items in the windows of the bags and the bank.
 function Bags:HookTooltip()
 	local processor = _G.TooltipDataProcessor
 	if hooked or not processor then return end
