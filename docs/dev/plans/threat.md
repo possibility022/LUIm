@@ -1,7 +1,8 @@
 # Plan: a switch for the threat meter in the dock
 
-**Status (2026-12-22): planned, no code is written.** The owner wants the switch, only when such an addon is there, and for now only for
-addons that run in both clients: **Omen 3 - Reforged** and **Forever Meter**. The rest is proposed. Do not start before the owner says so.
+**Status (2026-12-23): built for Forever, written after the files of Omen 3 - Reforged 3.3.3 and Forever Meter 1.18.2; not tried in the
+game.** See "As built" at the end. The owner wants the switch, only when such an addon is there, and for now only for
+addons that run in both clients: **Omen 3 - Reforged** and **Forever Meter**. The rest was proposed and approved.
 
 ## Goal
 
@@ -45,3 +46,20 @@ The original Omen by Xinhuan has no version for today's clients. None of these a
 - The addons that only run in Forever are left out for now, also ForeverThreat, the one with the most downloads. The list makes it easy to add
   them later.
 - Start after the bars for experience in `modules/dock/` are committed.
+
+## As built
+
+- `modules/dock/features.lua` has the list. Omen: `Omen:Toggle(shown)`, window `OmenAnchor`. Forever Meter: `ForeverMeter_Toggle()`,
+  the function of its key binding, state from its first window `ForeverMeterFrame`. Neither window is protected.
+- With both, the switch is for Omen; the page "Dock" then has a choice.
+- Omen remembers that it was hidden (`Shown` in its own settings), as after `/omen toggle`. Its function also counts as a choice of the
+  player: its own rules for when to show the window rest until the group changes. With "Only active in parties or raids" it stays hidden
+  while solo, and the switch stays off.
+- Forever Meter hides all of its windows. With its automatic hiding it shows and hides them by itself; the switch follows.
+
+To check in the game:
+
+- Omen alone, Forever Meter alone and both, with the choice: pressed in combat and outside of it, no "action blocked".
+- The window hidden by the addon outside of groups, or by `/omen toggle` and `/fm toggle`: the switch follows.
+- `/reload` with the window hidden, and the dock turned off while it is hidden.
+- Four switches: does the dock still fit?

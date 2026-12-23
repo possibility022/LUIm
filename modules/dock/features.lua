@@ -136,3 +136,106 @@ Dock.features[#Dock.features + 1] = {
 		if unitFrames and unitFrames.groupsHidden then SetGroupsShown(true) end
 	end,
 }
+
+-- ####################################################################################################################
+-- ##### Threat Meter #################################################################################################
+-- ####################################################################################################################
+
+-- LUIm measures no threat: the switch shows and hides the window of an addon, only through what that addon offers itself.
+
+--- The addons that are known, the preferred one first. `window` gives the one of a loaded addon, `set` shows or hides it.
+local METERS = {
+	{id = "omen", title = "Omen",
+		window = function()
+			local omen = _G.Omen
+			return type(omen) == "table" and type(omen.Toggle) == "function" and _G.OmenAnchor or nil
+		end,
+		-- As with /omen toggle. Omen itself keeps the window away while it is set to show in groups only.
+		set = function(shown) _G.Omen:Toggle(shown) end},
+	-- Damage, healing and threat in one; its function toggles all of its windows, as its key binding does.
+	{id = "forevermeter", title = "Forever Meter",
+		window = function() return type(_G.ForeverMeter_Toggle) == "function" and _G.ForeverMeterFrame or nil end,
+		set = function(shown, window)
+			if window:IsShown() ~= shown then _G.ForeverMeter_Toggle() end
+		end},
+}
+
+local hiddenByDock = {} -- the ids of the meters the dock has hidden
+local followed = {} -- the windows whose OnShow and OnHide are hooked
+
+-- The window of a meter, or nil.
+local function Find(meter)
+	local window = meter.window()
+	-- A protected window could not follow the switch in combat.
+	if not window or window:IsProtected() then return end
+	if not followed[window] then
+		followed[window] = true
+		-- The addon shows and hides it by itself too; the switch follows.
+		local function Follow()
+			if window:IsShown() then hiddenByDock[meter.id] = nil end -- it is back, so nothing is left to restore
+			if Dock.enabled and Dock.shown then Dock:Paint() end
+		end
+		window:HookScript("OnShow", Follow)
+		window:HookScript("OnHide", Follow)
+	end
+	return window
+end
+
+local function GetThereMeters()
+	local there = {}
+	for _, meter in ipairs(METERS) do
+		if Find(meter) then there[#there + 1] = {value = meter.id, text = meter.title} end
+	end
+	return there
+end
+
+-- The one of the switch and its window: the chosen one, or else the first that is there.
+local function GetChosen()
+	local chosen, meter, window = Dock.db.profile.threatMeter, nil, nil
+	for _, known in ipairs(METERS) do
+		local found = Find(known)
+		if found and (not meter or known.id == chosen) then meter, window = known, found end
+	end
+	return meter, window
+end
+
+local function SetThreatShown(shown)
+	local meter, window = GetChosen()
+	if not meter then return end
+	LUIm.Call(meter.set, shown, window)
+	hiddenByDock[meter.id] = not window:IsShown() and not shown or nil
+end
+
+--- The choice on the settings page, only while there is something to choose.
+function Dock:CreateThreatSection()
+	if #GetThereMeters() < 2 then return end
+	return {title = L["Threat Meter"], rows = {
+		{kind = "dropdown", name = L["Switch \"Threat\""], desc = L["The addon whose window the switch shows and hides."], items = GetThereMeters,
+			get = function()
+				local meter = GetChosen()
+				return meter and meter.id
+			end,
+			set = function(id)
+				self.db.profile.threatMeter = id
+				if self.enabled then self:Update() end
+			end},
+	}}
+end
+
+Dock.features[#Dock.features + 1] = {
+	id = "threat", title = L["Threat"], icon = "threat",
+	desc = L["Shows or hides the window of your threat meter."],
+	available = function() return GetChosen() ~= nil end,
+	isOn = function()
+		local _, window = GetChosen()
+		return window ~= nil and window:IsShown() and true or false
+	end,
+	set = SetThreatShown,
+	restore = function()
+		for _, meter in ipairs(METERS) do
+			local window = Find(meter)
+			if window and hiddenByDock[meter.id] then LUIm.Call(meter.set, true, window) end
+		end
+		hiddenByDock = {}
+	end,
+}

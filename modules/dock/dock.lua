@@ -42,8 +42,10 @@ local Dock = LUIm:NewModule("Dock", {
 		durabilityPulse = true, durabilityLimit = 30, -- percent
 		peopleByClick = false, peopleNotes = true, peopleRanks = true, peopleOthers = true,
 		buttonsByClick = false, buttonsHidden = true, buttonsOut = {}, -- the last one: buttons of addons that are not in the panel, see buttons.lua
+		threatMeter = "omen", -- whose window the switch "Threat" shows and hides, see features.lua
 		arrangement = false}}, -- the entries and their bars once the player changed something, see bars.lua
-	sharing = {buttonsOut = LUIm.Sharing.Map(LUIm.Sharing.Word, LUIm.Sharing.Yes), durabilityLimit = LUIm.Sharing.Range(1, 100)}, -- bars.lua adds the arrangement
+	sharing = {buttonsOut = LUIm.Sharing.Map(LUIm.Sharing.Word, LUIm.Sharing.Yes), durabilityLimit = LUIm.Sharing.Range(1, 100),
+		threatMeter = LUIm.Sharing.OneOf("omen", "forevermeter")}, -- bars.lua adds the arrangement
 	options = function(self) return self:CreateSections() end,
 	pages = function(self) return self:CreatePages() end,
 })
@@ -621,5 +623,6 @@ function Dock:CreateSections()
 		self:CreateDurabilitySection(),
 		self:CreatePeopleSection(),
 		self:CreateButtonsSection(),
+		self:CreateThreatSection(), -- nil without two threat meters, so it has to stay last
 	}
 end
