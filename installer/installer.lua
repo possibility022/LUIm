@@ -10,6 +10,7 @@ local ipairs = ipairs
 
 -- Whether something was installed in this profile, or the player did not want to. The installer does not come by itself again then.
 LUIm.defaults.profile.installed = false
+LUIm.Sharing.core.installed = false -- see LUIm.Sharing.Create
 
 ---@class LUImInstaller
 ---@field window UIWindow? @ once it was opened

@@ -78,6 +78,7 @@ return function(options)
 	env.CLASS_SORT_ORDER = options.forever and {"WARRIOR", "MAGE"}
 		or {"WARRIOR", "DEATHKNIGHT", "PALADIN", "MONK", "PRIEST", "SHAMAN", "DRUID", "ROGUE", "MAGE", "WARLOCK", "HUNTER", "DEMONHUNTER", "EVOKER"}
 	env.SlashCmdList = {}
+	env.C_EncodingUtil = dofile("tests/fixtures/encoding.lua")
 	env.LUImDB = options.savedVariables
 	game.forever = options.forever
 	local oUF = dofile("tests/fixtures/ouf.lua")(game)

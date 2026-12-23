@@ -17,6 +17,7 @@
 local LUIm = select(2, ...)
 local L = LUIm.L
 local oUF = LUIm.oUF
+local OneOf = LUIm.Sharing.OneOf
 
 local ipairs, pairs = ipairs, pairs
 
@@ -25,6 +26,10 @@ local ipairs, pairs = ipairs, pairs
 local UnitFrames = LUIm:NewModule("UnitFrames", {
 	title = L["Unit Frames"], desc = L["Health, power, casts and auras of you, your target, your group and bosses."],
 	defaults = {profile = {}},
+	sharing = {
+		extras = {"relativePoint"}, -- of a unit, once the player chose the frame it is tied to
+		grow = OneOf("UP", "DOWN", "LEFT", "RIGHT"), growX = OneOf("LEFT", "RIGHT"), growY = OneOf("UP", "DOWN"), inRaid = OneOf("never", "small", "always"),
+	},
 	options = function(self) return self:CreateStyleSections() end,
 	pages = function(self) return self:CreateUnitPages() end,
 })

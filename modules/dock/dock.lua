@@ -43,6 +43,7 @@ local Dock = LUIm:NewModule("Dock", {
 		peopleByClick = false, peopleNotes = true, peopleRanks = true, peopleOthers = true,
 		buttonsByClick = false, buttonsHidden = true, buttonsOut = {}, -- the last one: buttons of addons that are not in the panel, see buttons.lua
 		arrangement = false}}, -- the entries and their bars once the player changed something, see bars.lua
+	sharing = {buttonsOut = LUIm.Sharing.Map(LUIm.Sharing.Word, LUIm.Sharing.Yes), durabilityLimit = LUIm.Sharing.Range(1, 100)}, -- bars.lua adds the arrangement
 	options = function(self) return self:CreateSections() end,
 	pages = function(self) return self:CreatePages() end,
 })

@@ -20,6 +20,7 @@ core\init.lua
 core\text.lua
 core\combat.lua
 core\database.lua
+core\sharing.lua
 core\colors.lua
 core\media.lua
 core\style.lua

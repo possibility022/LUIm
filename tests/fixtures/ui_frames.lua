@@ -384,6 +384,7 @@ return function(options)
 	function Region:HasFocus() return focus == self end
 	function Region:SetMultiLine(multiLine) self.multiLine = multiLine end
 	function Region:SetMaxLetters(letters) self.maxLetters = letters end
+	function Region:GetNumLetters() return select(2, (self.text or ""):gsub("[^\128-\191]", "")) end
 	function Region:HighlightText(from, to) self.highlight = {from or 0, to or -1} end
 	function Region:SetCursorPosition(position) self.cursorPosition = position end
 	function Region:SetTextInsets(...) self.insets = {...} end
