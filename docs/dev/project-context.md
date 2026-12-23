@@ -8,6 +8,9 @@ Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plan
 [damage meter](plans/damage-meter.md),
   [places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md).
 Corrections that are open: none. Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md).
+Added on 2026-12-23, not started, from the modules of LUI that were missing: [list of quests](plans/quests.md),
+[small frames of the game](plans/game-frames.md), [menu for groups](plans/raid-menu.md), [sharing profiles](plans/profile-sharing.md),
+[small extras](plans/extras.md). Not wanted: themes, the side pictures of LUI and panels behind the raid frames.
 Looked into and dropped: [scrolling combat text](plans/combat-text.md).
 
 ## Goal

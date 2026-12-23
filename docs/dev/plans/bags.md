@@ -50,8 +50,20 @@ are new ones.
 Each one can be used by itself.
 
 1. **The bags:** `modules/bags/`: window, groups, sorting (also by price), search, money. Opened by the game's keys and the button in the dock.
-2. **The vendor:** the list, buying (also stacks), buying back, repairing, junk (`C_MerchantFrame.SellAllJunkItems`).
+2. **The vendor:** the list, buying (also stacks), buying back, repairing, junk (`C_MerchantFrame.SellAllJunkItems`), and what it does by itself, see below.
 3. **The bank**, with the same window. Bank tabs, the bank of the warband and the guild bank come last, where the client has them.
+
+## What the vendor does by itself
+
+Wanted by the owner on 2026-12-23, as the module "Merchant" of the old LUI had it. The details are proposed; all of it is off by default.
+
+- **Restocking:** a list of items with a wanted number, such as food, arrows or reagents. When a vendor has one, LUIm buys what is missing, never more, and
+  only while there is room and money. An item gets on the list by dropping it there or from its menu in the bags.
+- **Limit for repairs:** repairs by itself only up to a price; above it a message says what it would cost. With the money of the guild first, where that is
+  allowed.
+- **Exceptions for selling junk:** items on this list are never sold. With exceptions LUIm sells one item after the other, because
+  `SellAllJunkItems` knows none. A second list has items that are sold although they are not junk.
+- One line in the chat says what was sold, bought and repaired. Holding Shift while opening the vendor leaves everything out for this visit.
 
 ## Settings
 
@@ -69,7 +81,9 @@ That there are settings for all of it, and the first row of the vendor, are the 
 | Vendor | **list or icons with prices** | list |
 | | icons in a row (icons only); height of the window | 5 |
 | | vendor of LUIm, or the window of the game | LUIm |
-| | sell junk and repair by itself | off |
+| | sell junk by itself, exceptions, items to sell as well | off |
+| | repair by itself; limit; money of the guild | off; none; off |
+| | restocking, with its list | off |
 | Bank | the same as for the bags, apart from them | icons in a row: 12 |
 
 A change shows at once while the window is open. Changes that need new places for the buttons wait until a fight is over.
