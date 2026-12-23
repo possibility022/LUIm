@@ -1,6 +1,22 @@
 # Plan: corrections for friends and guild, and clicks on the dock
 
-**Status (2026-12-23): reported by the owner from the game, not started.** Details marked "proposed" are approved. Code: `modules/dock/people.lua`, `modules/dock/panel.lua`.
+**Status (2026-12-23): built, not tried in the game.** Details marked "proposed" are approved. Code: `modules/dock/people.lua`, `modules/dock/panel.lua`.
+
+As built, and what is known about the causes:
+
+- **Rows:** the cause is likely, not proven; the client does not say what it does with the mouse over a link. Now the rows are asked with `IsMouseOver` whenever anything is left,
+  scrolled or drawn, so it no longer depends on that.
+- **Names:** proven by Blizzard's code as far as that goes. A comment in its new friends list says that the names of Battle.net friends are protected texts (`|K...|k`) and cannot be measured with
+  `GetUnboundedStringWidth`, which LUIm used. The game sets the width to 0 and asks how wide the text has become; LUIm does the same now. Whether that gives the right value in the
+  owner's client is to be seen, so the least widths and the question for cut off texts are there too. The space that is left over goes to the name first, then to the last column.
+- **Clicks:** `split` and `used` of an entry, see the top of `modules/dock/bars.lua`. With lists that open by a click the protected button has an empty `*type1`, so the left button does nothing
+  protected, and what follows every click (`PostClick`) opens the list. The settings change this at the end of a fight.
+- **Pulsing:** the third value of `value`, `"slow"` or `"fast"`. Only `"fast"` brings a bar that is only there under the mouse. The figure of the game counts as low even above the limit.
+  The settings are on the page of the dock.
+- **Left out, because the game has no button that opens just that:** gold, mail, saved instances (`RaidFrameRaidInfoButton` is a part of the window for raids and shows nothing without it). For
+  currencies there is only a tab of the character window, which is another button in each client and hidden without currencies; it stays without a click too.
+- `QuickJoinToastButton` does more than open the friends list: while it shows a message about a group, its click opens the list of groups instead. When another addon hides this button (Prat has a
+  setting for it), the game stops taking clicks for it. Whether the click of LUIm still arrives then only the game can show.
 
 ## 1. Rows of the guild do not light up evenly
 
@@ -52,5 +68,7 @@ The owner wants to notice it when items are about to break. The entry `durabilit
 
 - Move slowly and fast over every row of the guild, also after scrolling: exactly the row under the mouse is lit. A click still whispers, Alt and a click invites.
 - The names of all friends can be read, with none, one and many of them online.
+- With "Open the lists by a click": left opens and closes the list, right opens the window, also in a fight.
+- The click on friends with the button beside the chat hidden, for example by Prat.
 - A click on friends, guild and durability, before and after a fight. No "action blocked", also when using something in the opened window.
 - Durability below the limit pulses slowly, a broken item faster, and both stop at once after the repair.
