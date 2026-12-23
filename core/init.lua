@@ -52,5 +52,6 @@ end
 --   ProfileChanged   another profile is in use, or the current one was replaced; modules are up to date already
 --   OptionsChanged   a module changed something by itself that its options show
 --   BagsChanged      the bags of LUIm took the place of the ones of the game, or gave it back
+--   StorageChanged   something else is saved about what the characters have, see modules/storage/storage.lua
 --   ModulesChanged   modules were turned on or off, after all of them
 LUIm.callbacks = LibStub("CallbackHandler-1.0"):New(LUIm)

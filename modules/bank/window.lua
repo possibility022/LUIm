@@ -172,6 +172,7 @@ function Bank:CreateWindow()
 		search = function() self:Refresh(true) end,
 	})
 	Bags.AddOrderTool(window, self)
+	LUIm:GetModule("Storage"):AddTool(window)
 	window.empty = window.view:CreateFontString(nil, "ARTWORK")
 	window.empty:SetPoint("LEFT", window.view, "LEFT", 10, 0)
 	window.empty:SetPoint("RIGHT", window.view, "RIGHT", -10, 0)

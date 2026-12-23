@@ -275,6 +275,7 @@ local function CreateWindow()
 			onClick = function() _G.C_Container.SortBags() end,
 		})
 	end
+	LUIm:GetModule("Storage"):AddTool(window)
 	return window
 end
 
