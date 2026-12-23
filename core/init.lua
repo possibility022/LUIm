@@ -54,6 +54,13 @@ function LUIm.Reload()
 	C_Timer.After(1, function() LUIm:Print(LUIm.L["The interface was not reloaded. Please type /reload now."]) end)
 end
 
+--- Play a sound of the game, when the client has it.
+---@param name string @ in SOUNDKIT
+function LUIm.PlaySound(name)
+	local sounds = _G.SOUNDKIT
+	if sounds and sounds[name] then _G.PlaySound(sounds[name]) end
+end
+
 -- LUIm.RegisterCallback(owner, event, method or function), LUIm.UnregisterCallback(owner, event). Events:
 --   ColorsChanged    a color of the table or the accent is another one now
 --   ProfileChanged   another profile is in use, or the current one was replaced; modules are up to date already

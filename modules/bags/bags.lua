@@ -229,11 +229,6 @@ function Bags.PrepareButtons()
 	if more and self.open then self:QueueAll() end
 end
 
-local function PlayBagSound(name)
-	local sounds = _G.SOUNDKIT
-	if sounds and sounds[name] then _G.PlaySound(sounds[name]) end
-end
-
 --- Open or close the window. Both are called by game.lua, which follows the bags of the game, and by Bags:Find for the command. It opens with the own bags.
 ---@param open boolean
 function Bags:SetOpen(open)
@@ -253,14 +248,14 @@ function Bags:SetOpen(open)
 		self:ForgetMissingPrices()
 		self.window:Show()
 		self:Refresh(true)
-		PlayBagSound("IG_BACKPACK_OPEN")
+		LUIm.PlaySound("IG_BACKPACK_OPEN")
 	else
 		self.window:Hide()
 		self.open = nil
 		listener:UnregisterAllEvents()
 		self:FollowPlaces(false)
 		self:ForgetNew()
-		PlayBagSound("IG_BACKPACK_CLOSE")
+		LUIm.PlaySound("IG_BACKPACK_CLOSE")
 	end
 end
 

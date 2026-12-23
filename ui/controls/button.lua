@@ -22,12 +22,12 @@ Button.__index = Button
 Button.SetEnabled = UI.SetControlEnabled
 
 ---@param parent Frame
----@param options table @ {text, style = "Plain"|"Primary"|"Danger"|"Link", width?, onClick, tooltip?}
+---@param options table @ {text, style = "Plain"|"Primary"|"Danger"|"Link", width?, height?, onClick, tooltip?}
 ---@return UIButton
 function UI:CreateButton(parent, options)
 	local frame = CreateFrame("Button", nil, parent)
 	local button = setmetatable({
-		frame = frame, style = options.style or "Plain", width = options.width,
+		frame = frame, style = options.style or "Plain", width = options.width, height = options.height,
 		onClick = options.onClick, tooltip = options.tooltip,
 	}, Button)
 	button.fill = frame:CreateTexture(nil, "BACKGROUND")
@@ -47,7 +47,7 @@ function Button:Style()
 	local style = theme[self.style]
 	local frame, label = self.frame, self.label
 	local pad = Pixel:Snap(frame, style.Pad or theme.Pad)
-	local height = Pixel:Length(frame, theme.Height)
+	local height = Pixel:Length(frame, self.height or theme.Height)
 	UI:SetFont(label, style.Font)
 
 	label:SetWidth(0) -- the natural width, not the one of the last layout
