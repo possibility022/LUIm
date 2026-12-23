@@ -17,12 +17,13 @@ unit frames, protected frames or the TOC file.
 |---|---|
 | `LUIm.toc` | Manifest and **file load order**. Every new `.lua`/`.xml` file must be added. |
 | `core/init.lua` | The addon's private table, also the global `LUIm`; client flags, texts `L`, `LUIm.Call`, callbacks. |
+| `core/text.lua` | Numbers and money as texts: `LUIm.WriteNumber(value)`, `LUIm.WriteMoney(copper, short)`. |
 | `core/combat.lua` | `LUIm:RunOutOfCombat(func, ...)` |
 | `core/database.lua` | AceDB database `LUImDB`, profile changes. |
 | `core/colors.lua` | Shared colors, accent. |
 | `core/media.lua` | Fonts and textures through LibSharedMedia. |
 | `core/style.lua` | The shared look: `LUIm:CreateBackdrop(owner)` (fill and soft shadow), `LUIm:CreateIcon(owner)` with `LUIm:CreateIconEdge(owner)`, `LUIm:CreateBar(parent)`, and `LUIm:CreatePanel(parent, opacity)`, a see-through surface behind something. Also `LUIm.SetFont(text, size, flags)`, `LUIm:CreateNeonCorners(owner, distance)` and `LUIm:CreateNeonLine(parent)`, `LUIm.SetNeonGlow(texture)`. |
-| `core/mover.lua` | `LUIm:CreateMover(owner, get, move)`: the cover a frame is dragged with while it is unlocked. `LUIm.KeepOnScreen(point, x, y, width, height)`. |
+| `core/mover.lua` | `LUIm:CreateMover(owner, get, move)`: the cover a frame is dragged with while it is unlocked. `LUIm.MakeDraggable(handle, get, move)` does the same with a part of the frame, such as its title. `LUIm.KeepOnScreen(point, x, y, width, height)`. |
 | `core/mapbuttons.lua` | The buttons other addons put at the minimap: finding them, and `LUIm.ResizeMap(width, height)`, which takes them along. |
 | `core/masque.lua` | The look of the icons as a skin for the addon Masque. |
 | `core/modules.lua` | The module system. |
@@ -35,6 +36,7 @@ unit frames, protected frames or the TOC file.
 | `modules/tooltip/` | The tooltips of the game. `tooltip.lua` has the look, the place and the settings, `unit.lua` the head for characters and creatures. No size of a tooltip is ever read: it can be secret. |
 | `modules/chat/` | The look of the chat windows. `chat.lua` has the windows, the panel and the font, `tabs.lua` the tabs and the buttons beside the chat, `box.lua` the box to type into, `prat.lua` says what is left to the addon Prat, `options.lua` has the settings. No message is ever read, and the chat is never opened to type. |
 | `modules/damagemeter/` | The look of the game's damage meter. `damagemeter.lua` has the windows with panel, neon line and title, `entries.lua` the entries, `options.lua` the settings and the picture in the installer. LUIm counts nothing, and never calls a function of the game that changes a setting of the meter: that would taint its tables. |
+| `modules/bags/` | The bags. `bags.lua` has the settings, the events and opening and closing, `items.lua` what is in a place, `prices.lua` what it is worth, `groups.lua` groups and orders, `buttons.lua` the buttons, `window.lua` the window, `game.lua` follows the bags of the game, `options.lua` has the pages. **Read the head of `buttons.lua` before touching a button:** one field written to it and using items is blocked. Items, groups and window know nothing of bags, so that they fit a bank or saved items too. |
 | `installer/` | The installer: `installer.lua` is the window, `pages.lua` its pages, `addons.lua` the page for other addons, `bartender.lua` the space and the arrangements of the bars of Bartender4 for it, `profiles.lua` copies the profile of another addon and switches to it. Opens at the first login and with `/luim install`. |
 | `options/` | The settings window, one file per page. It is built when it is first opened. |
 | `ui/` | Self-contained UI toolkit, API in `ui/README.md`. **It must not know LUIm, Ace or LibStub** (a test checks this). `/luim ui` opens its gallery. |

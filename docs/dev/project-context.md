@@ -5,7 +5,7 @@ Technical rules are in `AGENTS.md`. Update this file when a decision is made or 
 Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plans/minimap.md),
 [tooltip](plans/tooltip.md), [information in the dock](plans/dock-info.md), [friends and guild](plans/friends-guild.md),
 [buttons of addons](plans/addon-buttons.md), [chat](plans/chat.md), [damage meter](plans/damage-meter.md),
-[places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md). Not started: [threat meter](plans/threat.md), [bags](plans/bags.md).
+[places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md) (the vendor, the bank and what is where are open). Not started: [threat meter](plans/threat.md).
 Corrections that are open: none. Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md).
 Added on 2026-12-23, not started, from the modules of LUI that were missing: [list of quests](plans/quests.md),
 [small frames of the game](plans/game-frames.md), [menu for groups](plans/raid-menu.md), [sharing profiles](plans/profile-sharing.md),
@@ -293,6 +293,28 @@ To check in the game, in Forever first, after setting the height of the bars to 
 - A second and a third window: new, moved, resized, hidden and shown again, also after `/reload`.
 - The Edit Mode: height, padding, text size and transparency follow at once. "Edit Mode" and all other entries in the menu behind the wheel still work.
 - The switch in the dock with the module on and off. Turned off: everything of the game is back, also without `/reload`.
+
+Bags (2026-12-23): `modules/bags/`, stage 1 of [plans/bags.md](plans/bags.md): one window with groups, orders (also by price), search and money. How it works:
+
+- The buttons are those of the game, and their click stays the game's own. The head of `modules/bags/buttons.lua` says what must never be written to them.
+- The game opens and closes its own bags, out of sight, and the window follows. With another addon for bags on, such as BetterBags, LUIm's stay off and nothing
+  is touched, not even with a hook; the settings say so.
+- Nothing is moved, sold or used by itself. The button that tidies the real bags calls the function of the game.
+
+Checked offline for both clients, and in the simulator with invented items. The window is not in the picture of a layout and tells no space to the installer,
+because it is only there while it is open.
+
+To check in the game, in Forever first, **with BetterBags turned off** and `/console taintLog 1`:
+
+- Opening and closing: both keys, the keys of single bags, the button in the dock, Escape, the button of the window; vendor, mail, auction house, bank and
+  trade open the bags and close them again, but not when they were open before.
+- A click on every kind of item: use, equip, open, split with Shift, link, drag to another place, to the action bar, to the mail and to the auction house, sell,
+  destroy, give back to a vendor. No "action blocked", and always the right item.
+- In a fight: open, close, drink a potion, loot, equip a weapon, and all of that after `/reload` in the fight.
+- Looting and selling quickly with the mouse on the items: nothing jumps away. The free places, full bags, a new bag, a bag taken off, the quiver, keys.
+- Prices with Auctionator: the order after a click, the line in the tooltip, and after a new scan.
+- Tidying with the button. A cooldown, a quest item, junk, new items. The search with letters that have accents.
+- BetterBags on again: only its bags are there. LUIm's bags turned off without another addon: those of the game are back, also without `/reload`.
 
 Places for the bars of Bartender4 (2026-12-23): `installer/bartender.lua`, arrangements to choose from on the page "Other Addons" of the installer, see
 [plans/action-bars.md](plans/action-bars.md), which also has the open questions and what to check in the game. "Current" is the default and moves nothing. The others
