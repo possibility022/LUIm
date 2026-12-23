@@ -52,6 +52,7 @@ end
 
 --- Add a button at the top right, to the left of those before it.
 ---@param info table @ {icon, title, text?, onClick}; all but the last may be functions. `icon` is a file of media/icons
+---@return Button
 function Window:AddTool(info)
 	local tool = CreateFrame("Button", nil, self.frame)
 	tool.info = info
@@ -77,6 +78,7 @@ function Window:AddTool(info)
 	end)
 	self.tools[#self.tools + 1] = tool
 	PaintTool(tool)
+	return tool
 end
 
 -- ####################################################################################################################
@@ -263,6 +265,7 @@ end
 ---@param text string
 function Window:Search(text)
 	self.search = UI:Fold(text)
+	if self.info.search then return self.info.search() end
 	for button in pairs(self.shown) do Bags.PaintMatch(button, Bags.Matches(Bags.GetItemOf(button), self.search)) end
 end
 
@@ -323,7 +326,7 @@ function Window:Hide()
 	self.frame:Hide()
 end
 
----@param info {name: string, title: string, getSettings: function, close: function, change: function} @ name: global, starts with LUIm; getSettings: () returns the table with columns, size, space, fontSize, opacity, neon, folded, point, x, y and locked; close: the player wants it closed; change: () arrange it again
+---@param info {name: string, title: string, getSettings: function, close: function, change: function, search: function?} @ name: global, starts with LUIm; getSettings: () returns the table with columns, size, space, fontSize, opacity, neon, folded, point, x, y and locked; close: the player wants it closed; change: () arrange it again; search: () `window.search` has changed, for a window that draws its content by itself
 ---@return LUImItemWindow
 function Bags.CreateWindow(info)
 	local frame = CreateFrame("Frame", info.name, UIParent)

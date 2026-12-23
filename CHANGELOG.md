@@ -46,3 +46,5 @@
   left to it.
 - Damage meter: the one of the game in a new look, with the text above a thin line in the color of the class on a see-through panel with a neon line. Time, list
   and buttons appear under the mouse. Background, neon line, icons and text can be changed; height, spacing and numbers stay in the Edit Mode of the game.
+- Vendor: all goods in one list to scroll, or as icons with prices, with search, buying any number, buying back, repairing and selling junk. If you turn it on, it sells
+  junk with exceptions, repairs up to a limit, also with the money of the guild, and restocks what you always want to have. One line in the chat says what was done.

@@ -79,6 +79,12 @@ modules\bags\buttons.lua
 modules\bags\window.lua
 modules\bags\game.lua
 modules\bags\options.lua
+modules\vendor\vendor.lua
+modules\vendor\goods.lua
+modules\vendor\automatic.lua
+modules\vendor\window.lua
+modules\vendor\game.lua
+modules\vendor\options.lua
 
 ### Installer ###
 installer\installer.lua

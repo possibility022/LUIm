@@ -1,7 +1,8 @@
 # Plan: bags and the vendor
 
-**Status (2026-12-23): stage 1 is written** (`modules/bags/`), checked offline and in the simulator, not in the game. Stages 2 to 4 are open. What was
-"proposed" here has been approved. What differs from the plan and what the next stages need is in "Stage 1, as it was built".
+**Status (2026-12-23): stages 1 and 2 are written** (`modules/bags/`, `modules/vendor/`), checked offline and in the simulator, not in the game. Stages 3
+and 4 are open. What was "proposed" here has been approved. What differs from the plan and what the next stages need is in "Stage 1, as it was built" and
+"Stage 2, as it was built".
 
 ## Goal
 
@@ -146,6 +147,25 @@ A change shows at once while the window is open. Changes that need new places fo
   an item reads, also in the bags.
 - **For saved items:** `Bags:DescribeItem(item)` needs only a link or an id, `Bags.CreateItemLook(button)` and `Bags.PaintItem(look, item)` work on any
   button. `Window` still asks `Bags.GetButton(item)`, which knows places only.
+
+## Stage 2, as it was built
+
+- **A module of its own, "Vendor"**, with its own switch. What the vendor does by itself also works without the bags of LUIm, in the window of the game or of
+  another addon. LUIm's window needs LUIm's bags; the settings say why it is not there.
+- **`SellAllJunkItems` is not used:** it knows no exceptions. Junk is sold one item after the other, for the button too. What is sold is chosen at the
+  beginning by the number of every single item (GUID), and everything about it is read again right before. What is bought back or looted meanwhile stays.
+- **Never sold by itself:** exceptions, locked items, items without a price or without data, items of an equipment set, items that can still be given back,
+  what is on the list for restocking, and favorites of the auction house where the game tells them. The bags have no favorites of their own.
+- **Restocking never buys more than what is missing.** So goods sold by five leave up to four missing. The bag for reagents does not count as room.
+- **Questions before a purchase are LUIm's own**, for the same cases as in the game: a special currency, a high price, more than one purchase can be. Those of the
+  game read fields of its window. Before anything is bought the goods are looked up again; for another price nothing is bought.
+- Left click asks for the number and does not pick the goods up: dropping something with a special currency into the bags would buy it without a question.
+- The lists of items are filled in the settings (laying an item down, number, link) and, for restocking, with Alt and a click at the vendor. There is no menu on the items in
+  the bags: their buttons are the game's, and the click has to stay its own.
+- Turning the module or the window off during a visit ends the visit. Only then the window of the game can go back.
+- Settings of the plan that are there under another name: the limit for repairs is a number in gold, 0 is none.
+- **For the bank:** `Bags.CreateWindow` takes `search`, a function that is called instead of marking the buttons, and `Window:AddTool` returns the button. The callback
+  `BagsChanged` says that LUIm's bags took the place of the ones of the game or gave it back. `tests/fixtures/bags.lua` plays the bags of the client.
 
 ## The window of the game's vendor
 
