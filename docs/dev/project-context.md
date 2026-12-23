@@ -9,7 +9,7 @@ Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plan
 Corrections that are open: [chat](plans/chat-fixes.md), [color of the experience bar](plans/dock-xp-color.md), [two icons for the bags](plans/dock-bags-icon.md), [place of the bar with information](plans/dock-info-bar.md). Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md).
 Added on 2026-12-23, not started, from the modules of LUI that were missing: [list of quests](plans/quests.md),
 [small frames of the game](plans/game-frames.md), [menu for groups](plans/raid-menu.md), [sharing profiles](plans/profile-sharing.md),
-[small extras](plans/extras.md). New as well: [talking to characters](plans/dialogs.md), [XLoot in the installer](plans/xloot.md). Not wanted: themes, the side pictures of LUI and panels behind the raid frames.
+[small extras](plans/extras.md). New as well: [talking to characters](plans/dialogs.md), [XLoot in the installer](plans/xloot.md), [place and time of the buffs](plans/buffs.md). Not wanted: themes, the side pictures of LUI and panels behind the raid frames.
 Written, not tried in the game: [corrections for the layout "Compact"](plans/compact-layout.md), [friends, guild and clicks on the dock](plans/people-fixes.md), [the buttons of addons](plans/addon-buttons-fixes.md), [what follows from the owner's decisions](plans/follow-ups.md) about bags, vendor and damage meter.
 Next: [corrections for bags and dock](plans/bags-dock-fixes.md), then [one window for all items](plans/one-items-window.md) and [one window at the bank in Forever](plans/bank-window.md).
 Last of all, after every other plan: [three rounds for the settings of every module](plans/settings-rounds.md).
