@@ -480,9 +480,9 @@ do
 	for _, section in ipairs(extras:CreateSections()) do
 		for _, row in ipairs(section.rows) do if row.name then rows[section.title .. "/" .. row.name] = row end end
 	end
-	Check(rows["Invite by a word/The word"].disabled() and rows["Numbers above enemies/Font"].disabled(), "what belongs to an extra waits for it")
-	rows["Numbers above enemies/Change the numbers"].set(true)
-	rows["Numbers above enemies/Size"].set(2)
+	Check(rows["Invite by a word/Word"].disabled() and rows["Numbers above enemies/Font"].disabled(), "what belongs to an extra waits for it")
+	rows["Numbers above enemies/Enabled"].set(true)
+	rows["Numbers above enemies/Scale"].set(2)
 	Check(not rows["Numbers above enemies/Font"].disabled() and game.cvars.WorldTextScale_v2 == "2", "settings work at once")
 
 	-- A profile of somebody else.

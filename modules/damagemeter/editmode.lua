@@ -331,7 +331,7 @@ end
 
 --- The player wants the values in the Edit Mode.
 function Meter:AskForLayout()
-	local title = L["Set up the Edit Mode"]
+	local title = L["Set Up the Edit Mode"]
 	local plan, reason = Plan()
 	if not plan then return Ask(title, reason) end
 	local text
@@ -349,7 +349,7 @@ end
 --- The player wants the layout from before.
 function Meter:AskForReturn()
 	local before = self.db.char.before
-	Ask(L["Back to your layout"], L["The Edit Mode uses \"%s\" again. The layout of LUIm stays there."]:format(before and before.name or "?") .. "\n\n" .. L["The interface is reloaded right away."],
+	Ask(L["Back to Your Layout"], L["The Edit Mode uses \"%s\" again. The layout of LUIm stays there."]:format(before and before.name or "?") .. "\n\n" .. L["The interface is reloaded right away."],
 		L["Back and reload"], function() return self:LeaveOwnLayout() end)
 end
 

@@ -597,8 +597,10 @@ Check(not window.tray:IsShown() and window.scroll.frame:GetHeight() > 300, "with
 server.Finish()
 
 -- ##### Example ######################################################################################################
-Dialogs:ToggleExample()
-Check(game.IsOpen() and server.Took() == "", "the example needs nobody")
+local preview = Dialogs.info.preview
+Check(not preview.isShown(Dialogs) and preview.isPossible(Dialogs), "nothing is shown")
+preview.set(Dialogs, true)
+Check(preview.isShown(Dialogs) and game.IsOpen() and server.Took() == "", "the example needs nobody")
 ui.Fire("QUEST_FINISHED")
 ui.Update(1)
 Check(game.IsOpen(), "and does not end with a quest")
@@ -606,12 +608,14 @@ ui.Click(game.Find("A robe"))
 Check(Dialogs.window.main.frame:IsEnabled(), "a reward can be tried")
 server.Talk(TALK)
 Check(Dialogs.visit.kind == "gossip", "a real talk goes first")
-Dialogs:ToggleExample()
+Check(not preview.isPossible(Dialogs) and not preview.isShown(Dialogs), "which leaves no room for the example")
+preview.set(Dialogs, true)
+preview.set(Dialogs, false)
 Check(Dialogs.visit.kind == "gossip" and server.Took() == "", "and is not ended by the button")
 Dialogs:Leave()
 ui.Update(0)
-Dialogs:ToggleExample()
-Dialogs:ToggleExample()
+preview.set(Dialogs, true)
+preview.set(Dialogs, false)
 Check(not game.IsOpen(), "the button closes the example")
 Check(#ui.errors == 0, tostring(ui.errors[1]))
 
@@ -620,16 +624,22 @@ game.env.SlashCmdList.LUIM("")
 local options = game.LUIm.Options.window
 Check(options:OpenPage("module:Dialogs"), "the settings have a page")
 ui.Update(1)
-local shows
-for _, one in ipairs(ui.frames) do
-	if one.kind == "Button" and one:IsVisible() then
-		for _, region in ipairs(one.regions) do if region.text == "Show an example" then shows = one end end
-	end
-end
-ui.Click(shows)
+local shows = options.footerLeft[1]
+Check(shows.frame:IsShown() and shows:GetText() == "Show Preview", "it can be seen from there")
+ui.Click(shows.frame)
 ui.Update(0)
+Check(shows:GetText() == "End Preview", "and closed")
 Check(game.IsOpen() and Dialogs.visit.kind == "example" and #ui.errors == 0, "with a button for the example: " .. tostring(ui.errors[1]))
 Dialogs:Leave()
+ui.Update(0)
+Check(shows:GetText() == "Show Preview", "the button follows when the window is closed by hand")
+server.Talk(TALK)
+ui.Update(0)
+Check(not shows.frame:IsShown(), "it is not there during a talk")
+server.Finish()
+Dialogs:Leave()
+ui.Update(1)
+Check(shows.frame:IsShown() and #ui.errors == 0, "and is again after it: " .. tostring(ui.errors[1]))
 
 -- ##### Other addons #################################################################################################
 game, Dialogs, server, ui = Start({prepare = function(game) game.client.addons.Immersion = true end})

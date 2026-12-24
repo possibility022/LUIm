@@ -376,7 +376,7 @@ Installer:AddPage({
 	sections = {{rows = {
 		{
 			kind = "dropdown", name = L["Accent color"], desc = L["The color of everything that is active or selected."],
-			items = {{value = false, text = L["Class Color"]}, {value = true, text = L["Custom"]}},
+			items = {{value = false, text = L["Class"]}, {value = true, text = L["Custom"]}},
 			get = function() return (GetLook()) end, set = function(custom) chosen.look.custom = custom end,
 		},
 		{
@@ -396,7 +396,7 @@ Installer:AddPage({
 	summary = function()
 		if next(chosen.look) == nil then return end
 		local custom, _, font = GetLook()
-		return format(L["Accent color: %s. Font: %s."], custom and L["Custom"] or L["Class Color"], font)
+		return format(L["Accent color: %s. Font: %s."], custom and L["Custom"] or L["Class"], font)
 	end,
 	-- After the layout, which resets the profile.
 	install = function()

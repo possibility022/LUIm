@@ -220,7 +220,7 @@ for _, forever in ipairs({true, false}) do
 			for _, block in ipairs(options.pages.view.blocks) do
 				for _, entry in ipairs(block.entries) do
 					local button = entry.row and entry.row.buttons and entry.row.buttons[1]
-					if button and button.label:GetText() == "Use the bags of LUIm" and button.frame:IsVisible() then return button.frame end
+					if button and button.label:GetText() == "Use the Bags of LUIm" and button.frame:IsVisible() then return button.frame end
 				end
 			end
 		end

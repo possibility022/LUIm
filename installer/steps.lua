@@ -59,7 +59,7 @@ end
 local function CreateModulePage(module)
 	local info = module.info
 	local rows = {{
-		kind = "toggle", name = L["Use this module"], wide = true,
+		kind = "toggle", name = L["Enabled"], wide = true,
 		get = function() return Installer.IsModuleChosen(module) end, set = function(wanted) Installer.ChooseModule(module, wanted) end,
 	}}
 	if info.drawPreview or info.drawLayout or info.getAreas then

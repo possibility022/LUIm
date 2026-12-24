@@ -1,5 +1,5 @@
 --- The page "Information" below the one of the dock. Its tab "Places" says which entry is on which bar, and how the bars look; everything that arranging
---- with the mouse can do can be done there too. The tab "Content" has what the entries show and how they react.
+--- with the mouse can do can be done there too. The tab "Contents" has what the entries show and how they react.
 
 -- ####################################################################################################################
 -- ##### Setup and Locals #############################################################################################
@@ -231,7 +231,7 @@ function Dock:CreatePages()
 		id = "dock:information", title = L["Information"], desc = L["What the dock and the other bars show, and where."],
 		tabs = {
 			{id = "places", text = L["Places"], sections = CreatePlaceSections},
-			{id = "content", text = L["Content"], sections = CreateContentSections},
+			{id = "content", text = L["Contents"], sections = CreateContentSections},
 		},
 	}}
 end

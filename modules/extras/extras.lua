@@ -30,7 +30,7 @@ local Extras = LUIm:NewModule("Extras", {
 	},
 	-- A little wider than the sliders, whose ends are not exact.
 	sharing = {
-		windowScale = Sharing.Range(0.4, 1.6), numbersScale = Sharing.Range(0.2, 5.1), numbersGravity = Sharing.Range(-10, 10), numbersDuration = Sharing.Range(0.05, 3.1),
+		windowScale = Sharing.Range(0.4, 2.1), numbersScale = Sharing.Range(0.2, 5.1), numbersGravity = Sharing.Range(-10, 10), numbersDuration = Sharing.Range(0.05, 3.1),
 	},
 	-- Without these a profile of somebody else could invite people unasked, or later everybody instead of friends only.
 	trusted = {"invite", "inviteWord", "inviteKnown"},

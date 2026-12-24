@@ -49,7 +49,7 @@ local Tooltip = LUIm:NewModule("Tooltip", {
 	},
 	choices = { -- for the installer, see installer/steps.lua
 		{kind = "slider", key = "scale", name = L["Scale"], min = 0.5, max = 2, step = 0.05, percent = true},
-		{kind = "toggle", key = "hideInCombat", name = L["Hide units in combat"], desc = L["No tooltips of characters and creatures during a fight."]},
+		{kind = "toggle", key = "hideInCombat", name = L["Hide units in fights"], desc = L["No tooltips of characters and creatures during a fight."]},
 	},
 	drawLayout = function(canvas, settings)
 		if settings.atMouse then return end
@@ -294,8 +294,8 @@ function Tooltip:CreateSections()
 				{desc = L["A slightly red background for players of the other faction. The color of the race shows the faction in any case."]}),
 		}),
 		LUIm.CreateSection(L["Visibility"], {
-			rows.Toggle(L["Hide units in combat"], "hideInCombat", {desc = L["No tooltips of characters and creatures during a fight."]}),
-			rows.Toggle(L["Hide spells in combat"], "hideSpells", {desc = L["No tooltips of spells and macros during a fight, such as those on the action bars."]}),
+			rows.Toggle(L["Hide units in fights"], "hideInCombat", {desc = L["No tooltips of characters and creatures during a fight."]}),
+			rows.Toggle(L["Hide spells in fights"], "hideSpells", {desc = L["No tooltips of spells and macros during a fight, such as those on the action bars."]}),
 			rows.Toggle(L["Hide on unit frames"], "hideFrames", {desc = L["No tooltips for the frames of units. Characters and creatures in the world still have one."]}),
 		}),
 		position,

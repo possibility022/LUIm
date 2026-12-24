@@ -357,10 +357,17 @@ do
 	settings.places.objectives.x = 5000
 	module:Update()
 	Check(objectives.holder:GetRight() <= game.env.UIParent:GetWidth() + 0.01 and settings.places.objectives.x == 5000, "never off the screen, and what is saved stays")
-	module:ResetPlaces()
+	-- The sections of the frames are behind that of their lock.
+	local function Section(i)
+		local sections = module:CreateSections()
+		return sections[#sections - 3 + i]
+	end
+	Check(Section(1).title == "Objectives" and not Section(1).action.hidden() and Section(1).fold(), "the page knows that it was moved")
+	Section(1).action.onClick()
 	Check(settings.places.objectives.x == 0 and settings.places.objectives.y == -82 and Near(game.objectives:GetTop(), top - 82), "back to the first place")
 	game.LUIm.db.profile.layout = "compact"
-	module:ResetPlaces()
+	settings.places.capture.own = true
+	Section(2).action.onClick()
 	Check(settings.places.capture.point == "BOTTOMRIGHT" and not settings.places.capture.own, "or to the one of the layout")
 	settings.unlocked = false
 	module:Update()
@@ -376,6 +383,8 @@ do
 	Check(game.loot:GetParent() == game.bottom, "XLoot has the rolls")
 	local available, other = module.IsPlaceAvailable(module.places[3])
 	Check(not available and other == "XLoot_Group", "and the settings can say so")
+	local sections = module:CreateSections()
+	Check(sections[#sections].note():find("off, the addon XLoot_Group", 1, true) and sections[#sections].rows[1].disabled(), "and do so")
 	local areas = game.LUIm:GetAreas(function(other) return other == module end, function(other) return other.db.profile end)
 	Check(#areas == 2 and areas[1].title == "Timers" and areas[2].title == "Objectives", "what is needed on the screen, without what others have: " .. #areas)
 	Check(Near(areas[1].right - areas[1].left, 250) and Near(areas[1].top - areas[1].bottom, 20) and Near(areas[2].top, game.env.UIParent:GetHeight() - 82), "with their sizes")

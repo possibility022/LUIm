@@ -63,8 +63,8 @@ function Meter:CreateSections()
 			{kind = "text", hidden = IsLayoutHidden, text = function()
 				return self.DescribeLayout() .. " " .. L["LUIm can set height, space and numbers there by itself, in a layout of its own. This is new and has not been proven in the game yet: if something is wrong afterwards, go back with the button here, or choose your old layout in the Edit Mode."]
 			end},
-			{kind = "buttons", hidden = IsLayoutHidden, buttons = {{text = L["Set up the Edit Mode"], onClick = function() self:AskForLayout() end}}},
-			{kind = "buttons", hidden = function() return IsLayoutHidden() or not self:CanReturn() end, buttons = {{text = L["Back to your layout"], onClick = function() self:AskForReturn() end}}},
+			{kind = "buttons", hidden = IsLayoutHidden, buttons = {{text = L["Set Up the Edit Mode"], onClick = function() self:AskForLayout() end}}},
+			{kind = "buttons", hidden = function() return IsLayoutHidden() or not self:CanReturn() end, buttons = {{text = L["Back to Your Layout"], onClick = function() self:AskForReturn() end}}},
 		}},
 	}
 end

@@ -315,7 +315,7 @@ for _, forever in ipairs({false, true}) do
 	ui.combat = true
 	Check(tooltip:IsShown() and game.ShowUnit("wolf") and tooltip:IsShown(), "units have tooltips in combat")
 	game.EndCombat()
-	rows["Hide units in combat"].set(true)
+	rows["Hide units in fights"].set(true)
 	game.ShowUnit("wolf")
 	tooltip.widgetContainer = {widgetSetID = Secret("widgets")}
 	ui.Fire("PLAYER_REGEN_DISABLED")
@@ -338,7 +338,7 @@ for _, forever in ipairs({false, true}) do
 	Check(tooltip:IsShown() and tooltip.lines[2] == "name of wolf", "also with a unit in them")
 	game.EndCombat()
 	Check(game.ShowUnit("wolf") and tooltip:IsShown(), "after the fight they are back")
-	rows["Hide units in combat"].set(false)
+	rows["Hide units in fights"].set(false)
 
 	-- ##### Settings #################################################################################################
 	rows["Scale"].set(1.5)
@@ -479,7 +479,7 @@ do
 	Check(ShowKind(kinds.Spell), "one is open")
 	ui.Fire("PLAYER_REGEN_DISABLED")
 	Check(tooltip:IsShown(), "and stays when a fight begins")
-	rows["Hide spells in combat"].set(true)
+	rows["Hide spells in fights"].set(true)
 	Check(ShowKind(kinds.Spell), "and outside of a fight")
 	ui.Fire("PLAYER_REGEN_DISABLED")
 	Check(not tooltip:IsShown(), "a fight closes the one that is open")
