@@ -130,6 +130,15 @@ local function Client(game)
 		content.ScrollBox:SetSize(304, 160)
 		content.LocalPlayerEntry = CreateEntry(window, content)
 		content.LocalPlayerEntry:SetPoint("BOTTOMLEFT", content.ScrollBox, "BOTTOMLEFT", 0, -4)
+		function window:ShowLocalPlayerEntry(atTop)
+			local entry, edge, y = content.LocalPlayerEntry, atTop and "TOP" or "BOTTOM", atTop and 4 or -4
+			entry:SetHeight(self.barHeight)
+			entry:UpdateStyle()
+			entry:ClearAllPoints()
+			entry:SetPoint(edge .. "LEFT", content.ScrollBox, edge .. "LEFT", 0, y)
+			entry:SetPoint(edge .. "RIGHT", content.ScrollBox, edge .. "RIGHT", 0, y)
+			entry:Show()
+		end
 		local source = env.CreateFrame("Frame", nil, content)
 		source:SetPoint("TOPRIGHT", window, "TOPLEFT", 0, 0)
 		source:SetSize(310, 200)
@@ -203,6 +212,15 @@ for _, forever in ipairs({true, false}) do
 	before:UpdateStyle()
 	Check(Near(before.StatusBar:GetHeight(), 3) and not before.Icon:IsShown(), "after the game arranged it anew it is the same")
 	Check(#content.LocalPlayerEntry.regions == 1 and #before.regions == 0, "only the player's own entry covers what is below")
+	-- While the list is scrolled the game lays that entry over the first or the last one, a little beyond the edge. The line of the one below was seen there.
+	local own, list = content.LocalPlayerEntry, content.ScrollBox
+	Check(own.regions[1].color[4] == 1, "nothing shines through it")
+	frame:ShowLocalPlayerEntry(true)
+	before:SetHeight(frame.barHeight)
+	Check(Near(own:GetTop(), before:GetTop()) and Near(own:GetBottom(), before:GetBottom()) and own:GetBottom() <= before.StatusBar:GetBottom(), "it covers the first entry with its line")
+	Check(Near(own:GetLeft(), list:GetLeft()) and Near(own:GetRight(), list:GetRight()), "from side to side")
+	frame:ShowLocalPlayerEntry(false)
+	Check(Near(own:GetBottom(), list:GetBottom()) and Near(own:GetTop(), list:GetBottom() + 23), "and at the bottom it ends with the list")
 
 	-- ##### Height and text of the Edit Mode #########################################################################
 	meter:OnBarHeightChanged(16)
@@ -301,6 +319,9 @@ for _, forever in ipairs({true, false}) do
 	Check(before.StatusBar.barRegion.atlas == "bar of the game" and before.StatusBar.barRegion.color[1] == (MAGE:GetRGB()), "the bar has its picture and its color")
 	Check(before.Icon:IsShown() and before.Icon.width == 24 and Near(before.StatusBar:GetTop(), before:GetTop() - 1) and before.StatusBar.Background:IsShown(), "and its place")
 	Check(name.textColor[2] == 0.82 and select(2, name:GetFont()) == 12, "and its text")
+	Check(Near(own:GetBottom(), list:GetBottom() - 4), "the player's own entry is where the game had it")
+	frame:ShowLocalPlayerEntry(true)
+	Check(Near(own:GetTop(), list:GetTop() + 4) and not own.regions[1]:IsShown(), "and stays as the game places it")
 	before:SetStatusBarColor(WARRIOR)
 	ui.Enter(frame)
 	ui.Leave(frame)

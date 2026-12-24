@@ -17,14 +17,14 @@ local EMPTY = 0.35 -- the dark line behind the colored one
 local GLOW, GLOW_ALPHA = 7, 0.5 -- how far the glow reaches beyond the line
 local TEXT_SPACE = 6 -- what the line needs of the height of an entry
 local GAP, ICON_GAP = 8, 5 -- between name and number, and beside the icon
-local GROUND = 0.85 -- behind the player's own entry, which lies on others
+local BEYOND = 4 -- how far the game puts the player's own entry beyond the edge of the list
 
 ---@class LUImMeterEntry
 ---@field window LUImMeterWindow
 ---@field spell boolean @ of the window for one player
 ---@field empty Texture
 ---@field glow Texture
----@field ground Texture?
+---@field ground Texture? @ behind the player's own entry, which lies on others
 ---@field atlas string? @ of the bar in the game
 ---@field color table? @ what the bar has now
 ---@field taken boolean?
@@ -92,7 +92,7 @@ local function CreateParts(entry, state)
 	if entry == state.window.content.LocalPlayerEntry then
 		state.ground = entry:CreateTexture(nil, "BACKGROUND")
 		state.ground:SetAllPoints(entry)
-		state.ground:SetColorTexture(0, 0, 0, GROUND)
+		state.ground:SetColorTexture(0, 0, 0, 1) -- the names below must not shine through
 	end
 end
 
@@ -160,6 +160,24 @@ local function AddEntry(window, entry, list)
 	if Meter.enabled then TakeEntry(entry, state) end
 end
 
+-- While the player's own entry is not in sight, the game lays another one over the first or the last entry of the list. It puts it a little beyond the
+-- edge, which suits its own look. In the look of LUIm the entry below would show its line there, which lies at the very bottom. So it covers one entry exactly.
+local function PlaceOwnEntry(window, beyond)
+	local entry, list = window.content.LocalPlayerEntry, window.content.ScrollBox
+	local edge, y = window.ownAtTop and "TOP" or "BOTTOM", window.ownAtTop and beyond or -beyond
+	entry:ClearAllPoints()
+	entry:SetPoint(edge .. "LEFT", list, edge .. "LEFT", 0, y)
+	entry:SetPoint(edge .. "RIGHT", list, edge .. "RIGHT", 0, y)
+end
+
+local function WatchOwnEntry(window)
+	if type(window.frame.ShowLocalPlayerEntry) ~= "function" or not window.content.LocalPlayerEntry then return end
+	hooksecurefunc(window.frame, "ShowLocalPlayerEntry", function(_, atTop)
+		window.ownAtTop, window.ownPlaced = atTop, true
+		if Meter.enabled then PlaceOwnEntry(window, 0) end
+	end)
+end
+
 local lists = {} -- functions that look for new entries
 
 local function WatchList(window, list)
@@ -175,6 +193,7 @@ end
 ---@param window LUImMeterWindow
 function Meter:WatchEntries(window)
 	AddEntry(window, window.content.LocalPlayerEntry)
+	WatchOwnEntry(window)
 	WatchList(window, window.content.ScrollBox)
 	WatchList(window, window.source and window.source.ScrollBox)
 end
@@ -186,5 +205,6 @@ function Meter:UpdateEntries()
 	end
 	for entry, state in pairs(entries) do
 		if self.enabled then TakeEntry(entry, state) elseif state.taken then GiveEntryBack(entry, state) end
+		if state.ground and state.window.ownPlaced then PlaceOwnEntry(state.window, self.enabled and 0 or BEYOND) end
 	end
 end
