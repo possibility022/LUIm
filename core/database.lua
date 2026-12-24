@@ -21,6 +21,7 @@ end
 function LUIm:ApplyProfile()
 	self.callbacks:Fire("ColorsChanged")
 	self:UpdateIcons()
+	self:UpdateFonts()
 	self:UpdateModules(true)
 	self.callbacks:Fire("ProfileChanged")
 end

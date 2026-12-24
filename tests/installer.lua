@@ -290,7 +290,7 @@ do
 	Check(installer.way == "steps" and window:GetPage() == "start", "a click chooses the other way and stays on the page")
 	local list = Walk()
 	Check(#list == #installer.pages + #LUIm.modules + 1, "it has all pages, one for every module, and the last one: " .. #list)
-	Check(list[3] == "modules" and list[4] == "module:UnitFrames" and list[#list] == "done", "in their order")
+	Check(list[3] == "look" and list[4] == "modules" and list[5] == "module:UnitFrames" and list[#list] == "done", "in their order")
 
 	-- A page of a module.
 	for _, module in ipairs(LUIm.modules) do
@@ -367,17 +367,39 @@ do
 		dock.frame = frame
 	end
 
+	-- Color and font.
+	do
+		window:OpenPage("look")
+		local rows = Page().blocks[1].entries
+		Check(rows[1].spec.get() == false and rows[2].spec.disabled() and rows[3].spec.get() == "LUIm Noto Sans", "the color of the class and the usual font")
+		Check(not Summary():find("Accent color", 1, true), "nothing chosen, nothing to say")
+		window:OpenPage("look")
+		rows = Page().blocks[1].entries
+		rows[1].spec.set(true)
+		rows[2].spec.set(1, 0.5, 0)
+		rows[3].spec.set("LUIm Prototype")
+		local r, g, b = rows[2].spec.get()
+		Check(r == 1 and g == 0.5 and b == 0 and not rows[2].spec.disabled() and rows[3].spec.get() == "LUIm Prototype", "the page shows what was chosen")
+		Check(not LUIm.db.profile.accent.custom and LUIm.db.profile.font == "LUIm Noto Sans", "which waits for the click")
+		Check(Summary():find("Accent color: Custom. Font: LUIm Prototype.", 1, true), "the last page says it")
+	end
+
 	-- What is not on the way does not happen.
 	Way("quick")
 	text = Summary()
 	Check(not text:find("Bags", 1, true) and not text:find("choices", 1, true) and text:find("Layout=Compact", 1, true), "the quick way forgets what was chosen on other pages: " .. text)
+	Check(not text:find("Accent color", 1, true), "the color and the font too")
 	Way("steps")
+	window:OpenPage("look") Page().blocks[1].entries[1].spec.set(true) Page().blocks[1].entries[2].spec.set(1, 0.5, 0)
+	Page().blocks[1].entries[3].spec.set("LUIm Prototype")
 	window:OpenPage("module:Minimap") Page().blocks[2].entries[1].spec.set(180)
 	window:OpenPage("module:UnitFrames") Page().blocks[2].entries[3].spec.set(true)
 	window:OpenPage("module:Bags") Page().blocks[1].entries[1].spec.set(false)
 	Press(game, "Right", "Install")
 	Check(map.db.profile.size == 180 and map.db.profile.point == "BOTTOMRIGHT" and unitframes.db.profile.units.raid.enabled, "Install writes the choices over the layout")
 	Check(not bags.enabled and LUIm.db.profile.modules.Bags == false and LUIm.db.profile.modules.Minimap == nil, "and only the modules that are not as by default")
+
+	Check(LUIm.db.profile.accent.custom and select(2, LUIm:GetAccent()) == 0.5 and LUIm.GetFontName() == "LUIm Prototype", "with the color and the font")
 
 	-- Again: what is off stays off, although the layout starts from the defaults.
 	installer:Show()
@@ -386,6 +408,7 @@ do
 	Check(Summary():find("Turned off: Bags.", 1, true) and Summary():find("are replaced", 1, true), "it says what stays off, and what is lost")
 	installer:Install()
 	Check(not bags.enabled and LUIm.db.profile.modules.Bags == false and map.db.profile.size == 250, "a module that was off stays off, the rest are the defaults")
+	Check(LUIm.GetFontName() == "LUIm Noto Sans" and not LUIm.db.profile.accent.custom, "the color and the font are the usual ones again")
 	Check(#ui.errors == 0, "without errors: " .. tostring(ui.errors[1]))
 end
 

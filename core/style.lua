@@ -8,7 +8,7 @@
 ---@class LUIm
 local LUIm = select(2, ...)
 
-local CreateFrame, ipairs, max, pairs, pcall, unpack = CreateFrame, ipairs, math.max, pairs, pcall, unpack
+local CreateFrame, ipairs, max, pairs, pcall, setmetatable, unpack = CreateFrame, ipairs, math.max, pairs, pcall, setmetatable, unpack
 
 -- ####################################################################################################################
 -- ##### Backdrop #####################################################################################################
@@ -135,16 +135,59 @@ end
 -- ##### Texts ########################################################################################################
 -- ####################################################################################################################
 
+local FONT = "LUIm Noto Sans"
+
+-- The font of all texts that have none of their own.
+LUIm.defaults.profile.font = FONT
+
+local Media = LibStub("LibSharedMedia-3.0")
+
+-- The texts in the shared font, which follow when it changes: text -> its size and its flags.
+local sizes, allFlags = setmetatable({}, {__mode = "k"}), setmetatable({}, {__mode = "k"})
+
+--- The name of the font all texts of LUIm have: the one of the player, or the usual one while that is not there.
+---@return string
+function LUIm.GetFontName()
+	local name = LUIm.db.profile.font
+	return Media:IsValid("font", name) and name or FONT
+end
+
+local function WriteFont(text, size, flags, font)
+	local ok, loaded = pcall(text.SetFont, text, LUIm:GetMedia("font", font), size, flags)
+	if not ok or loaded == false then text:SetFont(_G.STANDARD_TEXT_FONT, size, flags) end
+end
+
 --- Give a text the font of LUIm. A font file that is missing is an error in some clients and a `false` in others.
+--- Without `font` it is the shared one, and the text follows when the player chooses another. A text of the game, which gets its own font back
+--- some day, has to be given LUIm.GetFontName() instead, or it would follow then too.
 ---@param text FontString
 ---@param size number
 ---@param flags string? @ "OUTLINE" for a text without a surface behind it
 ---@param font string? @ name of a LibSharedMedia font, for a module that lets the player choose
 function LUIm.SetFont(text, size, flags, font)
 	flags = flags or ""
-	local ok, loaded = pcall(text.SetFont, text, LUIm:GetMedia("font", font or "LUIm Noto Sans"), size, flags)
-	if not ok or loaded == false then text:SetFont(_G.STANDARD_TEXT_FONT, size, flags) end
+	sizes[text], allFlags[text] = not font and size or nil, not font and flags or nil
+	WriteFont(text, size, flags, font or LUIm.GetFontName())
 end
+
+--- Bring all texts in line with the shared font. The modules have to follow, because the texts have another width now.
+function LUIm:UpdateFonts()
+	local font = self.GetFontName()
+	for text, size in pairs(sizes) do WriteFont(text, size, allFlags[text], font) end
+end
+
+--- Choose the font of all texts that have none of their own.
+---@param name string @ of LibSharedMedia
+function LUIm:SetSharedFont(name)
+	self.db.profile.font = name
+	self:UpdateFonts()
+	self:UpdateModules(true)
+end
+
+-- The addon that brings the font may be loaded after LUIm.
+Media.RegisterCallback(sizes, "LibSharedMedia_Registered", function(_, kind, name)
+	if kind == "font" and LUIm.db and name == LUIm.db.profile.font then LUIm:SetSharedFont(name) end
+end)
 
 -- ####################################################################################################################
 -- ##### Neon #########################################################################################################
@@ -214,6 +257,40 @@ function LUIm:CreateNeonLine(parent)
 	middle:SetPoint("TOPLEFT", left, "TOPRIGHT", 0, 0)
 	middle:SetPoint("BOTTOMRIGHT", right, "BOTTOMLEFT", 0, 0)
 	return neon
+end
+
+---@class LUImNeonSides
+---@field lines table<string, LUImNeon> @ by side: "top" and "bottom"
+local NeonSides = {}
+NeonSides.__index = NeonSides
+
+---@param which "top"|"bottom"|"both"|"none"
+function NeonSides:Show(which)
+	for side, line in pairs(self.lines) do line:SetShown(which == side or which == "both") end
+end
+
+function NeonSides:SetColor(r, g, b, a)
+	for _, line in pairs(self.lines) do line:SetColor(r, g, b, a) end
+end
+
+--- Neon lines at the upper and the lower side of a frame, for a setting that says which of them are seen.
+---@param owner Frame
+---@return LUImNeonSides
+function LUIm:CreateNeonSides(owner)
+	local lines = {}
+	for side, point in pairs({top = "TOP", bottom = "BOTTOM"}) do
+		local line = self:CreateNeonLine(owner)
+		line:SetPoint(point .. "LEFT", owner, point .. "LEFT", 0, 0)
+		line:SetPoint(point .. "RIGHT", owner, point .. "RIGHT", 0, 0)
+		lines[side] = line
+	end
+	return setmetatable({lines = lines}, NeonSides)
+end
+
+--- What such a setting can be, for a dropdown.
+function LUIm.GetNeonItems()
+	local L = LUIm.L
+	return {{value = "top", text = L["Top"]}, {value = "bottom", text = L["Bottom"]}, {value = "both", text = L["Both"]}, {value = "none", text = L["None"]}}
 end
 
 --- Give a texture the glow of the neon lines, for behind a thin colored line that is not one itself. The texture has to reach about 8 beyond
