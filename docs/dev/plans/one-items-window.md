@@ -73,3 +73,12 @@ only.
 | Search and its list | what it looks through, what the number counts, how it unfolds | place and length of the list | left: it stands where there is room |
 
 To check in the game: an item that many characters have, with 1 and with 20 lines.
+
+## Settings, round 2 (2026-12-24)
+
+By the [rules of order and naming](settings-rounds.md#round-2-rules-of-order-and-naming). Every setting is still there, under the same saved key and with the same default. Each section has "Reset" while
+something in it was changed. Not tried in the game.
+
+- The page has the order of before: the numbers in the tooltip, remembering, the known characters. Nothing has another name.
+- What the search looks through is on the page of the bags, in the section "Search elsewhere" (before: "Search").
+- "Reset" never forgets a character: the list of the known ones has no such link.

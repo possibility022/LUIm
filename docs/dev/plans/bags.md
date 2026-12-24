@@ -278,3 +278,25 @@ How it works:
 
 To check in the game: the level on small icons and with three digits; of an item with an upgrade or an enchantment; bags with "Every item" beside things for quests; junk without color after it was
 moved; a vendor with the line in the chat turned off.
+
+## Settings, round 2 (2026-12-24)
+
+By the [rules of order and naming](settings-rounds.md#round-2-rules-of-order-and-naming). Every setting is still there, under the same saved key and with the same default. Each section has "Reset" while
+something in it was changed; lists of items have none, because the player has made them. Not tried in the game.
+
+| Page | Before | Now |
+|---|---|---|
+| Bags | "Space between the icons" | "Spacing" |
+| | "Value in the tooltip" in "Order" | in "Items" |
+| | "Search", with the switch "Search elsewhere" | "Search elsewhere", with the switch "Enabled"; folded while it is off, and it says so when the module "All Items" is missing |
+| | "Reset Position" | "Reset" in the heading of "Position" |
+| Groups | | both sections can be set back. The order counts as changed only when the groups stand in another one |
+| Vendor | "Window of vendors": "LUIm" or "The one of the game" | "At the vendor": "Only this window" or "The one of the game", like "At the bank" |
+| | "Width of the list", "Height of the window", "Space between the icons" | "Width", "Height", "Spacing" |
+| | with the window of the game eleven rows were gray | they are hidden, and so is "Items" |
+| Junk, Repairs, Restocking | "Sell junk by itself", "Repair by itself", "Restock by itself" as rows | sections with these titles, and "Enabled" as their first row |
+
+`Bags.CreateRows(module)` makes the rows for every window with items; `Bags.CreateSettingRow` and `Bags.CreateItemRows` are gone. `rows.Input` in `core/rows.lua` is new.
+
+To check in the game: "Reset" of the groups and their order while the bags are open; the page of the vendor with the window of the game chosen, and back; the limit for repairs after "Reset"; the
+section "Search elsewhere" with "All Items" off.

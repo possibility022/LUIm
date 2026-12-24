@@ -112,3 +112,4 @@
   fights.
 - Settings are easier to find: on the pages of the unit frames rare settings are folded, a section that was changed can be set back by itself, and all frames can be shown from every page.
 - The pages of dock, minimap, tooltip and chat are in the same order and use the same names. What the entries of the dock show is on the page "Information", tab "Content".
+- So are those of the damage meter, the bags, the bank and the vendor. While the vendor has the window of the game, its page only shows what still counts.

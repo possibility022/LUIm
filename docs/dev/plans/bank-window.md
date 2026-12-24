@@ -81,3 +81,14 @@ only.
 | Window of the game | on Retail always there; in Forever by choice | | what the game allows, see above |
 
 To check in the game: the level and the edge of items in the bank, also of a bag that was just bought.
+
+## Settings, round 2 (2026-12-24)
+
+By the [rules of order and naming](settings-rounds.md#round-2-rules-of-order-and-naming). Every setting is still there, under the same saved key and with the same default. Each section has "Reset" while
+something in it was changed. Not tried in the game.
+
+- "At the bank" is the first row of "Window", in Forever as before only. "Height" stands before the size of the icons, and "Space between the icons" is "Spacing".
+- "Reset Position" is now "Reset" in the heading of "Position". It goes to the place that fits: that of the window of the game, or beside it.
+- The groups and their order can be set back.
+
+To check in the game: "Reset" of the position with one window at the bank and with two.
