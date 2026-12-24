@@ -590,4 +590,58 @@ do
 	Check(#ui.errors == 0, ui.errors[1])
 end
 
+-- ##### Rows and Order ###############################################################################################
+do
+	local game, dock, client = Start()
+	local ui, env, settings = game.ui, game.env, dock.db.profile
+	client.members[2].level = 40
+	for i = 1, 40 do client.members[#client.members + 1] = Member(("Many%02d"):format(i), "Recruit", 9, "Zone", {level = 1}) end
+	ui.Fire("GUILD_ROSTER_UPDATE")
+	local rows = {}
+	for _, row in ipairs(dock:CreatePeopleSection().rows) do rows[row.name] = row end
+	local guild = dock.entryCells.guild
+	local function Names(count)
+		ui.Leave(guild)
+		ui.Update(1)
+		ui.Enter(guild)
+		local list = {}
+		for line in Rows(game):gmatch("[^\n]+") do
+			for _, name in ipairs({"Zed", "Anna", "Bea", "Boss"}) do
+				if line:find(name, 1, true) and not line:find("alt of " .. name, 1, true) or line:find(name .. "/", 1, true) then list[#list + 1] = name break end
+			end
+			if #list == count then break end
+		end
+		return table.concat(list, " ")
+	end
+	Check(rows["Rows of the lists"].get() == 25 and Names(4) == "Boss Bea Anna Zed", "by rank, then the zone: " .. Names(4))
+	Check(env.LUImDockPeople.shownRows == 25, "25 rows")
+	rows["Order of the guild"].set("level")
+	Check(Names(4) == "Boss Zed Anna Bea", "by level: " .. Names(4))
+	rows["Rows of the lists"].set(40)
+	rows["Order of the guild"].set("name")
+	Names(1)
+	CheckOnScreen(game, "the longest list")
+	Check(env.LUImDockPeople.shownRows > 25, "more rows: " .. env.LUImDockPeople.shownRows)
+	Check(Rows(game):find("^[^\n]*Anna"), "by name: " .. Rows(game):sub(1, 40))
+	rows["Order of the guild"].set("zone")
+	Check(Names(1) == "Bea", "by place: " .. Names(1))
+	rows["Rows of the lists"].set(5.5)
+	Names(1)
+	Check(env.LUImDockPeople.shownRows == 5 and #ui.errors == 0, "a number from a text of somebody else")
+	rows["Rows of the lists"].set(5)
+	Names(1)
+	Check(env.LUImDockPeople.shownRows == 5, "the shortest")
+	CheckOnScreen(game, "the shortest list")
+	game.LUIm.db:SetProfile("Other")
+	ui.Update(0)
+	Check(Names(4) == "Boss Bea Anna Zed" and env.LUImDockPeople.shownRows == 25 and settings ~= dock.db.profile, "another profile")
+	dock:SetEnabled(false)
+	rows["Rows of the lists"].set(10)
+	dock:SetEnabled(true)
+	ui.Update(0)
+	guild = dock.entryCells.guild
+	Names(1)
+	Check(env.LUImDockPeople.shownRows == 10 and #ui.errors == 0, "chosen while the dock was off: " .. tostring(ui.errors[1]))
+end
+
 print("Friends and guild checks passed: " .. passed)

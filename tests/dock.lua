@@ -588,6 +588,97 @@ do
 	Check(#ui.errors == 0, ui.errors[1])
 end
 
+-- ##### Settings of the Look #########################################################################################
+-- The rows of all sections by their names; a name that comes twice has a number behind it.
+local function Rows(dock)
+	local rows = {}
+	for _, section in ipairs(dock:CreateSections()) do
+		for _, row in ipairs(section.rows) do
+			if row.name then rows[rows[row.name] and row.name .. " 2" or row.name] = row end
+		end
+	end
+	return rows
+end
+do
+	local game, dock, client = Start()
+	local ui, frame, LUIm = game.ui, dock.frame, game.LUIm
+	local rows, width = Rows(dock), dock.frame:GetWidth()
+
+	-- The background.
+	Check(rows["Background"].get() == 0.92 and frame.backdrop.fill.color[4] == 0.92 and frame.outline[1].color[4] == 1, "as dark as before by default")
+	rows["Background"].set(0)
+	Check(frame.backdrop.fill.color[4] == 0 and frame.outline[1].color[4] == 0 and frame.light.color[4] == 0, "without a background there is no edge either")
+	rows["Background"].set(1)
+	Check(frame.backdrop.fill.color[4] == 1 and frame.outline[1].color[4] == 1 and Near(frame.light.color[4], 0.07), "and all of it at the most")
+	Check(dock.clock:IsVisible() and dock.clock.time:GetText() == "9:05", "what is on it stays")
+
+	-- The clock.
+	rows["Format of the time"].set("24")
+	Check(dock.clock.time:GetText() == "09:05", "24 hours, whatever the game says")
+	rows["Which time"].set("local")
+	Check(dock.clock.time:GetText() == "21:47", "the time of the computer")
+	rows["Format of the time"].set("12")
+	Check(dock.clock.time:GetText() == "9:47", "12 hours")
+	client.clock.timeMgrUseLocalTime, client.clock.timeMgrUseMilitaryTime = true, true
+	rows["Which time"].set("realm")
+	Check(dock.clock.time:GetText() == "9:05", "the time of the realm, although the game shows the other one")
+	rows["Which time"].set("game")
+	rows["Format of the time"].set("game")
+	Check(dock.clock.time:GetText() == "21:47", "and as in the game again")
+
+	-- Names of the switches.
+	rows["Names of the switches"].set(false)
+	local side = math.max(24 * #dock.menu, 30 * 3)
+	Check(Near(frame:GetWidth(), 2 * side + 66), "without names it is narrower: " .. frame:GetWidth())
+	for _, switch in ipairs(dock.shown) do
+		Check(not switch.label:IsShown() and math.abs(switch.icon:GetLeft() + switch.icon:GetWidth() / 2 - switch:GetLeft() - switch:GetWidth() / 2) <= 1, "the icon is in the middle")
+	end
+	rows["Names of the switches"].set(true)
+	Check(Near(frame:GetWidth(), width) and dock.switches.chat.label:IsShown(), "and as before")
+
+	-- Which switches there are.
+	Press(game, dock, "chat")
+	Press(game, dock, "group")
+	Check(not game.env.ChatFrame1:IsShown() and game.LUIm:GetModule("UnitFrames").groupsHidden, "chat and groups are hidden")
+	Check(#rows["Switches"].items() == 3 and rows["Switches"].get("chat"), "all of them by default")
+	rows["Switches"].set("chat", false)
+	rows["Switches"].set("group", false)
+	Check(#dock.shown == 1 and not dock.switches.chat:IsShown() and not rows["Switches"].get("chat"), "only the one that is left")
+	Check(game.env.ChatFrame1:IsShown() and not game.LUIm:GetModule("UnitFrames").groupsHidden, "nothing stays hidden without a switch")
+	rows["Switches"].set("damage", false)
+	Check(#dock.shown == 0 and dock.clock:IsVisible(), "none at all")
+	ui.Click(dock.clock)
+	ui.Update(0)
+	Check(game.env.ChatFrame1:IsShown() and #ui.errors == 0, "the clock switches nothing then: " .. tostring(ui.errors[1]))
+	rows["Switches"].set("chat", true)
+	Check(#dock.shown == 1 and dock.db.profile.switchesOff.chat == nil and dock.switches.chat.on, "one comes back")
+
+	-- In a fight the switches wait.
+	StartCombat(game)
+	rows["Switches"].set("damage", true)
+	rows["Names of the switches"].set(false)
+	EndCombat(game)
+	Check(#dock.shown == 2 and not dock.switches.damage.label:IsShown() and #ui.errors == 0, "after the fight")
+
+	-- Another profile, and the module off.
+	rows["Background"].set(0.5)
+	rows["Format of the time"].set("24")
+	LUIm.db:SetProfile("Other")
+	ui.Update(0)
+	Check(frame.backdrop.fill.color[4] == 0.92 and #dock.shown == 3 and dock.switches.chat.label:IsShown() and Near(frame:GetWidth(), width), "another profile has its own")
+	LUIm.db:SetProfile("Default")
+	ui.Update(0)
+	Check(frame.backdrop.fill.color[4] == 0.5 and #dock.shown == 2, "and the first one kept them")
+	dock:SetEnabled(false)
+	rows["Background"].set(0.7)
+	rows["Switches"].set("chat", false)
+	rows["Names of the switches"].set(true)
+	Check(not frame:IsVisible(), "settings do not bring back a dock that is off")
+	dock:SetEnabled(true)
+	ui.Update(0)
+	Check(frame.backdrop.fill.color[4] == 0.7 and #dock.shown == 1 and #ui.errors == 0, "it has them when it is on again: " .. tostring(ui.errors[1]))
+end
+
 -- ##### A font that cannot be loaded #################################################################################
 do
 	local game = Load()

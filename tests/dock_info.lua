@@ -1296,4 +1296,43 @@ do
 	Check(#ui.errors == 0, ui.errors[1])
 end
 
+-- ##### Content ######################################################################################################
+do
+	local game, dock, client = Start()
+	local ui, LUIm = game.ui, game.LUIm
+	local rows = {}
+	for _, section in ipairs(dock:CreatePages()[1].sections()) do
+		if section.title == "Content" then
+			for _, row in ipairs(section.rows) do rows[row.name] = row end
+		end
+	end
+	local function Color(id) return dock.entryCells[id].label.textColor end
+	Check(Near(Color("gold")[1], (LUIm:GetAccent())) and Text(dock, "performance") == "61 fps  43 ms", "in the accent, both numbers: " .. Text(dock, "performance"))
+	client.durability[1][1] = 5
+	ui.Fire("UPDATE_INVENTORY_DURABILITY")
+	ui.Update(0)
+	local warning = Color("durability")[1]
+	rows["Color of the values"].set("white")
+	Check(Color("gold")[1] == 1 and Color("gold")[2] == 1 and Color("gold")[3] == 1, "white")
+	Check(Color("durability")[1] == warning and Color("durability")[2] < 1, "a warning keeps its color")
+	local short, width = Text(dock, "gold"), dock.entryCells.performance:GetWidth()
+	rows["Gold with silver and copper"].set(true)
+	Check(Text(dock, "gold") == LUIm.WriteMoney(1234567) and Text(dock, "gold") ~= short, "all of the money: " .. Text(dock, "gold"))
+	CheckBar(dock, 2, false, "with more text")
+	rows["Frames and latency"].set("frames")
+	Check(Text(dock, "performance") == "61 fps" and dock.entryCells.performance:GetWidth() < width, "only the frames, in a narrower cell")
+	rows["Frames and latency"].set("latency")
+	Check(Text(dock, "performance") == "43 ms", "only the latency")
+	CheckBar(dock, 2, false, "with less text")
+
+	LUIm.db:SetProfile("Other")
+	ui.Update(0)
+	Check(Text(dock, "performance") == "61 fps  43 ms" and Text(dock, "gold") == short and Near(Color("gold")[1], (LUIm:GetAccent())), "another profile")
+	dock:SetEnabled(false)
+	rows["Frames and latency"].set("frames")
+	dock:SetEnabled(true)
+	ui.Update(0)
+	Check(Text(dock, "performance") == "61 fps" and #ui.errors == 0, "chosen while the dock was off: " .. tostring(ui.errors[1]))
+end
+
 print("Dock information checks passed: " .. passed)
