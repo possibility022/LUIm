@@ -24,7 +24,8 @@ local LEVEL = 5 -- leaves room below the map for its shadow
 local Map = LUIm:NewModule("Minimap", {
 	title = L["Minimap"], desc = L["A square minimap with neon corners. A right click opens the tracking menu."],
 	defaults = {profile = {size = 250, point = "TOPRIGHT", x = -8, y = -8, unlocked = false,
-		corners = true, zone = true, coordinates = true, fontSize = 12}},
+		corners = true, signScale = 1, zone = true, zoneAlways = false, zoneColor = false, coordinates = true, decimals = 1, fontSize = 12}},
+	sharing = {signScale = LUIm.Sharing.Scale, decimals = LUIm.Sharing.Range(0, 2)},
 	options = function(self) return self:CreateSections() end,
 	layouts = {
 		-- Near the lower right corner, where it was in the settings of LUI on both clients.
@@ -156,6 +157,7 @@ local function Arrange()
 	self:Place()
 	LUIm.ResizeMap(size, size)
 	UI:PaintEdge(self.art.edge, {Color = {0, 0, 0}, Size = 1, Outset = 1})
+	self:PlaceSigns()
 	self:ArrangeTexts()
 	self:Paint()
 	self:UpdateMover()
@@ -176,6 +178,7 @@ end
 function Map:OnColorsChanged()
 	if not self.taken then return end
 	self:Paint()
+	self:OnZoneChanged()
 	self:UpdateMover()
 end
 
@@ -214,17 +217,25 @@ function Map:CreateSections()
 			if self.enabled and self.frame then self:Update() end
 		end
 	end
+	local function NoZone() return not self.db.profile.zone end
 	local function NoTexts() return not (self.db.profile.zone or self.db.profile.coordinates) end
 	return {
 		{title = L["Look"], rows = {
 			{kind = "slider", name = L["Size"], min = 120, max = 400, step = 1, get = Get("size"), set = Set("size")},
 			{kind = "toggle", name = L["Neon corners"], desc = L["Lines in the accent color around the corners of the map."],
 				get = Get("corners"), set = Set("corners")},
+			{kind = "slider", name = L["Size of the signs"], min = 0.5, max = 2, step = 0.05, percent = true, desc = L["The letter for mail, the difficulty of a dungeon, and the button of the expansion."],
+				get = Get("signScale"), set = Set("signScale")},
 		}},
-		{title = L["Texts"], note = L["They are shown while the mouse is over the map."], rows = {
+		{title = L["Texts"], note = L["They are shown while the mouse is over the map. The name of the zone can stay there."], rows = {
 			{kind = "toggle", name = L["Name of the zone"], get = Get("zone"), set = Set("zone")},
+			{kind = "toggle", name = L["Always show the zone"], desc = L["Also without the mouse over the map."], get = Get("zoneAlways"), set = Set("zoneAlways"), disabled = NoZone},
+			{kind = "toggle", name = L["Color by the kind of area"], desc = L["Green in areas of your faction, red in those of the other one, yellow in contested ones."],
+				get = Get("zoneColor"), set = Set("zoneColor"), disabled = NoZone},
 			{kind = "toggle", name = L["Coordinates"], desc = L["The game gives none in dungeons, raids and battlegrounds."],
 				get = Get("coordinates"), set = Set("coordinates")},
+			{kind = "slider", name = L["Decimals"], min = 0, max = 2, step = 1, desc = L["How exact the coordinates are."], get = Get("decimals"), set = Set("decimals"),
+				disabled = function() return not self.db.profile.coordinates end},
 			{kind = "slider", name = L["Font size"], min = 8, max = 24, step = 1, get = Get("fontSize"), set = Set("fontSize"), disabled = NoTexts},
 		}},
 		{title = L["Position"], rows = {

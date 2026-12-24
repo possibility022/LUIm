@@ -128,27 +128,39 @@ local function KeepPlace(sign)
 	end
 end
 
-local function PlaceSign(sign, point, x, y)
+local function PlaceSign(sign, scale, point, x, y)
 	-- None of them is protected as far as the code of the game shows, but another addon may tie something protected to one.
 	if InCombatLockdown() and sign:IsProtected() then return true end
 	sign:SetFrameLevel(_G.Minimap:GetFrameLevel() + ABOVE)
+	local share = Map.db.profile.signScale
+	sign:SetScale(scale * share)
 	sign:ClearAllPoints()
-	sign:SetPoint(point, _G.Minimap, point, x, y)
+	sign:SetPoint(point, _G.Minimap, point, x / share, y / share) -- as far from the edges in every size
+end
+
+-- The scale a sign has in the frame of the game.
+local function GetOwnScale(sign)
+	for _, old in ipairs(kept) do
+		if old.frame == sign then return old.scale end
+	end
+	return 1
 end
 
 local signsWait = false
 
-local function PlaceSigns()
-	if not Map.taken then return end
+--- Put them into the corners of the map, as large as the settings say.
+function Map:PlaceSigns()
+	if not self.taken then return end
 	local cluster, expansion = _G.MinimapCluster, _G.ExpansionLandingPageMinimapButton
-	local wait = PlaceSign(cluster.IndicatorFrame, "BOTTOMLEFT", SPACE, SPACE) -- mail, and beside it crafting orders
-	if cluster.InstanceDifficulty then wait = PlaceSign(cluster.InstanceDifficulty, "TOPLEFT", SPACE, -SPACE) or wait end
-	if expansion then wait = PlaceSign(expansion, "TOPRIGHT", 0, 0) or wait end
+	local indicator, difficulty = cluster.IndicatorFrame, cluster.InstanceDifficulty
+	local wait = PlaceSign(indicator, GetOwnScale(indicator), "BOTTOMLEFT", SPACE, SPACE) -- mail, and beside it crafting orders
+	if difficulty then wait = PlaceSign(difficulty, GetOwnScale(difficulty), "TOPLEFT", SPACE, -SPACE) or wait end
+	if expansion then wait = PlaceSign(expansion, EXPANSION_SCALE, "TOPRIGHT", 0, 0) or wait end
 	if wait and not signsWait then
 		signsWait = true
 		LUIm:RunOutOfCombat(function()
 			signsWait = false
-			PlaceSigns()
+			Map:PlaceSigns()
 		end)
 	end
 end
@@ -160,7 +172,7 @@ local function OnSignsMoved()
 	KeepPlace(cluster.IndicatorFrame)
 	if cluster.InstanceDifficulty then KeepPlace(cluster.InstanceDifficulty) end
 	if _G.ExpansionLandingPageMinimapButton then KeepPlace(_G.ExpansionLandingPageMinimapButton) end
-	PlaceSigns()
+	Map:PlaceSigns()
 end
 
 -- The game hides the letter whenever its frame disappears, also together with the map, and shows it again only for new mail.
@@ -242,13 +254,10 @@ function Map:Take()
 		SetStrata(sign, self.frame:GetFrameStrata())
 	end
 	local expansion = _G.ExpansionLandingPageMinimapButton
-	if expansion then
-		Keep(expansion)
-		expansion:SetScale(EXPANSION_SCALE)
-	end
+	if expansion then Keep(expansion) end
 	clusterShown = cluster:IsShown()
 	cluster:Hide()
-	PlaceSigns()
+	self:PlaceSigns()
 	ShowMail()
 
 	SetMask()
