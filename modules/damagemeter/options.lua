@@ -33,41 +33,31 @@ end
 local function IsLayoutHidden() return not Meter.enabled or GetMeter() == nil end
 
 function Meter:CreateSections()
-	local function Row(kind, name, key, row)
-		row.kind, row.name = kind, name
-		row.get = function() return self.db.profile[key] end
-		row.set = function(value)
-			self.db.profile[key] = value
-			if self.enabled then self:Update() end
-		end
-		return row
-	end
+	local rows = LUIm.CreateRows({module = self, update = function()
+		if self.enabled then self:Update() end
+	end})
 	return {
 		{hidden = function() return not IsTurnedOff() end, rows = {
 			{kind = "text", text = L["The damage meter is turned off in the game. The switch \"Damage\" of the dock turns it on."]},
 		}},
-		{title = L["Window"], rows = {
-			Row("slider", L["Background"], "opacity", {min = 0, max = 1, step = 0.05, percent = true, desc = L["How dark the panel behind the entries is. It takes the place of the background of the game."]}),
-			Row("dropdown", L["Neon line"], "neon", {items = {
-				{value = "top", text = L["Top"]}, {value = "bottom", text = L["Bottom"]}, {value = "both", text = L["Both"]}, {value = "none", text = L["None"]},
-			}}),
-			Row("dropdown", L["Title"], "title", {items = {
-				{value = "mouse", text = L["Under the mouse"]}, {value = "always", text = L["Always"]},
-			}, desc = L["The time, the name of the list and the buttons. Their place stays free while they are hidden."]}),
-			Row("slider", L["Size of the title"], "titleSize", {min = 8, max = 18, step = 1}),
-		}},
-		{title = L["Entries"], rows = {
-			Row("toggle", L["Icons"], "icons", {desc = L["The class or specialization beside the name. The spells of one player always have their icon."]}),
-			Row("dropdown", L["Font"], "font", {items = function() return LUIm:GetMediaItems("font") end}),
-			Row("slider", L["Size of the text"], "fontSize", {min = 8, max = 24, step = 1, desc = L["The text is smaller where the entries are too low for it."]}),
-			Row("toggle", L["Names in the color of the class"], "classNames", {desc = L["Turned off, they are white. The line keeps its color."]}),
-		}},
-		{title = L["Line of an entry"], rows = {
-			Row("slider", L["Thickness"], "line", {min = 1, max = 12, step = 1, desc = L["The text gets smaller when it has to make room. In low entries a thick line is cut down."]}),
-			Row("dropdown", L["Texture"], "texture", {preview = "texture", items = GetTextures}),
-			Row("toggle", L["Glow"], "glow", {}),
-			Row("slider", L["Dark line behind it"], "emptyAlpha", {min = 0, max = 1, step = 0.05, percent = true, desc = L["It is as long as the whole entry."]}),
-		}},
+		LUIm.CreateSection(L["Window"], {
+			rows.Dropdown(L["Title"], "title", {{value = "mouse", text = L["Under the mouse"]}, {value = "always", text = L["Always"]}},
+				{desc = L["The time, the name of the list and the buttons. Their place stays free while they are hidden."]}),
+			rows.Font("font", {desc = L["For the title and the entries."]}),
+			rows.Slider(L["Font size of the title"], "titleSize", 8, 18),
+			rows.Background("opacity", {desc = L["How dark the panel behind the entries is. It takes the place of the background of the game."]}),
+			rows.NeonLine("neon"),
+		}),
+		LUIm.CreateSection(L["Entries"], {
+			rows.Toggle(L["Icons"], "icons", {desc = L["The class or specialization beside the name. The spells of one player always have their icon."]}),
+			rows.FontSize("fontSize", 8, 24, {desc = L["The text is smaller where the entries are too low for it."]}),
+			rows.Toggle(L["Names in the color of the class"], "classNames", {desc = L["Turned off, they are white. The line keeps its color."]}),
+		}),
+		LUIm.CreateSection(L["Line of an entry"], {
+			rows.Slider(L["Thickness"], "line", 1, 12, {desc = L["The text gets smaller when it has to make room. In low entries a thick line is cut down."]}),
+			rows.Dropdown(L["Texture"], "texture", GetTextures), rows.Toggle(L["Glow"], "glow"),
+			rows.Background("emptyAlpha", {desc = L["The dark line behind it, which is as long as the whole entry."]}),
+		}),
 		{title = L["Edit Mode"], rows = {
 			{kind = "text", text = DescribeEditMode},
 			{kind = "text", hidden = IsLayoutHidden, text = function()
@@ -111,8 +101,6 @@ end
 -- What the installer asks for, and its picture, see installer/steps.lua.
 Meter.info.choices = {
 	{kind = "slider", key = "opacity", name = L["Background"], min = 0, max = 1, step = 0.05, percent = true},
-	{kind = "dropdown", key = "neon", name = L["Neon line"], items = {
-		{value = "top", text = L["Top"]}, {value = "bottom", text = L["Bottom"]}, {value = "both", text = L["Both"]}, {value = "none", text = L["None"]},
-	}},
+	{kind = "dropdown", key = "neon", name = L["Neon line"], items = LUIm.GetNeonItems()},
 	{kind = "toggle", key = "icons", name = L["Icons"], desc = L["The class or specialization beside the name. The spells of one player always have their icon."]},
 }

@@ -5,33 +5,19 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local Bags = LUIm:GetModule("Bags") ---@type LUImBags
 
-local ipairs = ipairs
+local ipairs, tconcat = ipairs, table.concat
 
--- One setting of a module with a window of items.
-local function Row(module, kind, name, key, row)
-	row.kind, row.name = kind, name
-	row.get = function() return module.db.profile[key] end
-	row.set = function(value)
-		module.db.profile[key] = value
-		module:Update()
-	end
-	return row
+--- Makes rows for the settings of a module with a window of items, see core/rows.lua.
+---@param module LUImModule
+---@return LUImRows
+function Bags.CreateRows(module)
+	return LUIm.CreateRows({module = module, update = function() module:Update() end})
 end
-Bags.CreateSettingRow = Row
 
 local function GetOrders()
 	local items = {}
 	for i, order in ipairs(Bags.ORDERS) do items[i] = {value = order.id, text = order.title} end
 	return items
-end
-
-local function ResetPosition(module)
-	-- The place in the layout that was installed, or else the default.
-	local place = module.GetDefaultPlace and module:GetDefaultPlace() or LUIm:GetLayoutSettings(module, LUIm.db.profile.layout or "")
-	local settings = module.db.profile
-	settings.point, settings.x, settings.y = place.point, place.x, place.y
-	module:Update()
-	LUIm.callbacks:Fire("OptionsChanged")
 end
 
 --- Why the module does nothing, if it is so, and a way out where another addon for bags is the reason.
@@ -52,74 +38,72 @@ end
 ---@param module LUImBags|LUImBank
 ---@param columns string @ explains how many icons are in a row
 function Bags.CreateWindowSection(module, columns)
-	return {title = L["Window"], rows = {
-		Row(module, "slider", L["Icons in a row"], "columns", {min = 6, max = 24, step = 1, desc = columns}),
-		Row(module, "slider", L["Size of the icons"], "size", {min = 24, max = 56, step = 1}),
-		Row(module, "slider", L["Space between the icons"], "space", {min = 2, max = 16, step = 1}),
-		Row(module, "slider", L["Font size"], "fontSize", {min = 8, max = 20, step = 1}),
-		Row(module, "slider", L["Background"], "opacity", {min = 0, max = 1, step = 0.05, percent = true}),
-		Row(module, "dropdown", L["Neon line"], "neon", {items = {
-			{value = "top", text = L["Top"]}, {value = "bottom", text = L["Bottom"]}, {value = "both", text = L["Both"]}, {value = "none", text = L["None"]},
-		}}),
-	}}
+	local rows = Bags.CreateRows(module)
+	return LUIm.CreateSection(L["Window"], {
+		rows.Slider(L["Icons in a row"], "columns", 6, 24, {desc = columns}), rows.Slider(L["Size of the icons"], "size", 24, 56), rows.Slider(L["Spacing"], "space", 2, 16),
+		rows.FontSize("fontSize", 8, 20), rows.Background("opacity"), rows.NeonLine("neon"),
+	})
 end
 
 --- What is seen of a single item.
 ---@param module LUImBags|LUImBank|LUImVendor
----@param isOff function? @ () whether the window is not used
----@return table[]
-function Bags.CreateItemRows(module, isOff)
-	return {
-		Row(module, "dropdown", L["Colored edge"], "edges", {disabled = isOff, items = {
+---@param isHidden function? @ () whether the window is not used
+function Bags.CreateItemSection(module, isHidden)
+	local rows = Bags.CreateRows(module)
+	local list = {
+		rows.Dropdown(L["Colored edge"], "edges", {
 			{value = "all", text = L["Every item"]}, {value = "uncommon", text = L["Uncommon and better"]}, {value = "rare", text = L["Rare and better"]}, {value = "none", text = L["None"]},
-		}, desc = L["In the color of the quality. Things for quests have an edge too, except with \"None\"."]}),
-		Row(module, "toggle", L["Item level"], "itemLevel", {disabled = isOff, desc = L["On weapons and armor, in the color of the quality."]}),
+		}, {desc = L["In the color of the quality. Things for quests have an edge too, except with \"None\"."]}),
+		rows.Toggle(L["Item level"], "itemLevel", {desc = L["On weapons and armor, in the color of the quality."]}),
 	}
-end
-
----@param module LUImBags|LUImBank
-function Bags.CreateItemSection(module)
-	local rows = Bags.CreateItemRows(module)
-	rows[#rows + 1] = Row(module, "toggle", L["Junk without color"], "paleJunk", {desc = L["The pictures of gray items are gray too."]})
-	return {title = L["Items"], rows = rows}
+	-- A vendor has no junk to sell.
+	if module.info.defaults.profile.paleJunk ~= nil then
+		list[3] = rows.Toggle(L["Junk without color"], "paleJunk", {desc = L["The pictures of gray items are gray too."]})
+	end
+	return LUIm.CreateSection(L["Items"], list, {hidden = isHidden})
 end
 
 ---@param module LUImBags|LUImBank
 ---@param note string
 function Bags.CreateOrderSection(module, note)
-	return {title = L["Order"], note = note, rows = {
-		Row(module, "dropdown", L["Inside a group"], "order", {items = GetOrders, desc = L["By kind: place on the body, kind, quality, level and name. A button in the window changes to the price and back."]}),
-		Row(module, "dropdown", L["Price"], "priceOf", {items = {{value = "stack", text = L["Of the whole stack"]}, {value = "one", text = L["Of one"]}},
-			disabled = function() return module.db.profile.order ~= "price" end}),
-	}}
+	local rows = Bags.CreateRows(module)
+	return LUIm.CreateSection(L["Order"], {
+		rows.Dropdown(L["Inside a group"], "order", GetOrders, {desc = L["By kind: place on the body, kind, quality, level and name. A button in the window changes to the price and back."]}),
+		rows.Dropdown(L["Price"], "priceOf", {{value = "stack", text = L["Of the whole stack"]}, {value = "one", text = L["Of one"]}},
+			{disabled = function() return module.db.profile.order ~= "price" end}),
+	}, {note = note})
 end
 
-function Bags.CreatePositionSection(module)
-	return {title = L["Position"], rows = {
-		Row(module, "toggle", L["Lock position"], "locked", {desc = L["Unlocked, the window can be dragged by every empty place of it, outside of combat."]}),
-		Row(module, "slider", L["Horizontal"], "x", {min = -2500, max = 2500, step = 1}),
-		Row(module, "slider", L["Vertical"], "y", {min = -1500, max = 1500, step = 1}),
-		{kind = "buttons", buttons = {{text = L["Reset Position"], onClick = function() ResetPosition(module) end}}},
-	}}
+---@param module LUImBags|LUImBank|LUImVendor
+---@param isHidden function? @ () whether the window is not used
+function Bags.CreatePositionSection(module, isHidden)
+	local section = Bags.CreateRows(module).CreatePositionSection({lock = "locked", desc = L["Unlocked, the window can be dragged by every empty place of it, outside of combat."]})
+	section.hidden = isHidden
+	return section
 end
 
 -- What the search finds beyond the shown place, see elsewhere.lua.
 local function CreateSearchSection(self)
-	local function IsOff() return not self:HasPlaces() or not self.db.profile.searchElsewhere end
-	return {title = L["Search"], note = L["The number beside the search says how much there is elsewhere, and a click on it where. It comes from what the module \"All Items\" remembers."], rows = {
-		Row(self, "toggle", L["Search elsewhere"], "searchElsewhere", {desc = L["Beyond what the window shows."], disabled = function() return not self:HasPlaces() end}),
-		Row(self, "toggle", L["Other characters"], "searchOthers", {disabled = IsOff}),
-		Row(self, "toggle", L["Banks"], "searchBanks", {disabled = IsOff}),
-		Row(self, "dropdown", L["The number counts"], "searchCount", {items = {{value = "items", text = L["Items"]}, {value = "places", text = L["Places"]}},
-			desc = L["Items: with their stacks added up. Places: the bags and the bank of a character are one each."], disabled = IsOff}),
-		Row(self, "dropdown", L["The list unfolds"], "searchUnfold", {items = {{value = "click", text = L["By a click"]}, {value = "auto", text = L["By itself"]}},
-			desc = L["By itself: when there is nothing in what the window shows."], disabled = IsOff}),
-	}}
+	local rows = Bags.CreateRows(self)
+	local function IsImpossible() return not self:HasPlaces() end
+	local section = rows.CreatePart(L["Search elsewhere"], {
+		rows.Toggle(L["Enabled"], "searchElsewhere", {desc = L["Search beyond what the window shows."]}),
+		rows.Toggle(L["Other characters"], "searchOthers"),
+		rows.Toggle(L["Banks"], "searchBanks"),
+		rows.Dropdown(L["The number counts"], "searchCount", {{value = "items", text = L["Items"]}, {value = "places", text = L["Places"]}},
+			{desc = L["Items: with their stacks added up. Places: the bags and the bank of a character are one each."]}),
+		rows.Dropdown(L["The list unfolds"], "searchUnfold", {{value = "click", text = L["By a click"]}, {value = "auto", text = L["By itself"]}},
+			{desc = L["By itself: when there is nothing in what the window shows."]}),
+	}, {isOff = IsImpossible, note = L["The number beside the search says how much there is elsewhere, and a click on it where."]})
+	local Describe = section.note
+	section.note = function() return IsImpossible() and L["off, it needs the module \"All Items\""] or Describe() end
+	return section
 end
 
 function Bags:CreateSections()
+	local items = self.CreateItemSection(self)
+	items.rows[#items.rows + 1] = Bags.CreateRows(self).Toggle(L["Value in the tooltip"], "tooltip", {desc = L["What an item of the bags or the bank is worth, and where that is known from."]})
 	local order = self.CreateOrderSection(self, L["Only how the items are shown. They stay in their places in the bags."])
-	order.rows[#order.rows + 1] = Row(self, "toggle", L["Value in the tooltip"], "tooltip", {desc = L["What an item of the bags or the bank is worth, and where that is known from."]})
 	order.rows[#order.rows + 1] = {kind = "text", text = function()
 		if self:HasAuctionPrices() then return L["The prices of the auction house come from the addon Auctionator. What is soulbound or has no price there counts with the price of a vendor."] end
 		return L["Without the addon Auctionator only the prices of vendors are known."]
@@ -127,7 +111,7 @@ function Bags:CreateSections()
 	return {
 		self.CreateObstacleSection(self),
 		self.CreateWindowSection(self, L["Rows get longer by themselves when the window would not fit on the screen."]),
-		self.CreateItemSection(self),
+		items,
 		order,
 		CreateSearchSection(self),
 		self.CreatePositionSection(self),
@@ -143,7 +127,8 @@ end
 ---@param without table<string, boolean> @ groups that this window never has
 ---@param junk string @ explains what becomes of junk that is not shown
 function Bags.CreateGroupSections(module, without, junk)
-	local shown, places, titles = {}, {}, {}
+	local rows, shown, places, titles = Bags.CreateRows(module), {}, {}, {}
+	local groups = LUIm.CreateRows({module = module, update = function() module:Update() end, find = function(profile) return profile.groups end})
 	-- The places of the others are not offered, but stay in the settings.
 	local function GetOrder()
 		local order, offered = Bags.GetGroupOrder(module.db.profile), {}
@@ -156,18 +141,9 @@ function Bags.CreateGroupSections(module, without, junk)
 		if not without[group.id] then
 			titles[#titles + 1] = {value = group.id, text = group.title}
 			local i = #titles
-			if group.choice then
-				shown[#shown + 1] = {
-					kind = "toggle", name = group.title,
-					get = function() return module.db.profile.groups[group.id] end,
-					set = function(value)
-						module.db.profile.groups[group.id] = value
-						module:Update()
-					end,
-				}
-			end
-			places[i] = {
-				kind = "dropdown", name = L["Place %d"]:format(i), items = titles,
+			if group.choice then shown[#shown + 1] = groups.Toggle(group.title, group.id) end
+			places[i] = rows.Dropdown(L["Place %d"]:format(i), "groupOrder", titles, {
+				keys = i == 1 and {"groupOrder"} or {}, -- all of them are one setting
 				get = function()
 					local order, offered = GetOrder()
 					return order[offered[i]]
@@ -180,20 +156,23 @@ function Bags.CreateGroupSections(module, without, junk)
 						if other == id then order[from] = order[to] end
 					end
 					order[to] = id
+					-- The saved order can leave some out. When this is the same one, the section has nothing to set back.
+					local installed = LUIm.GetInstalledSettings(module)
+					if tconcat(order, " ") == tconcat(Bags.GetGroupOrder(installed), " ") then order = LUIm.Copy(installed.groupOrder) end
 					module.db.profile.groupOrder = order
 					module:Update()
 					LUIm.callbacks:Fire("OptionsChanged")
 				end,
-			}
+			})
 		end
 	end
-	shown[#shown + 1] = Row(module, "toggle", L["Junk"], "junk", {desc = junk})
-	shown[#shown + 1] = Row(module, "dropdown", L["Free places"], "free", {items = {
+	shown[#shown + 1] = rows.Toggle(L["Junk"], "junk", {desc = junk})
+	shown[#shown + 1] = rows.Dropdown(L["Free places"], "free", {
 		{value = "one", text = L["One, with the number"]}, {value = "all", text = L["All"]}, {value = "none", text = L["None"]},
-	}, desc = L["Items can be laid down there. Bags for one kind of things have a place of their own."]})
+	}, {desc = L["Items can be laid down there. Bags for one kind of things have a place of their own."]})
 	return {
-		{title = L["Groups"], note = L["Items of a group that is turned off are where they would be without it, mostly in the group \"Other\"."], rows = shown},
-		{title = L["Order of the groups"], rows = places},
+		LUIm.CreateSection(L["Groups"], shown, {note = L["Items of a group that is turned off are where they would be without it, mostly in the group \"Other\"."]}),
+		LUIm.CreateSection(L["Order of the groups"], places),
 	}
 end
 
@@ -223,9 +202,7 @@ function Bags.CreateChoices(columns)
 		{kind = "slider", key = "columns", name = L["Icons in a row"], min = 6, max = columns, step = 1},
 		{kind = "slider", key = "size", name = L["Size of the icons"], min = 24, max = 56, step = 1},
 		{kind = "slider", key = "opacity", name = L["Background"], min = 0, max = 1, step = 0.05, percent = true},
-		{kind = "dropdown", key = "neon", name = L["Neon line"], items = {
-				{value = "top", text = L["Top"]}, {value = "bottom", text = L["Bottom"]}, {value = "both", text = L["Both"]}, {value = "none", text = L["None"]},
-			}},
+		{kind = "dropdown", key = "neon", name = L["Neon line"], items = LUIm.GetNeonItems()},
 	}
 end
 

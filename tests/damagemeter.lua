@@ -271,9 +271,11 @@ for _, forever in ipairs({true, false}) do
 	Check(Shows(0), "and not longer")
 
 	-- ##### Settings #################################################################################################
-	local rows = {}
+	local rows, dark = {}, nil
 	for _, section in ipairs(module:CreateSections()) do
-		for _, row in ipairs(section.rows) do rows[row.name or #rows + 1] = row end
+		for _, row in ipairs(section.rows) do
+			if section.title == "Line of an entry" and row.name == "Background" then dark = row else rows[row.name or #rows + 1] = row end
+		end
 	end
 	rows["Title"].set("always")
 	Check(Shows(1) and Near(window.surface.top:GetTop(), frame:GetTop()), "a title that is always there is below the line")
@@ -292,9 +294,9 @@ for _, forever in ipairs({true, false}) do
 	local enemy = content.ScrollBox.Add(WARRIOR, true)
 	Check(not enemy.Icon:IsShown() and Near(enemy.StatusBar:GetWidth(), 300), "no icon where the game has none")
 	rows["Icons"].set(false)
-	rows["Size of the text"].set(12)
+	rows["Font size"].set(12)
 	Check(select(2, name:GetFont()) == 12, "the text follows")
-	rows["Size of the text"].set(16)
+	rows["Font size"].set(16)
 	Check(Near(before.StatusBar:GetHeight(), 3), "the line is as thick as always")
 	for _, case in ipairs({{12, 12, 8}, {1, 1, 16}, {5, 5, 15}}) do
 		rows["Thickness"].set(case[1])
@@ -320,12 +322,12 @@ for _, forever in ipairs({true, false}) do
 	end
 	Check(Near(Part(before, "BACKGROUND").color[4], 0.35) and Part(before, "BORDER"):IsShown(), "a dark line behind it, and a glow")
 	rows["Glow"].set(false)
-	rows["Dark line behind it"].set(1)
+	dark.set(1)
 	Check(not Part(before, "BORDER"):IsShown() and Part(before, "BACKGROUND").color[4] == 1, "both can be changed")
 	before:UpdateStyle()
 	Check(not Part(before, "BORDER"):IsShown(), "and stay so when the game arranges it anew")
 	rows["Glow"].set(true)
-	rows["Dark line behind it"].set(0.35)
+	dark.set(0.35)
 	rows["Names in the color of the class"].set(false)
 	Check(name.textColor[1] == 1 and name.textColor[3] == 1 and line.color[1] == mage, "white names, and the line keeps its color")
 	before:SetStatusBarColor(CREATURE)
@@ -334,7 +336,7 @@ for _, forever in ipairs({true, false}) do
 	rows["Names in the color of the class"].set(true)
 	Check(name.textColor[1] == mage, "and back")
 	for _, size in ipairs({8, 18, 13}) do
-		rows["Size of the title"].set(size)
+		rows["Font size of the title"].set(size)
 		Check(select(2, frame.SessionTimer:GetFont()) == size and select(2, frame.SessionDropdown.SessionName:GetFont()) == size, "the title has a size of its own: " .. size)
 	end
 	settings.line, settings.glow, settings.texture, settings.titleSize = 6, false, "LUIm Smooth", 10
