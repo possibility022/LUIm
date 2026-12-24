@@ -11,6 +11,14 @@ local function Update() GameFrames:Update() end
 
 local function NoBuffTimes() return not GameFrames.HasBuffTimes() end
 
+-- Then there is nothing to drag.
+local function HasNoPlace()
+	for _, place in ipairs(GameFrames.places) do
+		if GameFrames.db.profile.places[place.id].own and GameFrames.IsPlaceAvailable(place) then return false end
+	end
+	return true
+end
+
 -- One of the frames of places.lua. The switch, the size and the place are set back together.
 local function CreatePlaceSection(place)
 	local rows = LUIm.CreateRows({module = GameFrames, update = Update, find = function(profile) return profile.places[place.id] end})
@@ -38,7 +46,7 @@ function GameFrames:CreateSections()
 		rows.CreatePart(L["Timers"], {
 			rows.Toggle(L["Enabled"], "timers", {desc = L["The bars for breath, fatigue and feigned death in the look of LUIm."]}),
 			rows.Slider(L["Width"], "width", 100, 500, {desc = resized}), rows.Slider(L["Height"], "height", 10, 50, {desc = resized}),
-			rows.FontSize("fontSize", 8, 24), rows.Texture("texture", {preview = "texture"}),
+			rows.FontSize("fontSize", 8, 24, {desc = L["Never higher than the bar."]}), rows.Texture("texture", {preview = "texture"}),
 		}, {note = L["The Edit Mode of the game moves them. Their colors are on the page \"Colors\"."]}),
 		rows.CreatePart(L["Group finder"], {
 			rows.Toggle(L["Enabled"], "eye", {desc = L["The eye in the look of LUIm."]}),
@@ -49,7 +57,7 @@ function GameFrames:CreateSections()
 		}, {isOff = NoBuffTimes, note = L["The Edit Mode of the game moves the buffs and has their size."]}),
 		LUIm.CreateSection(L["Places"], {
 			rows.Toggle(L["Lock position"], "unlocked", {
-				desc = L["Unlocked, a colored area for each frame below with a place of its own can be dragged with the mouse, outside of combat."],
+				disabled = HasNoPlace, desc = L["Unlocked, a colored area for each frame below with a place of its own can be dragged with the mouse, outside of combat."],
 				get = function() return not self.db.profile.unlocked end,
 				set = function(locked)
 					self.db.profile.unlocked = not locked

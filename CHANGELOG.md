@@ -68,6 +68,9 @@
   without a background has no frame, and settings that do nothing right now cannot be changed.
 - So do bags, bank and vendor: their windows are never larger than the screen, titles, numbers and money do not run into each other with large fonts or in narrow windows, and the buttons
   of a narrow vendor take two lines.
+- And so do the list of quests, conversations, game frames and the group menu: nothing leaves the screen, large letters have the room they need, and many buttons for the items of quests
+  stand beside each other.
+- "New Profile" with a name that is taken says so, instead of switching to that profile.
 - Bags: everything you carry in one window, in groups that can be folded, turned off and put into another order. Sorted by kind, price, quality or name; the prices are
   those of the auction house with the addon Auctionator, or else of a vendor. With a search, your money, and a button that lets the game tidy the
   real bags. While another addon shows the bags, such as BetterBags, LUIm leaves them alone; a button in the settings and a choice in the installer turn that addon off

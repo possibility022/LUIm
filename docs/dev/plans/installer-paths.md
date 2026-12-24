@@ -76,3 +76,17 @@ The names of all four batches were compared, and `tests/rows.lua` does so from n
 Window", "Forget All", "Set Up Only These Addons".
 
 To check in the game: "Reset" of the accent, the font and a group of colors, with the unit frames on the screen.
+
+## Settings, round 3, core pages and installer (2026-12-24)
+
+Does it hold with values nobody planned for? Tried offline on two screens (1920 x 1080 and 1024 x 768): the settings of the page "General" at their ends with all modules on, black and white for every color, the page of every module,
+and in the installer every choice of every module at its ends, with both layouts, and installed like this. `tests/options.lua` and `tests/installer.lua`, "Values nobody planned for", keeps
+doing it. **Not tried in the game.** No key, default or range has changed.
+
+| What was tried | What was wrong | Now |
+|---|---|---|
+| "New Profile" with a name that is taken | switched to that profile without a word, although the window promises the default settings | it says that there is such a profile, and nothing changes |
+
+The installer had no fault of its own. The pictures of the group menu and of the conversations follow what is corrected in those modules.
+
+To check in the game: a new profile with a name that is taken; the installer on a small screen or with a large UI scale.

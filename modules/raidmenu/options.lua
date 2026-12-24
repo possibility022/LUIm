@@ -11,6 +11,12 @@ RaidMenu.info.preview = {
 	set = function(self, shown) self:SetPreview(shown) end,
 }
 
+-- Then there is nothing to unfold.
+local function IsEmpty()
+	local settings = RaidMenu.db.profile
+	return not (settings.targets or settings.ground and RaidMenu.HasGroundMarks() or settings.commands)
+end
+
 function RaidMenu:CreateSections()
 	local rows = LUIm.CreateRows({module = self, update = function() self:Update() end})
 	return {
@@ -30,7 +36,7 @@ function RaidMenu:CreateSections()
 			rows.Toggle(L["Commands"], "commands", {desc = L["Ready check, roles, countdown, party or raid, everybody an assistant, and leaving."]}),
 		}, {note = L["Only what you may do at the moment is shown, and it changes with your rank in the group."]}),
 		LUIm.CreateSection(L["Use"], {
-			rows.Toggle(L["Unfolded"], "unfolded", {desc = L["The same as a click on the handle."]}),
+			rows.Toggle(L["Unfolded"], "unfolded", {desc = L["The same as a click on the handle."], disabled = IsEmpty}),
 			rows.Toggle(L["Tooltips"], "tooltips", {desc = L["What the handle and each button do."]}),
 			rows.Toggle(L["Hide the game's raid manager"], "hideGameManager", {
 				desc = L["The tab at the left edge of the screen. It also has the difficulty, the filters of the game's raid frames and who may ping, which are not in this menu. If you join a group in a fight, it is there until the fight is over."]}),
@@ -54,7 +60,7 @@ function RaidMenu.info.drawPreview(canvas, settings)
 		local menu = canvas:Box(1, 0.04, 0.04, 0.04)
 		menu:SetSize(MENU_WIDTH * settings.scale * scale, MENU_HEIGHT * settings.scale * scale)
 		menu:SetPoint((isTop and "TOP" or "BOTTOM") .. (isLeft and "LEFT" or "RIGHT"), canvas, "BOTTOMLEFT",
-			(isLeft and right + 7 or left - 7) * scale, (isTop and top or bottom) * scale)
+			(isLeft and right + 7 * settings.scale or left - 7 * settings.scale) * scale, (isTop and top or bottom) * scale)
 		canvas:Lines(menu, 4, 22 * settings.scale, 12)
 	end, settings)
 end

@@ -3,7 +3,7 @@
 **Status (2026-12-24): round 1 is through all modules and waits for the test in the game.** Written: unit frames ([table](unitframes-look.md)), icons ([table](icons.md)), dock ([table](dock-info.md)), minimap ([table](minimap.md)),
 tooltip ([table](tooltip.md)), chat ([table](chat.md)), damage meter ([table](damage-meter.md)), action bars ([table](action-bars.md)), nameplates ([table](nameplates.md)), bags and vendor
 ([tables](bags.md)), bank ([table](bank-window.md)), all items ([table](one-items-window.md)), threat ([table](threat.md)), extras ([table](extras.md)), game frames ([table](game-frames.md)), group menu ([table](raid-menu.md)),
-quests ([table](quests.md)), conversations ([table](dialogs.md)), and the core pages with the installer ([table](installer-paths.md)). **Round 2 is through:** its rules and batches are [below](#round-2-rules-of-order-and-naming); all four batches are written, so round 2 is through all modules and waits for the test in the game. Round 3 has begun: [its batches](#round-3-in-use). The owner wants three rounds over every module, so that a player can fit a large part
+quests ([table](quests.md)), conversations ([table](dialogs.md)), and the core pages with the installer ([table](installer-paths.md)). **Round 2 is through:** its rules and batches are [below](#round-2-rules-of-order-and-naming); all four batches are written, so round 2 is through all modules and waits for the test in the game. **Round 3 is through** as well: [its batches](#round-3-in-use). With that all three rounds are through all modules and wait for the test in the game. The owner wants three rounds over every module, so that a player can fit a large part
 of the elements to their own needs. How the rounds are divided is proposed.
 
 ## Goal
@@ -116,7 +116,7 @@ Seen on the way:
 | 1 | unit frames ([table](unitframes-look.md)), icons ([list](icons.md)) | written, not confirmed in the game |
 | 2 | dock ([table](dock-info.md)), minimap ([table](minimap.md)), tooltip ([list](tooltip.md)), chat ([list](chat.md)) | written, not confirmed in the game |
 | 3 | damage meter ([list](damage-meter.md)), bags and vendor ([table](bags.md)), bank ([table](bank-window.md)), all items ([list](one-items-window.md)). Action bars, nameplates and threat still have no page of their own | written, not confirmed in the game |
-| 4 | extras, game frames, group menu, quests, conversations, core pages, installer | open |
+| 4 | extras ([list](extras.md)), game frames ([table](game-frames.md)), group menu ([table](raid-menu.md)), quests ([table](quests.md)), conversations ([table](dialogs.md)), core pages and installer ([table](installer-paths.md)) | written, not confirmed in the game |
 
 Seen on the way:
 
@@ -130,3 +130,7 @@ Seen on the way:
 - **From batch 3:** try a small screen too: `Load({width = 1024, height = 768})`. A window that gets a scale has to turn it into units of the screen in `KeepOnScreen`, `SetPoint` and wherever it is compared with `UIParent`
   (`LUIm.GetArea`). Texts that stand at two ends of one line need a rule for who gives way. The limits in `sharing` should be those of the page.
 - `LUIm.SetIconSize` is for icons that can be smaller than 16. `LUIm:GetMedia("border", ...)` is nil for "None" and the usual border for a missing one.
+- **From batch 4:** what unfolds beside something needs a look at the room that is left there, not only at the screen. A list of buttons along the edge needs a rule for when they are too many. Text above text needs a
+  part that grows with the letters.
+
+All three rounds are through. What is left is the test in the game: the lists "To check in the game" at the end of each plan.

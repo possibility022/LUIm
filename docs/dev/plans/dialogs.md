@@ -129,3 +129,19 @@ something in it was changed. Not tried in the game.
 How it works: `info.preview.isPossible(module)` is optional and hides the button; see `options/window.lua`. `OptionsChanged` is sent when the window comes and goes.
 
 To check in the game: the preview, closed with the button, with Escape and by talking to somebody.
+
+## Settings, round 3 (2026-12-24)
+
+Does it hold with values nobody planned for? Tried offline on two screens (1365 x 768 and 1024 x 768) with a long talk, a long quest with eight rewards and one in progress: every setting with its smallest and its largest
+value, all of them at once, and scales, sizes, letters and corners with each other. `tests/dialogs.lua`, "Values nobody planned for", keeps
+doing it. **Not tried in the game.** No key, default or range has changed.
+
+| What was tried | What was wrong | Now |
+|---|---|---|
+| 200% with a wide window | wider than the screen, with the buttons outside | as large as the screen is wide |
+| Letters of more than about 15 | the name of the character and the place lay on each other | the part with the name is higher for them; with the usual letters it is as before |
+| "1,250/2,000" on an item a quest needs | reached out of the icon and of the window | the number is small enough for its icon |
+| Another resolution during a talk | the window kept its old place | it follows |
+| A profile from a text | sizes far beyond the page got through | the limits are those of the page |
+
+To check in the game: letters of 24 with a long name and a friendship; 200% on the screen in use; a quest that needs many of something.

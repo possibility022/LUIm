@@ -446,4 +446,57 @@ game.EndCombat()
 game.ui.Update(1)
 Check(#game.ui.errors == 0 and LUIm:GetModule("UnitFrames").frames.player[1]:GetHeight() == 43, "in combat the frames wait for its end: " .. tostring(game.ui.errors[1]))
 
+-- ##### Values nobody planned for ####################################################################################
+-- Every choice of every module at its ends, on two screens and with both layouts: the picture is drawn, and nothing in it has less than no size.
+for _, screen in ipairs({{1920, 1080}, {1024, 768}}) do
+	local game, LUIm, installer = Start({width = screen[1], height = screen[2]})
+	local window, ui = installer.window, game.ui
+	installer:SetWay("steps")
+	for i, layout in ipairs(LUIm.layouts) do
+		ui.Click(Cards(installer)[i].frame)
+		for _, module in ipairs(LUIm.modules) do
+			window:OpenPage("module:" .. module.name)
+			ui.Update(1)
+			local view = window.pages.view
+			local canvas = view.customs[view.blocks[1].entries[2].spec].canvas
+			local function CheckPicture(why)
+				window:RefreshPage()
+				ui.Update(0)
+				why = ("%d wide, %s, %s, %s"):format(screen[1], layout.id, module.name, why)
+				for index = 1, canvas.used do
+					local box = canvas.boxes[index]
+					Check(box:GetWidth() >= -0.001 and box:GetHeight() >= -0.001, why .. ": a box has a size")
+				end
+				Check(#ui.errors == 0, why .. ": " .. tostring(ui.errors[1]))
+			end
+			CheckPicture("by default")
+			local ends = {}
+			for _, entry in ipairs(view.blocks[2] and view.blocks[2].entries or {}) do
+				local row, values = entry.spec, nil
+				if row.kind == "slider" then values = {row.min, row.max} elseif row.kind == "toggle" then values = {false, true} else
+					values = {}
+					for index, item in ipairs(type(row.items) == "function" and row.items() or row.items or {}) do values[index] = item.value end
+				end
+				local before = row.get()
+				for _, value in ipairs(values) do
+					row.set(value)
+					CheckPicture(row.name .. " = " .. tostring(value))
+				end
+				row.set(before)
+				if row.kind == "slider" then ends[#ends + 1] = row end
+			end
+			for _, key in ipairs({"min", "max"}) do
+				for _, row in ipairs(ends) do row.set(row[key]) end
+				CheckPicture("everything at its " .. key)
+			end
+		end
+		-- And it can be installed like this, with everything as large as it can be.
+		installer:Install()
+		ui.Update(1)
+		Check(#ui.errors == 0, "it was installed: " .. tostring(ui.errors[1]))
+		installer:Show()
+		ui.Update(1)
+	end
+end
+
 print("Installer checks passed: " .. passed)

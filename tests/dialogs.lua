@@ -8,7 +8,7 @@ local ITEMS, Link = Bags.ITEMS, Bags.Link
 -- options.profile: settings; options.prepare(game): before the addon is loaded
 local function Start(options)
 	options = options or {}
-	local game = Load({files = false, forever = options.forever, savedVariables = {profileKeys = {["Player - Realm"] = "Default"},
+	local game = Load({files = false, forever = options.forever, width = options.width, height = options.height, savedVariables = {profileKeys = {["Player - Realm"] = "Default"},
 		profiles = {Default = {layout = "lui", modules = options.modules}}, namespaces = {Dialogs = {profiles = {Default = options.profile}}}}})
 	local env, ui, client = game.env, game.ui, Bags.Client(game)
 	local server = {log = {}, talk = {quests = {}, active = {}, options = {}}, quest = {}, shift = false, now = 100, popups = {}, sounds = 0}
@@ -667,5 +667,85 @@ Dialogs.db.profile.spoken = false
 Dialogs:Update()
 Check(not game.controls.stop:IsVisible(), "unless they are not wanted")
 Check(#ui.errors == 0, tostring(ui.errors[1]))
+
+-- ##### Values nobody planned for ####################################################################################
+for _, screen in ipairs({{1365, 768}, {1024, 768}}) do
+	game, Dialogs, server, ui = Start({width = screen[1], height = screen[2]})
+	local settings, parent = Dialogs.db.profile, game.env.UIParent
+	local LONG = ("Words of somebody who likes to talk. "):rep(60)
+	local PAGES = {
+		talk = function()
+			local options = {}
+			for i = 1, 12 do options[i] = {name = i == 1 and LONG:sub(1, 300) or "Answer " .. i, icon = i, orderIndex = i} end
+			server.Talk({text = LONG, options = options})
+		end,
+		quest = function()
+			server.Quest("QUEST_DETAIL", {title = "A title that is much longer than any quest should ever have", text = LONG, money = 123456, experience = 45000,
+				choice = {{1}, {2}, {3}, {4}, {5}, {6}}, reward = {{1, 20}, {2, 5}}})
+		end,
+		progress = function()
+			server.owned = {[1] = 12345}
+			server.Quest("QUEST_PROGRESS", {required = {{1, 20000}, {2, 5}}, ready = true})
+		end,
+	}
+	local function CheckWindow(why)
+		local window = Dialogs.window
+		local frame = window.frame
+		Check(frame:IsShown(), why .. ": it is open")
+		local scale = frame:GetScale()
+		Check(frame:GetLeft() * scale >= -0.01 and frame:GetRight() * scale <= parent:GetWidth() + 0.01 and frame:GetBottom() * scale >= -0.01
+			and frame:GetTop() * scale <= parent:GetHeight() + 0.01, why .. ": all of it is on the screen")
+		Check(window.name:GetBottom() >= window.place:GetTop() - 0.01, why .. ": the name is above the place")
+		Check(window.place:GetBottom() >= window.lines.TOP:GetTop(), why .. ": and both are above the line")
+		Check(window.scroll.frame:GetTop() <= window.lines.TOP:GetBottom() and window.scroll.frame:GetHeight() >= settings.fontSize, why .. ": there is room to read")
+		Check(window.main.frame:GetLeft() >= window.other.frame:GetRight(), why .. ": the buttons are beside each other")
+		if window.tray:IsShown() then
+			Check(window.tray:GetTop() <= window.scroll.frame:GetBottom() and window.tray:GetBottom() >= window.main.frame:GetTop(), why .. ": the rewards are between text and buttons")
+		end
+		for _, area in ipairs({window.text, window.rewards}) do
+			for _, cell in ipairs(area.items) do
+				if cell:IsVisible() then
+					Check(cell.name:GetWidth() > 0 and cell:GetRight() <= frame:GetRight() and cell.count:GetLeft() >= frame:GetLeft(), why .. ": an item is in the window")
+					Check(cell.count:GetStringWidth() <= cell.holder:GetWidth(), why .. ": its number is on its icon")
+				end
+			end
+			for _, row in ipairs(area.rows) do
+				if row:IsVisible() then Check(row.text:GetHeight() <= row:GetHeight() and row.number:GetLeft() >= row.text:GetRight() - 0.01, why .. ": an answer has room") end
+			end
+		end
+	end
+	for name, Open in pairs(PAGES) do
+		Open()
+		CheckWindow(name .. ", by default")
+		Check(Dialogs.window.head == 66, "the head is as it always was")
+		dofile("tests/fixtures/sweep.lua")(ui, Check, Dialogs:CreateSections(), function() return {window = Dialogs.window.frame} end, function(why) CheckWindow(name .. ", " .. why) end)
+		for _, scale in ipairs({0.5, 1, 2}) do
+			for _, width in ipairs({360, 480, 800}) do
+				for _, height in ipairs({300, 900}) do
+					for _, font in ipairs({10, 24}) do
+						for _, point in ipairs({"TOPLEFT", "CENTER", "BOTTOMRIGHT"}) do
+							settings.scale, settings.width, settings.height, settings.fontSize, settings.titleSize, settings.point = scale, width, height, font, font == 10 and 12 or 36, point
+							Dialogs:Update()
+							CheckWindow(("%s: scale %.1f, %d x %d, font %d, %s"):format(name, scale, width, height, font, point))
+						end
+					end
+				end
+			end
+		end
+		Dialogs:Leave()
+		ui.Update(1)
+		game.LUIm:ResetModule(Dialogs)
+		settings = Dialogs.db.profile
+	end
+	-- Another resolution while somebody talks.
+	settings.scale, settings.width = 2, 800
+	PAGES.talk()
+	parent:SetSize(900, 700)
+	ui.Fire("DISPLAY_SIZE_CHANGED")
+	ui.Update(0)
+	CheckWindow("on a screen that became smaller")
+	Check(Dialogs.info.sharing.width(360) == 360 and Dialogs.info.sharing.width(300) == nil and Dialogs.info.sharing.height(900) == 900, "a text of somebody else has the limits of the page")
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+end
 
 print("Dialog checks passed: " .. passed)

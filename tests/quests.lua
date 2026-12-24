@@ -10,7 +10,7 @@ local ACHIEVEMENT = 2
 -- options.bare: a client without quests; options.noTracker: without the list of the game
 local function Start(options)
 	options = options or {}
-	local game = Load({files = false, forever = options.forever, width = 1920, height = 1080, scale = 768 / 1080, savedVariables = {
+	local game = Load({files = false, forever = options.forever, width = options.width or 1920, height = options.height or 1080, scale = 768 / (options.height or 1080), savedVariables = {
 		profileKeys = {["Player - Realm"] = "Default"}, profiles = {Default = {layout = options.layout or "lui", modules = options.modules}},
 		namespaces = {Quests = {profiles = {Default = options.profile}}}}})
 	local env, ui = game.env, game.ui
@@ -720,5 +720,74 @@ Check(game.Texts():find("Wolves", 1, true), "without a list of the game")
 game = Login({quests = CreateQuests(), watched = {}})
 Check(not game.module.list:IsShown() and not game.HasParts(), "nothing is watched, nothing is shown")
 Check(game.Section("Scrolling").rows[3].text():find("shows no list", 1, true), "and the page speaks of none")
+
+-- ##### Values nobody planned for ####################################################################################
+for _, screen in ipairs({{1920, 1080}, {1024, 768}}) do
+	local many, watched = {}, {}
+	for i = 1, 14 do
+		many[i] = {title = i % 3 == 0 and "A quest with a name that is much longer than the list is wide" or "Quest " .. i, level = i, item = 100 + i, charges = i,
+			objectives = {{"Wolves slain: " .. i .. "/20", "monster", false}}, percent = i % 4 == 0 and 50 or nil}
+		watched[i] = i
+	end
+	local game = Login({width = screen[1], height = screen[2], quests = many, watched = watched, achievements = {[70] = {title = "Explorer", criteria = {{text = "North"}}}}})
+	local module, ui, settings = game.module, game.ui, game.settings
+	local width, height = game.env.UIParent:GetWidth(), game.env.UIParent:GetHeight()
+	local function Inside(region, why)
+		Check(region:GetLeft() >= -0.01 and region:GetRight() <= width + 0.01 and region:GetBottom() >= -0.01 and region:GetTop() <= height + 0.01, why .. ": it is on the screen")
+	end
+	local function CheckList(why)
+		local list = module.list
+		if not list:IsShown() then return end
+		Inside(list, why .. ": the list")
+		local before
+		for _, tab in ipairs(list.children) do
+			if tab.kind == "Button" and tab.line and tab:IsShown() then
+				Check(tab:GetLeft() >= list:GetLeft() - 0.01 and tab:GetRight() <= list:GetRight() + 0.01, why .. ": the tabs are on the list")
+				Check(tab.text:GetHeight() + 2 <= tab:GetHeight() and (not before or tab:GetLeft() >= before - 0.01), why .. ": a tab has room for its letters")
+				before = tab:GetRight()
+			end
+		end
+		local _, texts = game.Texts()
+		for _, text in ipairs(texts) do Check(text:GetLeft() >= list:GetLeft() and text:GetRight() <= list:GetRight() + 0.01, why .. ": a text is on the list: " .. text.text) end
+		local buttons, count = {}, 0
+		for i = 1, 12 do buttons[i] = game.env["LUImQuestItem" .. i] end
+		for i, button in ipairs(buttons) do
+			if button:IsVisible() then
+				count = count + 1
+				Inside(button, why .. ": the button of an item")
+				Check(button:GetRight() <= module.frame:GetLeft() or button:GetLeft() >= module.frame:GetRight(), why .. ": and beside the list")
+				for other = 1, i - 1 do
+					other = buttons[other]
+					Check(button:GetRight() <= other:GetLeft() + 0.01 or button:GetLeft() >= other:GetRight() - 0.01 or button:GetTop() <= other:GetBottom() + 0.01
+						or button:GetBottom() >= other:GetTop() - 0.01, why .. ": and not on another one")
+				end
+			end
+		end
+		Check(count == (settings.items and 12 or 0), why .. ": every item has its button: " .. count)
+	end
+	CheckList("by default")
+	dofile("tests/fixtures/sweep.lua")(ui, Check, module:CreateSections(), function() return {list = module.list} end, CheckList)
+	settings.items, settings.tabs, settings.fights = true, true, "show"
+	for _, point in ipairs({"TOPLEFT", "TOPRIGHT", "BOTTOMRIGHT", "CENTER"}) do
+		for _, direction in ipairs({"auto", "down", "up"}) do
+			for _, long in ipairs({80, 1200}) do
+				for _, size in ipairs({16, 60}) do
+					for _, font in ipairs({8, 24}) do
+						settings.point, settings.x, settings.y, settings.direction, settings.scrolling = point, 0, 0, direction, long == 1200
+						settings.height, settings.itemSize, settings.fontSize, settings.width = long, size, font, size == 16 and 160 or 500
+						module:Update()
+						CheckList(("%s, %s, %d high, items of %d, font %d"):format(point, direction, long, size, font))
+					end
+				end
+			end
+		end
+	end
+	settings.point, settings.scrolling, settings.direction, settings.fontSize, settings.width = "TOPRIGHT", true, "down", 24, 160
+	module:Update()
+	Check(module:GetRoom() == height, "a list higher than the screen could not be read to its end")
+	local rule = module.info.sharing
+	Check(rule.height(1200) == 1200 and rule.height(3000) == nil and rule.width(160) == 160 and rule.width(120) == nil and rule.fontSize(100) == nil, "a text of somebody else has the limits of the page")
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+end
 
 print("Quest checks passed: " .. passed)

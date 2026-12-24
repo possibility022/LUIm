@@ -5,6 +5,8 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local Dialogs = LUIm:GetModule("Dialogs") ---@type LUImDialogs
 
+local min = math.min
+
 -- A page without a character, see options/window.lua. A real talk goes first, and nothing happens to it.
 Dialogs.info.preview = {
 	isPossible = function(self) return self:GetObstacle() == nil and (self.visit == nil or self.visit.kind == "example") end,
@@ -46,6 +48,7 @@ Dialogs.info.choices = {
 	{kind = "slider", key = "opacity", name = L["Background"], min = 0, max = 1, step = 0.05, percent = true},
 }
 function Dialogs.info.drawPreview(canvas, settings)
-	local box = canvas:Window(settings, settings.width * settings.scale, settings.height * settings.scale)
-	canvas:Lines(box, 10, settings.fontSize * settings.scale, 40 * settings.scale)
+	local scale = Dialogs.GetScale(settings)
+	local box = canvas:Window(settings, settings.width * scale, min(settings.height * scale, UIParent:GetHeight()))
+	canvas:Lines(box, 10, settings.fontSize * scale, 40 * scale)
 end

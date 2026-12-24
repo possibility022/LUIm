@@ -32,7 +32,10 @@ local GameFrames = LUIm:NewModule("GameFrames", {
 			loot = {own = false, scale = 1, point = "BOTTOM", x = 0, y = 300},
 		},
 	}},
-	sharing = {buffFontSize = LUIm.Sharing.Range(6, 100), buffOutline = LUIm.Sharing.OneOf("", "OUTLINE", "THICKOUTLINE")},
+	sharing = {
+		width = LUIm.Sharing.Range(100, 500), height = LUIm.Sharing.Range(10, 50), fontSize = LUIm.Sharing.Range(8, 24),
+		buffFontSize = LUIm.Sharing.Range(8, 20), buffOutline = LUIm.Sharing.OneOf("", "OUTLINE", "THICKOUTLINE"),
+	},
 	layouts = {
 		compact = {places = {capture = {point = "BOTTOMRIGHT", x = -35, y = 344}}}, -- the minimap is at the bottom there
 	},

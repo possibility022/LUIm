@@ -12,7 +12,7 @@ small frames of the game and a menu for groups (written since, see below),
 small extras (written since, see below). New as well: talking to characters (written since, see below), [XLoot in the installer](plans/xloot.md), [addons the installer suggests](plans/installer-addons.md), [the chat in the installer](plans/installer-chat.md) and [the ways through the installer](plans/installer-paths.md) (written, with what to check in the game), [place and time of the buffs](plans/buffs.md) (the font of the time is written; the place is a question for the owner). Not wanted: themes, the side pictures of LUI and panels behind the raid frames.
 Written, not tried in the game: [corrections for the layout "Compact"](plans/compact-layout.md), [friends, guild and clicks on the dock](plans/people-fixes.md), [the buttons of addons](plans/addon-buttons-fixes.md), [one window for all items](plans/one-items-window.md), [one window at the bank in Forever](plans/bank-window.md), [what follows from the owner's decisions](plans/follow-ups.md) about bags, vendor and damage meter, [sharing profiles](plans/profile-sharing.md), [small extras](plans/extras.md), [talking to characters](plans/dialogs.md), [menu for groups](plans/raid-menu.md), [list of quests](plans/quests.md), [small frames of the game](plans/game-frames.md) and with them [the dock over things of the game](plans/dock-battleground.md).
 Next: [corrections for bags and dock](plans/bags-dock-fixes.md).
-Last of all, after every other plan: [three rounds for the settings of every module](plans/settings-rounds.md).
+Written, not tried in the game: [three rounds for the settings of every module](plans/settings-rounds.md), all of them.
 
 Looked into and dropped: [scrolling combat text](plans/combat-text.md).
 
@@ -537,10 +537,12 @@ of [plans/unitframes-look.md](plans/unitframes-look.md), [plans/dock-info.md](pl
 [plans/damage-meter.md](plans/damage-meter.md), [plans/bags.md](plans/bags.md), [plans/bank-window.md](plans/bank-window.md), [plans/extras.md](plans/extras.md), [plans/game-frames.md](plans/game-frames.md), [plans/raid-menu.md](plans/raid-menu.md),
 [plans/quests.md](plans/quests.md), [plans/dialogs.md](plans/dialogs.md) and [plans/installer-paths.md](plans/installer-paths.md).
 
-Settings, round 3 (2026-12-24): does it hold with values nobody planned for? Batch 1, unit frames and icons, batch 2, dock, minimap, tooltip and chat, and batch 3, damage meter, bags, bank, "All Items" and vendor, are written and not tried in the game. What was wrong and is
+Settings, round 3 (2026-12-24): does it hold with values nobody planned for? It is through all modules, and with it the three rounds are; nothing of it was tried in the game. What was wrong and is
 corrected, what is left and what to check are at the end of [plans/unitframes-look.md](plans/unitframes-look.md), [plans/icons.md](plans/icons.md), [plans/dock-info.md](plans/dock-info.md),
 [plans/minimap.md](plans/minimap.md), [plans/tooltip.md](plans/tooltip.md), [plans/chat.md](plans/chat.md), [plans/damage-meter.md](plans/damage-meter.md), [plans/bags.md](plans/bags.md) (the vendor too),
-[plans/bank-window.md](plans/bank-window.md) and [plans/one-items-window.md](plans/one-items-window.md). The last batch is in [plans/settings-rounds.md](plans/settings-rounds.md#round-3-in-use).
+[plans/bank-window.md](plans/bank-window.md), [plans/one-items-window.md](plans/one-items-window.md), [plans/extras.md](plans/extras.md), [plans/game-frames.md](plans/game-frames.md), [plans/raid-menu.md](plans/raid-menu.md),
+[plans/quests.md](plans/quests.md), [plans/dialogs.md](plans/dialogs.md) and [plans/installer-paths.md](plans/installer-paths.md) (core pages and installer). The batches are in [plans/settings-rounds.md](plans/settings-rounds.md#round-3-in-use).
+A question for the owner is in [plans/quests.md](plans/quests.md): a large "Height" can turn the automatic direction of the list of quests around.
 
 ## The look of LUI's bars
 

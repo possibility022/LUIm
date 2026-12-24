@@ -94,3 +94,17 @@ something in it was changed. Not tried in the game.
 | "Reset Positions" for all | "Reset" for each frame. It also brings back its scale and whether it has a place of its own |
 
 To check in the game: "Reset" of the objectives while they are on the screen.
+
+## Settings, round 3 (2026-12-24)
+
+Does it hold with values nobody planned for? Tried offline: every setting with its smallest and its largest value, all of them at once, and the timers in every size with small and large letters.
+`tests/gameframes.lua`, "Values nobody planned for", keeps
+doing it. **Not tried in the game.** No key, default or range has changed.
+
+| What was tried | What was wrong | Now |
+|---|---|---|
+| Low timers with large letters | the text stood out of the bar and on the next one | it is never higher than its bar, and the page says so |
+| "Lock position" while no frame has a place of its own | did nothing | it is disabled then |
+| A profile from a text | sizes far beyond the page got through | the limits are those of the page |
+
+To check in the game: a timer 10 high with letters of 24; the objectives of a battleground at 200%.

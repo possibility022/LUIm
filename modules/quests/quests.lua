@@ -18,8 +18,8 @@
 local LUIm = select(2, ...)
 local L = LUIm.L
 
-local C_Timer, CreateFrame, floor, InCombatLockdown, ipairs, issecretvalue, KeepOnScreen, type =
-	C_Timer, CreateFrame, math.floor, InCombatLockdown, ipairs, issecretvalue, LUIm.KeepOnScreen, type
+local C_Timer, CreateFrame, floor, InCombatLockdown, ipairs, issecretvalue, KeepOnScreen, min, type =
+	C_Timer, CreateFrame, math.floor, InCombatLockdown, ipairs, issecretvalue, LUIm.KeepOnScreen, math.min, type
 
 local STRIP_GAP = 6 -- between the list and the strip with the items
 
@@ -41,7 +41,10 @@ local Quests = LUIm:NewModule("Quests", {
 		direction = "auto", tabs = true, scrolling = true, opacity = 0.3, neon = "none", fontSize = 13, levels = true, hideDone = false, fights = "show",
 		items = true, itemSize = 28, spoken = true,
 	}},
-	sharing = {direction = Sharing.OneOf("auto", "down", "up"), fights = Sharing.OneOf("show", "boss", "hide"), width = Sharing.Range(120, 1000), height = Sharing.Range(60, 3000), itemSize = Sharing.Range(10, 100)},
+	sharing = {
+		direction = Sharing.OneOf("auto", "down", "up"), fights = Sharing.OneOf("show", "boss", "hide"),
+		width = Sharing.Range(160, 500), height = Sharing.Range(80, 1200), itemSize = Sharing.Range(16, 60), fontSize = Sharing.Range(8, 24),
+	},
 	options = function(self) return self:CreateSections() end,
 	-- Above the bar of the target's casts, and tied to its lower edge like the minimap there.
 	layouts = {compact = {point = "BOTTOMRIGHT", x = -221, y = 446, height = 230, direction = "up"}},
@@ -72,18 +75,24 @@ local Quests = LUIm:NewModule("Quests", {
 -- ##### Place ########################################################################################################
 -- ####################################################################################################################
 
+--- How high the list may become while it scrolls: as the settings say, but not higher than the screen, or its end could never be seen.
+---@param settings table
+---@return number
+function Quests.GetMostHeight(settings) return min(settings.height, UIParent:GetHeight()) end
+
 local function GetPlace(settings)
-	return KeepOnScreen(settings.point, settings.x, settings.y, settings.width, settings.height)
+	return KeepOnScreen(settings.point, settings.x, settings.y, settings.width, Quests.GetMostHeight(settings))
 end
 
 --- Where the list can be with some settings, in units of UIParent from the bottom left.
 ---@return number left, number bottom, number right, number top
 function Quests:GetPlaceOf(settings)
 	local x, y = GetPlace(settings)
+	local height = self.GetMostHeight(settings)
 	local fromLeft, fromBottom = LUIm.GetFractions(settings.point)
 	local left = fromLeft * (UIParent:GetWidth() - settings.width) + x
-	local bottom = fromBottom * (UIParent:GetHeight() - settings.height) + y
-	return left, bottom, left + settings.width, bottom + settings.height
+	local bottom = fromBottom * (UIParent:GetHeight() - height) + y
+	return left, bottom, left + settings.width, bottom + height
 end
 
 --- Whether the lower edge stays where it is and the list becomes higher. By itself it does so near the lower edge of the screen. Its middle would not tell:
@@ -100,7 +109,7 @@ end
 ---@return number
 function Quests:GetRoom()
 	local settings = self.db.profile
-	if settings.scrolling then return settings.height end
+	if settings.scrolling then return self.GetMostHeight(settings) end
 	local _, bottom, _, top = self:GetPlaceOf(settings)
 	return self:GrowsUp() and UIParent:GetHeight() - bottom or top
 end
@@ -108,23 +117,24 @@ end
 --- Where the strip with the items begins: beside the list, on the side towards the middle of the screen.
 ---@return number x @ the left edge
 ---@return number y @ the upper edge of the first item, or the lower one of the last when the list grows up
+---@return number side @ -1 when it is at the left of the list, or 1
 function Quests:GetStripPlace()
 	local settings = self.db.profile
 	local left, bottom, right, top = self:GetPlaceOf(settings)
-	local x = (left + right) / 2 > UIParent:GetWidth() / 2 and left - STRIP_GAP - settings.itemSize or right + STRIP_GAP
-	return x, self:GrowsUp() and bottom or top
+	local y, toLeft = self:GrowsUp() and bottom or top, (left + right) / 2 > UIParent:GetWidth() / 2
+	return toLeft and left - STRIP_GAP - settings.itemSize or right + STRIP_GAP, y, toLeft and -1 or 1
 end
 
 local function Place()
 	local settings = Quests.db.profile
-	Quests.frame:SetSize(settings.width, settings.height)
+	Quests.frame:SetSize(settings.width, Quests.GetMostHeight(settings))
 	Quests.frame:ClearAllPoints()
 	Quests.frame:SetPoint(settings.point, UIParent, settings.point, GetPlace(settings))
 end
 
 local function Move(x, y)
 	local settings = Quests.db.profile
-	x, y = KeepOnScreen(settings.point, x, y, settings.width, settings.height)
+	x, y = KeepOnScreen(settings.point, x, y, settings.width, Quests.GetMostHeight(settings))
 	x, y = floor(x + 0.5), floor(y + 0.5)
 	if x == settings.x and y == settings.y then return end
 	settings.x, settings.y = x, y

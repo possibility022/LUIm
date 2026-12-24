@@ -191,3 +191,23 @@ something in it was changed. Not tried in the game.
 | "Reset Position", also for width and height | "Reset" in the heading of "Position", without them: they have the one of their own section |
 
 To check in the game: "Reset" of the position with "Direction" changed.
+
+## Settings, round 3 (2026-12-24)
+
+Does it hold with values nobody planned for? Tried offline on two screens (1920 x 1080 and 1024 x 768) with 14 quests that all have an item: every setting with its smallest and its largest value, all of them at once,
+and corners, directions, heights and sizes with each other. `tests/quests.lua`, "Values nobody planned for", keeps
+doing it. **Not tried in the game.** No key, default or range has changed.
+
+| What was tried | What was wrong | Now |
+|---|---|---|
+| "Height" of more than the screen | the end of the list was below the screen and could not be scrolled to | never higher than the screen |
+| Large letters in the tabs | higher than the tab, over the line and the first quest | the tabs grow with them |
+| Large letters or a narrow list | the tabs reached out of the list | their letters get smaller until they fit |
+| Titles without tabs, large letters | could reach out of the list | cut off at its edge |
+| Many large buttons for items | the last ones were off the screen | the strip moves up or down as far as it needs, and what is still too much begins a second column |
+| A profile from a text | sizes far beyond the page got through | the limits are those of the page |
+
+Looked at and left, a question for the owner: the height is the room the list keeps. With a much larger one its place moves up, and "Automatic" can change from down to up, because the lower edge is near the
+one of the screen then. A short list jumps to the bottom with that. "Direction" set to "Down" keeps it at the top.
+
+To check in the game: letters of 24 in a list 160 wide, with quests and achievements; buttons of 60 for several quests with items, and a click on each; the height at 1200.

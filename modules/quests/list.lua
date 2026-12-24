@@ -18,7 +18,8 @@ local PADDING, INDENT = 8, 10
 local ENTRY_GAP, LINE_GAP = 9, 2
 local PICTURE, PLAY, ASIDE = 20, 18, 6 -- what is at the right of a title, and the space before it
 local BAR, BAR_GAP = 12, 4
-local TAB, TAB_SIDE, TAB_LINE = 22, 8, 2
+local TAB, TAB_SIDE, TAB_LINE = 22, 8, 2 -- at least that high: large letters need more
+local SMALLEST = 6 -- letters of the tabs
 local MARK = 2 -- how wide the thin line is that shows where the list is scrolled to
 local STEP = 40 -- what one turn of the wheel scrolls
 
@@ -345,6 +346,7 @@ local function PlaceHeading(index, title, y)
 	end
 	heading:ClearAllPoints()
 	heading:SetPoint("TOPLEFT", content, "TOPLEFT", PADDING, -y)
+	heading:SetWidth(Quests.db.profile.width - 2 * PADDING)
 	LUIm.SetFont(heading, Quests.db.profile.fontSize)
 	heading:SetText(title)
 	heading:SetTextColor(LUIm:GetAccent())
@@ -393,25 +395,39 @@ end
 
 -- Draw a tab for each section that has something, when there are several. Returns the height they take.
 local function DrawTabs(count, up)
-	local tabbed = count > 1 and Quests.db.profile.tabs
-	local x = 0
+	local settings = Quests.db.profile
+	local tabbed = count > 1 and settings.tabs
+	local x, size, needed = 0, settings.fontSize, 0
 	for i, section in ipairs(SECTIONS) do
 		local shown = tabbed and #section.entries > 0
 		if shown then
-			tabs[i] = tabs[i] or CreateTab(section)
-			local tab = tabs[i]
+			local tab = tabs[i] or CreateTab(section)
+			tabs[i] = tab
 			tab:ClearAllPoints()
 			tab:SetPoint(up and "BOTTOMLEFT" or "TOPLEFT", list, up and "BOTTOMLEFT" or "TOPLEFT", x, 0)
-			LUIm.SetFont(tab.text, Quests.db.profile.fontSize)
+			LUIm.SetFont(tab.text, size)
 			tab.text:SetText(section.title)
-			local width = ceil(tab.text:GetStringWidth()) + 2 * TAB_SIDE
-			tab:SetSize(width, TAB)
-			PaintTab(tab, section.id == chosen)
-			x = x + width
+			needed = needed + ceil(tab.text:GetStringWidth())
 		end
 		if tabs[i] then tabs[i]:SetShown(shown) end
 	end
-	return tabbed and TAB or 0
+	if not tabbed then return 0 end
+	-- Large letters in a narrow list: the tabs get smaller ones, so that they stay on it.
+	local room = settings.width - 2 * TAB_SIDE * count
+	if needed > room then size = max(SMALLEST, floor(size * room / needed)) end
+	local height = max(TAB, ceil(size * 1.2) + 6)
+	for i, section in ipairs(SECTIONS) do
+		local tab = tabs[i]
+		if tab and tab:IsShown() then
+			LUIm.SetFont(tab.text, size)
+			local width = ceil(tab.text:GetStringWidth()) + 2 * TAB_SIDE
+			tab:SetPoint(up and "BOTTOMLEFT" or "TOPLEFT", list, up and "BOTTOMLEFT" or "TOPLEFT", x, 0)
+			tab:SetSize(width, height)
+			PaintTab(tab, section.id == chosen)
+			x = x + width
+		end
+	end
+	return height
 end
 
 -- ####################################################################################################################

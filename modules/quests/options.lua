@@ -12,12 +12,13 @@ local function DescribeScrolling()
 	local settings, needed = Quests.db.profile, Quests.enabled and Quests.needed
 	if not needed then return L["Only a list that is higher than this scrolls. LUIm shows no list right now."] end
 	needed = ceil(needed)
-	if needed <= settings.height then
-		return format(L["Right now the setting changes nothing: the list needs %d and may be %d high, so all of it is seen. Make the height smaller to scroll."], needed, settings.height)
+	local most = Quests.GetMostHeight(settings)
+	if needed <= most then
+		return format(L["Right now the setting changes nothing: the list needs %d and may be %d high, so all of it is seen. Make the height smaller to scroll."], needed, most)
 	elseif settings.scrolling then
-		return format(L["The list needs %d and may be %d high: the mouse wheel over it moves it."], needed, settings.height)
+		return format(L["The list needs %d and may be %d high: the mouse wheel over it moves it."], needed, most)
 	end
-	return format(L["The list needs %d. With scrolling it would end at %d, and the mouse wheel would move it."], needed, settings.height)
+	return format(L["The list needs %d. With scrolling it would end at %d, and the mouse wheel would move it."], needed, most)
 end
 
 function Quests:CreateSections()
@@ -37,7 +38,7 @@ function Quests:CreateSections()
 		}),
 		rows.CreatePart(L["Scrolling"], {
 			rows.Toggle(L["Enabled"], "scrolling", {desc = L["What does not fit into the height is reached with the mouse wheel. Without it the list becomes as long as it has to be."]}),
-			rows.Slider(L["Height"], "height", 80, 1200, {desc = L["At most. The list is lower when there is less in it."]}),
+			rows.Slider(L["Height"], "height", 80, 1200, {desc = L["At most, and never more than the screen. The list is lower when there is less in it. Its place moves when there is no room for that height."]}),
 			{kind = "text", text = DescribeScrolling},
 		}),
 		rows.CreatePart(L["Buttons for items"], {
