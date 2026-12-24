@@ -53,7 +53,7 @@ unit frames, protected frames or the TOC file.
 | `ui/` | Self-contained UI toolkit, API in `ui/README.md`. **It must not know LUIm, Ace or LibStub** (a test checks this). `/luim ui` opens its gallery. |
 | `libs/` | LibStub, CallbackHandler-1.0, AceDB-3.0, LibSharedMedia-3.0, oUF. **Not in git**: fetched by the packager or `tools/libs.ps1`, both from `.pkgmeta`. |
 | `media/` | Noto Sans (SIL Open Font License), Prototype (free for personal use, only together with `Prototype.txt`), textures and icons, drawn by `luajit tools/textures.lua`: change the formula there, not the files. No file of LUI is in here: where those come from is unclear or not LUI's own work, see `docs/dev/plans/unitframes-lui.md`. |
-| `tests/` | Offline tests; `tests/fixtures/addon.lua` loads the whole addon in the order of the TOC, with `ouf.lua` in place of the real oUF. |
+| `tests/` | Offline tests; `tests/fixtures/addon.lua` loads the whole addon in the order of the TOC, with `ouf.lua` in place of the real oUF. `tests/fixtures/sweep.lua` tries every setting of a page with its extreme values. |
 | `tools/` | `libs.ps1`, `deploy.ps1`, `preview.ps1`, for Windows and Linux. `sim/Dockerfile` is the simulator for the preview. Paths of the computer are in `tools/local.psd1` (ignored by git, optional except for `deploy.ps1`). |
 | `reference/wtf/` | The owner's settings of the old LUI and other addons, from Forever (2026) and Retail 9.0 (2020). **Not in git** and may be missing. Read only; start with its `README.md`. |
 

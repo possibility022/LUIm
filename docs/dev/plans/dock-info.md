@@ -144,3 +144,29 @@ something in it was changed. Not tried in the game.
 The place of a bar goes back to "Below the minimap" for the first one, and to "Below the dock" for the others. The link looks at what the bar follows, not at numbers from before.
 
 To check in the game: both tabs of "Information"; "Reset" of a bar that was dragged away, and of "Arrange"; "Enabled" of the buttons of addons, off and on; the progress bars off and on.
+
+## Settings, round 3 (2026-12-24)
+
+Does it hold with values nobody planned for? Tried offline: every setting of all three pages with its smallest and its largest value, all of them at once with every switch on and off, nearly all entries on one bar in every place,
+direction, spacing and scale at a map of 120 and of 400, the lists and the panel with the buttons at every scale, with 60 long names and with 90 buttons. `tests/dock_info.lua`, `tests/dock_people.lua` and
+`tests/dock_buttons.lua`, "Values nobody planned for" or "The largest icons", keep doing it. **Not tried in the game.** No key, default or range has changed.
+
+| What was tried | What was wrong | Now |
+|---|---|---|
+| Dock with a large scale, or with many entries | wider than the screen, both ends could not be reached | as large as the screen allows; the page "Information" says so |
+| Another bar with a large scale, as a row, a column or a line at the top | longer than the screen | the same |
+| Bar at a small map with a large scale or a long value | the value was cut off | the bar gets as much smaller as the widest entry needs, or all rows on a low screen |
+| List of friends or guild at a large bar | wider than the screen; only one person at a time where there was little room | smaller, so that at least 5 rows fit |
+| Panel with the buttons of addons: large icons, many rows | higher than the screen, or over its bar | smaller |
+| A bar "Only under the mouse" with a list or the panel | the bar disappeared while the mouse was on the list, which hung at nothing | the bar stays until the list closes |
+| "Direction" of a line at the top; all of the look of a bar that is off | did nothing | disabled |
+| "Frames and latency", "Gold with silver and copper", and the sections of durability, friends and buttons, while their entry is off or on a bar that is off | did nothing | disabled |
+| "Names of the switches" without any switch | did nothing | disabled |
+| "Height", "Text", "Font size" and "Hide the game's bars" while experience, reputation and honor are all off | did nothing | disabled |
+
+Looked at and left:
+
+- Several bars with rows of their own on the same side of a small map can still lie on each other at the largest scales: each of them stays on the screen, and there is no room for all.
+- The picture in the installer does not count the strip with the progress bars as part of the dock, as before.
+
+To check in the game: the dock at 200%, and a click on an icon of its menu then; the bar at the minimap with a map of 120 and "Scale" of 200%; a list on a bar with "Only under the mouse".

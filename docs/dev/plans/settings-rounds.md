@@ -114,7 +114,7 @@ Seen on the way:
 | Batch | Modules | State |
 |---|---|---|
 | 1 | unit frames ([table](unitframes-look.md)), icons ([list](icons.md)) | written, not confirmed in the game |
-| 2 | dock, minimap, tooltip, chat | open |
+| 2 | dock ([table](dock-info.md)), minimap ([table](minimap.md)), tooltip ([list](tooltip.md)), chat ([list](chat.md)) | written, not confirmed in the game |
 | 3 | damage meter, bags, bank, all items, vendor | open |
 | 4 | extras, game frames, group menu, quests, conversations, core pages, installer | open |
 
@@ -124,4 +124,7 @@ Seen on the way:
   settings through `row.source.find()` and `row.keys[1]`, so it works for the pages of any module made with `core/rows.lua`. What it cannot find are things that lie on each other: compare edges in a test, or look.
 - Three faults to look for everywhere: a table of settings kept from an old profile (it loses its defaults when the profile changes), a corner that is changed while the distance stays (the
   thing leaves the screen), and a setting that does nothing because of another one (disable it).
+- **From batch 2:** `tests/fixtures/sweep.lua` does the sweep for any list of sections, with `get` and `set` of the rows, so rows that write by themselves are tried too. Give it the frames to look at,
+  and a function for what else has to be true. In a test and in the game scales multiply: what has a scale of its own on something with a scale can be four times as large. `Dock.FitScale` gives one that fits on the screen.
+- The client does not keep a scale exactly: do not compare `GetScale()` with a setting without some tolerance.
 - `LUIm.SetIconSize` is for icons that can be smaller than 16. `LUIm:GetMedia("border", ...)` is nil for "None" and the usual border for a missing one.

@@ -110,3 +110,14 @@ something in it was changed. Not tried in the game.
 - The font size is a setting of the game, so "Reset" leaves it alone.
 
 To check in the game: "Reset" of the look, with and without Prat.
+
+## Settings, round 3 (2026-12-24)
+
+Does it hold with values nobody planned for? Tried offline on both clients: every setting with its smallest and its largest value, and all of them at once, while the box to type into opens and closes and the tabs fade; then the module off,
+which has to leave everything as it was. `tests/chat.lua`, "Values Nobody Planned For", keeps doing it. **Not tried in the game.** No key, default or range has changed.
+
+| What was tried | What was wrong | Now |
+|---|---|---|
+| "Hide the buttons too" while Prat has the tabs, or with "Always show the tabs" | did nothing | disabled |
+
+To check in the game: a text of 24, in the window and in the box.
