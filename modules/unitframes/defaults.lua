@@ -8,7 +8,7 @@
 local LUIm = select(2, ...)
 local UnitFrames = LUIm:GetModule("UnitFrames") ---@type LUImUnitFrames
 
-local pairs, type = pairs, type
+local floor, ipairs, pairs, type = math.floor, ipairs, pairs, type
 
 --- A copy of `base` with the values of `changes`, at every depth.
 local function Merge(base, changes)
@@ -271,9 +271,24 @@ local function CopyShared(target, source, kept)
 	end
 end
 
+local PLACE = {"point", "relativePoint", "x", "y"}
+
 --- Give a unit the settings of another one, as far as both have them.
 function UnitFrames:CopySettings(from, to)
-	CopyShared(self.db.profile.units[to], self.db.profile.units[from], KEPT)
+	local source, target = self.db.profile.units[from], self.db.profile.units[to]
+	-- A cast bar on the screen has a place of its own. Two would lie on each other, and that of one at its frame could be off the screen.
+	local castbar, place = target.castbar, nil
+	if castbar and source.castbar and (castbar.screen or source.castbar.screen) then
+		place = {}
+		for _, key in ipairs(PLACE) do place[key] = castbar[key] end
+	end
+	local scale = target.scale
+	CopyShared(target, source, KEPT)
+	for key, value in pairs(place or {}) do castbar[key] = value end
+	-- Its distance is scaled with the frame. On the screen it has to stay the same.
+	if place and castbar.screen then
+		castbar.x, castbar.y = floor(castbar.x * scale / target.scale + 0.5), floor(castbar.y * scale / target.scale + 0.5)
+	end
 	self:Update(to)
 end
 

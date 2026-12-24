@@ -8,7 +8,7 @@
 local LUIm = select(2, ...)
 local UnitFrames = LUIm:GetModule("UnitFrames") ---@type LUImUnitFrames
 
-local CreateFrame, issecretvalue, ipairs = CreateFrame, issecretvalue, ipairs
+local CreateFrame, issecretvalue, ipairs, min = CreateFrame, issecretvalue, ipairs, math.min
 local UnitExists, UnitIsUnit, UnitThreatSituation = UnitExists, UnitIsUnit, UnitThreatSituation
 
 -- ####################################################################################################################
@@ -77,6 +77,7 @@ local function ApplyTotems(frame)
 	local y = 8 + (classpower.enabled and classpower.height + 8 or 0)
 	for i, totem in ipairs(frame.Totems) do
 		totem:SetSize(settings.size, settings.size)
+		LUIm.SetIconSize(totem.Icon, settings.size)
 		totem:ClearAllPoints()
 		totem:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", settings.x + (i - 1) * (settings.size + settings.spacing), settings.y + y)
 	end
@@ -99,12 +100,14 @@ end
 
 local function ApplyAlternativePower(frame, style)
 	local settings, mana, bar = frame.settings.altpower, frame.settings.mana, frame.AlternativePower
-	bar:SetSize(settings.width > 0 and settings.width or frame.settings.width, settings.height)
+	local width = settings.width > 0 and settings.width or frame.settings.width
+	local below = mana.enabled and not UnitFrames.IsManaInside(frame.settings)
+	bar:SetSize(width, settings.height)
 	bar:ClearAllPoints()
-	bar:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", settings.x, settings.y - 4 - (mana.enabled and not mana.inside and mana.height + 6 or 0))
+	bar:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", settings.x, settings.y - 4 - (below and mana.height + 6 or 0))
 	bar:SetBarTexture(style.powerTexture)
 	bar:SetEmptyBrightness(style.empty)
-	UnitFrames.ApplyBackdrop(bar.backdrop, style)
+	UnitFrames.ApplyBackdrop(bar.backdrop, style, width, settings.height)
 	UnitFrames.SetElementEnabled(frame, "AlternativePower", settings.enabled)
 end
 
@@ -156,7 +159,9 @@ local function ApplyMark(frame, style)
 		frame.TargetIndicator = mark
 	end
 	if not mark then return end
-	mark:SetStyle({border = style.border, edge = style.borderSize, padding = style.padding + OUTSIDE})
+	-- Not thicker than the space around the frame, or it would lie on the bars.
+	local padding = style.padding + OUTSIDE
+	mark:SetStyle({border = style.border, edge = min(style.borderSize, padding), padding = padding})
 	mark:SetBorderColor(settings.custom.r, settings.custom.g, settings.custom.b)
 	mark:SetFillColor(0, 0, 0, 0)
 	UnitFrames.SetElementEnabled(frame, "TargetIndicator", settings.enabled)

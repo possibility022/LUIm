@@ -108,3 +108,15 @@ the buttons of other addons does. Icons on protected buttons are the reason that
 
 By the [rules of order and naming](settings-rounds.md#round-2-rules-of-order-and-naming): "Edge" is now "Thickness of the edge", and the section has "Reset" while something in it was changed. The page of the auras says where these
 settings are. The rest of the page "General" belongs to batch 4.
+
+## Settings, round 3 (2026-12-24)
+
+Smallest and largest edge, cut and shadow on every size of icon the unit frames can have, a change of the profile, borders that are missing. Offline and in the simulator, not in the game.
+
+- With an edge of 4, an icon of 8 had no picture left. An icon that can be smaller than 16 now tells its size with `LUIm.SetIconSize(icon, size)`, and its edge takes at most a quarter on each side. The icon of the
+  cast bar and the totems do.
+- With a thickness of 0 the color of the quality or the kind cannot be seen. That is what 0 means; the description says it now.
+- The largest cut (20 %) and no shadow look as they should; the black line stays.
+- Aura buttons are made once with the thickness of that moment and are scaled with their container: they need a `/reload`, as the page says.
+
+To check in the game: totems and the icon of the cast bar at 10 with an edge of 4.

@@ -29,7 +29,7 @@ function LUIm.Options.CreateGeneralPage()
 				},
 			}),
 			LUIm.CreateSection(L["Icons"], {
-				icons.Slider(L["Thickness of the edge"], "edge", 0, 4, {desc = L["The edge shows the quality of an item or the kind of an aura. Action buttons with the skin of LUIm for Masque keep theirs."]}),
+				icons.Slider(L["Thickness of the edge"], "edge", 0, 4, {desc = L["The edge shows the quality of an item or the kind of an aura; with 0 neither is seen. Action buttons with the skin of LUIm for Masque keep theirs."]}),
 				icons.Percent(L["Cut off the picture"], "crop", 0, 0.2, {step = 0.01, desc = L["On each side. Without it the frame that the game draws into its pictures is seen. Also for the skin of Masque."]}),
 				icons.Percent(L["Shadow"], "shadow", 0, 1, {desc = L["How dark it is. The thin black line around an icon stays."]}),
 			}, {note = L["of auras, casts, items and others; auras on unit frames need a /reload"]}),

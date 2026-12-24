@@ -3,7 +3,7 @@
 **Status (2026-12-24): round 1 is through all modules and waits for the test in the game.** Written: unit frames ([table](unitframes-look.md)), icons ([table](icons.md)), dock ([table](dock-info.md)), minimap ([table](minimap.md)),
 tooltip ([table](tooltip.md)), chat ([table](chat.md)), damage meter ([table](damage-meter.md)), action bars ([table](action-bars.md)), nameplates ([table](nameplates.md)), bags and vendor
 ([tables](bags.md)), bank ([table](bank-window.md)), all items ([table](one-items-window.md)), threat ([table](threat.md)), extras ([table](extras.md)), game frames ([table](game-frames.md)), group menu ([table](raid-menu.md)),
-quests ([table](quests.md)), conversations ([table](dialogs.md)), and the core pages with the installer ([table](installer-paths.md)). **Round 2 is through:** its rules and batches are [below](#round-2-rules-of-order-and-naming); all four batches are written, so round 2 is through all modules and waits for the test in the game. Round 3 is next. The owner wants three rounds over every module, so that a player can fit a large part
+quests ([table](quests.md)), conversations ([table](dialogs.md)), and the core pages with the installer ([table](installer-paths.md)). **Round 2 is through:** its rules and batches are [below](#round-2-rules-of-order-and-naming); all four batches are written, so round 2 is through all modules and waits for the test in the game. Round 3 has begun: [its batches](#round-3-in-use). The owner wants three rounds over every module, so that a player can fit a large part
 of the elements to their own needs. How the rounds are divided is proposed.
 
 ## Goal
@@ -108,3 +108,20 @@ Seen on the way:
   `rows.Part` and not folded. Rows that are one setting together, such as the order of the groups, name the key in the first one. `rows.Input` is a field to type into.
 - **From batch 4:** `tests/rows.lua` compares names, scales and backgrounds on all pages and in the choices of the installer ("The same thing everywhere"). A part that cannot work, because of another
   addon or a client without it, says why in its heading: put a function around `section.note`, as `CreatePlaceSection` in the game frames.
+
+## Round 3: in use
+
+| Batch | Modules | State |
+|---|---|---|
+| 1 | unit frames ([table](unitframes-look.md)), icons ([list](icons.md)) | written, not confirmed in the game |
+| 2 | dock, minimap, tooltip, chat | open |
+| 3 | damage meter, bags, bank, all items, vendor | open |
+| 4 | extras, game frames, group menu, quests, conversations, core pages, installer | open |
+
+Seen on the way:
+
+- **From batch 1:** `tests/unitframes.lua`, "Values nobody planned for", sets every row of the pages to its smallest and largest value and looks for errors and for regions with less than no size. It finds the
+  settings through `row.source.find()` and `row.keys[1]`, so it works for the pages of any module made with `core/rows.lua`. What it cannot find are things that lie on each other: compare edges in a test, or look.
+- Three faults to look for everywhere: a table of settings kept from an old profile (it loses its defaults when the profile changes), a corner that is changed while the distance stays (the
+  thing leaves the screen), and a setting that does nothing because of another one (disable it).
+- `LUIm.SetIconSize` is for icons that can be smaller than 16. `LUIm:GetMedia("border", ...)` is nil for "None" and the usual border for a missing one.

@@ -22,16 +22,19 @@ Media:Register("statusbar", "LUIm Smooth", FOLDER .. "statusbars\\smooth.tga")
 -- "Flat" comes with the addon SharedMedia, which LUIm requires. Should it have another name there one day, "LUIm Flat" looks the same.
 -- The other one was a texture of LUIm that somebody may have chosen.
 local SUBSTITUTES = {Flat = "LUIm Flat", ["LUIm Flat Lower"] = "LUIm Flat"}
+-- The default of the library for borders is none at all, so a frame would lose its border with the addon that brought it.
+local USUAL = {border = "LUIm Glow"}
 
 -- What an entry of a dropdown shows its medium with.
 local PREVIEW = {font = "font", statusbar = "texture", background = "texture"}
 
---- The file of a medium. One that is not installed is replaced by the default of its kind, if there is one.
+--- The file of a medium. One that is not installed is replaced by the default of its kind, if there is one. Nil for "None".
 ---@param kind string @ "font", "statusbar", "border", "background" or "sound"
 ---@param name string
 ---@return string?
 function LUIm:GetMedia(kind, name)
-	return Media:Fetch(kind, name, true) or Media:Fetch(kind, SUBSTITUTES[name] or name)
+	if not Media:IsValid(kind, name) then name = SUBSTITUTES[name] or USUAL[kind] or name end
+	return Media:Fetch(kind, name)
 end
 
 --- Everything there is of a kind, as items for a dropdown of the toolkit.

@@ -119,17 +119,33 @@ function UnitFrames:SetGroupsHidden(hidden)
 end
 
 local GROUPS_IN_RAID = 8
+local NARROWEST = 20 -- a frame
+
+--- The width with which more groups of a raid share the space of one row, and how many: all of them, or as many as leave enough of the frames. Nil when no
+--- more than usual fit.
+---@param settings table @ of the raid
+---@return number? width, number? groupsPerRow
+function UnitFrames.GetNarrowLayout(settings)
+	local spacing = settings.groupSpacing
+	local space = settings.groupsPerRow * (settings.width + spacing)
+	for count = GROUPS_IN_RAID, settings.groupsPerRow + 1, -1 do
+		local width = space / count - spacing
+		if width >= NARROWEST then return width, count end
+	end
+end
 
 --- The width of a raid frame and the number of groups in a row. With `compact`, all groups of a raid that needs more than one row
 --- share the space of that row.
 ---@return number width, number groupsPerRow
 function UnitFrames:GetRaidLayout()
 	local settings = self.db.profile.units.raid
-	local perRow, spacing = settings.groupsPerRow, settings.groupSpacing
+	local perRow = settings.groupsPerRow
 	local full = self.previewing or GetNumGroupMembers() > perRow * 5
-	if not settings.compact or not full or perRow >= GROUPS_IN_RAID then return settings.width, perRow end
-	local space = perRow * (settings.width + spacing) - spacing
-	return math.max(20, (space + spacing) / GROUPS_IN_RAID - spacing), GROUPS_IN_RAID
+	if settings.compact and full then
+		local width, count = self.GetNarrowLayout(settings)
+		if width then return width, count end
+	end
+	return settings.width, perRow
 end
 
 local raidLayout -- the width the frames have now

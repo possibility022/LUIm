@@ -10,7 +10,7 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local UnitFrames = LUIm:GetModule("UnitFrames") ---@type LUImUnitFrames
 
-local abs, ceil, ipairs, max, min, pairs = math.abs, math.ceil, ipairs, math.max, math.min, pairs
+local abs, ceil, floor, ipairs, max, min, pairs, select = math.abs, math.ceil, math.floor, ipairs, math.max, math.min, pairs, select
 
 -- ####################################################################################################################
 -- ##### Layouts ######################################################################################################
@@ -201,15 +201,15 @@ local function GetGround(units, key)
 		seen[anchor] = true
 		anchor = units[anchor].anchor
 	end
-	anchor = settings.anchor
-	if not units[anchor] or not UnitFrames.frames[anchor] and not (units[anchor].enabled and UnitFrames:IsAvailable(anchor)) then
-		return GetScreen(), settings.point
-	end
-	return GetFrames(units, anchor)[1], settings.relativePoint or settings.point, true
+	if not units[settings.anchor] then return GetScreen(), settings.point end
+	return GetFrames(units, settings.anchor)[1], settings.relativePoint or settings.point, true
 end
 
---- Whether a unit is tied to the frame of another one, and goes where that one goes.
-function UnitFrames.IsTied(units, key) return select(3, GetGround(units, key)) == true end
+--- Whether a unit is tied to the frame of another one, and goes where that one goes. One that is turned off goes nowhere.
+function UnitFrames.IsTied(units, key)
+	local anchor = units[units[key].anchor]
+	return select(3, GetGround(units, key)) == true and anchor.enabled and UnitFrames:IsAvailable(units[key].anchor)
+end
 
 -- All frames of a unit without what is around them.
 function GetFrames(units, key)
@@ -246,7 +246,7 @@ local function GetRaidArea(units)
 	local settings = units.raid
 	local ground, relativePoint = GetGround(units, "raid")
 	local perRow = settings.groupsPerRow
-	local rows = settings.compact and 1 or ceil(RAID_GROUPS / perRow)
+	local rows = ceil(RAID_GROUPS / (settings.compact and select(2, UnitFrames.GetNarrowLayout(settings)) or perRow))
 	local height = RAID_MEMBERS * (UnitFrames.GetHeight(settings) + settings.spacing) - settings.spacing
 	local label = settings.labels.enabled and settings.labels.size + settings.labels.spacing or 0
 	local area = PlaceAt(ground, relativePoint, settings, perRow * (settings.width + settings.groupSpacing) - settings.groupSpacing, height, 1)
@@ -254,6 +254,15 @@ local function GetRaidArea(units)
 	if settings.point:find("BOTTOM") then area.top = area.top + more else area.bottom = area.bottom - more end
 	area.top = area.top + label
 	return area
+end
+
+-- A cast bar with its icon.
+local function GetCastbarArea(frame, settings)
+	local castbar, scale = settings.castbar, settings.scale
+	local bar = PlaceAt(castbar.screen and GetScreen() or frame, castbar.relativePoint, castbar, castbar.width * scale, castbar.height * scale, scale)
+	local icon = castbar.icon and (castbar.iconGap + castbar.iconSize) * scale or 0
+	if castbar.side == "RIGHT" then bar.right = bar.right + icon else bar.left = bar.left - icon end
+	return bar
 end
 
 --- The space of all frames of a unit with their auras, cast bars and the frames that belong to them.
@@ -269,9 +278,7 @@ function UnitFrames.GetUnitArea(units, key)
 		area = area or Shift(frame, 0, 0)
 		Join(area, frame)
 		if castbar and castbar.enabled then
-			local bar = PlaceAt(castbar.screen and GetScreen() or frame, castbar.relativePoint, castbar, castbar.width * scale, castbar.height * scale, scale)
-			local icon = castbar.icon and (castbar.iconGap + castbar.iconSize) * scale or 0
-			if castbar.side == "RIGHT" then bar.right = bar.right + icon else bar.left = bar.left - icon end
+			local bar = GetCastbarArea(frame, settings)
 			if castbar.screen then screenCastbar = bar else Join(area, bar) end
 		end
 		for _, auras in ipairs({settings.buffs or false, settings.debuffs or false}) do
@@ -286,6 +293,53 @@ function UnitFrames.GetUnitArea(units, key)
 		end
 	end
 	return area, screenCastbar
+end
+
+local function Round(value) return floor(value + 0.5) end
+
+--- Tie a unit to another one, or with "" to the screen. It stays where it is: only what its place is counted from is another one.
+---@param key string
+---@param anchor string
+function UnitFrames:SetAnchor(key, anchor)
+	local units = self.db.profile.units
+	local settings, before = units[key], GetFrames(units, key)[1]
+	settings.anchor = anchor
+	local after = GetFrames(units, key)[1]
+	settings.x, settings.y = Round(settings.x + before.left - after.left), Round(settings.y + before.bottom - after.bottom)
+	self:Update(key)
+end
+
+-- How far something has to be moved to be on the screen.
+local function GetWayBack(area)
+	local screen = GetScreen()
+	return max(screen.left - area.left, min(0, screen.right - area.right)), max(screen.bottom - area.bottom, min(0, screen.top - area.top))
+end
+
+--- Bring a unit or its cast bar back to the screen, after another corner was chosen for it: the old distance can lead away from there. Auras do not count.
+--- There may be none, and the frame would stand far from its corner for nothing.
+---@param key string
+---@param castbar boolean? @ the cast bar, one with a place of its own on the screen
+function UnitFrames:KeepOnScreen(key, castbar)
+	local units = self.db.profile.units
+	local settings, scale = units[key], 1
+	local area
+	if key == "raid" then
+		area = GetRaidArea(units)
+	else
+		local frames, bar = GetFrames(units, key), settings.castbar
+		area = Shift(frames[1], 0, 0)
+		if castbar then
+			area, settings, scale = GetCastbarArea(area, settings), bar, settings.scale
+		else
+			for _, frame in ipairs(frames) do
+				Join(area, frame)
+				if bar and bar.enabled and not bar.screen then Join(area, GetCastbarArea(frame, settings)) end
+			end
+		end
+	end
+	local x, y = GetWayBack(area)
+	settings.x, settings.y = Round(settings.x + x / scale), Round(settings.y + y / scale)
+	self:Update(key)
 end
 
 function UnitFrames.info.getAreas(add, profile)

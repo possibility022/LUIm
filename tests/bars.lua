@@ -379,14 +379,14 @@ for _, layout in ipairs({"lui", "compact"}) do
 	game.ui.Update(1)
 	for _, key in ipairs({"player", "target", "boss", "arena"}) do CheckArea(key, "scaled, tied and turned with " .. layout) end
 end
--- Ties that lead nowhere count as the screen, as they do for the frames.
+-- A frame that is off still has its place for those tied to it, whether it was ever made or not. A circle counts as the screen.
 units = unitframes.db.profile.units
 units.boss.scale, units.boss.grow, units.boss.anchor, units.boss.relativePoint = 1, "DOWN", "focustarget", "RIGHT"
 units.raid.enabled, units.raid.anchor, units.raid.relativePoint, units.raid.point = true, "focus", "BOTTOMLEFT", "TOPLEFT"
 unitframes:Update()
 game.ui.Update(1)
-Check(not unitframes.frames.focustarget and not unitframes.IsTied(units, "boss"), "a frame that was never made holds nothing")
-CheckArea("boss", "tied to nothing")
+Check(not unitframes.frames.focustarget and not unitframes.IsTied(units, "boss"), "a frame that is off does not take others along")
+CheckArea("boss", "tied to a frame that is off")
 local tied, holder = unitframes.GetUnitArea(units, "raid"), Rect(unitframes.raidHolder)
 Check(unitframes.IsTied(units, "raid") and Near(tied.left, holder[1]) and Near(tied.bottom, holder[2]) and Near(tied.top, holder[4] + 18), "the raid can be tied too")
 units.boss.anchor, units.focus.anchor, units.target.anchor = "focus", "target", "focus"
@@ -419,6 +419,14 @@ units.boss.x, units.arena.point, units.arena.x = -30, "LEFT", 100
 game.SetUp("few")
 Check(units.boss.x == -214 and units.arena.x == 100, "only what the columns would cover moves")
 local mine = game.bartender.db
+do
+	local tiedGame, _, _, tiedFrames = Start()
+	local tiedUnits = tiedFrames.db.profile.units
+	tiedFrames:SetAnchor("boss", "focustarget")
+	local from = tiedUnits.boss.x
+	tiedGame.SetUp("few")
+	Check(not tiedUnits.focustarget.enabled and tiedUnits.boss.x == from - 184, "bosses tied to a frame that is off move by themselves: " .. tiedUnits.boss.x - from)
+end
 mine:SetProfile("Mine")
 game.ui.Update(1)
 Check(units.boss.x == -30 and LUIm.db.profile.movedForBars == false and unitframes.frames.boss[1]:GetRight() == 1890, "with the old profile in Bartender4 it is back where the player had it")

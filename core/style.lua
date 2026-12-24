@@ -8,7 +8,7 @@
 ---@class LUIm
 local LUIm = select(2, ...)
 
-local CreateFrame, ipairs, max, pairs, pcall, setmetatable, unpack = CreateFrame, ipairs, math.max, pairs, pcall, setmetatable, unpack
+local CreateFrame, ipairs, max, min, pairs, pcall, setmetatable, unpack = CreateFrame, ipairs, math.max, math.min, pairs, pcall, setmetatable, unpack
 
 -- ####################################################################################################################
 -- ##### Backdrop #####################################################################################################
@@ -320,8 +320,12 @@ LUIm.Sharing.core.edge, LUIm.Sharing.core.crop, LUIm.Sharing.core.shadow = Range
 ---@field owner Frame
 ---@field backdrop LUImBackdrop
 ---@field inside number
+---@field size number?
 
 local icons = {} ---@type LUImIcon[] @ those that follow a change of the settings
+local entries = setmetatable({}, {__mode = "k"}) ---@type table<Texture, LUImIcon>
+
+local LARGEST_EDGE = 0.25 -- of the icon on each side, so that at least half of it is the picture
 
 --- The settings of the icons: edge, crop and shadow. Never keep the table: it is another one after a change of the profile.
 ---@return table
@@ -329,7 +333,7 @@ function LUIm:GetIconLook() return self.db.profile.icons end
 
 local function DressIcon(entry)
 	local look, icon, owner = LUIm:GetIconLook(), entry.icon, entry.owner
-	local edge, crop = look.edge + entry.inside, look.crop
+	local edge, crop = (entry.size and min(look.edge, entry.size * LARGEST_EDGE) or look.edge) + entry.inside, look.crop
 	icon:SetPoint("TOPLEFT", owner, "TOPLEFT", edge, -edge)
 	icon:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", -edge, edge)
 	icon:SetTexCoord(crop, 1 - crop, crop, 1 - crop)
@@ -345,9 +349,19 @@ end
 ---@return LUImBackdrop backdrop
 function LUIm:CreateIcon(owner, inside, fixed)
 	local entry = {icon = owner:CreateTexture(nil, "ARTWORK"), owner = owner, backdrop = self:CreateBackdrop(owner, ICON_BACKDROP), inside = inside or 0}
+	entries[entry.icon] = entry
 	DressIcon(entry)
 	if not fixed then icons[#icons + 1] = entry end
 	return entry.icon, entry.backdrop
+end
+
+--- Tell how large an icon is, for one that can get smaller than 16: its edge would leave nothing of the picture otherwise.
+---@param icon Texture @ from LUIm:CreateIcon
+---@param size number
+function LUIm.SetIconSize(icon, size)
+	local entry = entries[icon]
+	entry.size = size
+	DressIcon(entry)
 end
 
 local function DressIcons()
