@@ -33,16 +33,18 @@ local Vendor = LUIm:NewModule("Vendor", {
 	-- The places of the lists are ids of items. `stock` has the wanted number of each.
 	defaults = {profile = {
 		window = "luim", view = "list", width = 330, height = 420, columns = 5, size = 34, space = 6, fontSize = 12, opacity = 0.8, neon = "top",
+		edges = "uncommon", itemLevel = false, -- see Bags.PaintItem
 		filter = "class", folded = {}, point = "TOPLEFT", x = 16, y = -116, locked = false,
-		sell = false, keep = {}, also = {}, repair = false, limit = 0, guild = false, restock = false, stock = {},
+		sell = false, keep = {}, also = {}, repair = false, limit = 0, guild = false, restock = false, stock = {}, report = true,
 	}},
 	sharing = {
 		folded = Sharing.Map(Sharing.Word, Sharing.Yes), limit = Sharing.Range(0, 1e9), -- copper
 		width = Sharing.Range(100, 2000), height = Sharing.Range(100, 2000),
 		keep = Sharing.Map(Sharing.Whole, Sharing.Yes), also = Sharing.Map(Sharing.Whole, Sharing.Yes), stock = Sharing.Map(Sharing.Whole, Sharing.Range(1, 99999)),
 	},
-	-- Somebody could pass on a profile that sells what is dear to others. The exceptions in `keep` only protect.
-	trusted = {"sell", "also", "repair", "limit", "guild", "restock", "stock"},
+	-- Somebody could pass on a profile that sells what is dear to others. The exceptions in `keep` only protect. Without
+	-- `report` the player is not told what was spent.
+	trusted = {"sell", "also", "repair", "limit", "guild", "restock", "stock", "report"},
 	options = function(self) return self:CreateSections() end,
 	pages = function(self) return self:CreatePages() end,
 	-- It stands where the game has its window, at the left. That fits both layouts, and it comes and goes, so it needs no room of its own.

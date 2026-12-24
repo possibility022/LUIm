@@ -250,7 +250,8 @@ local function CreateRow()
 	return row
 end
 
-local function DrawRow(index, entry, fontSize)
+local function DrawRow(index, entry, settings)
+	local fontSize = settings.fontSize
 	local row, height = rows[index] or CreateRow(), GetRowHeight(fontSize)
 	rows[index], row.entry = row, entry
 	row:SetHeight(height)
@@ -261,7 +262,7 @@ local function DrawRow(index, entry, fontSize)
 	for _, name in ipairs({"name", "count"}) do LUIm.SetFont(row[name], fontSize) end
 	LUIm.SetFont(row.where, fontSize - 1)
 	local item = described[entry.key]
-	Bags.PaintItem(row.look, item)
+	Bags.PaintItem(row.look, item, settings)
 	row.name:SetText(item.loaded and item.name or L["Item %d"]:format(item.id))
 	local r, g, b = 0.8, 0.8, 0.8
 	if item.quality then r, g, b = _G.C_Item.GetItemQualityColor(item.quality) end -- there is a fourth value, which is no opacity
@@ -322,7 +323,7 @@ local function DrawList(window, reading)
 	list.title:SetText(L["Elsewhere"])
 	list.status:SetText(found > MOST and L["%d of %d"]:format(MOST, found) or found > 0 and L["%d found"]:format(found) or "")
 	list.empty:SetText(reading and L["The names of the items are being read..."] or found == 0 and L["Nothing found."] or "")
-	for i = 1, shown do DrawRow(i, hits[i], settings.fontSize) end
+	for i = 1, shown do DrawRow(i, hits[i], settings) end
 	for i = shown + 1, #rows do rows[i]:Hide() end
 	list:SetHeight(2 * PAD + HEAD + max(1, min(shown, ROWS)) * row)
 	PlaceList(window.frame)

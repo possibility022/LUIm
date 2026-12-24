@@ -215,7 +215,7 @@ local function PlaceButton(window, item, column, top)
 	local settings = window.info.getSettings()
 	button:ClearAllPoints()
 	button:SetPoint("TOPLEFT", window.content, "TOPLEFT", window.edge + column * (settings.size + settings.space), -window.edge - top)
-	Bags.PaintButton(button, settings.size, settings.fontSize)
+	Bags.PaintButton(button, settings)
 	Bags.PaintMatch(button, Bags.Matches(item, window.search))
 	window.shown[button] = true
 	button:Show()
@@ -290,7 +290,7 @@ function Window:Keep(sections)
 	local settings = self.info.getSettings()
 	self.late = true
 	for button in pairs(self.shown) do
-		Bags.PaintButton(button, settings.size, settings.fontSize)
+		Bags.PaintButton(button, settings)
 		Bags.PaintMatch(button, Bags.Matches(Bags.GetItemOf(button), self.search))
 	end
 	for _, section in ipairs(sections) do
@@ -463,7 +463,7 @@ function Window:Hide()
 	self.frame:Hide()
 end
 
----@param info {name: string, title: string?, getSettings: function, close: function, change: function, search: function?, scroll: boolean?} @ name: global, starts with LUIm; getSettings: () returns the table with columns, size, space, fontSize, opacity, neon, folded, point, x, y and locked; close: the player wants it closed; change: () arrange it again; search: () `window.search` has changed, for a window that draws its content by itself; scroll: too many items are scrolled instead of longer rows, up to `height` of the settings
+---@param info {name: string, title: string?, getSettings: function, close: function, change: function, search: function?, scroll: boolean?} @ name: global, starts with LUIm; getSettings: () returns the table with columns, size, space, fontSize, opacity, neon, edges, itemLevel, paleJunk, folded, point, x, y and locked; close: the player wants it closed; change: () arrange it again; search: () `window.search` has changed, for a window that draws its content by itself; scroll: too many items are scrolled instead of longer rows, up to `height` of the settings
 ---@return LUImItemWindow
 function Bags.CreateWindow(info)
 	local frame = CreateFrame("Frame", info.name, UIParent)

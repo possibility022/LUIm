@@ -238,3 +238,43 @@ LUIm draws its own list, as BetterBags does. This is a workaround; **the owner a
 - The code of the game and of BetterBags was read, nothing was tried in the game.
 - **In the game**, both clients, at every stage: use, equip, split, move, sell and destroy items; in a fight too; full bags; a new bag; a vendor with
   many goods.
+
+## Settings, round 1 (2026-12-24)
+
+The first of the [three rounds](settings-rounds.md): what a player sees of the bags and the vendor and cannot change, compared with those of the old LUI. Every default is as it was. Checked offline and in the simulator
+only.
+
+**Bags**
+
+| Element | Can be changed | Missing | Done |
+|---|---|---|---|
+| Window | place, icons in a row, size, space, font size, background, neon line | the font; a scale | the font: next round, for all windows of items together. No scale: the sizes do it |
+| Colored edge of an item | now from which quality on, every item, or none | thickness | built; the thickness is on the page "General" |
+| Level of weapons and armor | now on or off, off by default (LUI had it on) | | built |
+| Junk | its group; now its pictures without color | | built |
+| Number of a stack, sign for a quest, star of a favorite | font size | place, color | left, inner details |
+| Titles of the groups | order, on or off, folded | without titles; groups of the player's own | without titles: next round. Own groups would be a feature of its own: a question for the owner |
+| Free places | one, all, none | | |
+| Things that are new | their group | a glow on the item | next round |
+| Buttons at the top, money, search | what the search looks through | leaving them out | next round, if wanted |
+| When the bags open | nothing | not at a mailbox or an auction house | left: the game opens them, and LUIm only follows |
+
+**Vendor**
+
+| Element | Can be changed | Missing | Done |
+|---|---|---|---|
+| Window | place, width or icons in a row, height, sizes, background, neon line, list or icons | | |
+| Goods | equipment for the class; now the colored edge and the level of equipment | recipes that are known already, paler | built; known recipes: next round, it takes a look into their tooltip |
+| Selling, repairing, restocking by itself | each on its own, with limits and lists | | |
+| The line in the chat | now on or off, as in LUI | | built. What was not possible, such as a repair above the limit, is always said |
+| Buttons for sold things, junk, repairs | nothing | leaving them out | left: they are only there when there is something to do |
+
+How it works:
+
+- `Bags.CreateItemRows(module, isOff)` in `modules/bags/options.lua` has the rows for edge and level, for every window with items. `Bags.PaintItem(look, item, settings)` gets the settings of its window.
+- The level stands where the number of a stack would be, so only at a single piece. It is the one the game gives for this very item. A level of 1 is left out: shirts and tabards.
+- With "None" things for quests have no edge either. Their group and the sign for a new quest stay.
+- The switch for the line in the chat is one of the settings that a text with a profile only brings along when the player trusts it: without the line nobody hears what was spent.
+
+To check in the game: the level on small icons and with three digits; of an item with an upgrade or an enchantment; bags with "Every item" beside things for quests; junk without color after it was
+moved; a vendor with the line in the chat turned off.

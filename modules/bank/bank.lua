@@ -46,6 +46,7 @@ local Bank = LUIm:NewModule("Bank", {
 	title = L["Bank"], desc = L["All tabs of the bank in one window, sorted into groups like the bags, with a search."],
 	defaults = {profile = {
 		columns = 12, size = 36, space = 5, height = 500, fontSize = 12, opacity = 0.8, neon = "top",
+		edges = "uncommon", itemLevel = false, paleJunk = false,
 		order = "usual", priceOf = "stack",
 		-- Nothing in a bank is new, and there are no keys.
 		groups = {favorite = false, new = false, quest = true, equipment = true, use = true, crafting = true},

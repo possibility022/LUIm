@@ -57,6 +57,10 @@ function Vendor:CreateSections()
 				{value = "top", text = L["Top"]}, {value = "bottom", text = L["Bottom"]}, {value = "both", text = L["Both"]}, {value = "none", text = L["None"]},
 			}}),
 		}},
+		{title = L["Items"], rows = Bags.CreateItemRows(self, IsGame)},
+		{title = L["By itself"], note = L["What LUIm does by itself is on the pages below this one."], rows = {
+			Switch(L["Say what was done"], "report", L["One line in the chat with what was sold, repaired and bought. What was not possible is always said."]),
+		}},
 		{title = L["Position"], hidden = IsGame, rows = {
 			Row("toggle", L["Lock position"], "locked", {desc = L["Unlocked, the window can be dragged by every empty place of it, outside of combat."]}),
 			Row("slider", L["Horizontal"], "x", {min = -2500, max = 2500, step = 1}),

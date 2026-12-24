@@ -420,6 +420,25 @@ for _, forever in ipairs({true, false}) do
 		storage:Tell()
 		local lines = client.Lines({id = TOOTH})
 		Check(select(2, lines:gsub(";", "")) == 9 and lines:find("^Extra12 | 12; Extra11 | 11") and lines:find("4 other characters | 10; Together | 78", 1, true), "many characters are cut short: " .. lines)
+		local rows = {}
+		for _, row in ipairs(Bags.FindRows(storage:CreateSections(), "Numbers in the tooltip")) do rows[row.name] = row end
+		for most, wanted in pairs({[1] = 3, [10] = 12, [11] = 13, [20] = 13}) do
+			rows["Lines for characters"].set(most)
+			lines = client.Lines({id = TOOTH})
+			Check(select(2, lines:gsub(";", "")) + 1 == wanted and lines:find("Together | 78", 1, true), most .. " characters have a line: " .. lines)
+		end
+		rows["All together"].set(false)
+		Check(not client.Lines({id = TOOTH}):find("Together"), "without the sum")
+		game.LUIm.db:SetProfile("Other")
+		Check(select(2, client.Lines({id = TOOTH}):gsub(";", "")) == 9, "another profile has its own")
+		game.LUIm.db:SetProfile("Default")
+		Check(select(2, client.Lines({id = TOOTH}):gsub(";", "")) == 11, "and back")
+		storage:SetEnabled(false)
+		rows["All together"].set(true)
+		Check(client.Lines({id = TOOTH}) == "", "turned off there are none")
+		storage:SetEnabled(true)
+		rows["Lines for characters"].set(8)
+		client.Wait() -- until it has read the bags again
 		for i = 1, 12 do storage:Forget("Extra" .. i .. " - Realm") end
 		Check(client.Lines({id = TOOTH}) == "" and storage:GetRecord("Extra1 - Realm") == nil, "forgotten, also in the numbers")
 

@@ -10,7 +10,6 @@ local Storage = LUIm:GetModule("Storage") ---@type LUImStorage
 
 local canaccesstable, ipairs, issecretvalue, max, pairs, sort, type = canaccesstable, ipairs, issecretvalue, math.max, pairs, table.sort, type
 
-local MOST = 8 -- characters with a line of their own
 local GRAY = 0.6
 
 -- The characters behind the lines of the last item. The game writes the tooltip under the mouse again and again.
@@ -86,10 +85,10 @@ local function AddNumbers(tooltip, data)
 		end
 	end
 	if settings.others then
-		local others = GetOthers(id)
+		local others, most = GetOthers(id), settings.most
 		local rest, more = 0, 0
 		for i, other in ipairs(others) do
-			if i <= MOST or #others == MOST + 1 then
+			if i <= most or #others == most + 1 then -- the last one alone takes no more room than a line for the rest
 				Add(tooltip, other.name, other.count, Storage:GetNameColor(other.owner))
 			else
 				rest, more = rest + other.count, more + 1
@@ -97,7 +96,7 @@ local function AddNumbers(tooltip, data)
 		end
 		if more > 0 then Add(tooltip, L["%d other characters"]:format(more), rest) end
 	end
-	if lines > 1 then Add(tooltip, L["Together"], sum, 1, 1, 1) end
+	if lines > 1 and settings.together then Add(tooltip, L["Together"], sum, 1, 1, 1) end
 end
 
 local hooked = false

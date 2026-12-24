@@ -99,3 +99,21 @@ are the other two of that drawing. The names are proposed.
 - Every class with stances or a pet; a vehicle; a raid; many auras on the target with Compact.
 - A small screen and another UI scale: does the page name what does not fit?
 - A change of the specialization, if Bartender4 has a profile for each one.
+
+## Settings, round 1 (2026-12-24)
+
+The first of the [three rounds](settings-rounds.md): what a player sees of the action bars and cannot change, compared with Bartender4 4.19.3 and the old LUI, which had no bars of its own. Every default is as it was. Checked offline and in the simulator
+only: nothing was changed.
+
+LUIm has no action bars. What it adds is the arrangement in the installer and the look through Masque, so most of it is changed in those addons.
+
+| Element | Can be changed | Missing | Done |
+|---|---|---|---|
+| Place, scale, rows, fading, number of buttons | in Bartender4; arrangements in the installer | | left to Bartender4: LUIm changes a copy of its profile, only when the player installs it (rule 3) |
+| Space between the buttons | 5 or as it is, in the installer; any other in Bartender4 | other values in the installer | left: the arrangements are measured for 5 |
+| Edge, picture and shadow of a button | what is cut off the picture, on the page "General", and the accent | thickness of the edge and shadow | a question for the owner already, see [icons.md](icons.md) |
+| Keys, names of macros, numbers on a button | in Bartender4 | the font of LUIm there | next round: look whether a copy of the profile can have it |
+| Which bar stands where in an arrangement | nothing | a choice for each place | next round, if somebody wants it; Bartender4 can do it afterwards |
+| Size of an arrangement | nothing | a slider | belongs to the round over the installer, with its check of what overlaps |
+
+Nothing was built: every setting that is worth its place is in Bartender4, or belongs to the installer, which has its own turn in this round.

@@ -731,6 +731,59 @@ for _, forever in ipairs({true, false}) do
 	end
 
 	-- ################################################################################################################
+	-- ##### The Look of an Item ######################################################################################
+	-- ################################################################################################################
+	do
+		local GetLook = Fixture.GetLook
+		local HELM, SWORD, BREAD, TOOTH, LETTER, RUBY = 2, 1, 4, 7, 8, 11
+		local game, client, bags = Start({forever = forever, combined = true, prepare = function(client)
+			client.bags[0].size = 8
+			for slot, item in ipairs({{id = HELM}, {id = SWORD}, {id = BREAD, count = 3}, {id = TOOTH}, {id = LETTER, quest = true}, {id = RUBY}, {id = BREAD}}) do client.bags[0][slot] = item end
+		end})
+		local env, ui, settings = game.env, game.ui, bags.db.profile
+		env.ToggleAllBags() ui.Update(0)
+		local function Look(slot) return GetLook(bags.GetButton(bags:GetPlace(0, slot))) end
+		local function Edges() local list = {} for slot = 1, 7 do list[slot] = Look(slot).edge and "x" or "-" end return table.concat(list) end
+		local function Numbers() local list = {} for slot = 1, 7 do list[slot] = tostring(Look(slot).number) end return table.concat(list, ",") end
+		local rows = {}
+		for _, row in ipairs(bags.CreateItemSection(bags).rows) do rows[row.name] = row end
+		Check(Edges() == "xx--xx-" and Numbers() == ",,3,,,," and not Look(4).gray, "as always: " .. Edges() .. " " .. Numbers())
+		Check(Look(1).edge == 0.2 and Look(8).edge == 0.2 and Look(8).number == "1", "a free place has its gray edge")
+		for value, edges in pairs({all = "xxxxxxx", rare = "-x--x--", none = "-------", nonsense = "xx--xx-", uncommon = "xx--xx-"}) do
+			rows["Colored edge"].set(value)
+			Check(Edges() == edges and Look(8).edge, "colored edge " .. value .. ": " .. Edges())
+		end
+		rows["Item level"].set(true)
+		Check(Numbers() == "20,50,3,,,,", "the level of what is worn, the number of what is stacked: " .. Numbers())
+		Check(Look(1).red == 0.2 and Look(2).red == 0.3 and Look(3).red == 1, "in the color of the quality")
+		client.bags[0][1], client.bags[0][3] = {id = BREAD, count = 5}, {id = HELM}
+		ui.Fire("BAG_UPDATE", 0) ui.Update(0)
+		Check(Look(1).number == "5" and Look(1).red == 1 and Look(3).number == "20" and Look(3).red == 0.2, "and it follows what is in the place")
+		ITEMS[HELM][6] = 1
+		client.bags[0][3] = {id = HELM, link = Link(HELM) .. "x"}
+		ui.Fire("BAG_UPDATE", 0) ui.Update(0)
+		Check(Look(3).number == "", "a level of 1 says nothing")
+		ITEMS[HELM][6] = 20
+		rows["Junk without color"].set(true)
+		Check(Look(4).gray and not Look(3).gray and not Look(8).gray, "only junk is without color")
+		client.bags[0][4].locked = true
+		ui.Fire("ITEM_LOCK_CHANGED", 0, 4)
+		client.bags[0][4].locked = false
+		ui.Fire("ITEM_LOCK_CHANGED", 0, 4)
+		Check(Look(4).gray, "also after it was moved")
+		rows["Junk without color"].set(false)
+		Check(not Look(4).gray, "and back")
+		-- Another profile, and the module off.
+		game.LUIm.db:SetProfile("Other") ui.Update(0)
+		Check(Look(2).number == "" and not bags.db.profile.itemLevel, "another profile has its own look")
+		game.LUIm.db:SetProfile("Default") ui.Update(0)
+		Check(Look(2).number == "50", "and back")
+		bags:SetEnabled(false)
+		rows["Item level"].set(false)
+		Check(settings.itemLevel == false and #ui.errors == 0, "turned off it can be set: " .. tostring(ui.errors[1]))
+	end
+
+	-- ################################################################################################################
 	-- ##### Settings #################################################################################################
 	-- ################################################################################################################
 	do

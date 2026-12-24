@@ -162,8 +162,9 @@ local function PaintCell(cell, list)
 	local quality = good.quality
 	if quality then r, g, b = _G.C_Item.GetItemQualityColor(quality) end
 	-- A currency has no link of an item, and is no empty place either.
-	local item = {link = good.link or "", icon = good.icon, count = good.count, quality = quality, quest = good.quest, rank = good.rank}
-	Bags.PaintItem(cell.look, item)
+	local item = {link = good.link or "", icon = good.icon, count = good.count, quality = quality, quest = good.quest, rank = good.rank,
+		class = good.class, level = good.level}
+	Bags.PaintItem(cell.look, item, Vendor.db.profile)
 	cell.look.icon:SetDesaturated(good.left == 0 or good.gone == true)
 	-- As in the window of the game: red is what the player cannot use.
 	if good.usable and good.purchasable then cell.look.icon:SetVertexColor(1, 1, 1) else cell.look.icon:SetVertexColor(1, 0.3, 0.3) end

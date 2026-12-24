@@ -40,3 +40,21 @@ There are two addons:
 
 oUF, which draws the unit frames, can draw nameplates too. In both clients the game keeps some nameplates away from addons ("forbidden" ones),
 and their size cannot always be changed. It would be a large module.
+
+## Settings, round 1 (2026-12-24)
+
+The first of the [three rounds](settings-rounds.md): what a player sees of the nameplates and cannot change, compared with KuiNameplates (Forever) 0.11.1. Every default is as it was. Checked offline and in the simulator
+only: nothing was changed.
+
+LUIm has no nameplates. The installer writes the owner's settings into KuiNameplates (Forever), on a click.
+
+| Element | Can be changed | Missing | Done |
+|---|---|---|---|
+| Everything on a plate: names, bars, casts, auras, combo points, colors | in KuiNameplates, with `/kui` | | left to the addon |
+| The settings LUIm writes | nothing: all of them or none | a choice, such as only font and sizes | belongs to the round over the installer |
+| Colors, font | fixed values of the owner | the colors of LUIm for classes and casts | next round: the addon has settings for casts and threat, but takes the classes from the game |
+| Edge, shadow, neon line | nothing | | cannot be done: the addon has no settings for it, and LUIm does not reach into its frames |
+
+Looked up in 0.11.1: it still knows each of the 96 settings that LUIm writes. The only ones LUIm leaves alone are the distance, the button at the minimap and a mark that it keeps for itself.
+
+Nothing was built.

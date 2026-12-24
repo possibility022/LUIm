@@ -29,7 +29,9 @@ local huge, pairs, sort, tonumber, type = math.huge, pairs, table.sort, tonumber
 local Storage = LUIm:NewModule("Storage", { -- first it was called "What Is Where"
 	title = L["All Items"],
 	desc = L["What all your characters have, in the tooltips, in the window of the bags and in its search."],
-	defaults = {profile = {remember = true, own = true, others = true}},
+	-- most: so many characters have a line of their own in the tooltip; together: the last line.
+	defaults = {profile = {remember = true, own = true, others = true, most = 8, together = true}},
+	sharing = {most = LUIm.Sharing.Range(1, 40)},
 	options = function(self) return self:CreateSections() end,
 })
 

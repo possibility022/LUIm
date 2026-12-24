@@ -27,6 +27,7 @@ function Bank:CreateSections()
 		CreateChoice(self),
 		{hidden = function() return self:IsAlone() end, rows = {{kind = "text", text = L["The window of the game stays open beside this one. It decides which bank is shown and where a right click in the bags puts an item, and has the tabs to buy, the money and the button that deposits everything."]}}},
 		look,
+		Bags.CreateItemSection(self),
 		Bags.CreateOrderSection(self, L["Only how the items are shown. They stay in their places in the bank."]),
 		Bags.CreatePositionSection(self),
 	}

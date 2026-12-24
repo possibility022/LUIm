@@ -231,4 +231,25 @@ local function CheckWindow(Check, game, window, settings, handles)
 	window:Place()
 end
 
-return {ITEMS = ITEMS, Link = Link, GetId = GetId, Client = Client, CheckWindow = CheckWindow}
+--- What Bags.PaintItem has drawn on a button: {number, red, edge, gray}. The colors of the qualities differ in their red only; `edge` is nil without one.
+local function GetLook(button)
+	local look = {}
+	for _, region in ipairs({button:GetRegions()}) do
+		if region.kind == "FontString" and region.layer == "OVERLAY" and not look.number then
+			look.number, look.red = tostring(region:GetText() or ""), region.textColor[1]
+		elseif region.layer == "BORDER" and region.subLevel == 1 then
+			look.edge = region:IsShown() and region.color[1] or nil
+		elseif region.kind == "Texture" and region.layer == "ARTWORK" then
+			look.gray = region.gray
+		end
+	end
+	return look
+end
+
+--- The rows of the section with a title.
+local function FindRows(sections, title)
+	for _, section in ipairs(sections) do if section.title == title then return section.rows end end
+	error("there is no section " .. title, 2)
+end
+
+return {GetLook = GetLook, FindRows = FindRows, ITEMS = ITEMS, Link = Link, GetId = GetId, Client = Client, CheckWindow = CheckWindow}

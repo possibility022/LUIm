@@ -26,7 +26,16 @@ local Bags = LUIm:GetModule("Bags") ---@type LUImBags
 local CreateFrame, ipairs, issecretvalue = CreateFrame, ipairs, issecretvalue
 
 local TEMPLATE = "ContainerFrameItemButtonTemplate"
-local UNCOMMON = 2 -- from this quality on the edge is colored
+local POOR, UNCOMMON, RARE = 0, 2, 3
+local EDGES = {all = POOR, uncommon = UNCOMMON, rare = RARE} -- from which quality on the edge is colored
+local NO_LEVEL = 1 -- shirts and tabards have this one
+
+-- What is worn or wielded, and has a level that matters.
+local GEAR = {}
+for _, name in ipairs({"Weapon", "Armor"}) do
+	local class = (_G.Enum.ItemClass or {})[name]
+	if class then GEAR[class] = true end
+end
 
 -- ####################################################################################################################
 -- ##### Look #########################################################################################################
@@ -42,6 +51,7 @@ local UNCOMMON = 2 -- from this quality on the edge is colored
 ---@field star Texture? @ made for the first favorite
 ---@field starBack Texture?
 ---@field button Button
+---@field pale boolean? @ without color, as long as it shows this item
 ---@field size number?
 ---@field fontSize number?
 
@@ -106,27 +116,44 @@ local function PaintStar(look, shown)
 	if shown then look.star:SetVertexColor(LUIm:GetAccent()) end
 end
 
-local function GetEdgeColor(item)
+local function GetEdgeColor(item, settings)
+	if settings.edges == "none" then return end
 	if item.quest then return LUIm:GetColor("Warning") end
 	local quality = item.quality
-	if quality and quality >= UNCOMMON then return _G.C_Item.GetItemQualityColor(quality) end
+	if quality and quality >= (EDGES[settings.edges] or UNCOMMON) then return _G.C_Item.GetItemQualityColor(quality) end
+end
+
+-- The number at the lower right: how many there are, or the level of a single piece of equipment.
+local function PaintCount(look, item, filled, settings)
+	local count = filled and (item.count or 1) or item.free or 1
+	local level = settings.itemLevel and filled and count == 1 and GEAR[item.class] and item.level
+	if level and level > NO_LEVEL then
+		local r, g, b = 1, 1, 1
+		if item.quality then r, g, b = _G.C_Item.GetItemQualityColor(item.quality) end -- there is a fourth value, which is no opacity
+		look.count:SetText(level)
+		look.count:SetTextColor(r, g, b)
+	else
+		look.count:SetText((count > 1 or not filled and item.free) and count or "")
+		look.count:SetTextColor(1, 1, 1)
+	end
 end
 
 --- Show an item, or an empty place.
 ---@param look LUImItemLook
 ---@param item LUImItem
-function Bags.PaintItem(look, item)
+---@param settings table @ of the window: edges, itemLevel, paleJunk
+function Bags.PaintItem(look, item, settings)
 	local filled = item.link ~= nil
+	look.pale = settings.paleJunk and filled and item.quality == POOR or false
 	look.icon:SetTexture(filled and item.icon or nil)
-	look.icon:SetDesaturated(item.locked == true)
+	look.icon:SetDesaturated(item.locked == true or look.pale)
 	local r, g, b
-	if filled then r, g, b = GetEdgeColor(item) end
+	if filled then r, g, b = GetEdgeColor(item, settings) end
 	-- An empty place has a gray edge, so that it can be seen.
 	if not filled then r, g, b = 0.2, 0.2, 0.2 end
 	look.edge:SetShown(r ~= nil)
 	if r then look.edge:SetVertexColor(r, g, b) end
-	local count = filled and (item.count or 1) or item.free or 1
-	look.count:SetText((count > 1 or not filled and item.free) and count or "")
+	PaintCount(look, item, filled, settings)
 	look.mark:SetText(item.startsQuest and "!" or "")
 	if item.startsQuest then look.mark:SetTextColor(LUIm:GetColor("Warning")) end
 	look.rank:SetShown(item.rank ~= nil)
@@ -242,13 +269,12 @@ end
 
 --- Show a place at its button.
 ---@param button Button
----@param size number
----@param fontSize number
-function Bags.PaintButton(button, size, fontSize)
-	local item, look = owners[button], GetLook(button)
+---@param settings table @ of the window
+function Bags.PaintButton(button, settings)
+	local item, look, size = owners[button], GetLook(button), settings.size
 	button:SetSize(size, size)
-	Bags.SizeItemLook(look, size, fontSize)
-	Bags.PaintItem(look, item)
+	Bags.SizeItemLook(look, size, settings.fontSize)
+	Bags.PaintItem(look, item, settings)
 	PaintCooldown(button, item)
 end
 
@@ -271,5 +297,5 @@ function Bags:UpdateLock(bag, slot)
 	if not look or not item.link then return end
 	local info = _G.C_Container.GetContainerItemInfo(bag, slot)
 	item.locked = info and info.isLocked or false
-	look.icon:SetDesaturated(item.locked)
+	look.icon:SetDesaturated(item.locked or look.pale)
 end
