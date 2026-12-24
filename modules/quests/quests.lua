@@ -18,7 +18,8 @@
 local LUIm = select(2, ...)
 local L = LUIm.L
 
-local C_Timer, CreateFrame, floor, InCombatLockdown, ipairs, KeepOnScreen = C_Timer, CreateFrame, math.floor, InCombatLockdown, ipairs, LUIm.KeepOnScreen
+local C_Timer, CreateFrame, floor, InCombatLockdown, ipairs, issecretvalue, KeepOnScreen, type =
+	C_Timer, CreateFrame, math.floor, InCombatLockdown, ipairs, issecretvalue, LUIm.KeepOnScreen, type
 
 local STRIP_GAP = 6 -- between the list and the strip with the items
 
@@ -28,6 +29,7 @@ local Sharing = LUIm.Sharing
 ---@field frame Frame @ the place of the list, as high as it can become
 ---@field list Frame @ what is seen of it
 ---@field fighting boolean
+---@field boss boolean @ a boss is being fought
 ---@field showsGame boolean? @ the list of the game is shown, not the one of LUIm
 ---@field gamePainted boolean @ it has the fonts and colors of LUIm
 ---@field needed number? @ how high the list would be if all of it was seen; nil while it is not there
@@ -36,10 +38,10 @@ local Quests = LUIm:NewModule("Quests", {
 	defaults = {profile = {
 		-- To the left of the columns of action bars, about in line with the frames of the bosses when those moved aside.
 		point = "TOPRIGHT", x = -221, y = -406, width = 250, height = 360, unlocked = false,
-		direction = "auto", tabs = true, scrolling = true, opacity = 0.3, fontSize = 13, levels = true,
+		direction = "auto", tabs = true, scrolling = true, opacity = 0.3, neon = "none", fontSize = 13, levels = true, hideDone = false, fights = "show",
 		items = true, itemSize = 28, spoken = true,
 	}},
-	sharing = {direction = Sharing.OneOf("auto", "down", "up"), width = Sharing.Range(120, 1000), height = Sharing.Range(60, 3000), itemSize = Sharing.Range(10, 100)},
+	sharing = {direction = Sharing.OneOf("auto", "down", "up"), fights = Sharing.OneOf("show", "boss", "hide"), width = Sharing.Range(120, 1000), height = Sharing.Range(60, 3000), itemSize = Sharing.Range(10, 100)},
 	options = function(self) return self:CreateSections() end,
 	-- Above the bar of the target's casts, and tied to its lower edge like the minimap there.
 	layouts = {compact = {point = "BOTTOMRIGHT", x = -221, y = 446, height = 230, direction = "up"}},
@@ -176,9 +178,17 @@ function Quests:OnMoney()
 	if self.needsMoney then self:Refresh() end
 end
 
-function Quests:OnQuest()
+function Quests:OnQuest(event)
+	if event == "PLAYER_ENTERING_WORLD" then self:OnBoss(event) end
 	self:ForgetQuests()
 	self:Refresh()
+end
+
+--- Whether the player does not want to see the list in the fight of now. The buttons of the items stay: they cannot be hidden in fights, and are of use there.
+---@return boolean
+function Quests:IsQuiet()
+	local fights = self.db.profile.fights
+	return fights == "hide" and self.fighting or fights == "boss" and self.boss
 end
 
 -- The first of the two events comes shortly before the lockdown.
@@ -186,6 +196,18 @@ function Quests:OnFight(event)
 	self.fighting = event == "PLAYER_REGEN_DISABLED"
 	self:HideCover()
 	self:UpdateMover(event)
+	if self.db.profile.fights ~= "show" then self:Refresh() end
+end
+
+-- Whoever leaves the place during the fight does not hear of its end.
+function Quests:OnBoss(event)
+	if event == "ENCOUNTER_START" or event == "ENCOUNTER_END" then
+		self.boss = event == "ENCOUNTER_START"
+	else
+		local fighting = type(_G.IsEncounterInProgress) == "function" and _G.IsEncounterInProgress()
+		self.boss = not issecretvalue(fighting) and fighting == true
+	end
+	if self.db.profile.fights == "boss" then self:Refresh() end
 end
 
 local function Create(self)
@@ -201,12 +223,14 @@ function Quests:OnEnable()
 	if not self.frame then Create(self) end
 	self.frame:Show()
 	self.fighting = InCombatLockdown()
+	self:OnBoss()
 	local utils = _G.C_EventUtils
 	local function Register(event, handler)
 		if not utils or utils.IsEventValid(event) then self:RegisterEvent(event, handler) end
 	end
 	for _, event in ipairs(EVENTS) do Register(event, event == "PLAYER_MONEY" and "OnMoney" or "Refresh") end
 	for _, event in ipairs(QUEST_EVENTS) do Register(event, "OnQuest") end
+	for _, event in ipairs({"ENCOUNTER_START", "ENCOUNTER_END"}) do Register(event, "OnBoss") end
 	Register("TRACKED_ACHIEVEMENT_UPDATE", "OnAchievementTimer")
 	Register("BAG_UPDATE_COOLDOWN", "PaintItems")
 	for _, event in ipairs({"UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED"}) do self:RegisterEvent(event, "Update") end

@@ -450,6 +450,7 @@ function Quests:CreateList(holder)
 	list:Hide()
 	list.panel = LUIm:CreatePanel(list)
 	list.panel:SetAllPoints(list)
+	list.neon = LUIm:CreateNeonSides(list)
 	list:SetScript("OnMouseWheel", OnWheel)
 	view = CreateFrame("ScrollFrame", nil, list)
 	content = CreateFrame("Frame", nil, view)
@@ -508,15 +509,18 @@ function Quests:Draw()
 	local count = ReadSections()
 	local shown = count > 0 and not self.showsGame
 	self.shown, self.needed = shown, nil
-	list:SetShown(shown)
+	local seen = shown and not self:IsQuiet()
+	list:SetShown(seen)
 	self:UpdateItems()
-	if not shown then return end
+	if not seen then return end
 	local settings, up = self.db.profile, self:GrowsUp()
 	local side = up and "BOTTOM" or "TOP"
 	list:ClearAllPoints()
 	list:SetPoint(side .. "LEFT", self.frame, side .. "LEFT", 0, 0)
 	list:SetWidth(settings.width)
 	list.panel:SetOpacity(settings.opacity)
+	list.neon:Show(settings.neon)
+	list.neon:SetColor(LUIm:GetAccent())
 	content:SetWidth(settings.width)
 	local head = DrawTabs(count, up)
 	contentHeight = DrawEntries(settings.width, count)

@@ -532,6 +532,42 @@ Check(#ui.frames == before, "frames are used again")
 server.Finish()
 server.talking = nil
 
+-- ##### Look #########################################################################################################
+do
+	server.Talk({text = "Look at this.", options = TALK.options})
+	local function Spacing()
+		for _, one in ipairs(ui.frames) do
+			for _, region in ipairs(one.regions) do if region.kind == "FontString" and region:IsVisible() and region.text == "Look at this." then return region.spacing end end
+		end
+	end
+	local size = settings.fontSize
+	Check(Spacing() == math.floor(size * 0.3), "the space between the lines is as it was: " .. tostring(Spacing()))
+	settings.lineSpace = 0
+	Dialogs:Update()
+	Check(Spacing() == 0, "none")
+	settings.lineSpace = 1
+	Dialogs:Update()
+	Check(Spacing() == size, "a whole line")
+	settings.lineSpace = 0.3
+	local left, top, below = window.name:GetLeft(), window.name:GetTop(), window.place:GetBottom()
+	Check(window.portrait:IsShown() and math.abs(left - window.portrait:GetRight() - 12) < 0.01, "the name is beside the portrait")
+	settings.portrait = false
+	Dialogs:Update()
+	Check(not window.portrait:IsShown() and window.name:GetLeft() == window.portrait:GetLeft(), "without the portrait the name begins at the side")
+	Check(window.name:GetTop() == top and window.place:GetBottom() == below, "at the same height")
+	settings.portrait = true
+	Dialogs:Update()
+	Check(window.portrait:IsShown() and window.name:GetLeft() == left, "and with it again")
+	settings.neon = "both"
+	Dialogs:Update()
+	Check(window.neon.lines.top:IsShown() and window.neon.lines.bottom:IsShown(), "both lines")
+	settings.neon = "top"
+	Dialogs:Update()
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+	server.Finish()
+	server.talking = nil
+end
+
 -- ##### Little room ##################################################################################################
 -- The lowest screens the client has are 768 units high, less with a scale of the interface above 1; the window may be scaled too.
 local MANY = {{1}, {2}, {4}, {6}, {1}, {2}}

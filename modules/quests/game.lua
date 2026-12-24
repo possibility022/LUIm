@@ -165,7 +165,7 @@ local function PaintFonts(fresh)
 		local font = _G[name]
 		if font then
 			if fresh or not fonts[name] then fonts[name] = font:GetFontObject() end
-			LUIm.SetFont(font, Quests.db.profile.fontSize + more)
+			LUIm.SetFont(font, Quests.db.profile.fontSize + more, "", LUIm.GetFontName()) -- it belongs to the game
 		end
 	end
 	local manager = _G.ObjectiveTrackerManager

@@ -594,6 +594,78 @@ for _, forever in ipairs({false, true}) do
 	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
 end
 
+-- ##### In fights, and what is done ###################################################################################
+do
+	local game = Login({quests = CreateQuests(), watched = {11, 12, 13}})
+	local module, settings, list = game.module, game.settings, game.module.list
+	local function EndFight()
+		game.ui.combat = false
+		game.Tell("PLAYER_REGEN_ENABLED")
+	end
+	local function StartFight()
+		game.Fight()
+		game.ui.Update(0.01)
+	end
+	local items = game.Items()
+	Check(items == "item:501" and list:IsShown() and not list.neon.lines.top:IsShown(), "the list, without lines: " .. items)
+	StartFight()
+	Check(list:IsShown(), "it stays in fights by default")
+	EndFight()
+
+	settings.fights = "hide"
+	module:Update()
+	Check(list:IsShown(), "outside of a fight it is there")
+	StartFight()
+	Check(not list:IsShown() and game.Items() == items, "hidden in a fight, but not the items")
+	game.Tell()
+	Check(not list:IsShown(), "also when something about a quest changes")
+	EndFight()
+	Check(list:IsShown() and game.Items() == items, "and back after it")
+
+	settings.fights = "boss"
+	module:Update()
+	StartFight()
+	Check(list:IsShown(), "a usual fight is no boss")
+	game.Tell("ENCOUNTER_START", 1, "Boss", 1, 5)
+	Check(not list:IsShown(), "a boss is")
+	game.Tell("ENCOUNTER_END", 1, "Boss", 1, 5, 1)
+	Check(list:IsShown(), "until it is over")
+	EndFight()
+	game.env.IsEncounterInProgress = function() return true end
+	game.Tell("PLAYER_ENTERING_WORLD")
+	Check(not list:IsShown(), "after a reload in the middle of it")
+	game.env.IsEncounterInProgress = function() return game.SECRET end
+	game.Tell("PLAYER_ENTERING_WORLD")
+	Check(list:IsShown(), "what is secret hides nothing")
+	game.env.IsEncounterInProgress = nil
+	game.Tell("ENCOUNTER_START", 1, "Boss", 1, 5)
+	game.Tell("PLAYER_ENTERING_WORLD")
+	Check(list:IsShown(), "nor does a boss that was left behind")
+	game.Tell("ENCOUNTER_START", 1, "Boss", 1, 5)
+	game.LUIm.db:SetProfile("Other")
+	game.ui.Update(0.01)
+	Check(list:IsShown(), "another profile shows it")
+	game.LUIm.db:SetProfile("Default")
+	game.ui.Update(0.01)
+	Check(not list:IsShown(), "this one does not")
+	module:SetEnabled(false)
+	game.Tell("ENCOUNTER_END", 1, "Boss", 1, 5, 1)
+	module:SetEnabled(true)
+	game.ui.Update(0.01)
+	Check(list:IsShown(), "turned off it missed the end, and does not wait for it")
+	settings = module.db.profile
+	settings.fights = "show"
+
+	settings.hideDone = true
+	module:Update()
+	Check(not game.Texts():find("Pelts", 1, true) and game.Texts():find("Wolf slain", 1, true) and game.Texts():find("Ready for turn-in", 1, true), "finished objectives are gone, a finished quest is not: " .. game.Texts())
+	settings.hideDone = false
+	settings.neon = "both"
+	module:Update()
+	Check(game.Texts():find("Pelts", 1, true) and list.neon.lines.top:IsShown() and list.neon.lines.bottom:IsShown(), "and there again, with lines")
+	Check(#game.ui.errors == 0, "no errors: " .. tostring(game.ui.errors[1]))
+end
+
 -- ##### Spoken #######################################################################################################
 local game = Login({forever = true, quests = CreateQuests(), watched = {11, 12}, spoken = {[11] = true}})
 local function Play(id) return game.Row(id).block.play end

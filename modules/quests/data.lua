@@ -113,7 +113,7 @@ local function AddObjectives(entry, index, inOrder)
 	for i = 1, _G.GetNumQuestLeaderBoards(index) or 0 do
 		local text, kind, done = _G.GetQuestLogLeaderBoard(i, index, true)
 		-- One after the other: what is done is of no use any more.
-		if not (done and inOrder) then
+		if not (done and (inOrder or Quests.db.profile.hideDone)) then
 			AddLine(entry, text, nil, done, not done and kind == "progressbar" and _G.GetQuestProgressBarPercent and _G.GetQuestProgressBarPercent(entry.id) or nil)
 		end
 	end

@@ -37,14 +37,14 @@ function Dialogs:CreateSections()
 			{kind = "text", text = L["Hold Shift while you talk to somebody to get the window of the game."]},
 			Row("slider", L["Font size"], "fontSize", {min = 10, max = 24, step = 1}),
 			Row("slider", L["Size of the titles"], "titleSize", {min = 12, max = 36, step = 1}),
+			Row("slider", L["Space between lines"], "lineSpace", {min = 0, max = 1, step = 0.05, percent = true, desc = L["In parts of the font size."]}),
 			Row("slider", L["Width"], "width", {min = 360, max = 800, step = 10}),
 			Row("slider", L["Height"], "height", {min = 300, max = 900, step = 10, desc = L["The window is that high on every page, so that the buttons stay at the same place."]}),
 			Row("toggle", L["Higher for long quests"], "grow", {desc = L["As far as the screen allows, so that there is less to scroll. The rewards are seen without scrolling either way."]}),
 			Row("slider", L["Scale"], "scale", {min = 0.5, max = 2, step = 0.05, percent = true}),
 			Row("slider", L["Background"], "opacity", {min = 0, max = 1, step = 0.05, percent = true}),
-			Row("dropdown", L["Neon line"], "neon", {items = {
-				{value = "top", text = L["Top"]}, {value = "bottom", text = L["Bottom"]}, {value = "both", text = L["Both"]}, {value = "none", text = L["None"]},
-			}}),
+			Row("dropdown", L["Neon line"], "neon", {items = LUIm.GetNeonItems()}),
+			Row("toggle", L["Portrait"], "portrait", {desc = L["The picture of the character beside the name."]}),
 		}},
 		{title = L["Use"], rows = {
 			Row("toggle", L["Keys"], "keys", {desc = L["1 to 9 choose an answer or a reward, Space does what the button at the right does. Not in a fight. Escape always closes."]}),

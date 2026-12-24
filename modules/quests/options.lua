@@ -48,9 +48,13 @@ function Quests:CreateSections()
 			Row("toggle", L["Scrolling"], "scrolling", {desc = L["What does not fit into the greatest height is reached with the mouse wheel. Without it the list becomes as long as it has to be."]}),
 			Row("slider", L["Greatest height"], "height", {min = 80, max = 1200, step = 1, disabled = function() return not Quests.db.profile.scrolling end}),
 			{kind = "text", text = DescribeScrolling},
+			Row("dropdown", L["In fights"], "fights", {desc = L["The buttons of the items stay, and so does the list of the game while it is shown instead."],
+				items = {{value = "show", text = L["Always there"]}, {value = "boss", text = L["Hidden against bosses"]}, {value = "hide", text = L["Hidden in every fight"]}}}),
 			Row("toggle", L["Levels of the quests"], "levels", {}),
+			Row("toggle", L["Hide what is done"], "hideDone", {desc = L["Objectives of a quest that are finished, while others are still open."]}),
 			Row("slider", L["Font size"], "fontSize", {min = 8, max = 24, step = 1}),
 			Row("slider", L["Background"], "opacity", {min = 0, max = 1, step = 0.05, percent = true}),
+			Row("dropdown", L["Neon line"], "neon", {items = LUIm.GetNeonItems()}),
 		}},
 		{title = L["Items and sound"], rows = {
 			Row("toggle", L["Buttons for items"], "items", {

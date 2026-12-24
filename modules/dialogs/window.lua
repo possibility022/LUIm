@@ -289,7 +289,7 @@ local function DrawArea(area, parts, width, settings, title, more, small)
 		local region = Take(area.texts, used.texts, CreatePageText, area.frame)
 		region:SetWidth(min(width, floor(size * LINE)))
 		LUIm.SetFont(region, fontSize)
-		region:SetSpacing(floor(fontSize * 0.3))
+		region:SetSpacing(floor(fontSize * settings.lineSpace))
 		region:SetText(text)
 		region:SetTextColor(r, g, b)
 		Place(region, GetTextHeight(region, fontSize), gap)
@@ -526,30 +526,23 @@ end
 
 local function CreateWindow()
 	local frame = CreateFrame("Frame", "LUImDialogs", UIParent)
-	local window = {frame = frame, lines = {}, height = Dialogs.db.profile.height}
+	local window = {frame = frame, height = Dialogs.db.profile.height}
 	frame:Hide()
 	frame:SetFrameStrata("MEDIUM") -- as the windows of the game
 	frame:SetToplevel(true)
 	MakeMovable(window, frame)
 	window.panel = LUIm:CreatePanel(frame)
 	window.panel:SetAllPoints(frame)
-	for _, side in ipairs({"top", "bottom"}) do
-		local line = LUIm:CreateNeonLine(frame)
-		line:SetPoint(side:upper() .. "LEFT", frame, side:upper() .. "LEFT", 0, 0)
-		line:SetPoint(side:upper() .. "RIGHT", frame, side:upper() .. "RIGHT", 0, 0)
-		window.lines[side] = line
-	end
+	window.neon = LUIm:CreateNeonSides(frame)
 	window.portrait = frame:CreateTexture(nil, "ARTWORK")
 	window.portrait:SetSize(PORTRAIT, PORTRAIT)
 	window.portrait:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -PAD + 4)
 	window.close = CreateClose(frame)
 	window.name = frame:CreateFontString(nil, "ARTWORK")
-	window.name:SetPoint("TOPLEFT", window.portrait, "TOPRIGHT", 12, -2)
 	window.name:SetJustifyH("LEFT")
 	window.name:SetWordWrap(false)
 	window.name:SetTextColor(1, 1, 1)
 	window.place = frame:CreateFontString(nil, "ARTWORK")
-	window.place:SetPoint("BOTTOMLEFT", window.portrait, "BOTTOMRIGHT", 12, 2)
 	window.place:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -PAD, -PAD + 6 - PORTRAIT)
 	window.place:SetJustifyH("LEFT")
 	window.place:SetWordWrap(false)
@@ -581,10 +574,12 @@ function Dialogs:PaintWindow()
 	window.frame:SetWidth(settings.width) -- DrawPage sets the height
 	PlaceWindow(window)
 	window.panel:SetOpacity(settings.opacity)
-	for side, line in pairs(window.lines) do
-		line:SetShown(settings.neon == side or settings.neon == "both")
-		line:SetColor(LUIm:GetAccent())
-	end
+	window.neon:Show(settings.neon)
+	window.neon:SetColor(LUIm:GetAccent())
+	window.portrait:SetShown(settings.portrait)
+	local left = PAD + (settings.portrait and PORTRAIT + 12 or 0)
+	window.name:SetPoint("TOPLEFT", window.frame, "TOPLEFT", left, -PAD + 2)
+	window.place:SetPoint("BOTTOMLEFT", window.frame, "TOPLEFT", left, -PAD + 6 - PORTRAIT)
 	LUIm.SetFont(window.name, settings.fontSize + 2)
 	LUIm.SetFont(window.place, settings.fontSize - 2)
 	local each = floor((settings.width - 2 * PAD - GAP) / 2)
