@@ -498,6 +498,7 @@ local function Arrange()
 	ArrangeBar(self)
 	ArrangeMenu(self)
 	self:Paint()
+	self:UpdateNotices()
 end
 
 --- Arrange everything anew, now or at the end of a fight.

@@ -810,6 +810,185 @@ do
 	Check(not Switch(dock, "threat"), "no switch for an addon without the function")
 end
 
+-- ##### Notices of the game ##########################################################################################
+-- A notice belongs to the screen and hangs from a button of the menu. Its functions keep what they are told in the frame, so LUIm may not call them.
+local function AddNotices(game)
+	local env, active = game.env, {}
+	local inside = false -- a function of the game runs
+	local tip = env.CreateFrame("Frame", nil, env.UIParent)
+	tip:SetSize(226, 60)
+	tip.Arrow = env.CreateFrame("Frame", nil, tip)
+	tip.AnchorAndRotate = function(self, alignment)
+		assert(inside, "AnchorAndRotate writes into the frame, only the game may call it")
+		alignment = alignment or "BOTTOM"
+		if self.applied == alignment then return end
+		self:ClearAllPoints()
+		self:SetPoint(alignment, self.relativeRegion, "TOP", 0, 20)
+		self.applied = alignment
+	end
+	tip:Hide()
+	env.HelpTip = {framePool = {EnumerateActive = function() return pairs(active) end}}
+	env.HelpTip.Show = function(_, parent, info, region)
+		inside = true
+		tip:SetParent(parent)
+		tip.info, tip.relativeRegion, tip.applied = info, region, nil
+		active[tip] = true
+		tip:AnchorAndRotate()
+		tip:Show()
+		inside = false
+	end
+	function game.CloseTip() tip.info, active[tip] = nil, nil tip:ClearAllPoints() tip:Hide() end
+	function game.UpdateTip(alignment) inside = true tip:AnchorAndRotate(alignment) inside = false end
+	return tip
+end
+for _, forever in ipairs({false, true}) do
+	local game = Load({forever = forever})
+	Client(game, {forever = forever})
+	local env, ui, tip = game.env, game.ui, AddNotices(game)
+	game.Login()
+	env.MainMenuBarBackpackButton:SetPoint("BOTTOM", env.UIParent, "BOTTOM", 0, 0)
+	env.CharacterMicroButton:SetPoint("BOTTOM", env.UIParent, "BOTTOM", 0, 0)
+	-- It can be there before the menu of the game is hidden.
+	env.HelpTip:Show(env.UIParent, {text = "Talents"}, env.PlayerSpellsMicroButton)
+	ui.Update(0)
+	local dock = game.LUIm:GetModule("Dock")
+	local cell = dock.menuCells[forever and "TalentMicroButton" or "PlayerSpellsMicroButton"]
+	local function At(what, why)
+		local _, region = tip:GetPoint(1)
+		Check(region == what, why .. ": " .. tostring(region and region:GetName()))
+	end
+	Check(env.PlayerSpellsMicroButton:IsVisible() == forever, "in Forever that button is not in the menu, but it has no place either")
+	At(cell, "a notice about talents is at the icon of the dock")
+	Check(tip:GetTop() < cell:GetBottom() and tip:GetBottom() > 0 and tip:GetLeft() >= 0, "below it, as the dock is at the top")
+	local arrow
+	for _, frame in ipairs(ui.frames) do
+		for _, region in ipairs(frame.parent == tip and frame.regions or {}) do if region:GetTexture() == "Interface\\TalentFrame\\TalentFrame-Parts" then arrow = region end end
+	end
+	local middle = (cell:GetLeft() + cell:GetRight()) / 2
+	Check(arrow:IsVisible() and Near((arrow:GetLeft() + arrow:GetRight()) / 2, middle) and arrow:GetTop() <= cell:GetBottom() and tip.Arrow:GetAlpha() == 0, "with an arrow of LUIm that points at it")
+	game.UpdateTip("BOTTOMRIGHT")
+	At(cell, "it stays there when the game places it anew")
+	game.CloseTip()
+
+	env.HelpTip:Show(env.UIParent, {text = "Bank"}, env.MainMenuBarBackpackButton)
+	At(env.MainMenuBarBackpackButton, "a notice at something that can be seen is left alone")
+	Check(tip.Arrow:GetAlpha() == 1 and not arrow:IsShown(), "with its own arrow")
+	game.CloseTip()
+
+	env.HelpTip:Show(env.UIParent, {text = "Guild"}, env.GuildMicroButton)
+	At(dock.menuCells.GuildMicroButton, "the other notices of the menu too")
+	Check(tip:GetLeft() >= 0 and tip:GetRight() <= env.UIParent:GetWidth(), "on the screen")
+	dock.db.profile.x, dock.db.profile.y = -5000, -5000
+	dock:Update()
+	ui.Update(0)
+	game.CloseTip()
+	env.HelpTip:Show(env.UIParent, {text = "Guild"}, env.CharacterMicroButton)
+	Check(tip:GetBottom() > dock.menuCells.CharacterMicroButton:GetTop() and tip:GetLeft() >= 0, "above the icon when the dock is at the bottom, and never beyond the side")
+	Check(Near((arrow:GetLeft() + arrow:GetRight()) / 2, dock.menuCells.CharacterMicroButton:GetLeft() + 12), "the arrow points at the icon all the same")
+	env.MicroMenuContainer:Show() -- in a vehicle the menu can be seen
+	game.UpdateTip()
+	At(env.CharacterMicroButton, "it goes back when the button of the game can be seen")
+	Check(tip.Arrow:GetAlpha() == 1 and not arrow:IsShown(), "with the arrow of the game")
+	env.MicroMenuContainer:Hide()
+	game.UpdateTip()
+	At(dock.menuCells.CharacterMicroButton, "and to the dock again")
+	dock:SetEnabled(false)
+	ui.Update(0)
+	At(env.CharacterMicroButton, "without the dock it is where the game puts it")
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+end
+
+-- ##### Pointers of the tutorials ####################################################################################
+-- They say the same about talents when tutorials are on. The game places one once, shows a second arrow later, and hides it with its button.
+for _, forever in ipairs({false, true}) do
+	local game = Load({forever = forever})
+	Client(game, {forever = forever})
+	local env, ui = game.env, game.ui
+	local places = {UP = {"BOTTOM", 0, -23}, DOWN = {"TOP", 0, 23}, LEFT = {"RIGHT", 23, 0}, RIGHT = {"LEFT", -23, 0}}
+	local pointer = env.CreateFrame("Frame", "TutorialPointerFrame_1", env.UIParent)
+	pointer:SetSize(75, 75)
+	pointer.Content = env.CreateFrame("Frame", nil, pointer)
+	pointer.Content:SetSize(240, 60)
+	for direction, place in pairs(places) do
+		for i = 1, 2 do
+			local arrow = env.CreateFrame("Frame", nil, pointer)
+			arrow:SetSize(64, 64)
+			arrow:SetPoint(place[1], pointer, place[1], place[2], place[3])
+			arrow:Hide()
+			arrow.Anim = arrow:CreateAnimationGroup()
+			pointer["Arrow_" .. direction .. i] = arrow
+		end
+	end
+	local tutorials = {InUseFrames = {}}
+	function tutorials:Show(_, direction, target)
+		pointer.currentTarget = target
+		pointer:ClearAllPoints()
+		pointer:SetPoint("BOTTOM", target, "TOP", 0, 10)
+		pointer.Content:ClearAllPoints()
+		pointer.Content:SetPoint("BOTTOM", pointer, "TOP", 0, -5)
+		pointer["Arrow_" .. direction .. 1]:Show()
+		pointer:Show()
+		self.InUseFrames[1] = pointer
+	end
+	local function Retire()
+		tutorials.InUseFrames[1] = nil
+		pointer:Hide()
+		pointer.currentTarget = nil
+		for direction in pairs(places) do for i = 1, 2 do pointer["Arrow_" .. direction .. i]:Hide() end end
+		ui.Update(0)
+	end
+	env.TutorialPointerFrame = tutorials
+	local button = env[forever and "TalentMicroButton" or "PlayerSpellsMicroButton"]
+	button:SetPoint("BOTTOM", env.UIParent, "BOTTOM", 0, 0)
+	env.MainMenuBarBackpackButton:SetPoint("BOTTOM", env.UIParent, "BOTTOM", 0, 0)
+	game.Login()
+	tutorials:Show("Talents", "DOWN", env.PlayerSpellsMicroButton) -- before the menu of the game is hidden
+	pointer:Hide() -- with its button
+	ui.Update(0)
+	local dock = game.LUIm:GetModule("Dock")
+	local cell = dock.menuCells[button:GetName()]
+	local function At(what, why)
+		local _, region = pointer:GetPoint(1)
+		Check(region == what, why .. ": " .. tostring(region and region:GetName()))
+	end
+	At(cell, "a pointer at the talents is at the icon of the dock")
+	Check(pointer:IsVisible() and pointer:GetTop() <= cell:GetBottom() and pointer.Content:GetTop() <= pointer:GetBottom() + 5, "seen, below the icon, the text below the arrow")
+	Check(pointer.Arrow_UP1:IsShown() and pointer.Arrow_UP1:GetNumPoints() == 1, "its arrow points up at the icon")
+	Check(pointer.Arrow_DOWN1:GetNumPoints() == 0 and pointer.Arrow_DOWN2:GetNumPoints() == 0, "the arrows of the game have no place, also the one that comes later")
+	Retire()
+	Check(not pointer:IsShown(), "what the game puts away stays away")
+	Check(pointer.Arrow_DOWN1:GetNumPoints() == 1 and select(2, pointer:GetPoint(1)) ~= cell, "and is as the game made it")
+
+	tutorials:Show("Bags", "DOWN", env.MainMenuBarBackpackButton)
+	At(env.MainMenuBarBackpackButton, "a pointer at something that can be seen is left alone")
+	Check(pointer.Arrow_DOWN1:IsShown() and pointer.Arrow_DOWN1:GetNumPoints() == 1 and not pointer.Arrow_UP1:IsShown(), "with its own arrow")
+	Retire()
+
+	tutorials:Show("Talents", "DOWN", button)
+	At(cell, "again at the dock")
+	env.MicroMenuContainer:Show() -- in a vehicle: the game shows the pointer with its button
+	pointer:Hide()
+	pointer:Show()
+	At(button, "it goes back when the button of the game can be seen")
+	Check(pointer.Arrow_DOWN1:GetNumPoints() == 1 and not pointer.Arrow_UP1:IsShown(), "with the arrow of the game")
+	env.MicroMenuContainer:Hide()
+	pointer:Hide()
+	ui.Update(0)
+	At(cell, "and to the dock again")
+	Check(pointer:IsVisible(), "where it can be seen")
+	dock.db.profile.x, dock.db.profile.y = -5000, -5000
+	dock:Update()
+	ui.Update(0)
+	Retire()
+	tutorials:Show("Talents", "DOWN", button)
+	Check(pointer:GetBottom() >= cell:GetTop() and pointer.Arrow_DOWN1:IsShown() and pointer.Arrow_DOWN1:GetNumPoints() == 1 and not pointer.Arrow_UP1:IsShown(),
+		"above the icon with the arrow of the game when the dock is at the bottom")
+	dock:SetEnabled(false)
+	ui.Update(0)
+	At(button, "without the dock it is where the game puts it")
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+end
+
 -- ##### Textures #####################################################################################################
 do
 	local LUIm = Start().LUIm

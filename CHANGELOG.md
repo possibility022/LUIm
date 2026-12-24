@@ -40,6 +40,7 @@
 - Dock: a slim bar with the menu of the game, a clock, and switches that show and hide the chat, the damage meter of the game and the
   party and raid frames. A click on the clock hides all three or brings them back. It takes the place of the game's own menu and can be
   dragged anywhere when it is unlocked in the settings.
+- Notices of the game about its small menu, such as the one about a new talent, point at the icon of the dock.
 - Bars for experience, reputation and honor on the dock: a strip with text below it (the default), a thin line at its bottom, or off.
   At most two show, split under the clock, with a tooltip for the details. The game's own bars are hidden meanwhile, which can be
   turned off. Experience and honor have colors of their own.
