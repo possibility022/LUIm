@@ -110,3 +110,13 @@ something in it was changed. Not tried in the game.
 "Things to use" has no "Reset": these are settings of the game, and "Back to How It Was" is for them.
 
 To check in the game: windows of the game at 200 %; "Reset" of the numbers, which shows after a new login.
+
+## Settings, round 3 (2026-12-24)
+
+Does it hold with values nobody planned for? Tried offline: every setting with its smallest and its largest value, and all of them at once, with a window of the game, with and without NiceDamage, and the module
+turned off afterwards. `tests/extras.lua`, "Values nobody planned for", keeps
+doing it. **Not tried in the game.** No key, default or range has changed.
+
+Nothing was wrong: windows never get larger than the screen, the numbers follow, and everything of the game comes back.
+
+To check in the game: windows of the game at 50% and at 200%, on the screen in use.

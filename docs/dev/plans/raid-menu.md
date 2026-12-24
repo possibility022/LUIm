@@ -111,3 +111,17 @@ something in it was changed. Not tried in the game.
 | "Reset Position" | "Reset" in the heading of "Position" |
 
 To check in the game: the preview, also when a fight begins; the menu at 50 %.
+
+## Settings, round 3 (2026-12-24)
+
+Does it hold with values nobody planned for? Tried offline on two screens (1365 x 768 and 1024 x 768): every setting with its smallest and its largest value, all of them at once, and every scale at every corner and in
+the middle. `tests/raidmenu.lua`, "Values nobody planned for", keeps
+doing it. **Not tried in the game.** No key, default or range has changed.
+
+| What was tried | What was wrong | Now |
+|---|---|---|
+| 200% with the handle in the middle of a small screen | the menu reached out of the screen | it is drawn as large as there is room for beside the handle |
+| "Unfolded" with nothing in the menu | did nothing | it is disabled then |
+| Picture in the installer, scaled | the menu stood too near to the handle | the space is scaled too |
+
+To check in the game: the menu at 200% with the handle near the middle, and a click on every sign there.
