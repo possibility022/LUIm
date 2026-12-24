@@ -12,7 +12,7 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local Sharing = LUIm.Sharing
 
-local ipairs = ipairs
+local ipairs, next, pairs = ipairs, next, pairs
 
 ---@class LUImExtras : LUImModule
 local Extras = LUIm:NewModule("Extras", {
@@ -20,7 +20,7 @@ local Extras = LUIm:NewModule("Extras", {
 	defaults = {
 		profile = {
 			invite = false, inviteWord = "inv", inviteKnown = true,
-			hideErrors = false, hideTalents = false,
+			hideErrors = false, errorsInFight = false, hideTalents = false,
 			windowScale = 1, -- 1 leaves the windows alone
 			numbers = false, numbersFont = "LUIm Prototype", numbersScale = 1, numbersGravity = 0.5, numbersDuration = 1,
 			scrolling = false, scrollingFont = "LUIm Prototype",
@@ -44,6 +44,23 @@ function Extras:AddPart(update) parts[#parts + 1] = update end
 
 function Extras:Update()
 	for _, update in ipairs(parts) do LUIm.Call(update, self) end
+end
+
+local watchers = {}
+
+--- Call a function when a fight begins or ends. A module has only one handler for an event, so the parts share this one.
+---@param func fun(fighting: boolean)
+---@param wanted boolean @ false: not any more
+function Extras:WatchFights(func, wanted)
+	watchers[func] = wanted or nil
+	if not self.enabled then return end -- the core takes the events away
+	for _, event in ipairs({"PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED"}) do
+		if next(watchers) then self:RegisterEvent(event, "OnFight") else self:UnregisterEvent(event) end
+	end
+end
+
+function Extras:OnFight(event)
+	for func in pairs(watchers) do LUIm.Call(func, event == "PLAYER_REGEN_DISABLED") end
 end
 
 -- By the profile in use, and false while the module is off.

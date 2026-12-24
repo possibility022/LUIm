@@ -32,6 +32,7 @@ local KeepOnScreen, type = LUIm.KeepOnScreen, type
 ---@field other string? @ an addon that takes care of it; LUIm leaves it alone then
 ---@field lui string? @ its name in the settings of the module "UI Elements" of LUI, which can move it too
 ---@field before table? @ parent and points in the game, while LUIm has it
+---@field scaled boolean? @ it has a size of the player, also while the game has put it back during a fight
 local PLACES = { ---@type LUImGamePlace[]
 	{id = "objectives", frame = "UIWidgetTopCenterContainerFrame", lui = "ZoneObjectives", width = 300, height = 40, title = L["Objectives"],
 		note = L["What the game shows at the top center, as in a battleground."],
@@ -81,6 +82,13 @@ local function SetParent(frame, parent)
 	return true
 end
 
+-- In the game all of them have a scale of 1, and it only changes that for the viewers of a tournament. It never touches a frame while the setting is 1.
+local function SetScale(place, scale)
+	if scale == 1 and not place.scaled then return end
+	place.scaled = scale ~= 1
+	_G[place.frame]:SetScale(scale)
+end
+
 -- Only outside of combat.
 local function Take(place)
 	local frame, point = _G[place.frame], GetSettings(place).point
@@ -89,6 +97,7 @@ local function Take(place)
 	local before = place.before or {parent = frame:GetParent(), points = GameFrames.GetPoints(frame)}
 	if not SetParent(frame, UIParent) then return end
 	place.before = before
+	SetScale(place, GetSettings(place).scale)
 	frame:ClearAllPoints()
 	frame:SetPoint(point, place.holder, point, 0, 0)
 end
@@ -96,7 +105,9 @@ end
 -- Only outside of combat. The container puts a managed frame into its row the next time it does that.
 local function GiveBack(place)
 	local frame, before = _G[place.frame], place.before
-	if not before or not SetParent(frame, before.parent) then return end
+	if before and not SetParent(frame, before.parent) then return end
+	SetScale(place, 1)
+	if not before then return end
 	place.before = nil
 	GameFrames.SetPoints(frame, before.points)
 end
@@ -136,25 +147,26 @@ end
 -- ##### Places #######################################################################################################
 -- ####################################################################################################################
 
+-- The size of a place on the screen.
+local function GetSize(place, settings) return place.width * settings.scale, place.height * settings.scale end
+
 local function GetPlace(place, settings)
-	return KeepOnScreen(settings.point, settings.x, settings.y, place.width, place.height)
+	return KeepOnScreen(settings.point, settings.x, settings.y, GetSize(place, settings))
 end
 
 local function PlaceHolder(place)
 	local settings = GetSettings(place)
+	place.holder:SetSize(GetSize(place, settings))
 	place.holder:ClearAllPoints()
 	place.holder:SetPoint(settings.point, UIParent, settings.point, GetPlace(place, settings))
 end
 
-local function CreateHolder(place)
-	place.holder = CreateFrame("Frame", nil, UIParent)
-	place.holder:SetSize(place.width, place.height)
-end
+local function CreateHolder(place) place.holder = CreateFrame("Frame", nil, UIParent) end
 
 local function CreateMover(place)
 	local mover = LUIm:CreateMover(place.holder, function() return GetPlace(place, GetSettings(place)) end, function(x, y)
 		local settings = GetSettings(place)
-		x, y = KeepOnScreen(settings.point, x, y, place.width, place.height)
+		x, y = KeepOnScreen(settings.point, x, y, GetSize(place, settings))
 		x, y = floor(x + 0.5), floor(y + 0.5)
 		if x == settings.x and y == settings.y then return end
 		settings.x, settings.y = x, y
@@ -205,9 +217,10 @@ function GameFrames:AddPlaceAreas(add, settings)
 		local own = settings.places[place.id]
 		if own.own and self.IsPlaceAvailable(place) then
 			local x, y = GetPlace(place, own)
+			local width, height = GetSize(place, own)
 			local fromLeft, fromBottom = LUIm.GetFractions(own.point)
-			local left, bottom = fromLeft * (UIParent:GetWidth() - place.width) + x, fromBottom * (UIParent:GetHeight() - place.height) + y
-			add(place.title, left, bottom, left + place.width, bottom + place.height)
+			local left, bottom = fromLeft * (UIParent:GetWidth() - width) + x, fromBottom * (UIParent:GetHeight() - height) + y
+			add(place.title, left, bottom, left + width, bottom + height)
 		end
 	end
 end

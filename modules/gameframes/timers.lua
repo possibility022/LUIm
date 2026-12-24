@@ -15,7 +15,6 @@ local issecretvalue, max, pairs = issecretvalue, math.max, pairs
 local GAP = 8 -- between two bars, with their shadows
 local INSET, SPACE = 6, 4 -- of the texts from the ends of the bar, and between them
 local EMPTY = 0.4 -- how bright the empty part is, as for the other bars of LUIm
-local TEXTURE = "LUIm Gradient"
 
 local COLORS = {BREATH = "Breath", EXHAUSTION = "Fatigue", FEIGNDEATH = "FeignDeath"}
 
@@ -34,7 +33,7 @@ local function Paint(timer)
 	local kind = timer.timer -- only read; nothing while the Edit Mode shows an empty bar
 	local r, g, b
 	if COLORS[kind] then r, g, b = LUIm:GetColor(COLORS[kind]) else r, g, b = LUIm:GetAccent() end
-	local file = LUIm:GetMedia("statusbar", TEXTURE)
+	local file = LUIm:GetMedia("statusbar", GameFrames.db.profile.texture)
 	timer.StatusBar:SetStatusBarTexture(file)
 	timer.StatusBar:SetStatusBarColor(r, g, b)
 	look.empty:SetTexture(file)
@@ -107,7 +106,7 @@ local function Apply(timer)
 	look.plate:Show()
 	LUIm.SetFont(look.time, settings.fontSize)
 	look.time:Show()
-	LUIm.SetFont(text, settings.fontSize)
+	LUIm.SetFont(text, settings.fontSize, "", LUIm.GetFontName()) -- it belongs to the game
 	text:SetJustifyH("LEFT")
 	text:SetWordWrap(false)
 	text:ClearAllPoints()

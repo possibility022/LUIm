@@ -21,18 +21,18 @@ local ipairs, unpack = ipairs, unpack
 local GameFrames = LUIm:NewModule("GameFrames", {
 	title = L["Game Frames"], desc = L["Timers like breath, the eye of the group finder, the time below your buffs, and places for more."],
 	defaults = {profile = {
-		timers = true, width = 250, height = 20, fontSize = 12,
+		timers = true, width = 250, height = 20, fontSize = 12, texture = "LUIm Gradient",
 		eye = true,
-		buffTimes = true, buffFont = "LUIm Prototype", buffFontSize = 12,
+		buffTimes = true, buffFont = "LUIm Prototype", buffFontSize = 12, buffOutline = "",
 		unlocked = false,
-		-- own: at this place and not where the game has it. The ids are those of places.lua.
+		-- own: at this place and not where the game has it, and as large as `scale` says. The ids are those of places.lua.
 		places = {
-			objectives = {own = true, point = "TOP", x = 0, y = -82}, -- below the dock with its bars
-			capture = {own = false, point = "TOPRIGHT", x = -8, y = -312}, -- below the minimap and the bar there
-			loot = {own = false, point = "BOTTOM", x = 0, y = 300},
+			objectives = {own = true, scale = 1, point = "TOP", x = 0, y = -82}, -- below the dock with its bars
+			capture = {own = false, scale = 1, point = "TOPRIGHT", x = -8, y = -312}, -- below the minimap and the bar there
+			loot = {own = false, scale = 1, point = "BOTTOM", x = 0, y = 300},
 		},
 	}},
-	sharing = {buffFontSize = LUIm.Sharing.Range(6, 100)},
+	sharing = {buffFontSize = LUIm.Sharing.Range(6, 100), buffOutline = LUIm.Sharing.OneOf("", "OUTLINE", "THICKOUTLINE")},
 	layouts = {
 		compact = {places = {capture = {point = "BOTTOMRIGHT", x = -35, y = 344}}}, -- the minimap is at the bottom there
 	},

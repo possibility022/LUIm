@@ -49,7 +49,7 @@ GameFrames:AddPart(function(self)
 	if self.enabled and settings.buffTimes then
 		changed = true
 		Media.RegisterCallback(self, "LibSharedMedia_Registered", "OnMediaRegistered")
-		EachTime(LUIm.SetFont, settings.buffFontSize, "", settings.buffFont)
+		EachTime(LUIm.SetFont, settings.buffFontSize, settings.buffOutline, settings.buffFont)
 	elseif changed then
 		changed = false
 		Media.UnregisterCallback(self, "LibSharedMedia_Registered")
