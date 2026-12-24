@@ -26,8 +26,9 @@ read from, not a code base to continue.
 
 - **Clients:** Retail and WoW: Forever, both from the start.
 - **Unit frames:** built on oUF. The default look of LUI's bars must be kept, above all the border and the soft shadow.
-- **Textures:** LUIm draws its own (2026-12-22). They look like LUI's but no graphics file is copied, because the origin of LUI's
-  files is not documented.
+- **Textures:** the unit bars look exactly as the owner had them in LUI, with LUI's own files (2026-12-24), as far as those may be passed on. None of them
+  may, as far as is known, so what is in the repository is drawn by LUIm and hardly to be told apart: see
+  [plans/unitframes-lui.md](plans/unitframes-lui.md).
 - **Required addon:** SharedMedia (2026-12-23), for the flat texture of the bars. Nothing of it is copied. Without it the game does not load LUIm.
 - **Fonts of the unit frames:** Prototype, the font of LUI's unit frames, for numbers and for names (2026-12-22). It is free for personal use
   and may be passed on together with its `Prototype.txt`. It has no Cyrillic and few Polish letters. The rest of LUIm, and who chooses it for the names, has
@@ -51,7 +52,7 @@ read from, not a code base to continue.
   first, then "Compact", which has the places, sizes and flat bars of the owner's LUI on Retail 9.0. Its colors are the defaults of LUI: the
   owner wants it so, although the saved `MainConfigV4` colors health by class and power by type.
 - **Integrations** with other addons (such as Bartender4) are wanted, but come later.
-- **License:** chosen much later (2026-12-22); until then there is no license file. LUIm is written from scratch, at most with the source
+- **License:** GPL v3, the one of LUI (2026-12-24). LUIm is written from scratch, at most with the source
   of other repositories as a reference. The toolkit in `ui/` comes from LUI Exte, where it was written by the owner.
 
 ## Stages
@@ -70,7 +71,7 @@ The order is a proposal and can change. Agree on the scope with the owner before
 
 Publishing (stage 22, 2026-12-23): the preparation for CurseForge, see [plans/publishing.md](plans/publishing.md). GitHub runs the tests on
 every push and the packager on a tag; the TOC gets its version from the packager ("dev" in a working tree). Nothing is published: the
-license, the font Prototype, the accounts, the project id and the token are the owner's. To check in the game: the version at the top of the
+font Prototype, the accounts, the project id and the token are the owner's. To check in the game: the version at the top of the
 settings window and the category in the list of addons.
 
 Stage 1 is written (2026-12-22): skeleton, profiles, module system, colors, settings window, tests and scripts. The offline
@@ -516,6 +517,8 @@ Corrections of 2026-12-24 after the owner played, checked offline and with the s
 - [the window for conversations](plans/dialogs-fixes.md): rewards are always seen, in an area of their own; long quests make the window higher; money and experience have pictures.
 - [the notice about a new talent](plans/talent-alert.md): notices of the game's small menu are at the icons of the dock, with an arrow that points at them.
 - [scrolling the damage meter](plans/damage-meter-fixes.md): the player's own bar covers the entry below it exactly. The line of that one was seen under it.
+- [the license and the unit bars of LUI](plans/unitframes-lui.md): GPL v3; class resources, second resource, cast bar and its delay have the textures they had in LUI, and there
+  is a faint light under the mouse. LUI's own files are not in the repository, because nobody could show whose they are.
 
 Settings, round 1 (2026-12-24), see [plans/settings-rounds.md](plans/settings-rounds.md): unit frames, icons, dock, minimap, tooltip and chat. The tables with what can be changed, what
 is missing, what is left for the next round and what to check in the game are at the end of [plans/unitframes-look.md](plans/unitframes-look.md), [plans/icons.md](plans/icons.md),
@@ -536,6 +539,10 @@ Values of the player frame in LUI Exte, which `core/style.lua` has as defaults (
 | Power bar | 250 x 10, offset -32, texture `LUI_Minimalist`, class color |
 | Bar backgrounds | the bar's own color times 0.4 |
 | Castbar border | the same glow texture, thickness 4, black at 0.7 alpha |
+| Cast bar | texture `LUI_Gradient`; its empty part `LUI_Minimalist`, 0.15 gray at 0.67; the delay the same texture, 0.11 gray at 0.74 |
+| Class resources, runes | texture `LUI_Gradient`, the empty ones 0.08 gray |
+| Second resource | texture `LUI_Minimalist` |
+| Under the mouse | `media/statusbars/highlightTex.tga`, added at 0.1 |
 
 ## Tools
 

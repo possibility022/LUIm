@@ -14,6 +14,9 @@
   bars, auras, class resources and icons. Textures, border, font, sizes, places, colors and texts can be changed, for each unit, and
   a preview shows all frames at once and lets you drag them. Their bars are flat, with a thin black line between health and power.
 - LUIm needs the addon SharedMedia, which brings the flat texture.
+- Class resources, the second resource and the empty part of the cast bar have textures of their own to choose, by default those LUI had there. A faint light shows the frame under
+  the mouse; it can be turned off.
+- LUIm is under the GNU General Public License v3.0, as LUI is.
 - Debuffs of others can be dimmed. Portraits, totems, PvP icon and time, happiness of pets, aggro border, alternative power, numbers of raid groups, narrow frames in
   large raids, frames that fade outside of fights or are tied to each other.
 - Lines between a frame and the one it belongs to, an own style for single units, scale, copying settings from another unit, more texts

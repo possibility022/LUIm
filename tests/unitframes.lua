@@ -281,6 +281,18 @@ player.AdditionalPower:PostUpdate(game.SECRET, game.SECRET)
 Check(player.texts.mana.alpha == 50, "the text of the mana asks for the player, also when the mana is secret")
 player.AdditionalPower:PostUpdateColor(oUF:CreateColor(0.1, 0.2, 0.3))
 Check(player.AdditionalPower.empty.color[2] == 0.2, "the empty part of the mana gets its color")
+-- What each part is drawn with, as the owner had it in LUI. "Flat" of SharedMedia is not there in the tests, and the one of LUIm stands in.
+local function Drawn(bar) return bar.barTexture:match("(%w+)%.tga$") end
+local function File(texture) return texture:GetTexture():match("(%w+)%.tga$") end
+Check(Drawn(player.Health) == "flat" and Drawn(player.Power) == "flat", "flat bars")
+Check(Drawn(player.classPoints[1]) == "gradient" and Drawn(player.AdditionalPower) == "smooth", "the points of a class with a gradient, the second resource smooth")
+Check(player.classPoints[1].empty.color[1] == 0.08 and not player.classPoints[1].shade:IsShown(), "points that are not there are nearly black")
+Check(Drawn(player.Castbar) == "gradient" and File(player.Castbar.empty) == "smooth" and File(player.Castbar.latency) == "smooth", "the cast bar with a gradient on a smooth ground")
+Check(player.Castbar.latency.color[1] == 0.11 and player.Castbar.empty.color[1] == 0.15, "in the colors of LUI")
+module.db.profile.style.pointsTexture = "LUIm Smooth"
+Update()
+Check(Drawn(player.classPoints[1]) == "smooth" and Drawn(player.Health) == "flat", "each can be chosen")
+module.db.profile.style.pointsTexture = "LUIm Gradient"
 module.db.profile.style.empty = 1
 Update()
 Check(player.Health.shade.color[4] == 0, "the empty part can be as bright as the bar")
@@ -306,7 +318,15 @@ units.player.fading.enabled, units.party.fading.enabled = true, true
 Update()
 local member = module.frames.party[1]
 Check(player.alpha == 0.35 and member.alpha == 0.35 and module.frames.target[1].alpha == 1, "frames fade outside of a fight")
+Check(File(player.highlight) == "highlight" and not player.highlight:IsShown(), "no light without the mouse")
 ui.Run(player, "OnEnter")
+Check(player.highlight:IsShown() and player.highlight.parent == player.Health and player.highlight.color[4] == 0.1, "a faint light on the frame under the mouse")
+ui.Run(player, "OnLeave")
+Check(not player.highlight:IsShown(), "and it goes with it")
+module.db.profile.style.highlight = false
+ui.Run(player, "OnEnter")
+Check(not player.highlight:IsShown(), "it can be turned off")
+module.db.profile.style.highlight = true
 Check(player.alpha == 1, "not under the pointer")
 player.scripts.OnLeave(player)
 member.Range.PostUpdate(member.Range, member, false, true)

@@ -1,6 +1,7 @@
 # Plan: the unit frames look as they did in LUI
 
-**Status (2026-12-23): written, not confirmed in the game.** What was built is at the end.
+**Status (2026-12-23): written, not confirmed in the game.** What was built is at the end. The license, the files of LUI and the textures of the single
+parts were decided anew on 2026-12-24: [unitframes-lui.md](unitframes-lui.md).
 
 **Seen:** the unit frames of LUIm still do not look exactly as the owner had them in the original LUI.
 
@@ -109,7 +110,8 @@ What was different, measured on the reference and on pictures of the simulator:
 - Should SharedMedia lack `Flat` one day, `LUIm Flat` stands in (`core/media.lua`). It is drawn anew as one even gray. "LUIm Flat Lower" is gone.
 - The health bar in the tooltip of a character uses `LUIm Flat` and is even now, too.
 - `tools/deploy.ps1` stops before changing anything if a client lacks a required addon. `tools/preview.ps1` gives the simulator an empty addon with that name.
-- The points of a class (combo points and the like) have the texture of the health. In LUI they kept the gradient. LUIm has one texture for both.
+- The points of a class (combo points and the like) have the texture of the health. In LUI they kept the gradient. LUIm has one texture for both. (Changed
+  on 2026-12-24: they have the gradient.)
 
 To check in the game:
 

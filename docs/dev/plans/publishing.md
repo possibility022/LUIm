@@ -19,7 +19,7 @@ exists. The research is at the end; support for other platforms is reported ther
 - `LUIm.toc`: `## Version: @project-version@`, which the packager replaces with the tag, and `## Category: UI Overhaul`. A working
   tree, so also an install with `tools/deploy.ps1`, shows the version "dev" (`LUIm.GetVersion()` in `core/init.lua`).
 - Left out, each needs a decision or an account: `## Author`, `## IconTexture`, `## X-Curse-Project-ID`, `## X-Wago-ID`,
-  `## X-WoWI-ID`, a license file.
+  `## X-WoWI-ID`. The license file came on 2026-12-24.
 
 Checked on 2026-12-23 in an Ubuntu 24.04 container on a fresh clone: the libraries are fetched, all tests and luacheck pass, and
 the packager (with `-d`, no upload, on a tag that existed only in that clone) builds one zip for both clients without the files for
@@ -28,9 +28,9 @@ A failed build for that reason only needs to be run again.
 
 ## To release on CurseForge (the owner)
 
-1. Decide on the license and on the font Prototype, see the questions below.
+1. Decide on the font Prototype, see the questions below.
 2. Make the account and the project. It asks for a name, a one-line summary, a logo (PNG, 1:1, at least 400 x 400), a category, a
-   description and a license; a moderator looks at it
+   description and a license (GPL v3, see below); a moderator looks at it
    ([submission guide](https://support.curseforge.com/support/solutions/articles/9000199552-project-submission-guide-and-tips)).
 3. Put `## X-Curse-Project-ID: <number>` into `LUIm.toc`.
 4. Make an API token on the page for them at authors.curseforge.com
@@ -43,11 +43,13 @@ A tag before steps 3 and 4 builds, uploads nothing and says so in a warning of t
 
 ## Open, for the owner, before the first release
 
-- **License.** The README says it is chosen later. CurseForge wants one on the project page, and it is what moderation looks at.
+- **License: answered (2026-12-24).** GPL v3, as LUI: `LICENSE` is in the repository and in the package, and `## X-License` in the TOC. On the project
+  page of CurseForge the owner chooses the same one.
 - **The font Prototype.** `media/fonts/Prototype.txt` says "free for personal use" and asks to be passed on with the font. It
   gives no permission to publish it as a part of an addon, and CurseForge wants a license or explicit permission for work of others
   ([moderation policies](https://support.curseforge.com/support/solutions/articles/9000197279-moderation-policies)). Suggestion:
-  ask the author, or make another font the default and leave Prototype out of the package.
+  ask the author, or make another font the default and leave Prototype out of the package. "Personal use" does not fit the GPL either: the font
+  is a work of its own beside LUIm, but somebody who passes the whole package on may not have the rights to it.
 - **The author's name** on the platforms and in `## Author`.
 - **An icon** for the list of addons (`## IconTexture`) and a logo for the project pages.
 - **Versions:** tags as `v0.1.0` or `0.1.0`? The first one as a beta?
