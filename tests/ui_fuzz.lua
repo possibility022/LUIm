@@ -93,6 +93,10 @@ local function RunSeed(seed)
 				local rows = {}
 				for i = 1, Random(7) do rows[i] = Setting(place .. a, i) end
 				sections[a] = {title = Moody(function() return "Section " .. a end), rows = rows, hidden = Chance(4) and Moody(Flag()) or nil}
+				if Chance(3) then sections[a].fold = Chance(2) and Moody(Flag()) or Chance(2) end
+				if Chance(4) then
+					sections[a].action = {text = "Link", hidden = Chance(2) and Moody(Flag()) or nil, confirm = Chance(3) or nil, onClick = Moody(Flip)}
+				end
 			end
 			return sections
 		end)

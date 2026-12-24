@@ -247,11 +247,16 @@ local function Restore(target, source)
 	end
 end
 
---- Give the style (without a key) or a unit its default settings.
+--- Give the style (without a key) or a unit the settings of the installed layout, or else the default ones.
 ---@param key string?
 function UnitFrames:Reset(key)
-	if key then self.db.profile.units[key].relativePoint = units[key].relativePoint end
-	if key then Restore(self.db.profile.units[key], units[key]) else Restore(self.db.profile.style, defaults.style) end
+	local installed, profile = LUIm.GetInstalledSettings(self), self.db.profile
+	if key then
+		profile.units[key].relativePoint = installed.units[key].relativePoint -- not every unit has one
+		Restore(profile.units[key], installed.units[key])
+	else
+		Restore(profile.style, installed.style)
+	end
 	self:Update(key)
 end
 

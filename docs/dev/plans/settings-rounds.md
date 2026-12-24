@@ -3,7 +3,7 @@
 **Status (2026-12-24): round 1 is through all modules and waits for the test in the game.** Written: unit frames ([table](unitframes-look.md)), icons ([table](icons.md)), dock ([table](dock-info.md)), minimap ([table](minimap.md)),
 tooltip ([table](tooltip.md)), chat ([table](chat.md)), damage meter ([table](damage-meter.md)), action bars ([table](action-bars.md)), nameplates ([table](nameplates.md)), bags and vendor
 ([tables](bags.md)), bank ([table](bank-window.md)), all items ([table](one-items-window.md)), threat ([table](threat.md)), extras ([table](extras.md)), game frames ([table](game-frames.md)), group menu ([table](raid-menu.md)),
-quests ([table](quests.md)), conversations ([table](dialogs.md)), and the core pages with the installer ([table](installer-paths.md)). Next: round 2. It comes after all other plans are built. The owner wants three rounds over every module, so that a player can fit a large part
+quests ([table](quests.md)), conversations ([table](dialogs.md)), and the core pages with the installer ([table](installer-paths.md)). **Round 2 has begun:** its rules and batches are [below](#round-2-rules-of-order-and-naming); batch 1 is written. The owner wants three rounds over every module, so that a player can fit a large part
 of the elements to their own needs. How the rounds are divided is proposed.
 
 ## Goal
@@ -41,3 +41,70 @@ nameplates, bags and vendor, threat, extras, small frames, menu for groups, list
 3. Review, merge, deploy as usual, and a short list for the owner: what is new and what to try.
 
 After each round the owner gets one summary. Wishes that come in between go into the table of the module and are built in the next round.
+
+## Round 2: rules of order and naming
+
+Written with batch 1 after a look through every page. The helpers are in `core/rows.lua` (read its head); `modules/unitframes/options.lua` is the example. No saved key is renamed or moved,
+no default changes, and a range never gets smaller than it was: somebody may have such a value.
+
+**Order of a page**
+
+1. "Enabled" (comes by itself), then why the module does nothing, if it is so.
+2. The look: "Window" for something with a window, otherwise "Look". Then what is shown, then what it does.
+3. "Position", if it has one.
+4. Rare sections, folded (`fold = true`). A part that can be turned off is folded while it is off and says "off" (`rows.CreatePart`).
+5. "Reset This Module" (comes by itself).
+
+More than about six open sections are too many: fold, or make a page below. A page below has a subject of its own, such as a list or a unit. Many parts of the same kind (texts, icons) are
+all folded, so that the page is a list of them.
+
+**Order in a section:** the switch; what is shown; size (Scale, Width, Height, Size, Spacing); text (Font, Font size, Outline, Color); surface (Texture, Border, Background, Neon line);
+what it does; the rare. A setting stands right behind the one it depends on.
+
+**The same thing has the same name, range and step**
+
+| Name | What | Helper, range |
+|---|---|---|
+| Enabled | the switch of a module or a part, always first | `rows.Enabled`, or a toggle with this name |
+| Scale | the whole thing larger or smaller | `rows.Scale`, 50 to 200 %, step 5 % |
+| Width, Height, Size | in units; Size for what is square | `rows.Slider`, step 1; 5 or 10 for windows |
+| Spacing, Distance | between things of the same kind; to something else | `rows.Slider`, step 1 |
+| Thickness | of a line, border or edge | `rows.Slider`, step 1 |
+| Font, Font size, Outline | with the outlines None, Thin, Thick | `rows.Font`, `rows.FontSize`, `rows.Outline`; size 8 to 24, step 1, unless the place needs others |
+| Texture | of a bar | `rows.Texture` |
+| Background | how dark the panel behind something is | `rows.Background`, 0 to 100 %, step 5 % |
+| Opacity | of anything else | `rows.Percent`, step 5 % |
+| Neon line | Top, Bottom, Both, None | `rows.NeonLine` |
+| Color, Custom color | the rule, and behind it the own one, disabled while the rule is another | `rows.Dropdown`, `rows.Color` |
+| Lock position, Horizontal, Vertical | the section "Position"; ±2500 and ±1500 | `rows.CreatePositionSection` |
+| Own corner, Corner of the frame | at another frame, with ±300; ±1500 for what can be dragged away from it | `LUIm.POINTS`, `rows.Offsets(300)` |
+| Direction, Order | where the next one goes; what comes first | `rows.Dropdown` |
+
+- A name does not repeat the title of its section: "Size" in "Icon". It says of what only when the section has several: "Font size of the time".
+- Names, sections, entries of lists: only the first letter is large. Pages and buttons: Every Word. A note is a sentence with a period, or a few small words without one; one line, about 95 letters.
+- **Descriptions:** where name and section do not say what is seen, and always when a change needs a `/reload`, a new login or the end of a fight. Not to repeat the name.
+- **What depends on something else** is disabled while that is off. A whole section that means nothing then is hidden, so the search does not find it either.
+- **Preview:** a module that often has nothing to draw sets `info.preview = {isShown, set}`; "Show Preview" is then at the lower edge of the window on all of its pages. No button in a section.
+- **Reset:** make sections with `LUIm.CreateSection` or the helpers. While something in one differs from the installed layout, its heading has a link "Reset", which asks. The button "Reset
+  Position" goes away with it. Every reset goes to the installed layout, not to the bare defaults.
+- The choices of the installer (`info.choices`) have the names and ranges of the page.
+- A test for each page: every setting still has exactly one row. `tests/unitframes.lua`, "Every setting of a unit has a row", shows how.
+
+**The batches**
+
+| Batch | Modules | State |
+|---|---|---|
+| 1 | rules, helpers, unit frames ([table](unitframes-look.md)), icons ([list](icons.md)) | written, not confirmed in the game |
+| 2 | dock, minimap, tooltip, chat | open |
+| 3 | damage meter, action bars, nameplates, bags, bank, all items, vendor, threat | open |
+| 4 | extras, game frames, group menu, quests, conversations, core pages, installer | open |
+
+Seen on the way, for the next batches:
+
+- **Dock:** nine open sections, "Position" is the second. "Size" of a bar is a scale; "Space between the entries" is Spacing. **Minimap, dock, quests** save `unlocked`, the others `locked`:
+  `CreatePositionSection` takes `unlock` or `lock`. **Minimap:** "Size of the signs" is a scale. **Tooltip:** the position means nothing while it is at the mouse. **Chat:** the section
+  "General" is the look; its outline has another first entry ("As in the game").
+- **Damage meter:** "Size of the title", "Size of the text" are font sizes. **Bags, bank, vendor:** they share `Bags.Create...Section`, and the lists of neon lines are written out by hand. A place
+  that is not in the layout (`GetDefaultPlace`) is known to `CreatePositionSection`. **Vendor:** ten rows are disabled while the window of the game is used: hide the section.
+- **Game frames:** "In the look of LUIm" and "At a place of your own" are switches of a part; the three places are rare. **Conversations** ("Show an example") and **group menu** ("Show it without a
+  group") are previews. **Group menu:** the scale starts at 60 %. **Quests:** "Width" is under "Position".

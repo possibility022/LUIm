@@ -631,11 +631,15 @@ ui.Update(1)
 local window = LUIm.Options.window
 Check(window:OpenPage("module:UnitFrames"), "there is a page for the style")
 local rows = 0
+local function Unfold()
+	for _, block in ipairs(window.pages.view.blocks) do window.pages.view:SetFolded(block.section, false) end
+end
 for _, info in ipairs(module.units) do
 	for _, tab in ipairs({"frame", "bars", "texts", "castbar", "auras", "icons", "style"}) do
 		local wanted = tab == "castbar" and units[info.key].castbar or tab == "auras" and units[info.key].debuffs or tab ~= "castbar" and tab ~= "auras"
 		if wanted then
 			Check(window:OpenPage("unit:" .. info.key, tab), info.key .. " has a tab " .. tab)
+			Unfold()
 			ui.Update(1)
 			for _, block in ipairs(window.pages.view.blocks) do
 				for _, entry in ipairs(block.entries) do
@@ -648,6 +652,7 @@ for _, info in ipairs(module.units) do
 end
 Check(rows > 1500, "with many settings")
 window:OpenPage("unit:player", "bars")
+Unfold()
 local function IsLocked(title, name)
 	for _, block in ipairs(window.pages.view.blocks) do
 		for _, entry in ipairs(block.entries) do
@@ -660,14 +665,131 @@ Check(IsLocked("Second resource", "Horizontal") and IsLocked("Second resource", 
 units.player.power.enabled = false
 Check(not IsLocked("Second resource", "Horizontal") and not IsLocked("Second resource", "Height"), "without that bar it has one")
 units.player.power.enabled = true
-window:OpenPage("unit:player", "frame")
+
+-- Every setting of a unit has a row, and no two rows change the same one.
+do
+	local WITHOUT = {foot = true, screen = true, own = true, anchor = true, format = true, color = true, scale = true}
+	local seen = {}
+	local function Look(sections)
+		for _, section in ipairs(sections()) do
+			for _, row in ipairs(section.rows) do
+				for _, key in ipairs(row.keys or {}) do
+					local settings = row.source.find()
+					seen[settings] = seen[settings] or {}
+					Check(not seen[settings][key], "there is one row only for " .. key)
+					seen[settings][key] = true
+				end
+			end
+		end
+	end
+	for _, page in ipairs(module:CreateUnitPages()[1].pages) do
+		for _, tab in ipairs(page.tabs) do
+			Look(tab.sections)
+			if tab.id == "castbar" then
+				for _, row in ipairs(tab.sections()[2].rows) do
+					if row.name == "Horizontal" then Check(row.min <= -1500 and row.max >= 1500, "a cast bar can be dragged far away, and the slider gets there: " .. page.title) end
+				end
+			end
+		end
+	end
+	local function Walk(settings, path)
+		for key, value in pairs(settings) do
+			local where = path .. "." .. key
+			if type(value) == "table" and not value.r then
+				if not (key == "happiness" or key == "fading") then Walk(value, where) end
+			elseif not WITHOUT[key] then
+				Check(seen[settings] and seen[settings][key], "there is a row for " .. where)
+			end
+		end
+	end
+	Walk(units, "units")
+	Check(seen[units.player.fading].alpha and not seen[units.partypet.fading], "fading is a setting of the units that stand on the screen")
+end
+
+-- ##### Reset of a Section ###########################################################################################
+do
+	local Dialog, page = LUIm.UI.Dialog, window.pages.view
+	local function Section(title)
+		for _, block in ipairs(page.blocks) do if block.section.title == title then return block.section end end
+	end
+	local function Link(title)
+		for i = 1, page.actions.count do
+			if page.actions[i].block.title == title then return page.actions[i].frame end
+		end
+	end
+	local function ResetSection(title)
+		ui.Click(Link(title))
+		ui.Click(Dialog.buttons[2].frame)
+		ui.Update(1)
+	end
+	module:Reset("focus")
+	window:OpenPage("unit:focus", "frame")
+	Check(Link("Position") == nil and Link("General") == nil, "nothing was changed, so nothing can be set back")
+	units.focus.x, units.focus.point, units.focus.relativePoint, units.focus.width = 7, "TOP", "BOTTOM", 222
+	window:RefreshPage()
+	Check(Link("Position") and Link("General"), "now it can")
+	ui.Click(Link("Position"))
+	ui.Click(Dialog.buttons[1].frame)
+	Check(units.focus.x == 7, "it asks first")
+	ResetSection("Position")
+	Check(units.focus.x == -435 and units.focus.point == "CENTER" and units.focus.relativePoint == nil and units.focus.width == 222, "only this section is set back")
+	Check(Link("Position") == nil and Link("General"), "and has no link any more")
+	LUIm.db.profile.layout = "compact"
+	window:RefreshPage()
+	ResetSection("Position")
+	Check(units.focus.x == LUIm:GetLayoutSettings(module, "compact").units.focus.x and units.focus.x ~= -435, "with a layout it is the place in the layout")
+	module:Reset("focus")
+	Check(units.focus.width == LUIm:GetLayoutSettings(module, "compact").units.focus.width, "so it is with the whole unit")
+	LUIm.db.profile.layout = false
+	module:Reset("focus")
+	Check(units.focus.width == 200 and units.focus.x == -435, "without one there are the defaults")
+
+	-- Tables are copied, or a later change would reach the defaults.
+	window:OpenPage("unit:focus", "bars")
+	units.focus.health.custom.r = 1
+	window:RefreshPage()
+	ResetSection("Health")
+	units.focus.health.custom.r = 0.9
+	Check(module.info.defaults.profile.units.focus.health.custom.r == 0.25 and LUIm.GetInstalledSettings(module).units.focus.health.custom.r == 0.25, "the defaults stay what they are")
+	module:Reset("focus")
+
+	window:OpenPage("unit:focus", "auras")
+	local look = Section("Look of the buffs")
+	Check(look.hidden(), "without buffs there is no look to choose")
+	units.focus.buffs.enabled = true
+	Check(not look.hidden(), "with them there is")
+	units.focus.buffs.enabled = false
+	window:OpenPage("unit:focus", "style")
+	Check(Section("Texts").hidden(), "the style that all share is not repeated")
+	module:SetOwnStyle("focus", true)
+	Check(not Section("Texts").hidden(), "an own one is shown")
+	module:SetOwnStyle("focus", false)
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+end
+
+-- ##### Preview ######################################################################################################
+window:OpenPage("unit:player", "texts")
+local preview = window.footerLeft[1]
+Check(preview.frame:IsShown() and preview:GetText() == "Show Preview", "the preview can be started from every page")
+ui.Click(preview.frame)
+ui.Update(0)
+Check(module.previewing and preview:GetText() == "End Preview", "the button says what it does next")
+window:OpenPage("module:Minimap")
+Check(not preview.frame:IsShown(), "it is not on the pages of others")
+window:OpenPage("module:UnitFrames")
+module:StopPreview() ui.Update(0)
+Check(preview.frame:IsShown() and preview:GetText() == "Show Preview", "it follows when the preview ends by itself")
 for _, block in ipairs(window.pages.view.blocks) do
 	for _, entry in ipairs(block.entries) do
 		if entry.row and entry.row.nameText == "Show all frames" then ui.Click(entry.row.control.frame) end
 	end
 end
 ui.Update(0)
-Check(module.previewing, "the preview is started from there")
+Check(module.previewing and preview:GetText() == "End Preview", "the switch on the first page does the same")
+module:SetEnabled(false) ui.Update(0)
+Check(not preview.frame:IsShown() and not module.previewing, "a module that is off has none")
+module:SetEnabled(true) ui.Update(0)
+Check(preview.frame:IsShown(), "and it comes back")
 Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
 
 print("Unit frame checks passed: " .. passed)

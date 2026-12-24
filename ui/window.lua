@@ -9,7 +9,7 @@ local _, ns = ...
 local UI = ns.UI
 local Pixel, Tween, Dialog = UI.Pixel, UI.Tween, UI.Dialog
 
-local ipairs, max, min, pcall, pi = ipairs, math.max, math.min, pcall, math.pi
+local ipairs, max, min, pcall, pi, type = ipairs, math.max, math.min, pcall, math.pi, type
 
 ---@class UIWindow
 ---@field frame Frame
@@ -40,7 +40,7 @@ local function MakeHandle(window, handle)
 end
 
 --- Create a window. It starts hidden and without a chosen page; Show picks the first one.
----@param options table @ {name, title, icon?, version?, width?, height?, nav = {{title, items = {{id, text}}}}, onSelect = function(id, window), onShow?, onHide?, footer = {left = {button options}, right = {...}}}, `hidden = function(window)` in those is asked by RefreshFooter
+---@param options table @ {name, title, icon?, version?, width?, height?, nav = {{title, items = {{id, text}}}}, onSelect = function(id, window), onShow?, onHide?, footer = {left = {button options}, right = {...}}}, `hidden = function(window)` in those is asked by RefreshFooter, and so is `text` when it is a function
 ---@return UIWindow
 function UI:CreateWindow(options)
 	local frame = CreateFrame("Frame", UI.addonName .. options.name, UIParent)
@@ -100,14 +100,17 @@ function UI:CreateWindow(options)
 	window.footerFill:SetAllPoints(footer)
 	window.footerLine = footer:CreateTexture(nil, "BORDER")
 	local buttons = options.footer or {}
-	for _, spec in ipairs(buttons.left or {}) do
-		window.footerLeft[#window.footerLeft + 1] = UI:CreateButton(footer, spec)
-		window.footerLeft[#window.footerLeft].isHidden = spec.hidden
+	local function AddButtons(list, specs)
+		for _, spec in ipairs(specs or {}) do
+			-- A text that can change waits for RefreshFooter.
+			local getText = type(spec.text) == "function" and spec.text or nil
+			local button = UI:CreateButton(footer, {text = not getText and spec.text or "", style = spec.style, width = spec.width, onClick = spec.onClick, tooltip = spec.tooltip})
+			button.isHidden, button.getText = spec.hidden, getText
+			list[#list + 1] = button
+		end
 	end
-	for _, spec in ipairs(buttons.right or {}) do
-		window.footerRight[#window.footerRight + 1] = UI:CreateButton(footer, spec)
-		window.footerRight[#window.footerRight].isHidden = spec.hidden
-	end
+	AddButtons(window.footerLeft, buttons.left)
+	AddButtons(window.footerRight, buttons.right)
 
 	MakeHandle(window, header)
 	MakeHandle(window, brand)
@@ -291,11 +294,12 @@ function Window:PlaceFooterButtons(theme, height)
 	Place(self.footerRight, "TOPRIGHT", -1)
 end
 
---- Ask the buttons in the footer again whether they are hidden. A window with pages does so whenever a page opens.
+--- Ask the buttons in the footer again whether they are hidden, and for texts that can change. A window with pages does so whenever a page opens.
 function Window:RefreshFooter()
 	for _, buttons in ipairs({self.footerLeft, self.footerRight}) do
 		for _, button in ipairs(buttons) do
 			if button.isHidden then button.frame:SetShown(not button.isHidden(self)) end
+			if button.getText and button.frame:IsShown() then button:SetText(button.getText(self)) end
 		end
 	end
 	self:PlaceFooterButtons(UI:Token("Window"), self.footer:GetHeight())

@@ -46,9 +46,13 @@ function LUIm:GetLayout(id)
 end
 
 --- The settings a module would have with a layout, as a table of its own.
----@param module LUImModule
+---@param module LUImModule|LUIm @ LUIm for the shared settings
 ---@param id string
 function LUIm:GetLayoutSettings(module, id)
+	if module == self then
+		local layout = self:GetLayout(id)
+		return Change(LUIm.Copy(self.defaults.profile), LUIm.Copy(layout and layout.profile or {}))
+	end
 	local defaults = module.info.defaults
 	return Change(LUIm.Copy(defaults and defaults.profile or {}), GetChanges(module, id))
 end

@@ -27,7 +27,7 @@ end
 
 local function CreateResetSection(module)
 	return {rows = {{kind = "buttons", buttons = {{
-		text = L["Reset This Module"], style = "Danger", tooltip = L["The settings on this page and on the ones below it."],
+		text = L["Reset This Module"], style = "Danger", tooltip = L["The settings on this page and on the ones below it. A single section has its own link, once something in it was changed."],
 		confirm = L["Reset all settings of \"%s\" to those of the installed layout? Its place and its lists are lost too. This cannot be undone."]:format(module.info.title),
 		onClick = function() LUIm:ResetModule(module) end,
 	}}}}}

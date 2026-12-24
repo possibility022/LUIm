@@ -6,15 +6,7 @@ local L = LUIm.L
 
 local function Accent() return LUIm.db.profile.accent end
 
-local function CreateIconRow(name, key, high, step, row)
-	row.kind, row.name, row.min, row.max, row.step = "slider", name, 0, high, step
-	row.get = function() return LUIm:GetIconLook()[key] end
-	row.set = function(value)
-		LUIm:GetIconLook()[key] = value
-		LUIm:UpdateIcons()
-	end
-	return row
-end
+local icons = LUIm.CreateRows({update = function() LUIm:UpdateIcons() end, find = function(profile) return profile.icons end})
 
 function LUIm.Options.CreateGeneralPage()
 	return {
@@ -45,11 +37,11 @@ function LUIm.Options.CreateGeneralPage()
 					text = function() return L["The font \"%s\" is not there any more. The usual one is used."]:format(LUIm.db.profile.font) end,
 				},
 			}},
-			{title = L["Icons"], note = L["of auras, casts, items and others; auras on unit frames need a /reload"], rows = {
-				CreateIconRow(L["Edge"], "edge", 4, 1, {desc = L["The edge shows the quality of an item or the kind of an aura. Action buttons with the skin of LUIm for Masque keep theirs."]}),
-				CreateIconRow(L["Cut off the picture"], "crop", 0.2, 0.01, {percent = true, desc = L["On each side. Without it the frame that the game draws into its pictures is seen. Also for the skin of Masque."]}),
-				CreateIconRow(L["Shadow"], "shadow", 1, 0.05, {percent = true, desc = L["How dark it is. The thin black line around an icon stays."]}),
-			}},
+			LUIm.CreateSection(L["Icons"], {
+				icons.Slider(L["Thickness of the edge"], "edge", 0, 4, {desc = L["The edge shows the quality of an item or the kind of an aura. Action buttons with the skin of LUIm for Masque keep theirs."]}),
+				icons.Percent(L["Cut off the picture"], "crop", 0, 0.2, {step = 0.01, desc = L["On each side. Without it the frame that the game draws into its pictures is seen. Also for the skin of Masque."]}),
+				icons.Percent(L["Shadow"], "shadow", 0, 1, {desc = L["How dark it is. The thin black line around an icon stays."]}),
+			}, {note = L["of auras, casts, items and others; auras on unit frames need a /reload"]}),
 			{title = L["Installer"], rows = {
 				{kind = "buttons", buttons = {{text = L["Open the Installer"], tooltip = L["Choose a layout and the modules again."], onClick = function()
 					LUIm.Options.window:Hide()

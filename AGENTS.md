@@ -30,6 +30,7 @@ unit frames, protected frames or the TOC file.
 | `core/masque.lua` | The look of the icons as a skin for the addon Masque. |
 | `core/modules.lua` | The module system. |
 | `core/layouts.lua` | The layouts to choose from in the installer, and how one is written to the profile. `LUIm:ResetModule(module)`. |
+| `core/rows.lua` | Rows and sections of settings pages with the same names, ranges and steps everywhere, and a link that sets a section back (**read its head** and the rules in `docs/dev/plans/settings-rounds.md` before touching a page): `LUIm.CreateRows`, `LUIm.CreateSection`, `LUIm.GetInstalledSettings(module)`. |
 | `core/bridge.lua` | The only link between the toolkit in `ui/` and LUIm. |
 | `core/slash.lua`, `core/startup.lua` | `/luim`; what happens at `ADDON_LOADED` and `PLAYER_LOGIN`. |
 | `modules/unitframes/` | The unit frames, on oUF (`LUIm.oUF`). `unitframes.lua` has the list of the units and says what the other files are for. |
@@ -48,7 +49,7 @@ unit frames, protected frames or the TOC file.
 | `modules/quests/` | The list of quests and achievements. `quests.lua` has the settings, the place and the events (**read its head first**: why it is not the list of the game, and what works in a fight), `data.lua` reads (functions of the client only), `list.lua` draws entries and tabs, scrolls, and has the secure button over the entry under the mouse, `items.lua` the secure buttons for items, `spoken.lua` the play button of the addon Spoken, `game.lua` hides the list of the game and shows it while it has something LUIm does not draw, `options.lua` the page. Another section to draw is an entry in `SECTIONS` in `list.lua` and in `game.lua`. Nothing protected may be tied to the list. |
 | `modules/extras/` | Small extras, each off by default and free of cost until then. `extras.lua` has the settings and says what the other files are for: `invite.lua` (by a whispered word), `messages.lua` (error messages, and the only message filter of the chat), `windows.lua` (scale of the windows of the game), `numbers.lua` (font and size of the damage numbers; leaves everything to the addon NiceDamage while that is on), `glow.lua` (how things to use are marked: settings of the game, changed only on a click, in no profile), `options.lua`. A new one is a file with `Extras:AddPart(update)`; it hears of fights with `Extras:WatchFights(func, wanted)`. |
 | `installer/` | The installer: `installer.lua` is the window, with the two ways through it, `pages.lua` the first pages and the pictures, `steps.lua` the pages of the modules and the last one, `addons.lua` the page for other addons, `bartender.lua` the space and the arrangements of the bars of Bartender4 for it, `profiles.lua` copies the profile of another addon and switches to it, `xloot.lua` sets up XLoot, `nameplates.lua` KuiNameplates, `chat.lua` sets the size of the chat text, `game.lua` is the page for settings of the game. Opens at the first login and with `/luim install`. |
-| `options/` | The settings window, one file per page. It is built when it is first opened. |
+| `options/` | The settings window, one file per page. It is built when it is first opened. `window.lua` has the button "Show Preview" for modules with `info.preview`. |
 | `ui/` | Self-contained UI toolkit, API in `ui/README.md`. **It must not know LUIm, Ace or LibStub** (a test checks this). `/luim ui` opens its gallery. |
 | `libs/` | LibStub, CallbackHandler-1.0, AceDB-3.0, LibSharedMedia-3.0, oUF. **Not in git**: fetched by the packager or `tools/libs.ps1`, both from `.pkgmeta`. |
 | `media/` | Noto Sans (SIL Open Font License), Prototype (free for personal use, only together with `Prototype.txt`), textures and icons, drawn by `luajit tools/textures.lua`: change the formula there, not the files. No file of LUI is in here: where those come from is unclear or not LUI's own work, see `docs/dev/plans/unitframes-lui.md`. |
@@ -69,11 +70,8 @@ local module = LUIm:NewModule("Minimap", {             -- the name is a key in t
 	title = L["Minimap"], desc = L["A square minimap."],
 	defaults = {profile = {size = 200}},               -- AceDB defaults of the module's own namespace
 	options = function(self)                           -- optional: sections of its settings page, see ui/README.md
-		return {{title = L["Size"], rows = {{
-			kind = "slider", name = L["Size"], min = 100, max = 400, step = 1,
-			get = function() return self.db.profile.size end,
-			set = function(value) self.db.profile.size = value self:Update() end,
-		}}}}
+		local rows = LUIm.CreateRows({module = self, update = function() self:Update() end})
+		return {LUIm.CreateSection(L["Look"], {rows.Slider(L["Size"], "size", 100, 400)})}
 	end,
 })
 
@@ -99,6 +97,7 @@ function module:OnProfileChanged() self:Update() end   -- still on, but every se
   that nothing overlaps; add its id there. A new layout needs places in every arrangement.
 - Another addon to set up is an entry in `ADDONS` in `installer/addons.lua`. With `folder`, `address` and `adds` it is suggested while it is not installed. Its settings are only changed through
   `Installer.UseProfileCopy`, see `installer/profiles.lua`.
+- `preview = {isShown = function(self), set = function(self, shown)}` in the table is for a module that often has nothing to draw: its pages get the button "Show Preview".
 - `enabled = false` in the table makes a module start turned off. The state is kept per profile.
 - A setting that is an empty table by default, or can be something else than its default, needs a rule in `sharing = {...}`, or it is missing in the text of an
   exported profile; numbers that make frames or sizes need limits there. Settings that sell or spend something, or act on other players, are named in `trusted`. See the head of

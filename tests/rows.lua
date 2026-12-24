@@ -1,0 +1,111 @@
+-- Run from the repository root with Lua 5.1: rows and sections for the settings that every module makes in the same way.
+local passed = 0
+local function Check(value, why) assert(value, why); passed = passed + 1 end
+local Addon = dofile("tests/fixtures/addon.lua")
+
+local updates, isOff = 0, false
+local game = Addon()
+local LUIm, ui = game.LUIm, game.ui
+local module = LUIm:NewModule("Panel", {
+	title = "Panel", layouts = {compact = {x = 40, part = {size = 9}}},
+	defaults = {profile = {
+		x = 10, y = 20, point = "TOP", locked = true, unlocked = false, scale = 1, opacity = 0.8, neon = "top", font = "LUIm Noto Sans", fontSize = 12, outline = "",
+		texture = "LUIm Flat", part = {enabled = true, size = 5, sizeOfNothing = 1}, color = {r = 1, g = 0, b = 0, a = 1},
+	}},
+})
+game.Login()
+local rows = LUIm.CreateRows({module = module, update = function() updates = updates + 1 end})
+local part = LUIm.CreateRows({module = module, update = function() updates = updates + 1 end, find = function(profile) return profile.part end})
+local profile = module.db.profile
+
+-- ##### Rows #########################################################################################################
+local scale, background, size = rows.Scale("scale"), rows.Background("opacity", {desc = "About"}), rows.FontSize("fontSize", 8, 24)
+Check(scale.name == "Scale" and scale.min == 0.5 and scale.max == 2 and scale.step == 0.05 and scale.percent, "the scale is the same everywhere")
+Check(background.name == "Background" and background.min == 0 and background.max == 1 and background.percent and background.desc == "About", "a row takes more fields")
+Check(size.kind == "slider" and size.step == 1 and size.max == 24 and size.get() == 12, "and has the value of the setting")
+size.set(14)
+Check(profile.fontSize == 14 and updates == 1, "a change is saved and shown")
+for _, row in ipairs({rows.NeonLine("neon"), rows.Font("font"), rows.Texture("texture"), rows.Outline("outline")}) do
+	local items, found = type(row.items) == "function" and row.items() or row.items, false
+	for _, item in ipairs(items) do found = found or item.value == row.get() end
+	Check(row.kind == "dropdown" and found, "the list has the value: " .. row.name)
+end
+local color = rows.Color("Color", "color")
+color.set(0.5, 0.5, 0.5)
+Check(profile.color.r == 0.5 and profile.color.a == 1, "a color changes in its table")
+local line, x, y = rows.Offsets()
+Check(line.kind == "break" and x.min == -2500 and x.max == 2500 and y.min == -1500 and y.max == 1500, "a place on the screen")
+line, x, y = rows.Offsets(300, "left", "up")
+Check(x.min == -300 and y.max == 300 and x.keys[1] == "left" and y.keys[1] == "up", "or at something else")
+LUIm.db:SetProfile("Other")
+Check(size.get() == 12, "a row belongs to the profile in use")
+LUIm.db:SetProfile("Default")
+profile = module.db.profile
+
+-- ##### Parts ########################################################################################################
+local own = false
+local section = part.CreatePart("Part", {part.Enabled(), part.Slider("Size", "size", 1, 10), part.Slider("Other", "sizeOfNothing", 1, 10, {disabled = function() return own end})},
+	{note = "a note", isOff = function() return isOff end})
+Check(section.note() == "a note" and not section.fold(), "a part that is on is open")
+Check(not section.rows[1].disabled() and not section.rows[2].disabled() and not section.rows[3].disabled(), "and can be changed")
+own = true
+Check(not section.rows[2].disabled() and section.rows[3].disabled(), "a row can have a reason of its own")
+own, profile.part.enabled = false, false
+Check(section.note() == "off" and section.fold() and not section.rows[1].disabled() and section.rows[2].disabled() and section.rows[3].disabled(), "one that is off is folded, with its switch left")
+isOff, profile.part.enabled = true, true
+Check(section.note() == "off" and section.rows[1].disabled() and section.rows[2].disabled(), "nothing works while what it belongs to is off")
+isOff = false
+Check(part.CreatePart("Rare", {part.Enabled()}, {fold = true}).fold(), "what is rare starts folded")
+
+-- ##### Position #####################################################################################################
+local place = rows.CreatePositionSection({lock = "locked", desc = "Drag it."})
+Check(place.title == "Position" and #place.rows == 4 and place.rows[1].get() == true and place.action.hidden(), "the place of a window")
+place.rows[1].set(false)
+Check(profile.locked == false and not place.rows[1].get() and not place.action.hidden(), "it is unlocked")
+local other = rows.CreatePositionSection({unlock = "unlocked", desc = "Drag it.", isOff = function() return isOff end, rows = {rows.Slider("Width", "fontSize", 8, 24)}})
+Check(other.rows[1].get() == true and #other.rows == 5, "modules that save the opposite show the same")
+other.rows[1].set(false)
+Check(profile.unlocked == true and not other.rows[1].get(), "and it works")
+other.rows[1].set(true)
+Check(profile.unlocked == false, "both ways")
+isOff = true
+Check(other.rows[3].disabled() and other.rows[5].disabled(), "it can be turned off with the rest")
+isOff = false
+profile.locked, profile.x, profile.y, profile.point, profile.fontSize = true, 1, 2, "LEFT", 20
+updates = 0
+Check(not place.action.hidden(), "somebody moved it")
+place.action.onClick()
+Check(profile.x == 10 and profile.y == 20 and profile.point == "TOP" and profile.fontSize == 20 and updates == 1, "it goes back with its corner, the rest stays, and one update is enough")
+Check(place.action.hidden(), "then there is nothing to do")
+
+module.GetDefaultPlace = function() return {point = "LEFT", x = 5, y = 6} end
+place.action.onClick()
+Check(profile.point == "LEFT" and profile.x == 5 and profile.y == 6 and place.action.hidden(), "a module can say itself where it belongs")
+module.GetDefaultPlace = nil
+
+-- ##### Layouts ######################################################################################################
+LUIm.db.profile.layout = "compact"
+Check(not place.action.hidden() and LUIm.GetInstalledSettings(module).x == 40, "a layout has a place of its own")
+place.action.onClick()
+Check(profile.x == 40 and profile.y == 20, "which is the one to go back to")
+local colored = LUIm.CreateSection("Color", {color, {kind = "text", text = "By hand"}})
+colored.action.onClick()
+profile.color.g = 0.7
+Check(LUIm.GetInstalledSettings(module).color.g == 0 and module.info.defaults.profile.color.g == 0, "what is given back is a copy")
+Check(section.action.hidden() == false, "the size of the part is another one in the layout")
+
+-- ##### Shared settings ##############################################################################################
+LUIm.Options:Toggle()
+ui.Update(1)
+local window = LUIm.Options.window
+window:OpenPage("general")
+local icons
+for _, block in ipairs(window.pages.view.blocks) do if block.section.title == "Icons" then icons = block.section end end
+Check(icons.action.hidden(), "the look of the icons is the usual one")
+icons.rows[1].set(0)
+Check(LUIm:GetIconLook().edge == 0 and not icons.action.hidden(), "until it is changed")
+icons.action.onClick()
+Check(LUIm:GetIconLook().edge == LUIm.defaults.profile.icons.edge, "and it can be set back")
+Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+
+print("Row checks passed: " .. passed)

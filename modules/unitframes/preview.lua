@@ -73,6 +73,7 @@ function UnitFrames:StartPreview()
 	end
 	self.previewing = true
 	self:Update()
+	LUIm.callbacks:Fire("OptionsChanged")
 end
 
 function UnitFrames:StopPreview()

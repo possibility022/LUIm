@@ -48,7 +48,9 @@ window:Toggle()
 `children` is a list of pages, or of groups `{title, pages}`. Such a page leads to a list of its own in the sidebar, with a way
 back. If it has sections too they are the first entry, called `overview` or "General".
 
-**Section:** `{title?, note?, hidden?, action = {text, onClick}?, rows}`.
+**Section:** `{title?, note?, hidden?, fold?, action = {text, onClick, hidden?, confirm?, style?}?, rows}`. With `fold` (a boolean, or a function that is
+asked when the page is described) a click on the heading folds the section; `true` starts it folded. What the player did lasts until the page is described
+anew. The search shows settings of folded sections too. `action` is a link in the heading; `confirm` and `style` (of the OK button) are those of a button in a row.
 
 **Row:** two rows share a line when there is room.
 
@@ -106,11 +108,11 @@ A slider with `confirm` sets its value when it is released. `UI:RegisterRow(kind
 | `ForgetSections()` | the same for the pages that are not open, when they are opened next |
 | `IsBusy()` | the player is typing, dragging, choosing, answering or searching; `RebuildPage` and `SetPages` would interrupt that |
 | `SetPages(groups)` | describe the whole window anew |
-| `RefreshFooter()` | ask `hidden = function(window)` of the buttons in the footer again; happens by itself when a page opens |
+| `RefreshFooter()` | ask `hidden = function(window)` of the buttons in the footer again, and `text` where it is a function; happens by itself when a page opens |
 | `ShowSearch(shown)`, `Search(text)`, `StopSearch()` | `search = false` in the options leaves the field out |
 
 `UI:CreateWindow` makes the same window without pages: `SetNav`, `SetHeader`, `SetTabs`, and `content` for your own frames.
-`UI:CreatePage(parent)` is a page without a window: `frame`, `SetSections`, `Refresh`, `Reveal(row)`.
+`UI:CreatePage(parent)` is a page without a window: `frame`, `SetSections`, `Refresh`, `Reveal(row)`, `SetFolded(section, folded)`.
 
 ## Controls by themselves
 
