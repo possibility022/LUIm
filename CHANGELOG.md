@@ -94,6 +94,7 @@
   junk with exceptions, repairs up to a limit, also with the money of the guild, and restocks what you always want to have. One line in the chat says what was done.
 - Conversations: one window for what characters say, for their quests and for the rewards. Large, light text on black, answers as full rows, and buttons that are always at the same place. 1 to 9
   choose an answer or a reward and Space does what the button at the right does; a coin can mark the most valuable reward. Nothing is accepted or chosen by itself. Hold Shift to
-  get the window of the game. With the addon Spoken there are buttons to stop, repeat and pause the voice. While another addon shows the conversations, LUIm leaves them alone.
+  get the window of the game. The rewards of a quest are always seen, below the text, and stand out; money and experience have pictures. A long quest makes the window higher.
+  With the addon Spoken there are buttons to stop, repeat and pause the voice. While another addon shows the conversations, LUIm leaves them alone.
 - The windows of bags, bank and vendor are dragged by every empty place of them, unless they are locked.
 - Favorites: the star at the top of the bags or the bank marks items that LUIm never sells. They have a star on the icon and, in the bags, a group of their own.

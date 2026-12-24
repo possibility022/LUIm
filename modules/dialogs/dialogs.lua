@@ -38,7 +38,7 @@ local C_Timer, floor, format, issecretvalue, pairs, tonumber, type = C_Timer, ma
 local Dialogs = LUIm:NewModule("Dialogs", {
 	title = L["Conversations"], desc = L["One window for talking to characters and for their quests."],
 	defaults = {profile = {
-		width = 480, height = 480, scale = 1, fontSize = 14, titleSize = 20, opacity = 0.85, neon = "top",
+		width = 480, height = 480, scale = 1, fontSize = 14, titleSize = 20, opacity = 0.85, neon = "top", grow = true,
 		keys = true, value = false, spoken = true,
 		point = "TOPLEFT", x = 16, y = -116, locked = false,
 	}},

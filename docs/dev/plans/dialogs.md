@@ -91,6 +91,8 @@ window of the game for gamepads.
 several quests; a quest found in a bag or by walking into a place, also in a fight; a quest that costs money and one for PvP; a hearthstone's innkeeper and an answer
 with a price; keys right after opening, while typing and after a fight; Alt-Z; turning the module off during a talk; the buttons of Spoken; no "action blocked".
 
+**Since 2026-12-24** the rewards do not scroll and a long quest makes the window higher, see [dialogs-fixes.md](dialogs-fixes.md).
+
 ## Limits
 
 - **What LUIm does not know, the game shows:** for a kind of talk with widgets or a window of its own the game's window comes up as before. Nothing may

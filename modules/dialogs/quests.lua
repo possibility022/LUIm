@@ -17,7 +17,7 @@ local ipairs, issecretvalue, select, table, tostring, type = ipairs, issecretval
 ---@class LUImDialogItem
 ---@field kind "choice"|"reward"|"required" @ as the client names the lists
 ---@field index number @ in that list
----@field object "item"|"currency"|"spell"
+---@field object "item"|"currency"|"spell"|"other" @ other: money, experience and the like, without a tooltip
 ---@field name string
 ---@field icon string|number|nil
 ---@field quality number?
@@ -27,6 +27,7 @@ local ipairs, issecretvalue, select, table, tostring, type = ipairs, issecretval
 ---@field id number?
 ---@field link string?
 ---@field number number? @ the key for it
+---@field offered boolean? @ one of several the player chooses from now
 ---@field chosen boolean?
 ---@field best boolean? @ the most valuable one
 ---@field onClick function?
@@ -105,21 +106,38 @@ end
 -- ##### Rewards ######################################################################################################
 -- ####################################################################################################################
 
-local function AddNumber(list, text, number)
-	number = Number(number)
-	if number > 0 then list[#list + 1] = text:format(LUIm.WriteNumber(number)) end
+local ICONS = "Interface\\Icons\\"
+
+local function CreateOther(name, icon) return {kind = "reward", index = 0, object = "other", name = name, icon = icon, usable = true} end
+
+---@param money number @ in copper
+local function CreateMoney(money)
+	return CreateOther(LUIm.WriteMoney(money), ICONS .. (money >= 10000 and "INV_Misc_Coin_01" or money >= 100 and "INV_Misc_Coin_03" or "INV_Misc_Coin_05"))
 end
 
--- What is no item: money, experience and the like, in one line.
+---@param experience number
+local function CreateExperience(experience) return CreateOther(L["%s experience"]:format(LUIm.WriteNumber(experience)), ICONS .. "XP_Icon") end
+
+-- What is no item but has a picture: money, experience, honor and skill points.
+local function ReadOthers()
+	local list = {}
+	local money, experience, honor = Number(_G.GetRewardMoney()), Number(_G.GetRewardXP()), Number(Ask(_G, "GetRewardHonor"))
+	if money > 0 then list[1] = CreateMoney(money) end
+	if experience > 0 then list[#list + 1] = CreateExperience(experience) end
+	if honor > 0 then
+		local side = _G.UnitFactionGroup("player") == "Horde" and "Horde" or "Alliance"
+		list[#list + 1] = CreateOther(L["%s honor"]:format(LUIm.WriteNumber(honor)), ICONS .. "PVPCurrency-Honor-" .. side)
+	end
+	local skill, icon, points = Ask(_G, "GetRewardSkillPoints")
+	if Number(points) > 0 then list[#list + 1] = CreateOther(L["%s skill points"]:format(points) .. (skill and " (" .. skill .. ")" or ""), icon) end
+	return list
+end
+
+-- And what has none, in one line.
 local function WriteOthers()
 	local list = {}
-	local money = Number(_G.GetRewardMoney())
-	if money > 0 then list[1] = LUIm.WriteMoney(money) end
-	AddNumber(list, L["%s experience"], _G.GetRewardXP())
-	AddNumber(list, L["%s honor"], Ask(_G, "GetRewardHonor"))
-	AddNumber(list, L["%s artifact power"], (Ask(_G, "GetRewardArtifactXP")))
-	local skill, _, points = Ask(_G, "GetRewardSkillPoints")
-	if Number(points) > 0 then list[#list + 1] = L["%s skill points"]:format(points) .. (skill and " (" .. skill .. ")" or "") end
+	local power = Number((Ask(_G, "GetRewardArtifactXP")))
+	if power > 0 then list[1] = L["%s artifact power"]:format(LUIm.WriteNumber(power)) end
 	local title = Ask(_G, "GetRewardTitle")
 	if type(title) == "string" and title ~= "" then list[#list + 1] = L["Title: %s"]:format(title) end
 	for _, faction in ipairs(Ask(_G.C_QuestOffer, "GetQuestOfferMajorFactionReputationRewards") or {}) do
@@ -147,13 +165,18 @@ local function AddRewards(page, visit, chooses)
 	local choices, fixed = ReadChoices(page), {}
 	for i = 1, _G.GetNumQuestRewards() do fixed[i] = ReadItem(page, "reward", i) end
 	for i, info in ipairs(Ask(_G.C_QuestInfoSystem, "GetQuestRewardCurrencies", quest) or {}) do fixed[#fixed + 1] = ReadCurrency("reward", i, info) end
-	local spells, others = ReadSpells(quest), WriteOthers()
+	for _, list in ipairs({ReadSpells(quest), ReadOthers()}) do
+		for _, item in ipairs(list) do fixed[#fixed + 1] = item end
+	end
+	local others = WriteOthers()
 
+	if #choices + #fixed == 0 and others == "" then return end
+	page:BeginRewards()
 	if #choices > 1 then
-		page:AddText(chooses and L["Choose your reward"] or L["One of these rewards"], "head")
+		page:AddText(chooses and L["Choose your reward"] or L["One of these rewards"], "reward")
 		if Dialogs.db.profile.value then MarkBest(page, choices) end
 		for i, item in ipairs(choices) do
-			item.chosen = chooses and visit.chosen == i
+			item.offered, item.chosen = chooses, chooses and visit.chosen == i
 			if chooses then
 				item.onClick = function()
 					if not Dialogs:IsCurrent(visit) then return end
@@ -168,9 +191,8 @@ local function AddRewards(page, visit, chooses)
 	elseif choices[1] then
 		table.insert(fixed, 1, choices[1])
 	end
-	if #fixed + #spells > 0 or others ~= "" then page:AddText(#choices > 1 and L["You also get"] or L["Rewards"], "head") end
+	if #fixed > 0 or others ~= "" then page:AddText(#choices > 1 and L["You also get"] or L["Rewards"], "reward") end
 	page:AddItems(fixed)
-	page:AddItems(spells)
 	page:AddText(others)
 end
 
@@ -186,7 +208,7 @@ local function CreateDecline(text)
 end
 
 function Dialogs.builders:detail(visit)
-	local page = Dialogs.CreatePage()
+	local page = Dialogs.CreatePage(true)
 	page.title = _G.GetTitleText()
 	page:AddText(_G.GetQuestText())
 	local objective = _G.GetObjectiveText()
@@ -215,7 +237,7 @@ end
 -- ####################################################################################################################
 
 function Dialogs.builders:progress(visit)
-	local page = Dialogs.CreatePage()
+	local page = Dialogs.CreatePage(true)
 	page.title = _G.GetTitleText()
 	page:AddText(_G.GetProgressText())
 	local needed = {}
@@ -246,7 +268,7 @@ end
 -- ####################################################################################################################
 
 function Dialogs.builders:reward(visit)
-	local page = Dialogs.CreatePage()
+	local page = Dialogs.CreatePage(true)
 	page.title = _G.GetTitleText()
 	page:AddText(_G.GetRewardText())
 	-- A single one is no choice.
@@ -273,15 +295,16 @@ local EXAMPLE_ICONS = {"Interface\\Icons\\INV_Sword_27", "Interface\\Icons\\INV_
 
 --- A page without anybody who talks, to see the settings on.
 function Dialogs.builders:example(visit)
-	local page = Dialogs.CreatePage()
+	local page = Dialogs.CreatePage(true)
 	page.title = L["An example"]
 	page:AddText(L["This is how characters talk to you. The text is large and light, with space between the lines, and only the text scrolls when there is more of it. The buttons are always at the same place."])
 	page:AddRow({text = L["An answer that leads to a quest"], icon = "Interface\\GossipFrame\\AvailableQuestIcon", onClick = function() end})
 	page:AddRow({text = L["Another answer"], icon = 132053, onClick = function() end})
-	page:AddText(L["Choose your reward"], "head")
+	page:BeginRewards()
+	page:AddText(L["Choose your reward"], "reward")
 	local items = {}
 	for i, name in ipairs({L["A sword"], L["A robe"], L["A bag"]}) do
-		local item = {kind = "choice", index = i, object = "none", name = name, icon = EXAMPLE_ICONS[i], quality = i, count = 1, usable = true, chosen = visit.chosen == i,
+		local item = {kind = "choice", index = i, object = "none", name = name, icon = EXAMPLE_ICONS[i], quality = i, count = 1, usable = true, offered = true, chosen = visit.chosen == i,
 			best = i == 2 and Dialogs.db.profile.value}
 		item.onClick = function()
 			visit.chosen = i
@@ -291,7 +314,8 @@ function Dialogs.builders:example(visit)
 		items[i] = item
 	end
 	page:AddItems(items)
-	page:AddText(LUIm.WriteMoney(1250) .. "   " .. L["%s experience"]:format(LUIm.WriteNumber(450)))
+	page:AddText(L["You also get"], "reward")
+	page:AddItems({CreateMoney(1250), CreateExperience(450)})
 	page.main = {text = _G.ACCEPT or L["Accept"], enabled = visit.chosen ~= nil, onClick = function() Dialogs:Leave() end}
 	page.other = {text = _G.CLOSE or L["Close"], onClick = function() Dialogs:Leave() end}
 	return page
