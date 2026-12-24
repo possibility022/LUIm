@@ -486,9 +486,13 @@ for _, forever in ipairs({false, true}) do
 
 	-- ##### Scrolling ##############################################################################################
 	Check(not list.wheel and not list.mark:IsShown(), "what fits is not scrolled")
+	local function Note() return module:CreateSections()[1].rows[6].text() end
+	local natural = list:GetHeight()
+	Check(Note():find("changes nothing: the list needs " .. math.ceil(natural) .. " and may be 360", 1, true), "and the page says that the setting changes nothing: " .. Note())
 	module.db.profile.height = 80
 	module:Update()
 	Check(Near(list:GetHeight(), 80) and list.wheel and list.mark:IsShown() and Near(list.mark:GetTop(), list:GetTop()), "what does not fit is")
+	Check(Note():find("may be 80 high: the mouse wheel", 1, true), "the page says that too: " .. Note())
 	local first = game.Row(13):GetTop()
 	game.Fight()
 	ui.Wheel(list, -1)
@@ -507,6 +511,7 @@ for _, forever in ipairs({false, true}) do
 	module.db.profile.scrolling = false
 	module:Update()
 	Check(list:GetHeight() > 80 and not list.mark:IsShown() and Near(list:GetTop(), frame:GetTop()), "without scrolling it is as long as it has to be")
+	Check(Near(list:GetHeight(), natural) and Note():find("With scrolling it would end at 80", 1, true), "the page says what the setting would do: " .. Note())
 	module.db.profile.scrolling, module.db.profile.height = true, 360
 	module:Update()
 
@@ -638,5 +643,6 @@ game = Login({noTracker = true, quests = CreateQuests(), watched = {11}})
 Check(game.Texts():find("Wolves", 1, true), "without a list of the game")
 game = Login({quests = CreateQuests(), watched = {}})
 Check(not game.module.list:IsShown() and not game.HasParts(), "nothing is watched, nothing is shown")
+Check(game.module:CreateSections()[1].rows[6].text():find("shows no list", 1, true), "and the page speaks of none")
 
 print("Quest checks passed: " .. passed)

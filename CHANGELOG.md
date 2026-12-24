@@ -81,6 +81,7 @@
   and leaving, which takes two clicks. Only what you may do is there. It can be dragged and locked, and can take the place of the game's raid manager. In a fight it stays as it was when
   the fight began, because the game does not let it be folded or unfolded then.
 - List of quests: the quests and achievements you watch, on a see-through panel, with a tab for each. What does not fit is reached with the mouse wheel, also in a fight. It grows down or up.
+  The settings say whether the list is long enough to scroll.
   Items to use for quests are buttons beside it, and with the addon Spoken there is a play button at each quest it can read. While the game has something else to show there, such as a
   scenario or a recipe, you see the list of the game in the colors of LUIm. In a fight a click follows a quest instead of opening it, because the game does not allow more.
 - Extras, all off at first: inviting whoever whispers a word (friends and guild members only, unless you allow everybody), hiding the red error messages, hiding the lines about learned

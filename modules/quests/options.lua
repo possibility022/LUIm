@@ -5,6 +5,8 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local Quests = LUIm:GetModule("Quests") ---@type LUImQuests
 
+local ceil, format = math.ceil, string.format
+
 local function Row(kind, name, key, row)
 	row.kind, row.name = kind, name
 	row.get = function() return Quests.db.profile[key] end
@@ -23,6 +25,19 @@ local function ResetPosition()
 	LUIm.callbacks:Fire("OptionsChanged")
 end
 
+-- What the setting does right now: a list that fits looks the same with and without it.
+local function DescribeScrolling()
+	local settings, needed = Quests.db.profile, Quests.enabled and Quests.needed
+	if not needed then return L["Only a list that is longer than the greatest height scrolls. LUIm shows no list right now."] end
+	needed = ceil(needed)
+	if needed <= settings.height then
+		return format(L["Right now the setting changes nothing: the list needs %d and may be %d high, so all of it is seen. Make the greatest height smaller to scroll."], needed, settings.height)
+	elseif settings.scrolling then
+		return format(L["The list needs %d and may be %d high: the mouse wheel over it moves it."], needed, settings.height)
+	end
+	return format(L["The list needs %d. With scrolling it would end at %d, and the mouse wheel would move it."], needed, settings.height)
+end
+
 function Quests:CreateSections()
 	return {
 		{title = L["List"], rows = {
@@ -30,7 +45,9 @@ function Quests:CreateSections()
 			Row("dropdown", L["Direction"], "direction", {desc = L["Up: the lower edge stays where it is, and more quests make the list higher. The order of the quests is the same. Automatic: up near the lower edge of the screen, down everywhere else."],
 				items = {{value = "auto", text = L["Automatic"]}, {value = "down", text = L["Down"]}, {value = "up", text = L["Up"]}}}),
 			Row("toggle", L["Tabs"], "tabs", {desc = L["Quests and achievements each have a tab. Without tabs they are below each other."]}),
-			Row("toggle", L["Scrolling"], "scrolling", {desc = L["What does not fit is reached with the mouse wheel. Without it the list becomes as long as it has to be."]}),
+			Row("toggle", L["Scrolling"], "scrolling", {desc = L["What does not fit into the greatest height is reached with the mouse wheel. Without it the list becomes as long as it has to be."]}),
+			Row("slider", L["Greatest height"], "height", {min = 80, max = 1200, step = 1, disabled = function() return not Quests.db.profile.scrolling end}),
+			{kind = "text", text = DescribeScrolling},
 			Row("toggle", L["Levels of the quests"], "levels", {}),
 			Row("slider", L["Font size"], "fontSize", {min = 8, max = 24, step = 1}),
 			Row("slider", L["Background"], "opacity", {min = 0, max = 1, step = 0.05, percent = true}),
@@ -49,7 +66,6 @@ function Quests:CreateSections()
 					if self.frame then self:Update() end
 				end},
 			Row("slider", L["Width"], "width", {min = 160, max = 500, step = 1}),
-			Row("slider", L["Greatest height"], "height", {min = 80, max = 1200, step = 1, disabled = function() return not Quests.db.profile.scrolling end}),
 			Row("slider", L["Horizontal"], "x", {min = -2500, max = 2500, step = 1}),
 			Row("slider", L["Vertical"], "y", {min = -1500, max = 1500, step = 1}),
 			{kind = "buttons", buttons = {{text = L["Reset Position"], onClick = ResetPosition}}},
