@@ -193,3 +193,50 @@ exactly one row. Not tried in the game.
 
 To check in the game: a folded section opens and closes with a click on its whole title line, and "Reset" in that line works by itself; "Show Preview" on another tab, also when a fight ends it; "Reset" of a
 position while the preview is on, and with the layout "Compact"; a setting found with the search opens its section with "Open".
+
+## Settings, round 3 (2026-12-24)
+
+Does it hold with values nobody planned for? Tried offline: every setting of every unit with its smallest and its largest value, all of them at once with every switch on and off, a border of 50 around the
+smallest frames, long names, stacks in every direction, both layouts, a change of the profile (also while the module is off), and the same sweep in the simulator. `tests/unitframes.lua`, "Values
+nobody planned for", keeps doing most of it. Four pictures of the simulator were looked at. **Not tried in the game.** No key, default or range has changed.
+
+| What was tried | What was wrong | Now |
+|---|---|---|
+| Thick border on a small frame | its corners lay on each other, the sides had a negative height | not thicker than the space around the frame and half of the frame |
+| Mark of your target with a thick border | it covered the bars | stays outside of the frame |
+| Cast bar with a border of 5 to 20 | the border lay on the empty part of the bar | grows outwards |
+| Name on a cast bar after name or time were moved, or on a short bar | ran through the time or out of the bar; as a sliver of a letter where there was no room | ends before a time that is behind it on the same line, and inside of the bar; hidden when not even a letter fits |
+| Icon of a cast bar, totems, 8 to 16 large with an edge of 4 | nothing or nearly nothing of the picture | see [icons](icons.md) |
+| Text of the power while its bar is off | "Also when empty" and "Also when full" did nothing, or the text stayed hidden | works without the bar |
+| Alternative power with the second resource "inside" and the power bar off | both in the same place | one below the other |
+| Class resource on a narrow frame with much space | points with a negative width | the space gives way first, a point is at least 2 wide |
+| "Narrow frames in large raids" with one or two groups per row | frames of 20 in a row wider than the space it was meant to share | as many groups in a row as leave 20 of a frame, further ones in more rows; the switch is disabled where it can do nothing, as with 8 groups per row |
+| Narrow raid frames with a bar of its own width, or with auras | bars and auras lay on the next frame | the bar gets narrower too, the auras take another line |
+| Lines of the targets of bosses and arena, when both have another scale | ended beside the frame | end at the frame |
+| "Tied to" | the frame jumped, often off the screen | it stays where it is |
+| Tied to a unit that is turned off | went to the edge of the screen | keeps its place, and follows the settings of the other one. Bosses and arena make room for action bars then, as if they were not tied |
+| "Place on the screen" | the old distance led off the screen | the frame with its cast bar, or a cast bar with a place of its own, is moved back to it |
+| "Copy from" with a cast bar on the screen | the cast bars of player and target lay on each other, that of the focus could be off the screen | the cast bar stays where it is, also with another scale |
+| Level alone as the text of the name | its color did nothing | it has it |
+| "Kind after the level", "Level by difficulty" without a level in the text | did nothing | disabled |
+| Another profile, then a new aura; another profile while the module is off | look of the old profile, or an error | the settings are asked for each time |
+| A profile from a text, tied to a unit this version does not know | an error on the page | counts as the screen |
+| Border "None", or of an addon that is gone | the first asked for a file without a name, the second had no border any more | no border; the usual one |
+
+Looked at and left:
+
+- **Other fonts** were set but not seen: the pictures of the simulator look the same with each. The places do not depend on the font, so only how it looks is open.
+- A long name without a width of its own runs over its neighbors. The width is a setting of every text, and a name can be secret, so it cannot be measured.
+- The numbers on auras are scaled with the icon, so they are small in the raid. Changing that would change the default look.
+- "Shielded" can lie on a long name of a spell. Both can be moved, or the text turned off.
+- Totems do not follow the class resource when that is moved. They have a place of their own.
+- Another look of the auras needs a `/reload`, as before.
+
+To check in the game:
+
+- "Tied to" and "Place on the screen" with target, focus, party and raid: nothing jumps and nothing is off the screen. Turn off the unit another one is tied to, and on again.
+- A raid of more than 25, or the preview: narrow frames with one, two and five groups per row, with debuffs.
+- The power bar off, its text with "Also when full" off: the text comes and goes with the power.
+- Cast bar with a border of 20, in front of a cast that cannot be interrupted.
+- A wide and a narrow font of the game, such as Morpheus and Arial Narrow, on the frames and the cast bar.
+- Change the profile, then get a new buff or debuff: its numbers have the size of this profile.

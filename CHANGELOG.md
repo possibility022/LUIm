@@ -24,6 +24,8 @@
 - More settings for unit frames: party and raid in the order of the roles or names, a border that marks your target, aggro and your own buffs in the raid, the order of auras,
   debuffs that you can take away, the whole time of a cast, the side of its icon, the color of failed casts, and places for totems and second bars.
 - The edge of all icons, what is cut off their picture and their shadow can be changed.
+- Unit frames hold with extreme settings: thick borders stay off the bars, points, names and icons keep a size that can be seen, large raids keep to their space, and a frame that is tied to
+  another one or gets another corner stays on the screen.
 - One look for all icons: a thick edge in the color of the kind, a black line and a small shadow. Auras, the icon of the cast bar and totems have
   it, and with the addon Masque there is a skin "LUIm" for action bars and your own buffs.
 - The installer can set up Bartender4, Masque and Prat to match, on copies of their profiles. In Prat the text in speech bubbles gets smaller, so that short words stay on one line.
