@@ -15,15 +15,15 @@ local Bank = LUIm:GetModule("Bank") ---@type LUImBank
 local Storage = LUIm:GetModule("Storage") ---@type LUImStorage
 local UI = LUIm.UI
 
-local C_Timer, CreateFrame, format, ipairs, max, min, pairs, sort, tremove, wipe =
-	C_Timer, CreateFrame, string.format, ipairs, math.max, math.min, pairs, table.sort, table.remove, wipe
+local C_Timer, CreateFrame, floor, format, ipairs, max, min, pairs, sort, tremove, wipe =
+	C_Timer, CreateFrame, math.floor, string.format, ipairs, math.max, math.min, pairs, table.sort, table.remove, wipe
 
 local ACCOUNT = Storage.ACCOUNT
 local DELAY = 0.3 -- seconds after the last letter
 local SLICE = 250 -- items the game is asked about in one picture
 local MOST, ROWS = 100, 10 -- lines, and how many of them can be seen at once
 local WIDTH, WIDER, PAD, HEAD, BAR = 400, 16, 10, 22, 14 -- WIDER for every size of the font above the usual one
-local ROW_ICON, USUAL = 28, 12
+local ROW_ICON, USUAL, SMALLEST = 28, 12, 6
 local GAP = 6 -- between the window and the list
 local ABOVE = 40 -- levels of the list above the window. It may lie over it on a small screen
 
@@ -188,7 +188,7 @@ end
 --- Put the number between the search and the money. Where that is too narrow it is the number alone, and then the money makes room.
 function Bags:PlaceMore()
 	local window = self.window
-	window.money:Show()
+	window:FitInfo()
 	if not more or not more:IsShown() then return end
 	local count = LUIm.WriteNumber(self.db.profile.searchCount == "places" and places or sum)
 	local width, input, money = window.frame:GetWidth() - 2 * PAD, window.input.frame:GetWidth(), window.money:GetStringWidth()
@@ -196,7 +196,10 @@ function Bags:PlaceMore()
 	LUIm.SetFont(more.text, self.db.profile.fontSize)
 	more.text:SetText(L["+%s elsewhere"]:format(count))
 	if more.text:GetStringWidth() > room - money then more.text:SetText("+" .. count) end
-	window.money:SetShown(more.text:GetStringWidth() <= room - money)
+	-- Even that can be too much for the narrowest windows.
+	local needed = more.text:GetStringWidth()
+	if needed > room then LUIm.SetFont(more.text, max(SMALLEST, floor(self.db.profile.fontSize * room / needed))) end
+	window:FitInfo(more.text:GetStringWidth() + PAD)
 	more:ClearAllPoints()
 	more:SetPoint("LEFT", window.input.frame, "RIGHT", PAD, 0)
 	more:SetSize(max(1, more.text:GetStringWidth()), window.input.frame:GetHeight())
@@ -302,7 +305,8 @@ end
 -- Beside the window, on the side with more room.
 local function PlaceList(frame)
 	list:ClearAllPoints()
-	if frame:GetLeft() >= UIParent:GetWidth() - frame:GetRight() then
+	local left, _, right = LUIm.GetArea(frame) -- the window can have another scale
+	if left and left >= UIParent:GetWidth() - right then
 		list:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", -GAP, 0)
 	else
 		list:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", GAP, 0)

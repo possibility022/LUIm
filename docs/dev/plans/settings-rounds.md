@@ -115,7 +115,7 @@ Seen on the way:
 |---|---|---|
 | 1 | unit frames ([table](unitframes-look.md)), icons ([list](icons.md)) | written, not confirmed in the game |
 | 2 | dock ([table](dock-info.md)), minimap ([table](minimap.md)), tooltip ([list](tooltip.md)), chat ([list](chat.md)) | written, not confirmed in the game |
-| 3 | damage meter, bags, bank, all items, vendor | open |
+| 3 | damage meter ([list](damage-meter.md)), bags and vendor ([table](bags.md)), bank ([table](bank-window.md)), all items ([list](one-items-window.md)). Action bars, nameplates and threat still have no page of their own | written, not confirmed in the game |
 | 4 | extras, game frames, group menu, quests, conversations, core pages, installer | open |
 
 Seen on the way:
@@ -127,4 +127,6 @@ Seen on the way:
 - **From batch 2:** `tests/fixtures/sweep.lua` does the sweep for any list of sections, with `get` and `set` of the rows, so rows that write by themselves are tried too. Give it the frames to look at,
   and a function for what else has to be true. In a test and in the game scales multiply: what has a scale of its own on something with a scale can be four times as large. `Dock.FitScale` gives one that fits on the screen.
 - The client does not keep a scale exactly: do not compare `GetScale()` with a setting without some tolerance.
+- **From batch 3:** try a small screen too: `Load({width = 1024, height = 768})`. A window that gets a scale has to turn it into units of the screen in `KeepOnScreen`, `SetPoint` and wherever it is compared with `UIParent`
+  (`LUIm.GetArea`). Texts that stand at two ends of one line need a rule for who gives way. The limits in `sharing` should be those of the page.
 - `LUIm.SetIconSize` is for icons that can be smaller than 16. `LUIm:GetMedia("border", ...)` is nil for "None" and the usual border for a missing one.

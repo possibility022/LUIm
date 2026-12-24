@@ -39,7 +39,8 @@ local Vendor = LUIm:NewModule("Vendor", {
 	}},
 	sharing = {
 		folded = Sharing.Map(Sharing.Word, Sharing.Yes), limit = Sharing.Range(0, 1e9), -- copper
-		width = Sharing.Range(100, 2000), height = Sharing.Range(100, 2000),
+		width = Sharing.Range(260, 600), height = Sharing.Range(260, 1000), columns = Sharing.Range(4, 12),
+		size = Sharing.Range(24, 56), space = Sharing.Range(2, 20), fontSize = Sharing.Range(8, 18),
 		keep = Sharing.Map(Sharing.Whole, Sharing.Yes), also = Sharing.Map(Sharing.Whole, Sharing.Yes), stock = Sharing.Map(Sharing.Whole, Sharing.Range(1, 99999)),
 	},
 	-- Somebody could pass on a profile that sells what is dear to others. The exceptions in `keep` only protect. Without

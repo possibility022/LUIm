@@ -602,7 +602,7 @@ for _, forever in ipairs({true, false}) do
 		-- Too much for the screen: longer rows.
 		for bag = 0, 4 do
 			client.bags[bag] = {size = 36, family = 0}
-			for slot = 1, 36 do client.bags[bag][slot] = {id = slot % 12 + 1} end
+			for slot = 1, 20 do client.bags[bag][slot] = {id = slot % 12 + 1} end
 		end
 		ui.Fire("BAG_CONTAINER_UPDATE") Next() Next()
 		Check(window.columns > 8 and window.frame:GetHeight() <= env.UIParent:GetHeight(), "the window fits on the screen: " .. window.columns)
@@ -848,6 +848,63 @@ for _, forever in ipairs({true, false}) do
 		Check(groups.action.hidden() and bags.info.defaults.profile.groupOrder ~= bags.db.profile.groupOrder, "and is back")
 		Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
 	end
+end
+
+-- ####################################################################################################################
+-- ##### Values Nobody Planned For ####################################################################################
+-- ####################################################################################################################
+for _, screen in ipairs({{1920, 1080}, {1024, 768}}) do
+	local game, client, bags = Start({forever = true, combined = true, width = screen[1], height = screen[2], prepare = function(client)
+		for bag = 1, 4 do client.bags[bag].size = 20 end
+		for bag = 1, 4 do
+			for slot = 1, 20 do client.bags[bag][slot] = {id = (bag * 7 + slot) % 12 + 1, count = slot % 3 == 0 and 1000 or slot} end
+		end
+		client.money = 1234567890
+	end})
+	local ui, settings = game.ui, bags.db.profile
+	game.env.ToggleAllBags()
+	ui.Update(0)
+	local window = bags.window
+	local function CheckAll(why)
+		Fixture.CheckLayout(Check, game, window, why)
+		CheckGeometry(client, bags)
+	end
+	CheckAll("by default")
+	if screen[1] == 1920 then Check(window.scale == 1, "a window that fits is as large as ever") end
+	local sections = bags:CreateSections()
+	for _, group in ipairs(bags:CreateGroupPages()) do
+		for _, page in ipairs(group.pages) do
+			if page.id == "bags:groups" then for _, section in ipairs(page.sections()) do sections[#sections + 1] = section end end
+		end
+	end
+	if screen[1] == 1024 then dofile("tests/fixtures/sweep.lua")(ui, Check, sections, function() return {window = window.frame} end, CheckAll) end
+	-- Every size with every number of icons, with the free places one by one.
+	settings.free, settings.junk = "all", true
+	for _, columns in ipairs({6, 13, 24}) do
+		for _, size in ipairs({24, 56}) do
+			for _, space in ipairs({2, 16}) do
+				for _, fontSize in ipairs({8, 20}) do
+					settings.columns, settings.size, settings.space, settings.fontSize = columns, size, space, fontSize
+					bags:Update()
+					CheckAll(("%d icons of %d, %d apart, font %d"):format(columns, size, space, fontSize))
+				end
+			end
+		end
+	end
+	-- Smaller than wanted, it can still be dragged, by as much as the mouse moves.
+	Check(window.scale < 1, "the window is smaller where it has to be: " .. window.scale)
+	settings.point, settings.x, settings.y, settings.locked = "BOTTOMLEFT", 0, 0, false
+	window:Place()
+	local frame = window.frame
+	frame.move(5, 3)
+	local left, bottom = game.LUIm.GetArea(frame)
+	Check(math.abs(left - 5) < 0.01 and math.abs(bottom - 3) < 0.01, "dragged to " .. left .. ", " .. bottom)
+	-- The settings of before are the size of before.
+	settings.columns, settings.size, settings.space, settings.fontSize, settings.free = 8, 36, 5, 12, "one"
+	bags:Update()
+	CheckAll("again by default")
+	if screen[1] == 1920 then Check(window.scale == 1 and frame:GetScale() == 1, "back to its size") end
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
 end
 
 print("Bag checks passed: " .. passed)

@@ -117,3 +117,14 @@ something in it was changed. Not tried in the game.
 - "Edit Mode" stays as it was: its height, space and numbers are settings of the game, so "Reset" leaves them alone.
 
 To check in the game: "Reset" of each section while the meter is open, outside of a fight and in one.
+
+## Settings, round 3 (2026-12-24)
+
+Does it hold with values nobody planned for? Tried offline: every setting with its smallest and its largest value, and all of them at once, with entries of 15 and of 40 and the text of the game at 150 %; then the module off, which has
+to give everything back. `tests/damagemeter.lua`, "Values Nobody Planned For", keeps doing it. **Not tried in the game.** No key, default or range on the page has changed.
+
+| What was tried | What was wrong | Now |
+|---|---|---|
+| "Neon line" at the bottom, or at both ends, in the picture of the installer | the lower line was missing | it is there |
+
+To check in the game: a font of 24 and a line of 12 with the lowest entries; a title of 18.

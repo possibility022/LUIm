@@ -17,7 +17,8 @@ local C_Timer, ceil, CreateFrame, floor, ipairs, issecretvalue, max, min, pairs,
 	C_Timer, math.ceil, CreateFrame, math.floor, ipairs, issecretvalue, math.max, math.min, pairs, tostring, type
 
 local ROOM = 86 -- of the window for everything but the goods: the title, the buttons, the search
-local ACTIONS = 36 -- the line with the buttons below the goods
+local ACTIONS, NARROWEST = 36, 72 -- a line with buttons below the goods, and how wide a button has to be for its text
+local LEAST_NAME = 60 -- what is left for the name of a good before its price is shortened
 local BAR = 12 -- at the right, for the bar to scroll with
 local EDGE = 3 -- the shadow of an icon, which the scrolling area would cut off
 local MARGIN = 10 -- what stays free of the screen above and below
@@ -32,15 +33,14 @@ local cells = {} -- made when they are first needed
 local function AskStock(good)
 	if good.special then return LUIm:Print(L["Only what costs money can be restocked."]) end
 	if not good.id then return end
-	local stock = Vendor.db.profile.stock
 	UI:ShowDialog(Vendor.window.frame, {
-		title = good.name, input = {value = tostring(stock[good.id] or ""), maxLetters = 5},
+		title = good.name, input = {value = tostring(Vendor.db.profile.stock[good.id] or ""), maxLetters = 5},
 		text = L["How many should always be in your bags? LUIm buys what is missing at a vendor who has it. 0 takes it off the list."]
 			.. (Vendor.db.profile.restock and "" or "\n" .. L["Restocking is turned off in the settings."]),
 		buttons = {{text = _G.CANCEL or L["Cancel"]}, {text = L["Save"], style = "Primary", onClick = function(text)
 			local count = UI:ParseNumber(text)
 			if not count or count < 0 then return false end
-			stock[good.id] = count >= 1 and floor(count) or nil
+			Vendor.db.profile.stock[good.id] = count >= 1 and floor(count) or nil
 			LUIm.callbacks:Fire("OptionsChanged")
 		end}},
 	})
@@ -121,7 +121,9 @@ end
 local function GetCellSize(settings)
 	if settings.view == "list" then return settings.width - BAR, settings.size + 2 * EDGE + 2, 1 end
 	-- Below the icon there is room for "99g" and for silver with copper.
-	return max(settings.size + settings.space, floor(settings.fontSize * 5.2)), settings.size + settings.fontSize + settings.space + 6, settings.columns
+	local width = max(settings.size + settings.space, floor(settings.fontSize * 5.2))
+	local most = max(1, floor((UIParent:GetWidth() - 2 * MARGIN - BAR - 20) / width))
+	return width, settings.size + settings.fontSize + settings.space + 6, min(settings.columns, most)
 end
 
 local function PlaceCell(cell, settings, width)
@@ -170,6 +172,9 @@ local function PaintCell(cell, list)
 	if good.usable and good.purchasable then cell.look.icon:SetVertexColor(1, 1, 1) else cell.look.icon:SetVertexColor(1, 0.3, 0.3) end
 	cell:SetAlpha((good.gone or good.left == 0) and 0.4 or 1)
 	cell.price:SetText(Vendor.WritePrice(good, nil, nil, not list))
+	if list and cell:GetWidth() - cell.holder:GetWidth() - 30 - cell.price:GetStringWidth() < LEAST_NAME then
+		cell.price:SetText(Vendor.WritePrice(good, nil, nil, true)) -- all of it is in the tooltip
+	end
 	if good.affordable then cell.price:SetTextColor(0.9, 0.9, 0.9) else cell.price:SetTextColor(1, 0.35, 0.35) end
 	if list then
 		cell.name:SetText(WriteName(good))
@@ -206,13 +211,19 @@ local function Filter(list, text)
 	return found
 end
 
+local GetActions -- see below
+
 local function Draw(self, list)
 	local window, settings = self.window, self.db.profile
 	local width, height, columns = GetCellSize(settings)
 	local rows = ceil(#list / columns)
-	local most = min(settings.height, UIParent:GetHeight() - 2 * MARGIN) - ROOM - ACTIONS
+	-- In a narrow window the buttons need two lines.
+	window.twoLines = columns * width + BAR < #GetActions(self) * NARROWEST
+	local actions = window.twoLines and 2 * ACTIONS or ACTIONS
+	local most = min(settings.height, UIParent:GetHeight() - 2 * MARGIN) - ROOM - actions
 	local area = max(min(max(rows, FEWEST) * height, most), height)
-	window.frame:SetSize(columns * width + BAR + 20, area + ROOM + ACTIONS)
+	window.frame:SetSize(columns * width + BAR + 20, area + ROOM + actions)
+	window.scroll.frame:SetPoint("BOTTOMRIGHT", window.content, "BOTTOMRIGHT", 0, actions)
 	window.input:SetWidth(floor(columns * width * 0.42))
 	window.title:SetWidth(window.frame:GetWidth() - 24 - #window.tools * 24)
 	window:Place()
@@ -275,21 +286,30 @@ end
 
 local ORDER = {"sold", "junk", "repair", "guild"}
 
-local function UpdateActions(self)
-	local window, shown = self.window, {}
-	local actions = window.actions
-	local canRepair, cost = _G.CanMerchantRepair() == true, self.GetRepairCost()
+-- The names of those this vendor needs.
+function GetActions(self)
+	local canRepair, shown = _G.CanMerchantRepair() == true, {}
 	local visible = {sold = true, junk = self.IsBuying(), repair = canRepair, guild = canRepair and _G.CanGuildBankRepair() == true}
 	for _, name in ipairs(ORDER) do
-		actions[name].frame:SetShown(visible[name])
-		if visible[name] then shown[#shown + 1] = actions[name] end
+		if visible[name] then shown[#shown + 1] = name end
 	end
+	return shown
+end
+
+local function UpdateActions(self)
+	local window, shown, cost = self.window, GetActions(self), self.GetRepairCost()
+	local actions = window.actions
+	for _, name in ipairs(ORDER) do actions[name].frame:Hide() end
+	local lines = window.twoLines and 2 or 1
+	local columns = ceil(#shown / lines)
 	local gap, width = 6, window.frame:GetWidth() - 20
-	local each = floor((width - (#shown - 1) * gap) / #shown)
-	for i, button in ipairs(shown) do
+	local each = floor((width - (columns - 1) * gap) / columns)
+	for i, name in ipairs(shown) do
+		local button, place = actions[name], i - 1
 		button:SetWidth(each)
 		button.frame:ClearAllPoints()
-		button.frame:SetPoint("BOTTOMLEFT", window.frame, "BOTTOMLEFT", 10 + (i - 1) * (each + gap), 48)
+		button.frame:SetPoint("BOTTOMLEFT", window.frame, "BOTTOMLEFT", 10 + place % columns * (each + gap), 48 + (lines - 1 - floor(place / columns)) * ACTIONS)
+		button.frame:Show()
 	end
 	actions.sold:SetText(self.showSold and L["Goods"] or L["Sold (%d)"]:format(_G.GetNumBuybackItems()))
 	local _, junk = self:FindJunk()
@@ -309,7 +329,8 @@ local function UpdateMoney(self)
 		local info = _G.C_CurrencyInfo.GetCurrencyInfo(id)
 		if info and not issecretvalue(info.quantity) then text = ("%s%s|T%s:0|t "):format(text, LUIm.WriteNumber(info.quantity), tostring(info.iconFileID)) end
 	end
-	self.window:SetInfo(text .. LUIm.WriteMoney(self.GetPurse()))
+	local money = self.GetPurse()
+	self.window:SetInfo(text .. LUIm.WriteMoney(money), LUIm.WriteMoney(money, true))
 end
 
 -- ####################################################################################################################
@@ -317,14 +338,15 @@ end
 -- ####################################################################################################################
 
 -- Vendors with equipment can leave out what is for other classes. The client does that, for the window of the game too.
-local function HasFilter()
+---@return boolean
+function Vendor.HasFilter()
 	if type(_G.SetMerchantFilter) ~= "function" or not _G.LE_LOOT_FILTER_ALL or not _G.LE_LOOT_FILTER_CLASS then return false end
 	local rules, rule = _G.C_GameRules, _G.Enum.GameRule and _G.Enum.GameRule.MerchantFilterDisabled
 	return not (rules and rule and rules.IsGameRuleActive(rule))
 end
 
 function Vendor:ApplyFilter()
-	if HasFilter() then _G.SetMerchantFilter(self.db.profile.filter == "class" and _G.LE_LOOT_FILTER_CLASS or _G.LE_LOOT_FILTER_ALL) end
+	if self.HasFilter() then _G.SetMerchantFilter(self.db.profile.filter == "class" and _G.LE_LOOT_FILTER_CLASS or _G.LE_LOOT_FILTER_ALL) end
 end
 
 -- ####################################################################################################################
@@ -354,7 +376,7 @@ local function CreateWindow()
 			Vendor:Refresh(true)
 		end,
 	})
-	if HasFilter() then
+	if Vendor.HasFilter() then
 		window:AddTool({
 			icon = "character",
 			title = function() return Vendor.db.profile.filter == "class" and L["Shown: for your class"] or L["Shown: everything"] end,

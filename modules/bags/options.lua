@@ -5,7 +5,7 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local Bags = LUIm:GetModule("Bags") ---@type LUImBags
 
-local ipairs, tconcat = ipairs, table.concat
+local ipairs, min, tconcat = ipairs, math.min, table.concat
 
 --- Makes rows for the settings of a module with a window of items, see core/rows.lua.
 ---@param module LUImModule
@@ -110,7 +110,7 @@ function Bags:CreateSections()
 	end}
 	return {
 		self.CreateObstacleSection(self),
-		self.CreateWindowSection(self, L["Rows get longer by themselves when the window would not fit on the screen."]),
+		self.CreateWindowSection(self, L["Rows get longer, and then the window smaller, when it would not fit on the screen."]),
 		items,
 		order,
 		CreateSearchSection(self),
@@ -208,9 +208,9 @@ end
 
 --- A window with icons. About as large as the real one, whose height depends on what is in it.
 function Bags.DrawWindow(canvas, settings, lines)
-	local step = settings.size + settings.space
-	local box = canvas:Window(settings, settings.columns * step - settings.space + 24, settings.height or lines * step + 60)
-	canvas:Icons(box, settings.columns, settings.size, settings.space, 45)
+	local step, columns = settings.size + settings.space, min(settings.columns, Bags.GetMostColumns(settings))
+	local box = canvas:Window(settings, columns * step - settings.space + 24, settings.height or lines * step + 60)
+	canvas:Icons(box, columns, settings.size, settings.space, 45)
 end
 
 Bags.info.choices = Bags.CreateChoices(24)

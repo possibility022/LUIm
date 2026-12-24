@@ -1038,4 +1038,51 @@ for _, forever in ipairs({true, false}) do
 	end
 end
 
+-- ####################################################################################################################
+-- ##### Values Nobody Planned For ####################################################################################
+-- ####################################################################################################################
+for _, screen in ipairs({{1920, 1080}, {1024, 768}}) do
+	local bags, long = {}, "Maximilianusmaximus Vonunddazuhinterwald - Sehrlangerrealmname"
+	for id = 1, 12 do bags[id] = id * 1000 end
+	local characters = {}
+	for i = 1, 8 do characters[long .. i] = {seen = 5, class = "MAGE", money = 1234567890, bags = LuaCopy(bags), bank = {[3] = LuaCopy(bags)}, bankSeen = 5} end
+	local game, client, storage = Start({forever = true, width = screen[1], height = screen[2], savedVariables = {namespaces = {Storage = {global = {characters = characters}}}},
+		prepare = function(client) for slot = 1, 60 do client.bags[0][slot] = {id = slot % 12 + 1, count = 200} end client.bags[0].size = 60 client.money = 1234567890 end})
+	local ui, module, settings = game.ui, game.LUIm:GetModule("Bags"), nil
+	settings = module.db.profile
+	dofile("tests/fixtures/sweep.lua")(ui, Check, storage:CreateSections(), function() return {} end, function(why)
+		Check(type(client.Lines({id = BREAD})) == "string", why)
+	end)
+	Check(#ui.errors == 0, "the tooltip: " .. tostring(ui.errors[1]))
+	module:Find("a")
+	client.Wait(3)
+	local window = module.window
+	for _, columns in ipairs({6, 24}) do
+		for _, size in ipairs({24, 56}) do
+			for _, fontSize in ipairs({8, 20}) do
+				for _, own in ipairs({true, false}) do
+					local why = ("%d icons of %d, font %d, %s"):format(columns, size, fontSize, own and "own" or "another")
+					settings.columns, settings.size, settings.space, settings.fontSize = columns, size, size == 24 and 2 or 16, fontSize
+					settings.free = "all"
+					module:ShowPlace(own and OWN or long .. 7, "bags")
+					module.unfolded = true
+					module:Update()
+					Bags.CheckLayout(Check, game, window, why)
+					local more = Found(module)
+					Check(more ~= nil, why .. ": something is found elsewhere")
+					local list = window.list
+					if list and list:IsShown() then Check(list:GetHeight() * window.scale <= game.env.UIParent:GetHeight(), why .. ": the list is not higher than the screen") end
+					for _, child in ipairs({window.frame:GetChildren()}) do
+						if child.text and not child.info and child:IsVisible() and (child.text:GetText() or ""):find("^%+") then
+							Check(child:GetLeft() >= window.input.frame:GetRight() and child:GetRight() <= window.frame:GetRight(), why .. ": the number is in the window")
+							if window.money:IsShown() then Check(child:GetRight() <= window.money:GetLeft(), why .. ": and not on the money") end
+						end
+					end
+				end
+			end
+		end
+	end
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+end
+
 print("Storage checks passed: " .. passed)

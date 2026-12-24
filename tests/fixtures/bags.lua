@@ -231,6 +231,40 @@ local function CheckWindow(Check, game, window, settings, handles)
 	window:Place()
 end
 
+--- What has to be true of such a window with any settings: it is on the screen, and nothing in it lies on something else or runs out of it.
+local function CheckLayout(Check, game, window, why)
+	local LUIm, screen, frame = game.LUIm, game.env.UIParent, window.frame
+	local function Is(value, what) Check(value, why .. ": " .. what) end
+	local left, bottom, right, top = LUIm.GetArea(frame)
+	Is(left >= -0.01 and bottom >= -0.01 and right <= screen:GetWidth() + 0.01 and top <= screen:GetHeight() + 0.01,
+		("the window is on the screen: %s, %s, %s, %s"):format(left, bottom, right, top))
+	local money, first = window.money, math.huge
+	if money:IsShown() and (money:GetText() or "") ~= "" then Is(money:GetLeft() >= window.input.frame:GetRight(), "the money is beside the search") end
+	for _, tool in ipairs(window.tools) do
+		if tool:IsVisible() then
+			first = math.min(first, tool:GetLeft())
+			Is(tool:GetLeft() >= frame:GetLeft(), "the buttons at the top are in the window")
+		end
+	end
+	for _, text in ipairs({window.title, window.status}) do
+		if text:IsShown() and (text:GetText() or "") ~= "" then Is(text:GetRight() <= first, "the title ends before the buttons") end
+	end
+	for _, header in ipairs(window.headers or {}) do
+		if header:IsVisible() then
+			local size = select(2, header.text:GetFont())
+			Is(header:GetHeight() >= size * 1.3 and header:GetRight() <= frame:GetRight(), "a title of a group has room")
+		end
+	end
+	for button in pairs(window.shown or {}) do
+		local number = select(1, button:GetRegions()) and nil
+		for _, region in ipairs({button:GetRegions()}) do
+			if region.kind == "FontString" and region.layer == "OVERLAY" and region ~= button.Count then number = number or region end
+		end
+		Is(number:GetStringWidth() <= button:GetWidth(), "a number is not wider than its button")
+		Is(button:GetLeft() >= frame:GetLeft() and button:GetRight() <= frame:GetRight(), "a button is in the window")
+	end
+end
+
 --- What Bags.PaintItem has drawn on a button: {number, red, edge, gray}. The colors of the qualities differ in their red only; `edge` is nil without one.
 local function GetLook(button)
 	local look = {}
@@ -252,4 +286,4 @@ local function FindRows(sections, title)
 	error("there is no section " .. title, 2)
 end
 
-return {GetLook = GetLook, FindRows = FindRows, ITEMS = ITEMS, Link = Link, GetId = GetId, Client = Client, CheckWindow = CheckWindow}
+return {GetLook = GetLook, FindRows = FindRows, ITEMS = ITEMS, Link = Link, GetId = GetId, Client = Client, CheckWindow = CheckWindow, CheckLayout = CheckLayout}
