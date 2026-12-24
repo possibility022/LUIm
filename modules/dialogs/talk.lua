@@ -35,6 +35,9 @@ local MOST_KEYS = 9
 ---@class LUImDialogPage
 ---@field title string?
 ---@field parts table[] @ {kind = "text", text, style}, {kind = "row", row} or {kind = "items", items}, from the top to the bottom
+---@field grows boolean @ the window may become higher for it
+---@field rewards table[]? @ parts of the same kinds that are always seen, below the ones that scroll
+---@field into table[] @ where the next part goes: into parts or rewards
 ---@field targets function[] @ what the keys 1 to 9 do
 ---@field missing table<number, boolean> @ items that are not loaded yet
 ---@field main LUImDialogButton? @ the most likely thing to do; at the right, and Space does it
@@ -42,25 +45,35 @@ local MOST_KEYS = 9
 local Page = {}
 Page.__index = Page
 
+---@param grows boolean? @ the window may become higher for it
 ---@return LUImDialogPage
-function Dialogs.CreatePage() return setmetatable({parts = {}, targets = {}, missing = {}}, Page) end
+function Dialogs.CreatePage(grows)
+	local parts = {}
+	return setmetatable({grows = grows == true, parts = parts, into = parts, targets = {}, missing = {}}, Page)
+end
+
+--- What is added from now on is a reward.
+function Page:BeginRewards()
+	self.rewards = {}
+	self.into = self.rewards
+end
 
 ---@param text string? @ nothing happens without one
----@param style "head"|"soft"|"warning"|nil
+---@param style "head"|"reward"|"soft"|"warning"|nil
 function Page:AddText(text, style)
 	if not issecretvalue(text) and (text == nil or text == "") then return end
-	self.parts[#self.parts + 1] = {kind = "text", text = Dialogs.Read(text), style = style}
+	self.into[#self.into + 1] = {kind = "text", text = Dialogs.Read(text), style = style}
 end
 
 ---@param row LUImDialogRow
 function Page:AddRow(row)
 	row.number = self:AddTarget(row.onClick)
-	self.parts[#self.parts + 1] = {kind = "row", row = row}
+	self.into[#self.into + 1] = {kind = "row", row = row}
 end
 
 ---@param items LUImDialogItem[]
 function Page:AddItems(items)
-	if #items > 0 then self.parts[#self.parts + 1] = {kind = "items", items = items} end
+	if #items > 0 then self.into[#self.into + 1] = {kind = "items", items = items} end
 end
 
 --- Give something the next key.

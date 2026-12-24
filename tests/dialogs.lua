@@ -150,9 +150,11 @@ local function Start(options)
 	-- What stands in the text, from the top to the bottom.
 	function game.Read()
 		local list = {}
-		for _, part in ipairs(Dialogs.page.parts) do
-			if part.kind == "text" then list[#list + 1] = part.text elseif part.kind == "row" then list[#list + 1] = "[" .. part.row.text .. "]" else
-				for _, item in ipairs(part.items) do list[#list + 1] = "<" .. item.name .. ">" end
+		for _, parts in ipairs({Dialogs.page.parts, Dialogs.page.rewards or {}}) do
+			for _, part in ipairs(parts) do
+				if part.kind == "text" then list[#list + 1] = part.text elseif part.kind == "row" then list[#list + 1] = "[" .. part.row.text .. "]" else
+					for _, item in ipairs(part.items) do list[#list + 1] = "<" .. item.name .. ">" end
+				end
 			end
 		end
 		return table.concat(list, " ")
@@ -236,8 +238,22 @@ for _, forever in ipairs({false, true}) do
 	server.Quest("QUEST_DETAIL", {reward = {{4, 3}}, choice = {{1}, {2}}, money = 1250, experience = 450, text = ("word "):rep(900)})
 	ui.Update(1)
 	Check(game.IsOpen() and not env.QuestFrame:IsShown() and Dialogs.visit.kind == "detail", "the quest comes into the same window")
-	Check(Dialogs.window.main.frame:GetLeft() == left and Dialogs.window.main.frame:GetBottom() == bottom and Dialogs.window.scroll:GetRange() > 0, "the buttons stay where they are, however long the text is")
-	Check(game.Read():find("One of these rewards <Zweihänder> <Iron Helm> You also get <Bread> ", 1, true), "it says what there is to get: " .. game.Read():sub(-200))
+	Check(game.Read():find("One of these rewards <Zweihänder> <Iron Helm> You also get <Bread> <12s 50c> <450 experience>", 1, true), "it says what there is to get: " .. game.Read():sub(-200))
+	Check(game.Find("12s 50c").icon:GetTexture() == "Interface\\Icons\\INV_Misc_Coin_03" and game.Find("450 experience").icon:GetTexture() == "Interface\\Icons\\XP_Icon", "money and experience have a picture")
+	local window = Dialogs.window
+	Check(window.frame:GetTop() <= env.UIParent:GetHeight() and window.frame:GetBottom() >= 0 and window.frame:GetHeight() > 480 and window.scroll:GetRange() > 0, "a long quest makes the window as high as the screen")
+	Check(window.scroll.frame:GetBottom() >= window.tray:GetTop() and game.Find("450 experience"):GetBottom() >= window.main.frame:GetTop(), "the rewards are between the text and the buttons")
+	for _, name in ipairs({"Zweihänder", "Bread", "450 experience"}) do
+		local parent = game.Find(name)
+		while parent and parent ~= window.scroll.clip do parent = parent:GetParent() end
+		Check(parent == nil, "and do not scroll: " .. name)
+	end
+	Dialogs.db.profile.grow = false
+	Dialogs:Update()
+	Check(window.main.frame:GetLeft() == left and window.main.frame:GetBottom() == bottom and window.frame:GetHeight() == 480 and window.tray:IsShown(), "it can keep its size, and then the buttons stay where they are")
+	Check(window.scroll.frame:GetHeight() > 50, "and there is room for some of the text")
+	Dialogs.db.profile.grow = true
+	Dialogs:Update()
 	Check(#Dialogs.page.targets == 0 and Dialogs.window.portrait:GetTexture() == "portrait of questnpc", "a reward cannot be chosen yet")
 	Check(server.Took() == "", "nothing is accepted by itself")
 	Main()
@@ -272,7 +288,8 @@ for _, forever in ipairs({false, true}) do
 	Main()
 	Check(server.Took() == "" and not Dialogs.window.main.frame:IsEnabled(), "completing waits until a reward is chosen")
 	ui.Click(game.Find("Iron Helm"))
-	Check(server.Took() == "" and Dialogs.visit.chosen == 2 and game.Find("Iron Helm").sides[1]:IsShown() and not game.Find("Zweihänder").sides[1]:IsShown(), "the chosen one is marked, and nothing else happens")
+	Check(server.Took() == "" and Dialogs.visit.chosen == 2 and game.Find("Iron Helm").tick:IsShown() and not game.Find("Zweihänder").tick:IsShown(), "the chosen one is marked, and nothing else happens")
+	Check(game.Find("Iron Helm").sides[1]:IsShown() and game.Find("Zweihänder").sides[1]:IsShown() and not game.Find("Bread").sides[1]:IsShown(), "all that can be chosen have an edge")
 	ui.Fire("QUEST_ITEM_UPDATE")
 	ui.Update(0)
 	Check(Dialogs.visit.chosen == 2, "it stays when the page is read again")
@@ -484,7 +501,7 @@ local frame = window.frame
 server.Talk({text = "Hello.", options = TALK.options})
 settings.scale = 1.25
 Dialogs:Update()
-local function Place() return frame:GetLeft() * 1.25, frame:GetTop() * 1.25 end
+local function Place() return frame:GetLeft() * settings.scale, frame:GetTop() * settings.scale end
 local x, y = Place()
 Check(math.abs(x - 16) < 0.5 and math.abs(y - (game.env.UIParent:GetHeight() - 116)) < 0.5, "the place does not depend on the scale")
 -- By the empty place beside the name, below the text, and between the buttons at the bottom.
@@ -514,6 +531,34 @@ for _ = 1, 3 do server.Talk(TALK) server.Quest("QUEST_COMPLETE", {choice = {{1},
 Check(#ui.frames == before, "frames are used again")
 server.Finish()
 server.talking = nil
+
+-- ##### Little room ##################################################################################################
+-- The lowest screens the client has are 768 units high, less with a scale of the interface above 1; the window may be scaled too.
+local MANY = {{1}, {2}, {4}, {6}, {1}, {2}}
+local function CheckRoom(height, scale, why)
+	server.Finish()
+	game.env.UIParent.rect[4] = height
+	settings.scale = scale
+	server.Quest("QUEST_DETAIL", {text = ("word "):rep(900), choice = MANY, reward = {{4, 3}, {6}}, money = 1250, experience = 450})
+	Check(window.frame:GetHeight() * scale <= height and window.frame:GetBottom() >= -0.5 and window.frame:GetTop() * scale <= height + 0.5, why .. ": the window is on the screen")
+	return window.tray:IsShown() and window.scroll.frame:GetHeight() or 0
+end
+local before = game.env.UIParent.rect[4]
+Check(CheckRoom(768, 1, "768") > 50, "all rewards are seen, with a part of the text")
+Check(CheckRoom(620, 1, "620") > 50, "on a lower one too")
+Check(CheckRoom(768, 1.25, "768 at 125 %") > 50, "and with a larger window")
+Check(CheckRoom(768, 2, "768 at 200 %") == 0 and window.scroll:GetRange() > 0 and game.Find("450 experience"), "without room for them they follow the text")
+settings.scale, game.env.UIParent.rect[4] = 1, before
+Dialogs:Update()
+server.Quest("QUEST_DETAIL", {reward = {{4, 3}}})
+Check(window.frame:GetHeight() == 480 and window.scroll:GetRange() == 0 and window.tray:IsShown(), "a short quest leaves the window as it is")
+local fromX, fromY = Place()
+ui.Drag(frame, window.tray:GetRight() - 4, window.tray:GetTop() - 4, 30, -10)
+local toX, toY = Place()
+Check(math.abs(toX - fromX - 30) < 1 and math.abs(toY - fromY + 10) < 1, "it is dragged by the area of the rewards too")
+server.Quest("QUEST_DETAIL", {})
+Check(not window.tray:IsShown() and window.scroll.frame:GetHeight() > 300, "without rewards the text has all of it")
+server.Finish()
 
 -- ##### Example ######################################################################################################
 Dialogs:ToggleExample()

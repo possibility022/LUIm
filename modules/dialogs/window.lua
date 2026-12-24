@@ -1,5 +1,8 @@
---- The window: who talks at the top, the page in the middle, and the buttons at the bottom. It is always as large as the settings say, so that the buttons
---- are at the same place on every page; what does not fit is scrolled.
+--- The window: who talks at the top, the page in the middle, and the buttons at the bottom. It is as large as the settings say, so that the buttons are at
+--- the same place on every page; only a long quest makes it higher, and what does not fit is scrolled.
+---
+--- The rewards of a quest do not scroll. They have an area of their own above the buttons, however long the text is. When there is little room they are
+--- drawn smaller. Only when a screen has no room for them and three lines of text do they follow the text, as the last resort.
 ---
 --- It is dragged by every empty place. So nothing that only lies there may take clicks, and what is there to be clicked lies above the window.
 
@@ -23,14 +26,19 @@ local FOOT = BUTTON + 2 * PAD - 6
 local BAR = 14 -- at the right, for the bar to scroll with
 local ABOVE = 10 -- levels above the window, see modules/bags/window.lua
 local ROW, ROW_ICON = 30, 18 -- an answer
-local ITEM, ITEM_EDGE = 36, 3 -- an icon, and the shadow around it that the scrolling area would cut off
+local ITEM, ITEM_SMALL, ITEM_EDGE = 36, 22, 3 -- an icon, one where there is little room, and the shadow around it that the scrolling area would cut off
+local INSET = 10 -- around the rewards; the area reaches out by it, so that they stand below the text
 local TOOL, SPOKEN = 20, 32 -- the button to close, and the room for one of the addon Spoken
 -- A line of about 65 letters is easy to read, and one is about half as wide as the font is high.
 local LINE = 33
 
 local STYLES = {head = {1, 1, 1}, soft = {0.65, 0.65, 0.65}, warning = {1, 0.4, 0.4}, normal = {0.92, 0.92, 0.92}}
 
-local texts, rows, items = {}, {}, {} -- made when they are first needed
+---@class LUImDialogArea @ a part of the window with its pieces, which are made when they are first needed
+---@field frame Frame
+---@field texts FontString[]
+---@field rows Button[]
+---@field items Button[]
 
 -- ####################################################################################################################
 -- ##### Tooltips #####################################################################################################
@@ -131,14 +139,16 @@ local function PaintCell(cell, hovered)
 	local item = cell.item
 	local r, g, b = LUIm:GetAccent()
 	if item.chosen then
-		cell.fill:SetColorTexture(r, g, b, 0.25)
+		cell.fill:SetColorTexture(r, g, b, 0.45)
 	else
-		cell.fill:SetColorTexture(1, 1, 1, hovered and item.onClick and 0.14 or 0.05)
+		cell.fill:SetColorTexture(1, 1, 1, hovered and item.onClick and 0.2 or 0.08)
 	end
+	-- All that can be chosen have an edge, and the chosen one a bright one and a tick.
 	for _, side in ipairs(cell.sides) do
-		side:SetShown(item.chosen == true)
-		side:SetColorTexture(r, g, b, 1)
+		side:SetShown(item.offered == true)
+		side:SetColorTexture(r, g, b, item.chosen and 1 or hovered and 0.7 or 0.35)
 	end
+	cell.tick:SetShown(item.chosen == true)
 end
 
 local function OnClickItem(cell)
@@ -151,7 +161,6 @@ local function CreateCell(parent)
 	local cell = CreateFrame("Button", nil, parent)
 	cell.fill = cell:CreateTexture(nil, "BACKGROUND")
 	cell.fill:SetAllPoints(cell)
-	-- The edge of the chosen one.
 	cell.sides = {}
 	for i, points in ipairs({{"TOPLEFT", "TOPRIGHT"}, {"BOTTOMLEFT", "BOTTOMRIGHT"}, {"TOPLEFT", "BOTTOMLEFT"}, {"TOPRIGHT", "BOTTOMRIGHT"}}) do
 		local side = cell:CreateTexture(nil, "BORDER")
@@ -161,7 +170,6 @@ local function CreateCell(parent)
 		cell.sides[i] = side
 	end
 	cell.holder = CreateFrame("Frame", nil, cell)
-	cell.holder:SetSize(ITEM, ITEM)
 	cell.holder:SetPoint("LEFT", cell, "LEFT", 6, 0)
 	cell.icon = LUIm:CreateIcon(cell.holder)
 	cell.edge = LUIm:CreateIconEdge(cell.holder)
@@ -171,6 +179,9 @@ local function CreateCell(parent)
 	cell.best:SetSize(16, 16)
 	cell.best:SetPoint("TOPLEFT", cell.holder, "TOPLEFT", -2, 2)
 	cell.best:SetTexture("Interface\\MoneyFrame\\UI-GoldIcon")
+	cell.tick = cell.holder:CreateTexture(nil, "OVERLAY", nil, 1)
+	cell.tick:SetPoint("CENTER", cell.holder, "CENTER", 0, 0)
+	cell.tick:SetTexture(UI:Icon("check"))
 	cell.number = cell:CreateFontString(nil, "ARTWORK")
 	cell.number:SetPoint("RIGHT", cell, "RIGHT", -8, 0)
 	cell.number:SetTextColor(0.5, 0.5, 0.5)
@@ -178,7 +189,6 @@ local function CreateCell(parent)
 	cell.name:SetPoint("LEFT", cell.holder, "RIGHT", 10, 0)
 	cell.name:SetJustifyH("LEFT")
 	cell.name:SetWordWrap(true)
-	cell.name:SetMaxLines(2)
 	cell:SetScript("OnClick", OnClickItem)
 	cell:SetScript("OnEnter", function()
 		PaintCell(cell, true)
@@ -197,12 +207,16 @@ local function WriteCount(item)
 	return count > 1 and LUIm.WriteNumber(count) or ""
 end
 
-local function DrawCell(cell, item, width, height, settings)
+local function DrawCell(cell, item, width, height, settings, small)
+	local side = small and ITEM_SMALL or ITEM
 	cell.item = item
 	cell:SetSize(width, height)
+	cell.holder:SetSize(side, side)
+	cell.tick:SetSize(side - 6, side - 6)
 	cell.icon:SetTexture(item.icon)
-	-- As in the window of the game: red is what the player cannot use.
-	if item.usable then cell.icon:SetVertexColor(1, 1, 1) else cell.icon:SetVertexColor(1, 0.3, 0.3) end
+	-- As in the window of the game: red is what the player cannot use. Behind the tick the picture is dark.
+	local light, other = item.chosen and 0.4 or 1, item.usable and 1 or 0.3
+	cell.icon:SetVertexColor(light, light * other, light * other)
 	local r, g, b = 0.92, 0.92, 0.92
 	cell.edge:SetShown(item.quality ~= nil and item.quality > 1)
 	if item.quality then
@@ -215,10 +229,12 @@ local function DrawCell(cell, item, width, height, settings)
 	cell.best:SetShown(item.best == true)
 	LUIm.SetFont(cell.number, settings.fontSize - 2)
 	cell.number:SetText(settings.keys and item.number or "")
-	cell.name:SetWidth(width - ITEM - 16 - (item.number and settings.keys and 22 or 8))
+	cell.name:SetWidth(width - side - 16 - (item.number and settings.keys and 22 or 8))
+	cell.name:SetWordWrap(not small)
+	cell.name:SetMaxLines(small and 1 or 2)
 	LUIm.SetFont(cell.name, settings.fontSize - 1)
 	cell.name:SetText(item.name)
-	cell.name:SetTextColor(r, g, b)
+	if item.chosen then cell.name:SetTextColor(1, 1, 1) else cell.name:SetTextColor(r, g, b) end -- on the accent
 	PaintCell(cell, cell:IsMouseOver())
 end
 
@@ -246,61 +262,134 @@ local function PaintButton(button, info)
 	button:SetEnabled(info.enabled ~= false)
 end
 
---- Draw the page into the window, which stays where it is.
-function Dialogs:DrawPage()
-	local window, page, settings = self.window, self.page, self.db.profile
-	local child, size = window.scroll.child, settings.fontSize
-	local width = settings.width - 2 * PAD - BAR
+---@return LUImDialogArea
+local function CreateArea(frame) return {frame = frame, texts = {}, rows = {}, items = {}} end
+
+-- Draw parts of a page from the top to the bottom. Returns the height they take.
+---@param area LUImDialogArea
+---@param parts table[]
+---@param width number
+---@param settings table
+---@param title string? @ above them
+---@param more table[]? @ parts that follow them
+---@param small boolean? @ low items
+---@return number
+local function DrawArea(area, parts, width, settings, title, more, small)
+	local size = settings.fontSize
 	local used = {texts = 0, rows = 0, items = 0}
-	local top, before = 0, nil
+	local top = 0
 
 	local function Place(region, height, gap)
 		region:ClearAllPoints()
-		region:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -top)
-		top, before = top + height + gap, region
+		region:SetPoint("TOPLEFT", area.frame, "TOPLEFT", 0, -top)
+		top = top + height + gap
 	end
-	local function AddText(text, fontSize, r, g, b)
+	local function AddText(text, fontSize, gap, r, g, b)
 		used.texts = used.texts + 1
-		local region = Take(texts, used.texts, CreatePageText, child)
+		local region = Take(area.texts, used.texts, CreatePageText, area.frame)
 		region:SetWidth(min(width, floor(size * LINE)))
 		LUIm.SetFont(region, fontSize)
 		region:SetSpacing(floor(fontSize * 0.3))
 		region:SetText(text)
 		region:SetTextColor(r, g, b)
-		Place(region, GetTextHeight(region, fontSize), GAP + 2)
+		Place(region, GetTextHeight(region, fontSize), gap)
+	end
+	local function AddItems(items)
+		local columns = width >= 340 and 2 or 1
+		local each, height = floor((width - (columns - 1) * 6) / columns), max(ITEM + 2 * ITEM_EDGE + 2, 2 * size + 10)
+		if small then height = max(ITEM_SMALL + 2 * ITEM_EDGE, size + 10) end
+		local gap = small and 4 or 6
+		for i, item in ipairs(items) do
+			used.items = used.items + 1
+			local cell = Take(area.items, used.items, CreateCell, area.frame)
+			DrawCell(cell, item, each, height, settings, small)
+			cell:ClearAllPoints()
+			cell:SetPoint("TOPLEFT", area.frame, "TOPLEFT", (i - 1) % columns * (each + 6), -top)
+			if i % columns == 0 or i == #items then top = top + height + gap end
+		end
+		top = top + gap
+	end
+	local function Add(part)
+		if part.kind == "items" then return AddItems(part.items) end
+		if part.kind == "row" then
+			used.rows = used.rows + 1
+			local button = Take(area.rows, used.rows, CreateRow, area.frame)
+			return Place(button, DrawRow(button, part.row, width, settings), 4)
+		end
+		if part.style == "reward" then
+			local r, g, b = LUIm:GetAccent()
+			return AddText(part.text, size + (small and 0 or 2), small and 6 or GAP, r, g, b)
+		end
+		local color = STYLES[part.style or "normal"]
+		if part.style == "head" and top > 0 then top = top + 6 end
+		AddText(part.text, part.style == "head" and size + 2 or size, GAP + 2, color[1], color[2], color[3])
 	end
 
-	if page.title then
+	if title then
 		local r, g, b = LUIm:GetAccent()
-		AddText(page.title, settings.titleSize, r, g, b)
+		AddText(title, settings.titleSize, GAP + 2, r, g, b)
 	end
-	for _, part in ipairs(page.parts) do
-		if part.kind == "text" then
-			local color = STYLES[part.style or "normal"]
-			if part.style == "head" and before then top = top + 6 end
-			AddText(part.text, part.style == "head" and size + 2 or size, color[1], color[2], color[3])
-		elseif part.kind == "row" then
-			used.rows = used.rows + 1
-			local button = Take(rows, used.rows, CreateRow, child)
-			Place(button, DrawRow(button, part.row, width, settings), 4)
-		else
-			local columns = width >= 340 and 2 or 1
-			local each, height = floor((width - (columns - 1) * 6) / columns), max(ITEM + 2 * ITEM_EDGE + 2, 2 * size + 10)
-			for i, item in ipairs(part.items) do
-				used.items = used.items + 1
-				local cell = Take(items, used.items, CreateCell, child)
-				DrawCell(cell, item, each, height, settings)
-				cell:ClearAllPoints()
-				cell:SetPoint("TOPLEFT", child, "TOPLEFT", (i - 1) % columns * (each + 6), -top)
-				if i % columns == 0 or i == #part.items then top = top + height + 6 end
-			end
-			top = top + 6
+	for _, part in ipairs(parts) do Add(part) end
+	for _, part in ipairs(more or {}) do Add(part) end
+	for key, count in pairs(used) do
+		for i = count + 1, #area[key] do area[key][i]:Hide() end
+	end
+	return top
+end
+
+-- The place counts in units of the screen, whatever the scale of the window.
+local function GetPlace()
+	local settings = Dialogs.db.profile
+	return LUIm.KeepOnScreen(settings.point, settings.x, settings.y, settings.width * settings.scale, Dialogs.window.height * settings.scale)
+end
+
+local function PlaceWindow(window)
+	local settings = Dialogs.db.profile
+	local x, y = GetPlace()
+	window.frame:ClearAllPoints()
+	window.frame:SetPoint(settings.point, UIParent, settings.point, x / settings.scale, y / settings.scale)
+end
+
+-- Everything of the window that is neither text nor rewards.
+local AROUND = HEAD + FOOT + 2 * GAP
+
+--- Draw the page into the window, which stays where it is.
+function Dialogs:DrawPage()
+	local window, page, settings = self.window, self.page, self.db.profile
+	local width = settings.width - 2 * PAD - BAR
+	local screen = floor(UIParent:GetHeight() / settings.scale)
+	local height = min(settings.height, screen)
+	local text = DrawArea(window.text, page.parts, width, settings, page.title)
+	local rewards = 0
+	local function DrawRewards(small) rewards = floor(DrawArea(window.rewards, page.rewards, settings.width - 2 * PAD, settings, nil, nil, small)) + INSET + GAP end
+
+	if page.rewards then
+		local most = settings.grow and screen or height
+		local least = min(text, floor(settings.fontSize * 1.3 * 3)) -- of the text is seen
+		DrawRewards()
+		if AROUND + text + rewards > most then DrawRewards(true) end
+		if AROUND + least + rewards > screen then
+			text, rewards = DrawArea(window.text, page.parts, width, settings, page.title, page.rewards, true), 0
 		end
+		height = max(height, AROUND + least + rewards)
 	end
-	for i = used.texts + 1, #texts do texts[i]:Hide() end
-	for i = used.rows + 1, #rows do rows[i]:Hide() end
-	for i = used.items + 1, #items do items[i]:Hide() end
-	window.scroll:SetContentHeight(top)
+	if settings.grow and page.grows then height = max(height, AROUND + text + rewards) end
+	height = min(floor(height + 0.5), screen)
+	window.frame:SetHeight(height)
+	if height ~= window.height then
+		window.height = height
+		PlaceWindow(window)
+	end
+
+	window.tray:SetShown(rewards > 0)
+	if rewards > 0 then
+		window.tray:SetHeight(rewards - GAP)
+		local r, g, b = LUIm:GetAccent()
+		window.tray.fill:SetColorTexture(r, g, b, 0.12)
+		window.tray.line:SetColorTexture(r, g, b, 1)
+	end
+	window.scroll.frame:SetPoint("BOTTOMRIGHT", window.frame, "BOTTOMRIGHT", -PAD, FOOT + GAP + rewards)
+	window.scroll:SetContentHeight(text)
 	PaintButton(window.main, page.main)
 	PaintButton(window.other, page.other)
 end
@@ -374,25 +463,12 @@ end
 -- ##### Window #######################################################################################################
 -- ####################################################################################################################
 
--- The place counts in units of the screen, whatever the scale of the window.
-local function GetPlace()
-	local settings = Dialogs.db.profile
-	return LUIm.KeepOnScreen(settings.point, settings.x, settings.y, settings.width * settings.scale, settings.height * settings.scale)
-end
-
-local function PlaceWindow(window)
-	local settings = Dialogs.db.profile
-	local x, y = GetPlace()
-	window.frame:ClearAllPoints()
-	window.frame:SetPoint(settings.point, UIParent, settings.point, x / settings.scale, y / settings.scale)
-end
-
 local function MakeMovable(window, handle)
 	LUIm.MakeDraggable(handle, function()
 		if not Dialogs.db.profile.locked then return GetPlace() end
 	end, function(x, y)
 		local settings = Dialogs.db.profile
-		x, y = LUIm.KeepOnScreen(settings.point, x, y, settings.width * settings.scale, settings.height * settings.scale)
+		x, y = LUIm.KeepOnScreen(settings.point, x, y, settings.width * settings.scale, window.height * settings.scale)
 		settings.x, settings.y = floor(x + 0.5), floor(y + 0.5)
 		PlaceWindow(window)
 	end)
@@ -429,9 +505,28 @@ local function CreateFootButton(frame, key, style, point)
 	return button
 end
 
+-- The area of the rewards. It has no mouse, so the window is dragged by it too.
+local function CreateTray(frame)
+	local tray = CreateFrame("Frame", nil, frame)
+	tray:SetFrameLevel(frame:GetFrameLevel() + ABOVE)
+	tray:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", PAD - INSET, FOOT + GAP)
+	tray:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", INSET - PAD, FOOT + GAP)
+	tray.fill = tray:CreateTexture(nil, "BACKGROUND")
+	tray.fill:SetAllPoints(tray)
+	tray.line = tray:CreateTexture(nil, "BORDER")
+	tray.line:SetPoint("TOPLEFT", tray, "TOPLEFT", 0, 0)
+	tray.line:SetPoint("BOTTOMLEFT", tray, "BOTTOMLEFT", 0, 0)
+	tray.line:SetWidth(3)
+	tray.inside = CreateFrame("Frame", nil, tray)
+	tray.inside:SetPoint("TOPLEFT", tray, "TOPLEFT", INSET, -INSET)
+	tray.inside:SetPoint("BOTTOMRIGHT", tray, "BOTTOMRIGHT", -INSET, 0)
+	tray:Hide()
+	return tray
+end
+
 local function CreateWindow()
 	local frame = CreateFrame("Frame", "LUImDialogs", UIParent)
-	local window = {frame = frame, lines = {}}
+	local window = {frame = frame, lines = {}, height = Dialogs.db.profile.height}
 	frame:Hide()
 	frame:SetFrameStrata("MEDIUM") -- as the windows of the game
 	frame:SetToplevel(true)
@@ -470,7 +565,10 @@ local function CreateWindow()
 	window.scroll = UI:CreateScroll(frame)
 	window.scroll.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -HEAD - GAP)
 	window.scroll.frame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -PAD, FOOT + GAP)
+	window.text = CreateArea(window.scroll.child)
 	MakeMovable(window, window.scroll.frame) -- it has the mouse for the wheel, so the window below does not get the clicks
+	window.tray = CreateTray(frame)
+	window.rewards = CreateArea(window.tray.inside)
 	window.other = CreateFootButton(frame, "other", "Plain", "BOTTOMLEFT")
 	window.main = CreateFootButton(frame, "main", "Primary", "BOTTOMRIGHT")
 	return window
@@ -480,7 +578,7 @@ end
 function Dialogs:PaintWindow()
 	local window, settings = self.window, self.db.profile
 	window.frame:SetScale(settings.scale)
-	window.frame:SetSize(settings.width, settings.height)
+	window.frame:SetWidth(settings.width) -- DrawPage sets the height
 	PlaceWindow(window)
 	window.panel:SetOpacity(settings.opacity)
 	for side, line in pairs(window.lines) do
