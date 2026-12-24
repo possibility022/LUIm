@@ -295,6 +295,56 @@ for _, forever in ipairs({true, false}) do
 	rows["Size of the text"].set(12)
 	Check(select(2, name:GetFont()) == 12, "the text follows")
 	rows["Size of the text"].set(16)
+	Check(Near(before.StatusBar:GetHeight(), 3), "the line is as thick as always")
+	for _, case in ipairs({{12, 12, 8}, {1, 1, 16}, {5, 5, 15}}) do
+		rows["Thickness"].set(case[1])
+		Check(Near(before.StatusBar:GetHeight(), case[2]) and select(2, name:GetFont()) == case[3], "a line of " .. case[1] .. " leaves room for the text: " .. select(2, name:GetFont()))
+	end
+	rows["Thickness"].set(12)
+	meter:OnBarHeightChanged(15)
+	Check(Near(before.StatusBar:GetHeight(), 4) and select(2, name:GetFont()) == 8, "in the lowest entries it is cut down")
+	meter:OnBarHeightChanged(23)
+	rows["Thickness"].set(3)
+	local plain = before.StatusBar.barTexture
+	local textures = rows["Texture"].items()
+	Check(textures[1].value == "" and #textures > 3 and rows["Texture"].get() == "", "plain, or one of the textures there are")
+	rows["Texture"].set("LUIm Gradient")
+	Check(before.StatusBar.barTexture:find("gradient") and later.StatusBar.barTexture == before.StatusBar.barTexture and line.color[1] == mage, "a texture, in the same color")
+	rows["Texture"].set("Not There")
+	Check(type(before.StatusBar.barTexture) == "string", "one that is not installed is replaced")
+	rows["Texture"].set("")
+	Check(before.StatusBar.barTexture == plain, "and plain again")
+	-- The dark line lies on the bar at its background, the glow on its border.
+	local function Part(entry, layer)
+		for _, region in ipairs({entry.StatusBar:GetRegions()}) do if region.layer == layer and region ~= entry.StatusBar.barRegion then return region end end
+	end
+	Check(Near(Part(before, "BACKGROUND").color[4], 0.35) and Part(before, "BORDER"):IsShown(), "a dark line behind it, and a glow")
+	rows["Glow"].set(false)
+	rows["Dark line behind it"].set(1)
+	Check(not Part(before, "BORDER"):IsShown() and Part(before, "BACKGROUND").color[4] == 1, "both can be changed")
+	before:UpdateStyle()
+	Check(not Part(before, "BORDER"):IsShown(), "and stay so when the game arranges it anew")
+	rows["Glow"].set(true)
+	rows["Dark line behind it"].set(0.35)
+	rows["Names in the color of the class"].set(false)
+	Check(name.textColor[1] == 1 and name.textColor[3] == 1 and line.color[1] == mage, "white names, and the line keeps its color")
+	before:SetStatusBarColor(CREATURE)
+	Check(name.textColor[1] == 1 and line.color[1] == 0.5, "also for the next one")
+	before:SetStatusBarColor(MAGE)
+	rows["Names in the color of the class"].set(true)
+	Check(name.textColor[1] == mage, "and back")
+	for _, size in ipairs({8, 18, 13}) do
+		rows["Size of the title"].set(size)
+		Check(select(2, frame.SessionTimer:GetFont()) == size and select(2, frame.SessionDropdown.SessionName:GetFont()) == size, "the title has a size of its own: " .. size)
+	end
+	settings.line, settings.glow, settings.texture, settings.titleSize = 6, false, "LUIm Smooth", 10
+	LUIm.db:SetProfile("Other")
+	Check(Near(before.StatusBar:GetHeight(), 3) and Part(before, "BORDER"):IsShown() and before.StatusBar.barTexture == plain and select(2, frame.SessionTimer:GetFont()) == 13, "another profile has its own look")
+	LUIm.db:SetProfile("Default")
+	Check(Near(before.StatusBar:GetHeight(), 6) and not Part(before, "BORDER"):IsShown() and before.StatusBar.barTexture:find("smooth") and select(2, frame.SessionTimer:GetFont()) == 10, "and back")
+	settings.line, settings.glow, settings.texture, settings.titleSize = 3, true, "", 13
+	module:Update()
+	CheckErrors(game, "with the settings of the line")
 	local info
 	for _, section in ipairs(module:CreateSections()) do if section.title == "Edit Mode" then info = section.rows[1].text() end end
 	Check(info:find("23 high and 6 apart, now they are 23 and 2", 1, true), "the page says what the Edit Mode has: " .. info)
@@ -322,6 +372,11 @@ for _, forever in ipairs({true, false}) do
 	Check(Near(own:GetBottom(), list:GetBottom() - 4), "the player's own entry is where the game had it")
 	frame:ShowLocalPlayerEntry(true)
 	Check(Near(own:GetTop(), list:GetTop() + 4) and not own.regions[1]:IsShown(), "and stays as the game places it")
+	rows["Thickness"].set(9)
+	rows["Texture"].set("LUIm Smooth")
+	Check(before.StatusBar.barRegion.atlas == "bar of the game" and Near(before.StatusBar:GetTop(), before:GetTop() - 1), "a setting that is changed now touches nothing")
+	rows["Thickness"].set(3)
+	rows["Texture"].set("")
 	before:SetStatusBarColor(WARRIOR)
 	ui.Enter(frame)
 	ui.Leave(frame)

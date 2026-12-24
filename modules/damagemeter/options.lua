@@ -24,6 +24,12 @@ local function DescribeEditMode()
 		:format(Meter.HEIGHT, Meter.SPACE, meter:GetBarHeight(), meter:GetBarSpacing())
 end
 
+local function GetTextures()
+	local items = LUIm:GetMediaItems("statusbar")
+	table.insert(items, 1, {value = "", text = L["Plain"]})
+	return items
+end
+
 local function IsLayoutHidden() return not Meter.enabled or GetMeter() == nil end
 
 function Meter:CreateSections()
@@ -48,11 +54,19 @@ function Meter:CreateSections()
 			Row("dropdown", L["Title"], "title", {items = {
 				{value = "mouse", text = L["Under the mouse"]}, {value = "always", text = L["Always"]},
 			}, desc = L["The time, the name of the list and the buttons. Their place stays free while they are hidden."]}),
+			Row("slider", L["Size of the title"], "titleSize", {min = 8, max = 18, step = 1}),
 		}},
 		{title = L["Entries"], rows = {
 			Row("toggle", L["Icons"], "icons", {desc = L["The class or specialization beside the name. The spells of one player always have their icon."]}),
 			Row("dropdown", L["Font"], "font", {items = function() return LUIm:GetMediaItems("font") end}),
 			Row("slider", L["Size of the text"], "fontSize", {min = 8, max = 24, step = 1, desc = L["The text is smaller where the entries are too low for it."]}),
+			Row("toggle", L["Names in the color of the class"], "classNames", {desc = L["Turned off, they are white. The line keeps its color."]}),
+		}},
+		{title = L["Line of an entry"], rows = {
+			Row("slider", L["Thickness"], "line", {min = 1, max = 12, step = 1, desc = L["The text gets smaller when it has to make room. In low entries a thick line is cut down."]}),
+			Row("dropdown", L["Texture"], "texture", {preview = "texture", items = GetTextures}),
+			Row("toggle", L["Glow"], "glow", {}),
+			Row("slider", L["Dark line behind it"], "emptyAlpha", {min = 0, max = 1, step = 0.05, percent = true, desc = L["It is as long as the whole entry."]}),
 		}},
 		{title = L["Edit Mode"], rows = {
 			{kind = "text", text = DescribeEditMode},

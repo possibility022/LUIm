@@ -9,13 +9,13 @@
 local LUIm = select(2, ...)
 local Meter = LUIm:GetModule("DamageMeter") ---@type LUImDamageMeter
 
-local hooksecurefunc, ipairs, min, pairs, type = hooksecurefunc, ipairs, math.min, pairs, type
+local hooksecurefunc, ipairs, max, min, pairs, type = hooksecurefunc, ipairs, math.max, math.min, pairs, type
 
 local PLAIN = "Interface\\Buttons\\WHITE8X8"
 local LINE, LINE_BOTTOM = 3, 2
-local EMPTY = 0.35 -- the dark line behind the colored one
+local LEAST_TEXT = 8 -- as high as the text can be at least, however thick the line is
 local GLOW, GLOW_ALPHA = 7, 0.5 -- how far the glow reaches beyond the line
-local TEXT_SPACE = 6 -- what the line needs of the height of an entry
+local TEXT_SPACE = LINE_BOTTOM + 1 -- what is below and above the line
 local GAP, ICON_GAP = 8, 5 -- between name and number, and beside the icon
 local BEYOND = 4 -- how far the game puts the player's own entry beyond the edge of the list
 
@@ -25,6 +25,7 @@ local BEYOND = 4 -- how far the game puts the player's own entry beyond the edge
 ---@field empty Texture
 ---@field glow Texture
 ---@field ground Texture? @ behind the player's own entry, which lies on others
+---@field texture string? @ the one of the bar, as in the settings
 ---@field atlas string? @ of the bar in the game
 ---@field color table? @ what the bar has now
 ---@field taken boolean?
@@ -48,7 +49,7 @@ local function Paint(entry, state, color)
 	local r, g, b
 	if classes[color] then r, g, b = LUIm:GetColor(classes[color]) else r, g, b = color:GetRGB() end
 	entry.StatusBar:GetStatusBarTexture():SetVertexColor(r, g, b)
-	entry.StatusBar.Name:SetTextColor(r, g, b)
+	if Meter.db.profile.classNames then entry.StatusBar.Name:SetTextColor(r, g, b) else entry.StatusBar.Name:SetTextColor(1, 1, 1) end
 	state.glow:SetVertexColor(r, g, b, GLOW_ALPHA)
 end
 
@@ -69,7 +70,9 @@ local function Arrange(entry, state)
 	bar:ClearAllPoints()
 	bar:SetPoint("BOTTOMLEFT", entry, "BOTTOMLEFT", left, LINE_BOTTOM)
 	bar:SetPoint("BOTTOMRIGHT", entry, "BOTTOMRIGHT", 0, LINE_BOTTOM)
-	bar:SetHeight(LINE)
+	-- The line of LUIm fits into the lowest entries. A thicker one is cut down before there is no room for the text.
+	local line = min(settings.line, max(LINE, height - TEXT_SPACE - LEAST_TEXT))
+	bar:SetHeight(line)
 	value:ClearAllPoints()
 	value:SetPoint("TOPRIGHT", entry, "TOPRIGHT", -1, 0)
 	name:ClearAllPoints()
@@ -77,7 +80,7 @@ local function Arrange(entry, state)
 	name:SetPoint("TOPRIGHT", value, "TOPLEFT", -GAP, 0)
 
 	-- The size of the text in the Edit Mode comes on top of it.
-	local size = min(settings.fontSize, (height - TEXT_SPACE) / frame:GetTextScale())
+	local size = min(settings.fontSize, (height - TEXT_SPACE - line) / frame:GetTextScale())
 	Meter:TakeFont(name, size)
 	Meter:TakeFont(value, size)
 end
@@ -86,7 +89,6 @@ local function CreateParts(entry, state)
 	local bar = entry.StatusBar
 	state.empty = bar:CreateTexture(nil, "BACKGROUND", nil, 1)
 	state.empty:SetAllPoints(bar)
-	state.empty:SetColorTexture(0, 0, 0, EMPTY)
 	state.glow = bar:CreateTexture(nil, "BORDER")
 	LUIm.SetNeonGlow(state.glow)
 	if entry == state.window.content.LocalPlayerEntry then
@@ -94,6 +96,22 @@ local function CreateParts(entry, state)
 		state.ground:SetAllPoints(entry)
 		state.ground:SetColorTexture(0, 0, 0, 1) -- the names below must not shine through
 	end
+end
+
+-- What changes with the settings only.
+local function Dress(entry, state)
+	local settings, bar = Meter.db.profile, entry.StatusBar
+	if state.texture ~= settings.texture then
+		state.texture = settings.texture
+		bar:SetStatusBarTexture(settings.texture ~= "" and LUIm:GetMedia("statusbar", settings.texture) or PLAIN)
+		local texture = bar:GetStatusBarTexture()
+		-- Tied to the end of the bar, which the game moves, so its length never has to be known.
+		state.glow:ClearAllPoints()
+		state.glow:SetPoint("TOPLEFT", texture, "TOPLEFT", 0, GLOW)
+		state.glow:SetPoint("BOTTOMRIGHT", texture, "BOTTOMRIGHT", 0, -GLOW)
+	end
+	state.empty:SetColorTexture(0, 0, 0, settings.emptyAlpha)
+	state.glow:SetShown(settings.glow)
 end
 
 local function SetPartsShown(state, shown)
@@ -108,14 +126,9 @@ local function TakeEntry(entry, state)
 		state.taken = true
 		state.atlas = state.atlas or entry.StatusBar:GetStatusBarTexture():GetAtlas()
 		state.color = entry.statusBarColor
-		entry.StatusBar:SetStatusBarTexture(PLAIN)
-		local texture = entry.StatusBar:GetStatusBarTexture()
-		-- Tied to the end of the bar, which the game moves, so its length never has to be known.
-		state.glow:ClearAllPoints()
-		state.glow:SetPoint("TOPLEFT", texture, "TOPLEFT", 0, GLOW)
-		state.glow:SetPoint("BOTTOMRIGHT", texture, "BOTTOMRIGHT", 0, -GLOW)
 		SetPartsShown(state, true)
 	end
+	Dress(entry, state)
 	Arrange(entry, state)
 	Paint(entry, state, state.color)
 end
@@ -123,7 +136,7 @@ end
 local function GiveEntryBack(entry, state)
 	local bar = entry.StatusBar
 	local texture = bar:GetStatusBarTexture()
-	state.taken = false
+	state.taken, state.texture = false, nil
 	SetPartsShown(state, false)
 	if state.atlas then texture:SetAtlas(state.atlas) end
 	-- The game colors it only when the color changes.

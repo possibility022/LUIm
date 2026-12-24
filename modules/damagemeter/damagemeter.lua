@@ -40,9 +40,12 @@ local type, unpack = type, unpack
 ---@field windows table<number, LUImMeterWindow>
 local Meter = LUIm:NewModule("DamageMeter", {
 	title = L["Damage Meter"], desc = L["The damage meter of the game with thin lines in the colors of the classes on a dark panel."],
-	defaults = {profile = {opacity = 0.3, neon = "top", title = "mouse", icons = false, font = "LUIm Prototype", fontSize = 16},
+	-- line: how thick the one of an entry is; texture: its medium, or "" for one plain color; emptyAlpha: the dark line behind it.
+	defaults = {profile = {opacity = 0.3, neon = "top", title = "mouse", titleSize = 13, icons = false, font = "LUIm Prototype", fontSize = 16,
+		classNames = true, line = 3, texture = "", glow = true, emptyAlpha = 0.35},
 		-- What editmode.lua has done for this character: the names of its layout, of the one before, and of the one to look for after the reload.
 		char = {}},
+	sharing = {line = LUIm.Sharing.Range(1, 40), titleSize = LUIm.Sharing.Range(6, 100)},
 	options = function(self) return self:CreateSections() end,
 	layouts = {compact = {neon = "none"}},
 })
@@ -51,7 +54,6 @@ Meter.windows = {}
 
 local TITLE = {"SessionTimer", "DamageMeterTypeDropdown", "SessionDropdown", "SettingsDropdown", "MinimizeButton"}
 local MENUS = {"DamageMeterTypeDropdown", "SessionDropdown", "SettingsDropdown"}
-local TITLE_SIZE = 13
 -- How far the visible part of the window for one player is inside of its frame. The background of the game has a wide shadow there.
 local SOURCE_X, SOURCE_Y = 8, 6
 local SOURCE_OPACITY = 0.8 -- at least: it opens above whatever is beside the meter
@@ -252,7 +254,7 @@ end
 
 local function TakeTitleFont(text)
 	if not text then return end
-	Meter:TakeFont(text, TITLE_SIZE)
+	Meter:TakeFont(text, Meter.db.profile.titleSize)
 	text:SetTextColor(1, 1, 1)
 end
 
