@@ -35,7 +35,7 @@ local function Start(options, prepare)
 		end)
 	end
 	local function Guard(frame)
-		for _, name in ipairs({"SetParent", "SetPoint", "ClearAllPoints", "SetSize"}) do
+		for _, name in ipairs({"SetParent", "SetPoint", "ClearAllPoints", "SetSize", "SetScale"}) do
 			local original = frame[name]
 			frame[name] = function(...)
 				assert(byGame or not ui.combat, "changed in a fight: " .. name)
@@ -211,6 +211,9 @@ do
 	Check(timer:GetWidth() == 250, "sizes wait for the end of the fight")
 	game.EndCombat()
 	Check(timer:GetWidth() == 300 and bar:GetWidth() == 300, "and follow then")
+	game.settings().texture = "LUIm Flat"
+	game.module:Update()
+	Check(bar.barTexture == game.LUIm:GetMedia("statusbar", "LUIm Flat") and bar.barColor[1] == 1, "another texture, with the color")
 	NoErrors(game)
 
 	game.settings().timers = false
@@ -452,6 +455,14 @@ do
 	Check(Have(12, "Prototype"), "a change waits for the end of a fight")
 	game.EndCombat()
 	Check(Have(14, "Noto"), "another font and size")
+	local function Outline() return select(3, times[1]:GetFont()) end
+	Check(Outline() == "", "without an outline")
+	game.settings().buffOutline = "THICKOUTLINE"
+	game.module:Update()
+	Check(Outline() == "THICKOUTLINE", "with one")
+	game.settings().buffOutline = ""
+	game.module:Update()
+	Check(Outline() == "", "and without it again")
 	local media = game.env.LibStub("LibSharedMedia-3.0")
 	game.settings().buffFont = "Late"
 	game.module:Update()
@@ -477,6 +488,50 @@ do
 		other.env.SMALLER_AURA_DURATION_FONT_MIN_THRESHOLD = 3600
 	end)
 	Check(AreOfGame() and not game.module.HasBuffTimes(), "it is left to the game there")
+	NoErrors(game)
+end
+
+-- ##### Size of the places ###########################################################################################
+do
+	local calls = 0
+	local function Count(other)
+		for _, frame in ipairs({other.capture, other.loot}) do
+			local SetScale = frame.SetScale
+			frame.SetScale = function(...) calls = calls + 1 return SetScale(...) end
+		end
+	end
+	local game = Start({profile = {places = {capture = {own = true}}}}, Count)
+	local settings = game.settings().places.capture
+	local capture = game.capture
+	local place
+	for _, one in ipairs(game.module.places) do if one.id == "capture" then place = one end end
+	local function Set(scale) settings.scale = scale game.module:Update() end
+	Check(capture:GetParent() == game.env.UIParent and calls == 0, "at its usual size nothing changes the scale of a frame of the game")
+	Check(Near(place.holder:GetWidth(), 200) and Near(place.holder:GetHeight(), 40), "the place is as large as the frame")
+	Set(2)
+	Check(capture:GetScale() == 2 and Near(place.holder:GetWidth(), 400) and Near(place.holder:GetHeight(), 80), "twice as large, with its place")
+	Check(Near(capture:GetTop() * 2, place.holder:GetTop()), "and it stays in it")
+	Set(0.5)
+	Check(capture:GetScale() == 0.5 and Near(place.holder:GetWidth(), 100), "half as large")
+	game.ui.combat = true
+	Set(1.5)
+	Check(capture:GetScale() == 0.5, "not in a fight")
+	game.EndCombat()
+	Check(capture:GetScale() == 1.5, "but after it")
+	local area
+	for _, one in ipairs(game.LUIm:GetAreas(function(module) return module == game.module end, function(module) return module.db.profile end)) do if one.title == place.title then area = one end end
+	Check(area and Near(area.right - area.left, 300) and Near(area.top - area.bottom, 60), "the installer knows how much room it needs")
+	settings.own = false
+	game.module:Update()
+	Check(capture:GetScale() == 1 and capture:GetParent() ~= game.env.UIParent, "given back it has the size of the game")
+	settings.own = true
+	game.module:Update()
+	Check(capture:GetScale() == 1.5, "and on again")
+	game.module:SetEnabled(false)
+	Check(capture:GetScale() == 1, "the module turned off")
+	game.module:SetEnabled(true)
+	game.LUIm.db:SetProfile("Other")
+	Check(capture:GetScale() == 1, "another profile, where it is not moved")
 	NoErrors(game)
 end
 

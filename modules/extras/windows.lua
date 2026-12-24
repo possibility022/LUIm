@@ -76,9 +76,14 @@ function Extras:OnAddonLoaded(_, name)
 	if not issecretvalue(name) and name:find("^Blizzard_") then self:UpdateWindows() end
 end
 
+local function OnFight(fighting)
+	if not fighting then Extras:UpdateWindows() end
+end
+
 Extras:AddPart(function(self)
 	local on = GetScale() ~= 1
-	for _, event in ipairs({"UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED", "PLAYER_REGEN_ENABLED"}) do
+	self:WatchFights(OnFight, on)
+	for _, event in ipairs({"UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED"}) do
 		if on then self:RegisterEvent(event, "UpdateWindows") else self:UnregisterEvent(event) end
 	end
 	if on then self:RegisterEvent("ADDON_LOADED", "OnAddonLoaded") else self:UnregisterEvent("ADDON_LOADED") end

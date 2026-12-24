@@ -38,11 +38,11 @@ local C_Timer, floor, format, issecretvalue, pairs, tonumber, type = C_Timer, ma
 local Dialogs = LUIm:NewModule("Dialogs", {
 	title = L["Conversations"], desc = L["One window for talking to characters and for their quests."],
 	defaults = {profile = {
-		width = 480, height = 480, scale = 1, fontSize = 14, titleSize = 20, opacity = 0.85, neon = "top", grow = true,
+		width = 480, height = 480, scale = 1, fontSize = 14, titleSize = 20, lineSpace = 0.3, opacity = 0.85, neon = "top", grow = true, portrait = true,
 		keys = true, value = false, spoken = true,
 		point = "TOPLEFT", x = 16, y = -116, locked = false,
 	}},
-	sharing = {width = Sharing.Range(300, 2000), height = Sharing.Range(250, 2000), titleSize = Sharing.Range(6, 100)},
+	sharing = {width = Sharing.Range(300, 2000), height = Sharing.Range(250, 2000), titleSize = Sharing.Range(6, 100), lineSpace = Sharing.Range(0, 1)},
 	options = function(self) return self:CreateSections() end,
 	-- It stands where the game has its window, at the left. That fits both layouts, and it comes and goes, so it needs no room of its own.
 })

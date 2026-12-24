@@ -1,7 +1,8 @@
 --- Messages of the game that can be hidden: the red error messages in the middle of the screen, and the lines in the chat about learned and unlearned
 --- spells, of which there are many when talents change.
 ---
---- The error messages stop the way the game's own command for macros does it: their frame no longer hears of them.
+--- The error messages stop the way the game's own command for macros does it: their frame no longer hears of them. If the player wants that only in
+--- fights, it hears of them again after each one.
 ---
 --- For the chat this is the only message filter in LUIm. It is registered for system messages only, and the game never calls it with a secret one. It
 --- answers "true" (hide it) or nothing, and never gives back a text: whatever is shown is still what the game wrote.
@@ -10,7 +11,7 @@
 local LUIm = select(2, ...)
 local Extras = LUIm:GetModule("Extras") ---@type LUImExtras
 
-local hooksecurefunc, ipairs, issecretvalue, type = hooksecurefunc, ipairs, issecretvalue, type
+local hooksecurefunc, InCombatLockdown, ipairs, issecretvalue, type = hooksecurefunc, InCombatLockdown, ipairs, issecretvalue, type
 
 -- ####################################################################################################################
 -- ##### Error Messages ###############################################################################################
@@ -20,16 +21,20 @@ local ERROR_EVENT = "UI_ERROR_MESSAGE"
 local taken = false -- only what LUIm has taken away is given back: the player may have turned them off with a macro
 local hooked = false
 
+local fighting = false
+
+local function IsHidingErrors() return Extras:IsOn("hideErrors") and (fighting or not Extras.db.profile.errorsInFight) end
+
 local function TakeErrors()
-	if not Extras:IsOn("hideErrors") or not _G.UIErrorsFrame:IsEventRegistered(ERROR_EVENT) then return end
+	if not IsHidingErrors() or not _G.UIErrorsFrame:IsEventRegistered(ERROR_EVENT) then return end
 	_G.UIErrorsFrame:UnregisterEvent(ERROR_EVENT)
 	taken = true
 end
 
-Extras:AddPart(function(self)
+local function UpdateErrors()
 	local frame = _G.UIErrorsFrame
 	if not frame then return end
-	if self:IsOn("hideErrors") then
+	if IsHidingErrors() then
 		-- Macros that turn them off for one spell turn them on again afterwards, and the old LUI does so at the login.
 		if not hooked then hooksecurefunc(frame, "RegisterEvent", TakeErrors) end
 		hooked = true
@@ -38,6 +43,17 @@ Extras:AddPart(function(self)
 		taken = false
 		frame:RegisterEvent(ERROR_EVENT)
 	end
+end
+
+local function OnFight(now)
+	fighting = now
+	UpdateErrors()
+end
+
+Extras:AddPart(function(self)
+	fighting = InCombatLockdown()
+	self:WatchFights(OnFight, self:IsOn("hideErrors") and self.db.profile.errorsInFight)
+	UpdateErrors()
 end)
 
 -- ####################################################################################################################

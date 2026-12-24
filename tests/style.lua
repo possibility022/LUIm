@@ -166,5 +166,48 @@ Check(bar.shade.color[1] == 0 and bar.shade.color[4] == 0.6 and bar.shade.subLev
 bar:SetBarColor(game.SECRET, game.SECRET, game.SECRET)
 Check(bar.barColor[1] == game.SECRET and bar.empty.color[1] == game.SECRET, "a secret color is passed on")
 
+-- ##### Shared font ##################################################################################################
+do
+	local media = env.LibStub("LibSharedMedia-3.0")
+	media:Register("font", "Another", "Interface\\Another.ttf")
+	local shared, own = owner:CreateFontString(), owner:CreateFontString()
+	LUIm.SetFont(shared, 12, "OUTLINE")
+	LUIm.SetFont(own, 14, "", "LUIm Prototype")
+	local function Has(text, file, size, flags)
+		local now, points, look = text:GetFont()
+		return now:find(file, 1, true) and points == size and look == flags
+	end
+	Check(LUIm.GetFontName() == "LUIm Noto Sans" and Has(shared, "NotoSans", 12, "OUTLINE"), "the font is the usual one by default")
+	LUIm:SetSharedFont("Another")
+	Check(Has(shared, "Another", 12, "OUTLINE") and Has(own, "Prototype", 14, ""), "another one is for all texts without one of their own, with their size")
+	LUIm.SetFont(shared, 20)
+	Check(Has(shared, "Another", 20, ""), "also for a text that gets another size")
+	LUIm.SetFont(shared, 20, "", "LUIm Prototype")
+	LUIm:SetSharedFont("LUIm Noto Sans")
+	Check(Has(shared, "Prototype", 20, ""), "a text that got its own does not follow any more")
+	LUIm.SetFont(shared, 20)
+	LUIm:SetSharedFont("Missing")
+	Check(LUIm.GetFontName() == "LUIm Noto Sans" and Has(shared, "NotoSans", 20, ""), "for one that is missing there is the usual one")
+	media:Register("font", "Missing", "Interface\\Missing.ttf")
+	Check(Has(shared, "Missing", 20, ""), "until another addon brings it")
+	LUIm.db:SetProfile("Other")
+	Check(Has(shared, "NotoSans", 20, ""), "another profile has its own")
+	LUIm.db:SetProfile("Default")
+	Check(Has(shared, "Missing", 20, ""), "and back")
+	LUIm:SetSharedFont("LUIm Noto Sans")
+end
+
+-- ##### Neon sides ###################################################################################################
+do
+	local sides = LUIm:CreateNeonSides(owner)
+	local top, bottom = sides.lines.top, sides.lines.bottom
+	for _, case in ipairs({{"none", false, false}, {"top", true, false}, {"bottom", false, true}, {"both", true, true}}) do
+		sides:Show(case[1])
+		Check(top:IsShown() == case[2] and bottom:IsShown() == case[3], "neon lines: " .. case[1])
+	end
+	Check(top:GetLeft() == owner:GetLeft() and top:GetRight() == owner:GetRight() and top:GetTop() > bottom:GetTop(), "each at its side of the frame")
+	Check(#LUIm.GetNeonItems() == 4, "all of them can be chosen")
+end
+
 Check(#ui.errors == 0, ui.errors[1])
 print("Style checks passed: " .. passed)

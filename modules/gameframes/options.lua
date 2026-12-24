@@ -39,6 +39,8 @@ local function CreatePlaceSection(place)
 		{kind = "toggle", name = L["At a place of your own"], desc = place.desc .. "\n\n" .. L["Turned off, it is where the game puts it. If it is on the screen at that moment, the game arranges it anew the next time something there changes."],
 			disabled = IsMissing,
 			get = function() return GetSettings().own end, set = Set("own")},
+		{kind = "slider", name = L["Scale"], min = 0.5, max = 2, step = 0.05, percent = true, disabled = IsOff,
+			get = function() return GetSettings().scale end, set = Set("scale")},
 		{kind = "slider", name = L["Horizontal"], min = -2500, max = 2500, step = 1, disabled = IsOff, get = function() return GetSettings().x end, set = Set("x")},
 		{kind = "slider", name = L["Vertical"], min = -1500, max = 1500, step = 1, disabled = IsOff, get = function() return GetSettings().y end, set = Set("y")},
 	}}
@@ -52,6 +54,7 @@ function GameFrames:CreateSections()
 			Row("slider", L["Width"], "width", {min = 100, max = 500, step = 1, disabled = NoTimers, desc = resized}),
 			Row("slider", L["Height"], "height", {min = 10, max = 50, step = 1, disabled = NoTimers, desc = resized}),
 			Row("slider", L["Font size"], "fontSize", {min = 8, max = 24, step = 1, disabled = NoTimers}),
+			Row("dropdown", L["Texture"], "texture", {preview = "texture", items = function() return LUIm:GetMediaItems("statusbar") end, disabled = NoTimers}),
 		}},
 		{title = L["Group finder"], note = L["The eye while you wait for a group. The Edit Mode of the game moves it."], rows = {
 			Row("toggle", L["In the look of LUIm"], "eye", {}),
@@ -60,6 +63,9 @@ function GameFrames:CreateSections()
 			Row("toggle", L["Own font for the time"], "buffTimes", {disabled = NoBuffTimes, desc = L["The numbers below your buffs and debuffs. The game gives them their color."]}),
 			Row("dropdown", L["Font"], "buffFont", {items = function() return LUIm:GetMediaItems("font") end, disabled = BuffTimesOff}),
 			Row("slider", L["Font size"], "buffFontSize", {min = 8, max = 20, step = 1, disabled = BuffTimesOff}),
+			Row("dropdown", L["Outline"], "buffOutline", {disabled = BuffTimesOff, desc = L["For a bright background."], items = {
+				{value = "", text = L["None"]}, {value = "OUTLINE", text = L["Thin"]}, {value = "THICKOUTLINE", text = L["Thick"]},
+			}}),
 		}},
 		{title = L["Places"], note = L["What appears during a fight stands where the game puts it, until the fight is over."], rows = {
 			{kind = "toggle", name = L["Lock positions"], desc = L["Unlocked, a colored area for each frame below with a place of its own can be dragged with the mouse, outside of combat."],

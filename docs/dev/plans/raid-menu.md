@@ -74,3 +74,23 @@ which stay in the raid manager; leaving a battleground or an arena, which has it
 6. Drag it by the handle and by the background, lock it, reload: place and folding are kept.
 7. A click on the handle in a fight does nothing, without a message about a blocked action.
 8. Hide the raid manager of the game, change the group, and turn the option off again. The raid frames of the game, if they are used, stay as they are.
+
+## Settings, round 1 (2026-12-24)
+
+The first of the [three rounds](settings-rounds.md): what a player sees of the menu for groups and cannot change, compared with the old LUI. Every default is as it was. Checked offline and in the simulator
+only.
+
+| Element | Can be changed | Missing | Done |
+|---|---|---|---|
+| Handle | place, scale, lock; now how well it is seen without the mouse | its size alone, its icon | built; the rest is left |
+| Menu | what is in it by groups; now the background and the neon line | single commands on or off | built. Single commands: next round |
+| Tooltips | now on or off | | built |
+| Cells | with the scale | space between them, colors of their own | left: they follow the accent |
+| Folding by itself (in the old LUI) | nothing | | not possible in a fight: the frame is protected |
+
+How it works:
+
+- The handle is only made faint, not hidden, so this works in a fight as well. Beside the unfolded menu it is always seen.
+- With a see-through background the shadow and the surface do not lie on each other, or there would be a darker ring.
+
+To check in the game: the handle at 0 % in a fight; a background of 50 %.

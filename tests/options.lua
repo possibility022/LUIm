@@ -70,6 +70,46 @@ ui.AcceptColor()
 ui.Update(1)
 Check(select(2, LUIm:GetAccent()) == 0.5 and LUIm.UI:Color("Accent") == 1, "and is used at once")
 
+-- ##### Font #########################################################################################################
+Check(Row(window, "Font").control:GetValue() == "LUIm Noto Sans", "the usual font")
+Choose("Font", "LUIm Prototype")
+Check(LUIm.db.profile.font == "LUIm Prototype" and LUIm.GetFontName() == "LUIm Prototype" and #ui.errors == 0, "another one is used at once: " .. tostring(ui.errors[1]))
+Choose("Font", "LUIm Noto Sans")
+
+-- ##### Resetting a module ###########################################################################################
+do
+	local map, bags = LUIm:GetModule("Minimap"), LUIm:GetModule("Bags")
+	window:OpenPage("module:Minimap")
+	local blocks = window.pages.view.blocks
+	local button = blocks[#blocks].entries[1].row.buttons[1].frame
+	map.db.profile.size, bags.db.profile.scale = 300, 1.3
+	local heard, OnProfileChanged = 0, map.OnProfileChanged
+	map.OnProfileChanged = function(...) heard = heard + 1 return OnProfileChanged(...) end
+	ui.Click(button)
+	ui.Update(1)
+	Press("Cancel")
+	Check(map.db.profile.size == 300, "resetting a module asks first")
+	ui.Click(button)
+	Press("OK")
+	Check(map.db.profile.size == map.info.defaults.profile.size and bags.db.profile.scale == 1.3, "then only this module has its defaults")
+	Check(heard == 1, "which hears of it")
+	bags.db.profile.scale = 1
+	LUIm.db.profile.layout = "compact"
+	map.db.profile.size = 300
+	LUIm:ResetModule(map)
+	local expected = LUIm:GetLayoutSettings(map, "compact")
+	Check(map.db.profile.size == expected.size and map.db.profile.point == expected.point, "with a layout they are the ones of the layout")
+	LUIm.db.profile.layout = nil
+	map:SetEnabled(false)
+	map.db.profile.size = 300
+	heard = 0
+	LUIm:ResetModule(map)
+	Check(heard == 0 and not map.enabled and map.db.profile.size == map.info.defaults.profile.size, "a module that is off stays off")
+	map:SetEnabled(true)
+	for _, module in ipairs(LUIm.modules) do LUIm:ResetModule(module) end
+	Check(#ui.errors == 0, "every module can be reset: " .. tostring(ui.errors[1]))
+end
+
 -- ##### Colors #######################################################################################################
 window:OpenPage("colors")
 Check(#window.pages.view.blocks[1].entries == 13 and Row(window, "Magier"), "all classes, with the names of the client")

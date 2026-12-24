@@ -31,6 +31,11 @@ function RaidMenu:CreateSections()
 				get = function() return self.previewing == true end, set = function(value) self:SetPreview(value) end, disabled = function() return not self.enabled end},
 			Row("toggle", L["Unfolded"], "unfolded", {desc = L["The same as a click on the handle."]}),
 			Row("slider", L["Scale"], "scale", {min = 0.6, max = 2, step = 0.05, percent = true}),
+			Row("slider", L["Background"], "opacity", {min = 0, max = 1, step = 0.05, percent = true, desc = L["Of the handle and the menu."]}),
+			Row("dropdown", L["Neon line"], "neon", {items = LUIm.GetNeonItems()}),
+			Row("slider", L["Handle without the mouse"], "handleAlpha", {min = 0, max = 1, step = 0.05, percent = true,
+				desc = L["How well the handle is seen while the menu is folded and the mouse is somewhere else. At 0 it only appears under the mouse."]}),
+			Row("toggle", L["Tooltips"], "tooltips", {desc = L["What the handle and each button do."]}),
 		}},
 		{title = L["What is in it"], note = L["Only what you may do at the moment is shown, and it changes with your rank in the group."], rows = {
 			Row("toggle", L["Signs for the target"], "targets", {desc = L["The eight signs, and one button that takes them away."]}),

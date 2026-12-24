@@ -520,12 +520,15 @@ Corrections of 2026-12-24 after the owner played, checked offline and with the s
 - [the license and the unit bars of LUI](plans/unitframes-lui.md): GPL v3; class resources, second resource, cast bar and its delay have the textures they had in LUI, and there
   is a faint light under the mouse. LUI's own files are not in the repository, because nobody could show whose they are.
 
-Settings, round 1 (2026-12-24), see [plans/settings-rounds.md](plans/settings-rounds.md): unit frames, icons, dock, minimap, tooltip, chat, damage meter, bags, bank, all items and vendor. For action bars,
+Settings, round 1 (2026-12-24), see [plans/settings-rounds.md](plans/settings-rounds.md): unit frames, icons, dock, minimap, tooltip, chat, damage meter, bags, bank, all items, vendor, extras, game frames, group menu, quests,
+conversations, the core pages and the installer. For action bars,
 nameplates and threat there are tables, but nothing to build: those are other addons. The tables with what can be changed, what
 is missing, what is left for the next round and what to check in the game are at the end of [plans/unitframes-look.md](plans/unitframes-look.md), [plans/icons.md](plans/icons.md),
 [plans/dock-info.md](plans/dock-info.md), [plans/minimap.md](plans/minimap.md), [plans/tooltip.md](plans/tooltip.md), [plans/chat.md](plans/chat.md),
 [plans/damage-meter.md](plans/damage-meter.md), [plans/bags.md](plans/bags.md) (the vendor too), [plans/bank-window.md](plans/bank-window.md), [plans/one-items-window.md](plans/one-items-window.md),
-[plans/action-bars.md](plans/action-bars.md), [plans/nameplates.md](plans/nameplates.md) and [plans/threat.md](plans/threat.md).
+[plans/action-bars.md](plans/action-bars.md), [plans/nameplates.md](plans/nameplates.md), [plans/threat.md](plans/threat.md), [plans/extras.md](plans/extras.md),
+[plans/game-frames.md](plans/game-frames.md), [plans/raid-menu.md](plans/raid-menu.md), [plans/quests.md](plans/quests.md), [plans/dialogs.md](plans/dialogs.md) and
+[plans/installer-paths.md](plans/installer-paths.md) (core pages and installer).
 Checked offline and with the simulators only.
 
 ## The look of LUI's bars

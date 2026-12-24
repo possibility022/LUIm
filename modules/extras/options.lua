@@ -60,6 +60,7 @@ function Extras:CreateSections()
 		}},
 		{title = L["Messages"], rows = {
 			Row("toggle", L["Hide error messages"], "hideErrors", {desc = L["The red texts in the middle of the screen, such as \"Not enough mana\" or \"Inventory is full\", and what your character says to them."]}),
+			Row("toggle", L["Only in fights"], "errorsInFight", {disabled = IsOff("hideErrors"), desc = L["Outside of fights you still see \"Inventory is full\" and the like."]}),
 			Row("toggle", L["Hide messages about talents"], "hideTalents", {
 				desc = L["The lines in the chat about learned and unlearned spells, of which there are many when talents change. Those about a spell from a trainer are the same, so they are hidden too."]}),
 		}},

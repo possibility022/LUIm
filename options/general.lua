@@ -34,6 +34,17 @@ function LUIm.Options.CreateGeneralPage()
 					set = function(r, g, b) LUIm:SetAccentColor(r, g, b) end,
 				},
 			}},
+			{title = L["Texts"], rows = {
+				{
+					kind = "dropdown", name = L["Font"], desc = L["For all texts that have no font of their own: the ones of unit frames, chat and damage meter are on their pages. This window keeps its own. Not every font has all letters."],
+					items = function() return LUIm:GetMediaItems("font") end,
+					get = function() return LUIm.db.profile.font end, set = function(name) LUIm:SetSharedFont(name) end,
+				},
+				{
+					kind = "text", hidden = function() return LUIm.GetFontName() == LUIm.db.profile.font end,
+					text = function() return L["The font \"%s\" is not there any more. The usual one is used."]:format(LUIm.db.profile.font) end,
+				},
+			}},
 			{title = L["Icons"], note = L["of auras, casts, items and others; auras on unit frames need a /reload"], rows = {
 				CreateIconRow(L["Edge"], "edge", 4, 1, {desc = L["The edge shows the quality of an item or the kind of an aura. Action buttons with the skin of LUIm for Masque keep theirs."]}),
 				CreateIconRow(L["Cut off the picture"], "crop", 0.2, 0.01, {percent = true, desc = L["On each side. Without it the frame that the game draws into its pictures is seen. Also for the skin of Masque."]}),

@@ -58,3 +58,24 @@ capturing that is given back while it is shown, are arranged anew the next time 
 queue, with the eye when a group is found; a battleground, with the score below the dock; a place with bars for capturing, with and without a place of their own,
 and the list of quests beside it; a roll for loot, with and without a place of its own, in a fight and outside; hiding the interface (Alt-Z) and showing it again; a vehicle;
 `/reload` in a fight; the module turned off; no "action blocked" in any of it.
+
+## Settings, round 1 (2026-12-24)
+
+The first of the [three rounds](settings-rounds.md): what a player sees of the small frames of the game and cannot change, compared with the old LUI. Every default is as it was. Checked offline and in the simulator
+only.
+
+| Element | Can be changed | Missing | Done |
+|---|---|---|---|
+| Bars for breath, fatigue and feigned death | size, font size, colors; now the texture | space between them, a background of its own | texture built; the space: next round. The place is in the Edit Mode |
+| Button of the group finder | look on or off | | nothing: size and place are in the Edit Mode |
+| Time below the buffs | font, size; now the outline | color | outline built. The game writes the color |
+| Objectives, bars for capturing, rolls for loot | place; now the scale, 50 to 200 % | texture and colors of the bars and windows | scale built. The look: left, the game draws them |
+| Window for tickets (in the old LUI) | nothing | its place | left: hardly ever seen |
+
+How it works:
+
+- The scale needs a place of its own: LUIm only changes a frame that it has taken out of the container of the game. At 100 % the scale of a frame is never touched. It waits for the end of a
+  fight, and is 1 again when the frame is given back.
+- The place to drag, the edge of the screen and the areas in the installer follow the scale.
+
+To check in the game: the bars for capturing and a roll for loot at 150 %, also when they appear in a fight; turned off, they have their size back; no "action blocked".

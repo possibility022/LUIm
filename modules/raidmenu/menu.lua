@@ -244,10 +244,8 @@ function RaidMenu:CreateMenu(parent)
 	local menu = CreateFrame("Frame", nil, parent)
 	self.menu = menu
 	menu:Hide()
-	LUIm:CreateBackdrop(menu)
-	menu.neon = LUIm:CreateNeonLine(menu)
-	menu.neon:SetPoint("TOPLEFT", menu, "TOPLEFT", 0, 0)
-	menu.neon:SetPoint("TOPRIGHT", menu, "TOPRIGHT", 0, 0)
+	menu.backdrop = LUIm:CreateBackdrop(menu)
+	menu.neon = LUIm:CreateNeonSides(menu)
 	menu.targets, menu.ground, menu.commands = {}, {}, {}
 	for i, entry in ipairs(SIGNS) do menu.targets[i], menu.ground[i] = CreateTargetMark(entry), CreateGroundMark(entry) end
 	menu.targets[COLUMNS], menu.ground[COLUMNS] = CreateNoTargetMark(), CreateNoGroundMark()

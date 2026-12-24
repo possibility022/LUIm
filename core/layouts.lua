@@ -64,6 +64,15 @@ function LUIm:SetLayout(id)
 	self.db.profile.layout = id
 end
 
+--- Give a module the settings of the layout that was installed last, or else the default ones. Nothing else in the profile changes.
+---@param module LUImModule
+function LUIm:ResetModule(module)
+	module.db:ResetProfile(false, true)
+	Change(module.db.profile, self.Copy(GetChanges(module, self.db.profile.layout or "")))
+	if module.enabled and module.OnProfileChanged then self.Call(module.OnProfileChanged, module) end
+	self.callbacks:Fire("OptionsChanged")
+end
+
 --- What the modules need on the screen. A module tells it with `info.getAreas(add, settings)`: it calls `add(title, left, bottom, right, top)`
 --- in units of UIParent from the bottom left, and leaves out what has no place. What stands beside another module gets the settings of that one
 --- with the third argument, `getSettings(module)`.

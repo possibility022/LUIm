@@ -14,7 +14,8 @@ local CreateFrame, floor, format, ipairs, max, next, pairs, setmetatable, tconca
 
 -- What the player chose. Nothing is written before "Install" is pressed.
 -- settings: name of a module -> {[an entry of info.choices] = value}
-local chosen = {layout = nil, modules = {}, settings = {}}
+-- look: custom, color and font, see "Color and Font"
+local chosen = {layout = nil, modules = {}, settings = {}, look = {}}
 local Installer = LUIm.Installer ---@type LUImInstaller
 
 --- The layout "Install" would use: the one the player clicked on, or the one that is there.
@@ -354,6 +355,55 @@ Installer:AddPage({
 		for _, module in ipairs(LUIm.modules) do chosen.modules[module.name] = IsChosen(module) end
 		LUIm:SetLayout(GetChosenLayout())
 		chosen.layout = nil
+	end,
+})
+
+-- ####################################################################################################################
+-- ##### Color and Font ###############################################################################################
+-- ####################################################################################################################
+
+-- What the page shows is what comes with the layout, unless the player chooses something.
+local function GetLook()
+	local layout = LUIm:GetLayout(GetChosenLayout()).profile or {}
+	local accent, default, look = layout.accent or {}, LUIm.defaults.profile.accent, chosen.look
+	local custom = look.custom
+	if custom == nil then custom = accent.custom or default.custom end
+	return custom, look.color or {accent.r or default.r, accent.g or default.g, accent.b or default.b}, look.font or layout.font or LUIm.defaults.profile.font
+end
+
+Installer:AddPage({
+	id = "look", title = L["Color and Font"], desc = L["What all modules share. The pictures of the installer keep the color of now."],
+	sections = {{rows = {
+		{
+			kind = "dropdown", name = L["Accent color"], desc = L["The color of everything that is active or selected."],
+			items = {{value = false, text = L["Class Color"]}, {value = true, text = L["Custom"]}},
+			get = function() return (GetLook()) end, set = function(custom) chosen.look.custom = custom end,
+		},
+		{
+			kind = "color", name = L["Custom color"], desc = L["Used when the accent color is set to Custom."], disabled = function() return not GetLook() end,
+			get = function()
+				local _, color = GetLook()
+				return color[1], color[2], color[3]
+			end,
+			set = function(r, g, b) chosen.look.color = {r, g, b} end,
+		},
+		{
+			kind = "dropdown", name = L["Font"], desc = L["For all texts that have no font of their own."], items = function() return LUIm:GetMediaItems("font") end,
+			get = function() return (select(3, GetLook())) end, set = function(font) chosen.look.font = font end,
+		},
+	}}},
+	forget = function() chosen.look = {} end,
+	summary = function()
+		if next(chosen.look) == nil then return end
+		local custom, _, font = GetLook()
+		return format(L["Accent color: %s. Font: %s."], custom and L["Custom"] or L["Class Color"], font)
+	end,
+	-- After the layout, which resets the profile.
+	install = function()
+		if next(chosen.look) == nil then return end
+		local profile, custom, color, font = LUIm.db.profile, GetLook()
+		profile.accent.custom, profile.accent.r, profile.accent.g, profile.accent.b, profile.font = custom, color[1], color[2], color[3], font
+		chosen.look = {}
 	end,
 })
 

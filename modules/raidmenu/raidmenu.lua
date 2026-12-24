@@ -38,9 +38,11 @@ local RaidMenu = LUIm:NewModule("RaidMenu", {
 	title = L["Group Menu"], desc = L["Marks, ready check and other commands behind a small handle, while you are in a group."],
 	defaults = {profile = {
 		unfolded = false, locked = false, scale = 1, point = "TOPLEFT", x = 6, y = -6,
+		opacity = 1, neon = "top", handleAlpha = 1, tooltips = true,
 		targets = true, ground = true, commands = true,
 		hideGameManager = false,
 	}},
+	sharing = {handleAlpha = LUIm.Sharing.Range(0, 1)},
 	options = function(self) return self:CreateSections() end,
 	getAreas = function(add, settings)
 		local size = HANDLE * settings.scale
@@ -100,8 +102,10 @@ end
 -- ##### Handle #######################################################################################################
 -- ####################################################################################################################
 
+-- The handle can be faint while nobody needs it. That is no change to anything protected, so it works in fights too.
 local function PaintHandle()
 	local handle = RaidMenu.handle
+	handle:SetAlpha((handle.hovered or RaidMenu.menu:IsShown()) and 1 or RaidMenu.db.profile.handleAlpha)
 	if handle.hovered then handle.icon:SetVertexColor(LUIm:GetAccent()) else handle.icon:SetVertexColor(0.85, 0.85, 0.85) end
 	handle.neon:SetColor(LUIm:GetAccent())
 end
@@ -109,6 +113,7 @@ end
 --- Show a tooltip above or below the menu, so that it covers nothing of it: a title and lines, which can be nil.
 ---@param owner Frame
 function RaidMenu.ShowTooltip(owner, title, ...)
+	if not RaidMenu.db.profile.tooltips then return end
 	local anchor = RaidMenu.menu:IsShown() and RaidMenu.menu or RaidMenu.handle
 	local below = RaidMenu.unfoldsDown
 	local side = RaidMenu.unfoldsLeft and "RIGHT" or "LEFT"
@@ -162,14 +167,12 @@ local function Create(self)
 
 	local handle = CreateFrame("Button", nil, frame)
 	handle:SetAllPoints(frame)
-	LUIm:CreateBackdrop(handle)
+	handle.backdrop = LUIm:CreateBackdrop(handle)
 	handle.icon = handle:CreateTexture(nil, "ARTWORK")
 	handle.icon:SetTexture(MEDIA .. "raid")
 	handle.icon:SetSize(HANDLE_ICON, HANDLE_ICON)
 	handle.icon:SetPoint("CENTER", handle, "CENTER", 0, 0)
-	handle.neon = LUIm:CreateNeonLine(handle)
-	handle.neon:SetPoint("TOPLEFT", handle, "TOPLEFT", 0, 0)
-	handle.neon:SetPoint("TOPRIGHT", handle, "TOPRIGHT", 0, 0)
+	handle.neon = LUIm:CreateNeonSides(handle)
 	handle:SetScript("OnEnter", OnEnter)
 	handle:SetScript("OnLeave", OnLeave)
 	handle:SetScript("OnClick", OnClick)
@@ -181,6 +184,18 @@ local function Create(self)
 
 	self.menu = self:CreateMenu(frame)
 	LUIm.MakeDraggable(self.menu, GetDragPlace, Move)
+end
+
+-- The background and the neon lines, which are the same for both. See-through, the surface ends where the shadow begins: it would be darker where the two
+-- lie on each other.
+local function Dress(self)
+	local settings = self.db.profile
+	for _, frame in ipairs({self.handle, self.menu}) do
+		frame.backdrop:SetStyle(settings.opacity < 1 and {inset = 5} or nil)
+		frame.backdrop:SetFillColor(0, 0, 0, settings.opacity)
+		frame.backdrop:SetBorderColor(0, 0, 0, settings.opacity)
+		frame.neon:Show(settings.neon)
+	end
 end
 
 -- ####################################################################################################################
@@ -238,8 +253,9 @@ local function Arrange()
 	if not self.frame then Create(self) end
 	local filled = self:ArrangeMenu()
 	Place()
-	PaintHandle()
+	Dress(self)
 	self.menu:SetShown(filled and self.db.profile.unfolded)
+	PaintHandle()
 	RegisterAttributeDriver(self.frame, "state-visibility", self.previewing and "show" or "[group] show; hide")
 end
 
