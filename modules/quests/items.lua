@@ -7,7 +7,7 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local Quests = LUIm:GetModule("Quests") ---@type LUImQuests
 
-local CreateFrame, InCombatLockdown, ipairs, tonumber, wipe = CreateFrame, InCombatLockdown, ipairs, tonumber, wipe
+local CreateFrame, floor, InCombatLockdown, ipairs, max, min, tonumber, wipe = CreateFrame, math.floor, InCombatLockdown, ipairs, math.max, math.min, tonumber, wipe
 
 local GAP = 6
 local MOST = 12
@@ -91,13 +91,17 @@ end
 -- ##### Buttons ######################################################################################################
 -- ####################################################################################################################
 
-local function PlaceButton(button, index, count, size, up)
+-- What does not fit into one column on the screen begins another, away from the list.
+---@param lines number @ how many fit on the screen above each other
+---@param side number @ see Quests:GetStripPlace
+local function PlaceButton(button, index, count, size, up, lines, side)
+	local column, line, step = floor((index - 1) / lines), (index - 1) % lines, size + GAP
 	button:SetSize(size, size)
 	button:ClearAllPoints()
 	if up then
-		button:SetPoint("BOTTOMLEFT", strip, "BOTTOMLEFT", 0, (count - index) * (size + GAP))
+		button:SetPoint("BOTTOMLEFT", strip, "BOTTOMLEFT", side * column * step, (min(lines, count - column * lines) - 1 - line) * step)
 	else
-		button:SetPoint("TOPLEFT", strip, "TOPLEFT", 0, -(index - 1) * (size + GAP))
+		button:SetPoint("TOPLEFT", strip, "TOPLEFT", side * column * step, -line * step)
 	end
 end
 
@@ -113,11 +117,10 @@ local function Arrange()
 		strip:SetFrameLevel(20)
 	end
 	local settings = Quests.db.profile
-	local up, x, y = Quests:GrowsUp(), Quests:GetStripPlace()
+	local up, x, y, side = Quests:GrowsUp(), Quests:GetStripPlace()
 	strip:SetShown(#wanted > 0)
 	strip:SetSize(settings.itemSize, settings.itemSize)
 	strip:ClearAllPoints()
-	strip:SetPoint(up and "BOTTOMLEFT" or "TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
 	local count = 0
 	for _, entry in ipairs(wanted) do
 		local item = entry.item:match("item:%d+")
@@ -131,9 +134,14 @@ local function Arrange()
 			button:Show()
 		end
 	end
+	-- It begins where the list does, unless it would leave the screen from there.
+	local screen, step = UIParent:GetHeight(), settings.itemSize + GAP
+	local lines = max(1, floor((screen + GAP) / step))
+	local height = min(count, lines) * step - GAP
+	strip:SetPoint(up and "BOTTOMLEFT" or "TOPLEFT", UIParent, "BOTTOMLEFT", x, up and min(y, screen - height) or max(y, height))
 	for i, button in ipairs(buttons) do
 		if i <= count then
-			PlaceButton(button, i, count, settings.itemSize, up)
+			PlaceButton(button, i, count, settings.itemSize, up, lines, side)
 		else
 			button.id = nil
 			button:Hide()
