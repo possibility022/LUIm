@@ -1,9 +1,9 @@
 # Plan: three rounds for the settings of every module
 
-**Status (2026-12-24): round 1 goes on.** Written: unit frames ([table](unitframes-look.md)), icons ([table](icons.md)), dock ([table](dock-info.md)), minimap ([table](minimap.md)),
+**Status (2026-12-24): round 1 is through all modules and waits for the test in the game.** Written: unit frames ([table](unitframes-look.md)), icons ([table](icons.md)), dock ([table](dock-info.md)), minimap ([table](minimap.md)),
 tooltip ([table](tooltip.md)), chat ([table](chat.md)), damage meter ([table](damage-meter.md)), action bars ([table](action-bars.md)), nameplates ([table](nameplates.md)), bags and vendor
-([tables](bags.md)), bank ([table](bank-window.md)), all items ([table](one-items-window.md)) and threat ([table](threat.md)). Next: extras, game frames, group menu, quests and conversations; then the core
-pages and the installer. It comes after all other plans are built. The owner wants three rounds over every module, so that a player can fit a large part
+([tables](bags.md)), bank ([table](bank-window.md)), all items ([table](one-items-window.md)), threat ([table](threat.md)), extras ([table](extras.md)), game frames ([table](game-frames.md)), group menu ([table](raid-menu.md)),
+quests ([table](quests.md)), conversations ([table](dialogs.md)), and the core pages with the installer ([table](installer-paths.md)). Next: round 2. It comes after all other plans are built. The owner wants three rounds over every module, so that a player can fit a large part
 of the elements to their own needs. How the rounds are divided is proposed.
 
 ## Goal

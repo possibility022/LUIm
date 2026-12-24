@@ -100,3 +100,18 @@ with a price; keys right after opening, while typing and after a fight; Alt-Z; t
 - Nothing is accepted, completed or chosen by itself.
 - Keys are only taken while the window is open, and never while somebody types. Taking them may not be allowed in combat; then the mouse is left.
 - Books and letters (`ItemTextFrame`) could get the same look later.
+
+## Settings, round 1 (2026-12-24)
+
+The first of the [three rounds](settings-rounds.md): what a player sees of the window and cannot change. Every default is as it was. Checked offline and in the simulator
+only.
+
+| Element | Can be changed | Missing | Done |
+|---|---|---|---|
+| Place, size, scale, background, neon line | yes | | nothing |
+| Texts | sizes; now the space between the lines, 0 to 100 %; the font is on the page General | how long a line is at most | built. The length: next round, only seen in wide windows |
+| Portrait | now on or off | | built. Without it, name and place begin at the side |
+| Rewards | value of the items | | nothing |
+| Answers and keys | keys on or off | keys of the player's own | left |
+
+To check in the game: a long quest with the smallest and the largest space between the lines.

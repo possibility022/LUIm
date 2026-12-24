@@ -105,3 +105,8 @@
   With the addon Spoken there are buttons to stop, repeat and pause the voice. While another addon shows the conversations, LUIm leaves them alone.
 - The windows of bags, bank and vendor are dragged by every empty place of them, unless they are locked.
 - Favorites: the star at the top of the bags or the bank marks items that LUIm never sells. They have a star on the icon and, in the bags, a group of their own.
+- A font for all texts of LUIm that have none of their own, a button that brings one module back to its defaults, and a page for color and font in the installer.
+- Conversations without the portrait and with another space between the lines. The list of quests can hide in fights or against bosses, leave out finished objectives and have neon lines.
+- The menu for groups can be see-through, its handle can stay faint until the mouse is over it, and its tooltips can be turned off.
+- Texture of the bars for breath and fatigue, outline of the time below the buffs, and a scale for objectives, bars for capturing and rolls for loot. Error messages can be hidden only in
+  fights.

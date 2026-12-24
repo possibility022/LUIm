@@ -152,3 +152,25 @@ Forever first. No "action blocked" and no errors anywhere.
 - Edit Mode with the list of the game: open, move it, change its size and the size of its text, save. `/reload` in a fight.
 - Spoken: play and stop, and its own setting for the buttons in the list.
 - Turned off: the list of the game is complete, with its own fonts and headers.
+
+## Settings, round 1 (2026-12-24)
+
+The first of the [three rounds](settings-rounds.md): what a player sees of the list and cannot change, compared with the list of the game and the one of the old LUI. Every default is as it was. Checked offline and in the simulator
+only.
+
+| Element | Can be changed | Missing | Done |
+|---|---|---|---|
+| Place, width, height, direction, scrolling | yes | | nothing |
+| Background | how dark; now neon lines | | built |
+| Texts | font size, levels; the font is on the page General | colors of titles and objectives, space between entries | next round |
+| Objectives | now whether finished ones are listed | | built |
+| In fights | now: always there, hidden against bosses, hidden in every fight | | built |
+| Tabs, items, play button of Spoken | yes | | nothing |
+| Order | the one of the game | by distance or zone | left: the game has the order |
+
+How it works:
+
+- Hidden in a fight is only the list of LUIm. The buttons for items are protected and stay, and they are of use there. The list of the game, while it is shown instead (dungeons, for example), stays too.
+- A boss is known by `ENCOUNTER_START` and `ENCOUNTER_END`, and by `IsEncounterInProgress` after a login or another place. A value that is secret counts as no boss.
+
+To check in the game: both choices for fights, with a reload in the middle of a boss; the buttons for items meanwhile.

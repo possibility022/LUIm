@@ -38,3 +38,26 @@ To check in the game:
 - Both ways to the end, also with `/luim install` in a profile with settings, which asks before it replaces them.
 - Whether the pictures look right on the wide screen, and whether the choices are the ones that matter.
 - After "Install" the choices from "Step by Step" are there, for example the size of the minimap, the texture of the bars and the raid frames.
+
+## Settings, round 1, core pages and installer (2026-12-24)
+
+The [three rounds](settings-rounds.md) go over the pages of the core and the installer too. Every default is as it was. Checked offline and in the simulator only.
+
+| Element | Can be changed | Missing | Done |
+|---|---|---|---|
+| Accent, colors, icons | yes, see [icons](icons.md) | color of all panels together | next round, if wanted |
+| Font of LUIm | was fixed for everything without a font of its own | | built: "Font" on the page General |
+| Modules | on and off | one of them back to its defaults | built: "Reset This Module" at the end of its page. It takes the values of the layout that was installed, asks first and leaves the switch alone |
+| Profiles | new, copy, reset, delete, export and import | another name for a profile | next round, if wanted |
+| Settings window and installer | nothing | their font and scale | left: they keep their font, so that every font can be put right again there |
+| Installer, "Step by Step" | layout, modules and two to four settings of each | color and font | built: the page "Color and Font" after the layout |
+
+How it works:
+
+- `LUIm.SetFont` without a font uses the shared one and remembers the text, so that it follows a change at once. A module with a font setting of its own passes its font and is left alone: unit frames,
+  chat, damage meter, time below the buffs.
+- After a change the modules draw themselves again, because the texts have another width. A font of an addon that is loaded later, or not at all, is replaced by the usual one until it is there.
+- A text of the game that LUIm only borrows gets `LUIm.GetFontName()`, so that LUIm does not remember it.
+
+To check in the game: another font with bags, dock, tooltip, quests and conversations, also with letters it does not have; resetting a module whose place was changed; the new page of the installer. In the
+simulator all texts have the same font, so nobody has seen this yet.

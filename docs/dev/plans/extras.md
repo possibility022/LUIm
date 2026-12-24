@@ -72,3 +72,24 @@ In Forever first, with `/console taintLog 1`:
 - **Numbers:** turn NiceDamage off, log out and in. "Pepsi Modern", 50 %, gravity 1: do they look as before? Another font after a new login; is `/reload` enough? Turned off, everything
   is as before after a new login. With NiceDamage on, the settings say so and nothing changes.
 - **Scrolling text**, turned on in the settings of the game: the font changes, also in a fight, without Lua errors.
+
+## Settings, round 1 (2026-12-24)
+
+The first of the [three rounds](settings-rounds.md): what a player sees of the extras and cannot change. Every default is as it was. Checked offline and in the simulator
+only.
+
+| Element | Can be changed | Missing | Done |
+|---|---|---|---|
+| Invite by a word | word, for whom | | nothing |
+| Error messages of the game | hidden or not; now also only in fights | size and place of the messages | "Only in fights" built. Size and place: next round, if wanted |
+| Messages about talents | hidden or not | | nothing |
+| Windows of the game | one scale for all | one scale for each window | left: a long list for little |
+| Damage numbers | font, size and what the client has besides | | nothing: the rest is in the settings of the game |
+| Things to use | the settings of the game | | nothing |
+
+How it works:
+
+- The errors are hidden as before, and given back at the end of each fight. What the player turned off with a macro stays off.
+- `Extras:WatchFights(func, wanted)` tells the parts when a fight begins and ends, because a module has only one handler for an event.
+
+To check in the game: "Only in fights": no error in a fight, "Inventory is full" outside of it.
