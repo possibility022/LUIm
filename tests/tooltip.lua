@@ -88,7 +88,7 @@ for _, forever in ipairs({false, true}) do
 	env.GameTooltip_SetDefaultAnchor(tooltip, env.UIParent)
 	tooltip:SetText("Short")
 	tooltip:Show()
-	local boxWidth, boxHeight = module.HEAD_WIDTH, module.HEAD_HEIGHT
+	local boxWidth, boxHeight = module.db.profile.width, module.HEAD_HEIGHT
 	local left, top = tooltip:GetLeft(), tooltip:GetTop()
 	Check(Near(left, width - 280 - boxWidth) and Near(top, height / 2 + 40 + boxHeight / 2), "the default place is LUIm's")
 	tooltip:AddLine("A much longer line that makes it wider and also higher")
@@ -385,6 +385,133 @@ for _, forever in ipairs({false, true}) do
 	game.units.wolf.level = {}
 	game.ShowUnit("wolf")
 	Check(#ui.errors == 1 and Texts() == "|Timber Wolf|Beast|Elite|0%|0K|" and head:IsShown(), "an error in one part leaves the others: " .. Texts())
+end
+
+-- ##### Settings of the Look and of What Is Hidden ###################################################################
+do
+	local game, module, tooltip = Start()
+	local env, ui, LUIm = game.env, game.ui, game.LUIm
+	local rows = Rows(module)
+	local function Skin(frame)
+		for _, child in ipairs(frame.children) do if child.neon then return child end end
+	end
+	local skin, other = Skin(tooltip), Skin(env.ItemRefTooltip)
+
+	-- The background and the line.
+	rows["Background"].set(0.3)
+	Check(skin.fill.color[4] == 0.3 and other.fill.color[4] == 0.3, "all of them are fainter")
+	game.units.enemy = {name = "Enemy", player = true, class = "ROGUE", level = 60, race = "Undead", faction = "Horde", percent = 100, health = 4000}
+	game.ShowUnit("enemy")
+	Check(skin.fill.color[1] > 0.1 and skin.fill.color[4] == 0.3, "also in red")
+	rows["Background"].set(1)
+	Check(skin.fill.color[1] > 0.1 and skin.fill.color[4] == 1 and other.fill.color[1] == 0, "the open one stays red, the others black")
+	rows["Background"].set(0)
+	Check(skin.fill.color[4] == 0, "none")
+	tooltip:Hide()
+	Check(skin.neon:IsShown(), "with a line by default")
+	rows["Neon line"].set(false)
+	Check(not skin.neon:IsShown() and not other.neon:IsShown() and skin:IsShown(), "without it")
+	rows["Neon line"].set(true)
+	Check(skin.neon:IsShown(), "and with it")
+
+	-- The width and the bar.
+	game.ShowUnit("wolf")
+	local head = module.head
+	Check(head:GetWidth() == 220 and tooltip:GetWidth() == 220 and head.bar:GetWidth() == 200, "220 by default")
+	for _, width in ipairs({400, 180}) do
+		rows["Width"].set(width)
+		game.ShowUnit("wolf")
+		Check(head:GetWidth() == width and tooltip:GetWidth() == width and head.bar:GetWidth() == width - 20 and Near(module.box:GetWidth(), width), "a width of " .. width)
+		Check(head.kind.width + head.rank.width == head.nameText.width and head.target.width == head.nameText.width and head.nameText.width == width - 61, "for the texts too")
+	end
+	local flat = head.bar.barTexture
+	rows["Texture"].set("LUIm Gradient")
+	Check(head.bar.barTexture == LUIm:GetMedia("statusbar", "LUIm Gradient") and flat ~= LUIm:GetMedia("statusbar", "LUIm Gradient"), "another texture")
+	rows["Texture"].set("Gone")
+	game.ShowUnit("wolf")
+	Check(#ui.errors == 0 and head:IsVisible(), "one that is not installed any more")
+
+	-- At the mouse.
+	rows["At the mouse"].set(true)
+	game.ShowUnit("wolf")
+	Check(tooltip.anchor == "ANCHOR_CURSOR" and tooltip.owner == env.UIParent and #tooltip.points == 0 and module.unit == "wolf", "at the mouse, for the same owner")
+	Check(rows["Horizontal"].disabled() and rows["buttons"].buttons[1].disabled() and rows["Lock position"].disabled(), "the place does not matter then")
+	module.db.profile.unlocked = true
+	module:Update()
+	Check(not module.mover or not module.mover:IsShown(), "and there is nothing to drag")
+	rows["At the mouse"].set(false)
+	Check(module.mover:IsShown(), "until it has a place again")
+	module.db.profile.unlocked = false
+	module:Update()
+	game.ShowUnit("wolf")
+	Check(tooltip.points[1][2] == module.box, "at its place")
+
+	-- None on the frames of units.
+	local owner = env.CreateFrame("Button", nil, env.UIParent)
+	owner.attributes = {unit = "friend"}
+	local function ShowAt(frame, unit)
+		env.GameTooltip_SetDefaultAnchor(tooltip, frame)
+		return tooltip:ProcessInfo({tooltipData = game.GetUnitData(unit)})
+	end
+	Check(ShowAt(owner, "friend"), "frames of units have tooltips by default")
+	rows["Hide on unit frames"].set(true)
+	Check(not ShowAt(owner, "friend") and not tooltip:IsShown(), "or none")
+	Check(game.ShowUnit("friend") and tooltip:IsShown(), "in the world they stay")
+	Check(ShowAt(env.CreateFrame("Frame", nil, env.UIParent), "friend"), "and at other frames")
+	owner.IsForbidden = function() return true end
+	Check(ShowAt(owner, "friend") and #ui.errors == 0, "a forbidden one is not asked")
+
+	-- Spells in a fight.
+	local kinds = env.Enum.TooltipDataType
+	local function ShowKind(kind, append)
+		if not append then
+			tooltip:SetOwner(owner)
+			tooltip:SetText("Before")
+			tooltip:Show()
+		end
+		return tooltip:ProcessInfo({append = append, tooltipData = {type = kind, lines = {{type = 0, leftText = "Text"}}}})
+	end
+	ui.combat = true
+	Check(ShowKind(kinds.Spell), "they are shown by default")
+	ui.combat = false
+	ui.combat = false
+	Check(ShowKind(kinds.Spell), "one is open")
+	ui.Fire("PLAYER_REGEN_DISABLED")
+	Check(tooltip:IsShown(), "and stays when a fight begins")
+	rows["Hide spells in combat"].set(true)
+	Check(ShowKind(kinds.Spell), "and outside of a fight")
+	ui.Fire("PLAYER_REGEN_DISABLED")
+	Check(not tooltip:IsShown(), "a fight closes the one that is open")
+	ShowKind(kinds.Spell)
+	ShowKind(kinds.Item)
+	ui.Fire("PLAYER_REGEN_DISABLED")
+	Check(tooltip:IsShown(), "but not one of an item after it")
+	ui.combat = true
+	for _, kind in ipairs({"Spell", "PetAction", "Macro"}) do Check(not ShowKind(kinds[kind]) and not tooltip:IsShown(), "hidden in a fight: " .. kind) end
+	Check(ShowKind(kinds.Item) and tooltip:IsShown() and ShowKind(kinds.Spell, true), "items stay, also with a spell in them")
+	env.ItemRefTooltip:SetOwner(env.UIParent)
+	Check(env.ItemRefTooltip:ProcessInfo({tooltipData = {type = kinds.Spell, lines = {{type = 0, leftText = "Text"}}}}), "and what was opened by a click")
+	Check(game.ShowUnit("wolf"), "units have a setting of their own")
+
+	-- Another profile, and the module off.
+	rows["Width"].set(300)
+	rows["Background"].set(0.5)
+	LUIm.db:SetProfile("Other")
+	Check(ShowKind(kinds.Spell) and skin.fill.color[4] == 0.8 and head:GetWidth() == 220 and Near(module.box:GetWidth(), 220), "another profile")
+	LUIm.db:SetProfile("Default")
+	Check(not ShowKind(kinds.Spell) and skin.fill.color[4] == 0.5 and head:GetWidth() == 300, "the first one again")
+	module:SetEnabled(false)
+	Check(ShowKind(kinds.Spell), "turned off nothing is hidden")
+	rows["At the mouse"].set(true)
+	game.ShowUnit("wolf")
+	Check(tooltip.points[1][2] == env.GameTooltipDefaultContainer, "nor placed")
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+end
+
+-- A client without a kind for macros.
+do
+	local game = Start({before = function(client) client.env.Enum.TooltipDataType.Macro = nil end})
+	Check(#game.ui.errors == 0 and game.ShowUnit("wolf"), "a kind that is missing is left out")
 end
 
 -- ##### Names ########################################################################################################

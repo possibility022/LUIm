@@ -17,7 +17,8 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local Tooltip = LUIm:GetModule("Tooltip") ---@type LUImTooltip
 
-local canaccesstable, format, InCombatLockdown, issecretvalue, type = canaccesstable, string.format, InCombatLockdown, issecretvalue, type
+local canaccesstable, format, InCombatLockdown, ipairs, issecretvalue, type =
+	canaccesstable, string.format, InCombatLockdown, ipairs, issecretvalue, type
 local AbbreviateNumbers, UnitClass, UnitClassification, UnitHealth = AbbreviateNumbers, UnitClass, UnitClassification, UnitHealth
 local UnitCreatureType, UnitEffectiveLevel, UnitExists, UnitFactionGroup = UnitCreatureType, UnitEffectiveLevel, UnitExists, UnitFactionGroup
 local UnitHealthPercent, UnitIsConnected, UnitIsDead, UnitIsGhost = UnitHealthPercent, UnitIsConnected, UnitIsDead, UnitIsGhost
@@ -25,7 +26,6 @@ local UnitIsPlayer, UnitName, UnitRace, UnitReaction = UnitIsPlayer, UnitName, U
 
 local PERCENT = CurveConstants.ScaleTo100
 
-local WIDTH = 220
 local INSET = 10 -- the game has this around its text; the head begins at the left where its lines do
 local PAD, GAP = 7, 7 -- above the level, and between the parts
 local SQUARE = 34 -- of the level
@@ -41,7 +41,7 @@ local EMPTY_LINE = 18
 -- The lines of the tooltip have to start this much further down.
 local SPACE = BOTTOM + 4 - INSET - EMPTY_LINE
 
-Tooltip.HEAD_WIDTH, Tooltip.HEAD_HEIGHT, Tooltip.BAR_HEIGHT = WIDTH, BOTTOM + INSET, BAR
+Tooltip.HEAD_HEIGHT, Tooltip.BAR_HEIGHT = BOTTOM + INSET, BAR
 
 local WHITE, GRAY = {1, 1, 1}, {0.68, 0.725, 0.765}
 
@@ -128,10 +128,9 @@ local function CreateText(parent, size, color, flags)
 	return text
 end
 
--- Its places come from the constants alone, never from the tooltip or the length of a text.
+-- Its places come from the constants and the settings alone, never from the tooltip or the length of a text.
 local function CreateHead(tooltip)
 	local head = CreateFrame("Frame", nil, tooltip)
-	head:SetSize(WIDTH, BOTTOM)
 	head:SetPoint("TOPLEFT", tooltip, "TOPLEFT", 0, 0)
 	head:Hide()
 
@@ -144,20 +143,17 @@ local function CreateHead(tooltip)
 	head.levelText:SetWidth(SQUARE)
 	head.levelText:SetJustifyH("CENTER")
 
-	local left, space = INSET + SQUARE + GAP, WIDTH - 2 * INSET - SQUARE - GAP
+	local left = INSET + SQUARE + GAP
 	head.nameText = CreateText(head, MEDIUM, WHITE)
 	head.nameText:SetPoint("TOPLEFT", head, "TOPLEFT", left, -PAD - 2)
-	head.nameText:SetWidth(space)
 	head.kind = CreateText(head, SMALL, GRAY) -- the race of a player, the kind of a creature
 	head.kind:SetPoint("BOTTOMLEFT", head, "TOPLEFT", left, -PAD - SQUARE + 2)
-	head.kind:SetWidth(space - RANK)
 	head.rank = CreateText(head, SMALL, GRAY)
 	head.rank:SetPoint("BOTTOMRIGHT", head, "TOPRIGHT", -INSET, -PAD - SQUARE + 2)
 	head.rank:SetWidth(RANK)
 	head.rank:SetJustifyH("RIGHT")
 
 	local bar = LUIm:CreateBar(head, "LUIm Flat")
-	bar:SetSize(WIDTH - 2 * INSET, BAR)
 	bar:SetPoint("TOPLEFT", head, "TOPLEFT", INSET, -BAR_TOP)
 	bar:SetMinMaxValues(0, 100)
 	head.bar = bar
@@ -172,9 +168,22 @@ local function CreateHead(tooltip)
 	head.targetLabel:SetText(L["Target"])
 	head.target = CreateText(head, SMALL, WHITE)
 	head.target:SetPoint("TOPLEFT", head, "TOPLEFT", left, -ROW_TOP)
-	head.target:SetWidth(space)
 	head.texts = {head.levelText, head.nameText, head.kind, head.rank, head.percent, head.health, head.target}
 	return head
+end
+
+--- What the settings say about the head.
+function Tooltip:ArrangeHead()
+	local head, settings = self.head, self.db.profile
+	if not head then return end
+	local width = settings.width
+	local space = width - 2 * INSET - SQUARE - GAP
+	head:SetSize(width, BOTTOM)
+	head.nameText:SetWidth(space)
+	head.kind:SetWidth(space - RANK)
+	head.target:SetWidth(space)
+	head.bar:SetSize(width - 2 * INSET, BAR)
+	head.bar:SetBarTexture(settings.texture)
 end
 
 -- ####################################################################################################################
@@ -276,11 +285,15 @@ end
 local function MakeSpace() _G.GameTooltip:SetPadding(0, 0, 0, SPACE) end
 
 local function ShowHead(tooltip, unit)
-	local head = Tooltip.head or CreateHead(tooltip)
-	Tooltip.head, Tooltip.unit, Tooltip.isCreature = head, unit, Known(UnitIsPlayer(unit)) == false
+	if not Tooltip.head then
+		Tooltip.head = CreateHead(tooltip)
+		Tooltip:ArrangeHead()
+	end
+	local head = Tooltip.head
+	Tooltip.unit, Tooltip.isCreature = unit, Known(UnitIsPlayer(unit)) == false
 	for i = 1, #WRITERS do LUIm.Call(WRITERS[i], head, unit) end
 	head:Show()
-	tooltip:SetMinimumWidth(WIDTH - 2 * INSET)
+	tooltip:SetMinimumWidth(Tooltip.db.profile.width - 2 * INSET)
 	MakeSpace()
 	tooltip:AddLine(" ")
 	-- The bar of the game below the tooltip. It has to stay: it tells when the health changes.
@@ -308,13 +321,32 @@ local function Close(tooltip)
 	return true
 end
 
+-- Whether it is the tooltip of the game, and about to be written anew: not something that is added to another one.
+local function IsOwn(tooltip)
+	return Tooltip.enabled and tooltip == _G.GameTooltip and not tooltip:IsForbidden() and not Read(tooltip:GetProcessingTooltipInfo(), "append")
+end
+
+-- Whether the tooltip belongs to the frame of a unit, of LUIm, the game or another addon.
+local function IsAtFrame(tooltip)
+	local owner = Known(tooltip:GetOwner())
+	if not owner or owner == UIParent or owner:IsForbidden() then return false end
+	return type(Known(SecureButton_GetUnit(owner))) == "string"
+end
+
 -- Before the game writes the lines. `true` leaves the whole tooltip out.
 local function OnUnit(tooltip, data)
-	if not Tooltip.enabled or tooltip ~= _G.GameTooltip or tooltip:IsForbidden() then return end
-	if Read(tooltip:GetProcessingTooltipInfo(), "append") then return end -- added to another tooltip
-	if Tooltip.db.profile.hideInCombat and InCombatLockdown() and Close(tooltip) then return true end
+	if not IsOwn(tooltip) then return end
+	local settings = Tooltip.db.profile
+	if (settings.hideInCombat and InCombatLockdown() or settings.hideFrames and IsAtFrame(tooltip)) and Close(tooltip) then return true end
 	local unit = FindUnit(tooltip, data)
 	if unit then ShowHead(tooltip, unit) end -- otherwise the lines of the game stay
+end
+
+-- The same for a spell. Nothing about it is read.
+local function OnSpell(tooltip)
+	if not IsOwn(tooltip) then return end
+	if Tooltip.db.profile.hideSpells and InCombatLockdown() and Close(tooltip) then return true end
+	Tooltip.hasSpell = true
 end
 
 -- The lines that say what the head shows. `true` leaves a line out.
@@ -326,14 +358,22 @@ local LINES = {UnitName = OnLine, UnitLevel = OnLine, UnitDead = OnLine, UnitTyp
 --- Called once. The game cannot forget such functions, so they ask whether the module is on.
 function Tooltip:HookGameTooltip()
 	local tooltip = _G.GameTooltip
-	tooltip:HookScript("OnTooltipCleared", function() self:HideHead() end)
-	tooltip:HookScript("OnHide", function() self:HideHead() end)
+	local function Forget()
+		self.hasSpell = nil
+		self:HideHead()
+	end
+	tooltip:HookScript("OnTooltipCleared", Forget)
+	tooltip:HookScript("OnHide", Forget)
 	-- When the tooltip appears the game takes the space away.
 	tooltip:HookScript("OnShow", function()
 		if self.unit then MakeSpace() end
 	end)
 	if tooltip.StatusBar then tooltip.StatusBar:HookScript("OnValueChanged", OnHealthChanged) end
 	TooltipDataProcessor.AddTooltipPreCall(Enum.TooltipDataType.Unit, OnUnit)
+	for _, name in ipairs({"Spell", "PetAction", "Macro"}) do
+		local kind = Enum.TooltipDataType[name]
+		if kind then TooltipDataProcessor.AddTooltipPreCall(kind, OnSpell) end
+	end
 	for name, func in pairs(LINES) do
 		local kind = Enum.TooltipDataLineType[name]
 		if kind then TooltipDataProcessor.AddLinePreCall(kind, func) end
@@ -342,5 +382,6 @@ end
 
 --- A fight begins: the tooltip that is open goes too.
 function Tooltip:HideForFight()
-	if self.unit and self.db.profile.hideInCombat then Close(_G.GameTooltip) end
+	local settings = self.db.profile
+	if self.unit and settings.hideInCombat or self.hasSpell and settings.hideSpells then Close(_G.GameTooltip) end
 end
