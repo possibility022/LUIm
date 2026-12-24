@@ -1070,4 +1070,64 @@ for _, forever in ipairs({true, false}) do
 	end
 end
 
+-- ####################################################################################################################
+-- ##### Values Nobody Planned For ####################################################################################
+-- ####################################################################################################################
+for _, forever in ipairs({true, false}) do
+	local game, client, server, vendor, settings = Start({forever = forever, width = 1024, height = 768})
+	local ui, env = game.ui, game.env
+	client.money = 1234567890
+	server.goods = {}
+	for i = 1, 30 do server.goods[i] = {i % 2 == 0 and BREAD or ORE, i % 3 == 0 and 123456789 or 25, 5} end
+	env.CanMerchantRepair, env.CanGuildBankRepair = function() return true end, function() return true end
+	server.Open()
+	ui.Update(0)
+	local window = vendor.window
+	local function CheckAll(why)
+		Bags.CheckLayout(Check, game, window, why)
+		local area, seen = window.scroll.frame, {}
+		for _, name in ipairs({"sold", "junk", "repair", "guild"}) do
+			local button = window.actions[name].frame
+			Check(button:IsShown() and button:GetTop() <= area:GetBottom() and button:GetBottom() >= window.input.frame:GetTop(), why .. ": the buttons are between the goods and the search")
+			Check(button:GetWidth() >= 72 and button:GetRight() <= window.frame:GetRight(), why .. ": and have room for their text: " .. button:GetWidth())
+			for _, other in ipairs(seen) do
+				Check(button:GetLeft() >= other:GetRight() or button:GetTop() <= other:GetBottom(), why .. ": and are beside each other")
+			end
+			seen[#seen + 1] = button
+		end
+		for _, cell in ipairs(Cells(vendor)) do
+			Check(cell:GetRight() <= window.frame:GetRight(), why .. ": a good is in the window")
+			if cell.name:IsShown() then Check(cell.name:GetWidth() >= 50, why .. ": there is room for its name: " .. cell.name:GetWidth()) end
+		end
+	end
+	CheckAll("by default")
+	local sections = vendor:CreateSections()
+	dofile("tests/fixtures/sweep.lua")(ui, Check, sections, function() return {window = window.frame} end, function(why)
+		if vendor.open then CheckAll(why) end
+	end)
+	settings.window = "luim"
+	vendor:Update()
+	if not vendor.open then server.Open() ui.Update(0) end
+	for _, view in ipairs({"list", "icons"}) do
+		for _, width in ipairs({260, 600}) do
+			for _, columns in ipairs({4, 12}) do
+				for _, size in ipairs({24, 56}) do
+					for _, fontSize in ipairs({8, 18}) do
+						settings.view, settings.width, settings.columns, settings.size, settings.fontSize = view, width, columns, size, fontSize
+						settings.space, settings.height = size == 24 and 2 or 20, size == 24 and 1000 or 260
+						vendor:Update()
+						CheckAll(("%s, %d wide, %d columns, icons of %d, font %d"):format(view, width, columns, size, fontSize))
+					end
+				end
+			end
+		end
+	end
+	-- What the client cannot do is not offered.
+	local filter = Bags.FindRows(vendor:CreateSections(), "Window")[3]
+	Check(filter.name == "Equipment" and filter.hidden() == not vendor.HasFilter(), "the filter is there where the game has one")
+	env.SetMerchantFilter = nil
+	Check(filter.hidden(), "and not without")
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+end
+
 print("Vendor checks passed: " .. passed)

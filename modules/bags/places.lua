@@ -157,7 +157,7 @@ end
 
 --- The line with the character and the places. It only changes with these and with the settings, never while things are looted or used.
 function Bags:DrawLine()
-	local window, frame, settings = self.window, self.window.frame, self.db.profile
+	local window, frame = self.window, self.window.frame
 	local wanted = self:HasPlaces()
 	if wanted and not window.choice then CreateLine(window) end
 	if window.choice then
@@ -166,7 +166,7 @@ function Bags:DrawLine()
 	end
 	if not wanted then return window:SetStrip(0) end
 
-	local width = settings.columns * (settings.size + settings.space) - settings.space
+	local width = window:GetWantedWidth()
 	local left = UI.Pixel:Floor(frame, width - window.needed - BESIDE) -- for the character, with both beside each other
 	local single = left >= LEAST
 	local choice, places = window.choice, window.places
@@ -297,7 +297,7 @@ function Bags:DrawPlace()
 	local main, settings = window.main, self.db.profile
 	local own = self.taken and main.height
 	local same = own and main.wanted == settings.columns and main.step == settings.size + settings.space
-	area.size = {columns = same and main.columns or settings.columns, height = (own and max(own, HEIGHT) or ALONE) - area.edge}
+	area.size = {columns = same and main.columns or settings.columns, height = (own and max(own, HEIGHT) or ALONE) - area.edge, scale = same and main.scale or 1}
 	window:UseArea(area)
 
 	local contents, time = Storage:GetContents(owner, place)
@@ -319,7 +319,8 @@ function Bags:DrawPlace()
 	window.seen = contents and WriteTime(time, "%Y-%m-%d %H:%M") or ""
 	window:FitTitle()
 	local record = Storage:GetRecord(owner)
-	window:SetInfo(record and record.money and LUIm.WriteMoney(record.money) or "")
+	local money = record and record.money
+	window:SetInfo(money and LUIm.WriteMoney(money) or "", money and LUIm.WriteMoney(money, true))
 	self:PlaceMore()
 	area.empty:SetText(Explain(self, contents ~= nil, #sections > 0))
 end

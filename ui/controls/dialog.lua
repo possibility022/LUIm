@@ -31,6 +31,7 @@ function Dialog:Create(parent)
 	scrim:SetScript("OnHide", function() self:OnHidden() end)
 	local frame = CreateFrame("Frame", nil, scrim)
 	frame:EnableMouse(true)
+	frame:SetClampedToScreen(true) -- the window below can be narrower than the question, and at the edge of the screen
 	self.scrim, self.frame = scrim, frame
 	UI:RegisterRoot(scrim)
 	self.scrimFill = scrim:CreateTexture(nil, "BACKGROUND")

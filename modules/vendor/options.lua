@@ -34,6 +34,7 @@ function Vendor:CreateSections()
 		rows.FontSize("fontSize", 8, 18), rows.Background("opacity"), rows.NeonLine("neon"),
 	}
 	for i = 2, #window do window[i].hidden = IsGame end
+	window[3].hidden = function() return IsGame() or not self.HasFilter() end
 	return {
 		Bags.CreateObstacleSection(self, IsGame),
 		LUIm.CreateSection(L["Window"], window),

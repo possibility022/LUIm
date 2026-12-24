@@ -23,11 +23,12 @@
 local LUIm = select(2, ...)
 local Bags = LUIm:GetModule("Bags") ---@type LUImBags
 
-local CreateFrame, ipairs, issecretvalue = CreateFrame, ipairs, issecretvalue
+local CreateFrame, floor, ipairs, issecretvalue, max, min, tostring = CreateFrame, math.floor, ipairs, issecretvalue, math.max, math.min, tostring
 
 local TEMPLATE = "ContainerFrameItemButtonTemplate"
 local POOR, UNCOMMON, RARE = 0, 2, 3
 local EDGES = {all = POOR, uncommon = UNCOMMON, rare = RARE} -- from which quality on the edge is colored
+local SMALLEST, DIGIT, SHARE = 6, 0.6, 0.6 -- the font of a number, how wide a digit is for each size of it, and how much of the button it may be high
 local NO_LEVEL = 1 -- shirts and tabards have this one
 
 -- What is worn or wielded, and has a level that matters.
@@ -54,6 +55,7 @@ end
 ---@field pale boolean? @ without color, as long as it shows this item
 ---@field size number?
 ---@field fontSize number?
+---@field countSize number? @ the font of the number, which is smaller when it has many digits
 
 --- Give a button the look of an item. It works for any button, also for one that is not a place of a bag.
 ---@param button Button
@@ -91,8 +93,9 @@ end
 function Bags.SizeItemLook(look, size, fontSize)
 	if look.size == size and look.fontSize == fontSize then return end
 	look.size, look.fontSize = size, fontSize
+	look.countSize = fontSize
 	LUIm.SetFont(look.count, fontSize, "OUTLINE")
-	LUIm.SetFont(look.mark, fontSize + 4, "OUTLINE")
+	LUIm.SetFont(look.mark, min(fontSize + 4, size * 0.7), "OUTLINE")
 	look.rank:SetSize(size * 0.45, size * 0.45)
 	if look.star then SizeStar(look) end
 end
@@ -123,6 +126,19 @@ local function GetEdgeColor(item, settings)
 	if quality and quality >= (EDGES[settings.edges] or UNCOMMON) then return _G.C_Item.GetItemQualityColor(quality) end
 end
 
+-- As large as the settings say, but not wider than the button, and never so large that nothing is seen of the item.
+local function WriteCount(look, text)
+	if look.size and text ~= "" then
+		local fitting = min(look.size * SHARE, (look.size - 5) / (#tostring(text) * DIGIT))
+		local size = min(look.fontSize, max(SMALLEST, floor(fitting)))
+		if size ~= look.countSize then
+			look.countSize = size
+			LUIm.SetFont(look.count, size, "OUTLINE")
+		end
+	end
+	look.count:SetText(text)
+end
+
 -- The number at the lower right: how many there are, or the level of a single piece of equipment.
 local function PaintCount(look, item, filled, settings)
 	local count = filled and (item.count or 1) or item.free or 1
@@ -130,10 +146,10 @@ local function PaintCount(look, item, filled, settings)
 	if level and level > NO_LEVEL then
 		local r, g, b = 1, 1, 1
 		if item.quality then r, g, b = _G.C_Item.GetItemQualityColor(item.quality) end -- there is a fourth value, which is no opacity
-		look.count:SetText(level)
+		WriteCount(look, level)
 		look.count:SetTextColor(r, g, b)
 	else
-		look.count:SetText((count > 1 or not filled and item.free) and count or "")
+		WriteCount(look, (count > 1 or not filled and item.free) and count or "")
 		look.count:SetTextColor(1, 1, 1)
 	end
 end

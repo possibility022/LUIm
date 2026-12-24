@@ -56,7 +56,10 @@ local Bank = LUIm:NewModule("Bank", {
 		-- To the right of the window of the game, which is wider on Retail, and its tabs. Where that one is hidden, see Bank:GetDefaultPlace.
 		point = "TOPLEFT", x = LUIm.IsRetail and 810 or 640, y = -116, locked = false,
 	}},
-	sharing = {height = Sharing.Range(100, 2000), groupOrder = Sharing.List(Sharing.Word, 40), folded = Sharing.Map(Sharing.Word, Sharing.Yes)},
+	sharing = {
+		groupOrder = Sharing.List(Sharing.Word, 40), folded = Sharing.Map(Sharing.Word, Sharing.Yes),
+		columns = Sharing.Range(6, 24), size = Sharing.Range(24, 56), space = Sharing.Range(2, 16), height = Sharing.Range(200, 1400), fontSize = Sharing.Range(8, 20),
+	},
 	options = function(self) return self:CreateSections() end,
 	pages = function(self) return self:CreatePages() end,
 	-- The window comes and goes, so it needs no room of its own on the screen.
@@ -183,9 +186,11 @@ function Bank:Refresh(anew)
 	local sections = Bags.Arrange(shown, self.db.profile)
 	PrepareButtons(window, sections)
 	self:DrawTabs(items or {}, tabs or {})
-	if anew or not window:IsHeld() then window:Draw(sections) else window:Keep(sections) end
+	local arrange = anew or not window:IsHeld()
+	if arrange then window:Draw(sections) else window:Keep(sections) end
 	window:SetStatus(total > 0 and L["%d of %d free"]:format(free, total) or "")
 	self:Explain(items ~= nil, tabs and #tabs or 0, #sections)
+	if arrange and #sections == 0 then window:Draw(sections, window.empty:GetStringHeight() + 20) end -- a narrow window needs several lines for that
 	self:UpdateMoney()
 	self:UpdateShield()
 end
@@ -193,13 +198,13 @@ end
 --- The money of the warband. What the player carries is in the window of the bags.
 function Bank:UpdateMoney()
 	if not self.open then return end
-	local api, text = _G.C_Bank, ""
+	local api, text, short = _G.C_Bank, "", nil
 	if self.kind == _G.Enum.BankType.Account and type(api.FetchDepositedMoney) == "function" then
 		local money = api.FetchDepositedMoney(self.kind)
 		if issecretvalue(money) then return end
-		text = LUIm.WriteMoney(money or 0)
+		text, short = LUIm.WriteMoney(money or 0), LUIm.WriteMoney(money or 0, true)
 	end
-	self.window:SetInfo(text)
+	self.window:SetInfo(text, short)
 end
 
 -- ####################################################################################################################

@@ -46,6 +46,8 @@ local Bags = LUIm:NewModule("Bags", {
 	}},
 	sharing = {
 		groupOrder = Sharing.List(Sharing.Word, 40), folded = Sharing.Map(Sharing.Word, Sharing.Yes), favorites = Sharing.Map(Sharing.Whole, Sharing.Yes),
+		-- As on the page: in a narrower window the buttons at the top would have no room.
+		columns = Sharing.Range(6, 24), size = Sharing.Range(24, 56), space = Sharing.Range(2, 16), fontSize = Sharing.Range(8, 20),
 	},
 	options = function(self) return self:CreateSections() end,
 	pages = function(self) return self:CreateGroupPages() end,
@@ -160,7 +162,7 @@ end
 function Bags:UpdateMoney()
 	if not self:IsOwn() then return end
 	local money = _G.GetMoney()
-	if not issecretvalue(money) then self.window:SetInfo(LUIm.WriteMoney(money)) end
+	if not issecretvalue(money) then self.window:SetInfo(LUIm.WriteMoney(money), LUIm.WriteMoney(money, true)) end
 	self:PlaceMore()
 end
 

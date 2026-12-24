@@ -122,12 +122,12 @@ end
 ---@param items LUImItem[] @ of the whole bank
 ---@param list table[] @ see Bank:ReadBank
 function Bank:DrawTabs(items, list)
-	local window, settings, count = self.window, self.db.profile, 0
+	local window, count = self.window, 0
 	local more = self:GetNextPlace() ~= nil
 	if #list > (self.taken and 0 or 1) then count = #list + 1 end
 	if count > 0 or more then
 		local all = count + (more and 1 or 0)
-		local columns = max(1, floor((settings.columns * (settings.size + settings.space) - settings.space + GAP) / (TAB + GAP)))
+		local columns = max(1, floor((window:GetWantedWidth() + GAP) / (TAB + GAP)))
 		if count > 0 then SetTab(window, 1, columns, nil, L["All tabs"], ALL, items) end
 		for i, tab in ipairs(list) do
 			local name = tab.name
@@ -183,6 +183,7 @@ function Bank:Explain(readable, bought, groups)
 		text = window.search ~= "" and L["Nothing found."] or L["Nothing to show."]
 	end
 	window.empty:SetText(text)
+	window:FitTitle()
 end
 
 -- ####################################################################################################################

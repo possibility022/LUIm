@@ -962,4 +962,45 @@ do
 	Check(bank.frame:IsVisible() and bank.closed == 0, "and is there")
 end
 
+-- ####################################################################################################################
+-- ##### Values Nobody Planned For ####################################################################################
+-- ####################################################################################################################
+for _, forever in ipairs({true, false}) do
+	local game, _, bank, module = Start({forever = forever, width = 1024, height = 768, prepare = function(client, _, bank)
+		client.money = 1234567890
+		for tab = 3, 6 do
+			local content = bank.Buy(CHARACTER, tab, 30)
+			for slot = 1, 28 do content[slot] = {id = slot % 3 == 0 and SWORD or slot % 2 == 0 and ORE or RUBY, count = slot % 3 ~= 0 and 999 or 1} end
+		end
+	end})
+	bank.Open()
+	game.ui.Update(0)
+	local window, ui = module.window, game.ui
+	local function CheckAll(why)
+		-- What is scrolled out of sight is below the window, so only left and right count for the buttons.
+		Bags.CheckLayout(Check, game, window, why)
+		local top, tabs = window.view:GetTop(), Tabs(module)
+		Check(#tabs > 2, why .. ": there are tabs")
+		for _, tab in ipairs(tabs) do
+			Check(tab:GetBottom() >= top - 0.01 and tab:GetRight() <= window.frame:GetRight(), why .. ": the tabs are above the items, in the window")
+		end
+	end
+	CheckAll("by default")
+	Check(window.scale == 1 and window.title:IsShown() and window.status:IsShown(), "as large as ever, with title and number")
+	local sections = module:CreateSections()
+	for _, group in ipairs(module:CreatePages()) do
+		for _, page in ipairs(group.pages) do for _, section in ipairs(page.sections()) do sections[#sections + 1] = section end end
+	end
+	dofile("tests/fixtures/sweep.lua")(ui, Check, sections, function() return {window = window.frame} end, CheckAll)
+	-- The narrowest window says in several lines that nothing is found.
+	local settings = module.db.profile
+	settings.columns, settings.size, settings.space, settings.fontSize = 6, 24, 2, 20
+	module:Update()
+	CheckAll("the narrowest")
+	Check(window.title:IsShown() and not window.status:IsShown(), "the title stays where only the number has no room")
+	window:Search("there is no such thing")
+	Check(window.empty:GetText() ~= "" and window.empty:GetStringHeight() <= window.view:GetHeight(), "why there is nothing has room")
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+end
+
 print("Bank checks passed: " .. passed)
