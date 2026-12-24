@@ -103,3 +103,8 @@ the core (`LUIm:GetIconLook()`, `LUIm:UpdateIcons()`, callback `IconsChanged`). 
 
 An icon follows by itself when it is made by `LUIm:CreateIcon`. Whoever gives its picture other coordinates has to paint it again at `IconsChanged`, as the panel with
 the buttons of other addons does. Icons on protected buttons are the reason that a change waits for the end of a fight.
+
+## Settings, round 2 (2026-12-24)
+
+By the [rules of order and naming](settings-rounds.md#round-2-rules-of-order-and-naming): "Edge" is now "Thickness of the edge", and the section has "Reset" while something in it was changed. The page of the auras says where these
+settings are. The rest of the page "General" belongs to batch 4.

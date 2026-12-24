@@ -170,3 +170,26 @@ To check in the game:
 - **Totems** can still be taken away with the right button after they were moved. The second resource with a druid, the alternative power in a quest that has one.
 - **Icons** (page "General"): the edge, the cut and the shadow in the bags, at the cast bar and in the list of quests at once; at the auras after a `/reload`; what is cut
   off also on the action bars with Masque. Using items from the bags after such a change, with `/console taintLog 1`.
+
+## Settings, round 2 (2026-12-24)
+
+By the [rules of order and naming](settings-rounds.md#round-2-rules-of-order-and-naming). Every setting is still there, under the same saved key and with the same default; `tests/unitframes.lua` checks that each has
+exactly one row. Not tried in the game.
+
+| Page | Before | Now |
+|---|---|---|
+| All tabs of a unit | everything open, the page "Texts" of the player with 13 sections | rare and repeated sections are folded, with "off" behind the title of what is off |
+| All pages | "Show all frames" on the first page and on each tab "Frame" | on the first page, and as "Show Preview" at the lower edge of the window on every page and tab |
+| All sections | only the style or a whole unit could be reset, to the defaults | each section has "Reset" while something in it was changed; all of them go to the installed layout |
+| Style | textures among other settings of the bars | "Textures of the bars" and "Bars"; the own style of a unit is hidden while it is not used |
+| Frame | "General" with everything | "General", "Arrangement" (direction, order, spacing, rows of the groups), "Position", "Visibility" (out of range, outside of fights), "Colored borders" (aggro, your target), "Portrait" |
+| Bars | alternative power was on the tab "Frame" | it is here |
+| Texts | numbers of the raid groups were on the tab "Frame"; "Size" | they are here; "Font size"; what is shown comes before how it looks |
+| Cast bar | one long section | "Border and background" and "Latency" by themselves; "Show them" is "Enabled" |
+| Auras | one section with up to 23 settings for each kind | what is shown, "Look of ...", "Position of ..."; the last two only while the auras are on |
+| Icons | totems were on the tab "Frame" | they are here |
+| Names | "Own width", "Thickness of the border", "Top Left", "Newest First" | "Width", "Thickness", "Top left", "Newest first" |
+| Ranges | position ±1500 and ±1000; inside of a frame ±100 to ±300 | ±2500 and ±1500 as everywhere; ±300. A cast bar at its frame keeps ±1500 |
+
+To check in the game: a folded section opens and closes with a click on its whole title line, and "Reset" in that line works by itself; "Show Preview" on another tab, also when a fight ends it; "Reset" of a
+position while the preview is on, and with the layout "Compact"; a setting found with the search opens its section with "Open".

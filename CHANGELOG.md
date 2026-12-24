@@ -110,3 +110,4 @@
 - The menu for groups can be see-through, its handle can stay faint until the mouse is over it, and its tooltips can be turned off.
 - Texture of the bars for breath and fatigue, outline of the time below the buffs, and a scale for objectives, bars for capturing and rolls for loot. Error messages can be hidden only in
   fights.
+- Settings are easier to find: on the pages of the unit frames rare settings are folded, a section that was changed can be set back by itself, and all frames can be shown from every page.
