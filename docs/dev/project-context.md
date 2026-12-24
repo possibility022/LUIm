@@ -6,7 +6,7 @@ Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plan
 [tooltip](plans/tooltip.md), [information in the dock](plans/dock-info.md), [friends and guild](plans/friends-guild.md),
 [buttons of addons](plans/addon-buttons.md), [chat](plans/chat.md), [damage meter](plans/damage-meter.md),
 [places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md) (the guild bank is open). Not started: [threat meter](plans/threat.md).
-Corrections that are open: [chat](plans/chat-fixes.md) (its place is a question for the owner), [color of the experience bar](plans/dock-xp-color.md), [an action the game blocks](plans/blocked-action.md) (set aside). Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md), [the window of the bags](plans/bags-window-fixes.md), [one icon for the bags](plans/dock-bags-icon.md), [the look of the unit frames](plans/unitframes-look.md), [place of the bar with information](plans/dock-info-bar.md), [the glow of things to use and Kui Nameplates in the installer](plans/npc-names-and-glow.md).
+Corrections that are open: [chat](plans/chat-fixes.md) (its place is a question for the owner), [color of the experience bar](plans/dock-xp-color.md) (a choice is written, the default is a question for the owner), [an action the game blocks](plans/blocked-action.md) (set aside). Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md), [the window of the bags](plans/bags-window-fixes.md), [one icon for the bags](plans/dock-bags-icon.md), [the look of the unit frames](plans/unitframes-look.md), [place of the bar with information](plans/dock-info-bar.md), [the glow of things to use and Kui Nameplates in the installer](plans/npc-names-and-glow.md).
 Added on 2026-12-23 from the modules of LUI that were missing: the list of quests (written since, see below; scenarios, world quests and the like are open),
 small frames of the game and a menu for groups (written since, see below),
 small extras (written since, see below). New as well: talking to characters (written since, see below), [XLoot in the installer](plans/xloot.md), [addons the installer suggests](plans/installer-addons.md), [the chat in the installer](plans/installer-chat.md) and [the ways through the installer](plans/installer-paths.md) (written, with what to check in the game), [place and time of the buffs](plans/buffs.md) (the font of the time is written; the place is a question for the owner). Not wanted: themes, the side pictures of LUI and panels behind the raid frames.
@@ -510,8 +510,9 @@ list of the game could not be used: it sets its size and place again all the tim
 a quest cannot be opened. See [plans/quests.md](plans/quests.md), which has why and how, what was left out, the questions for the owner and what to check in the game. Checked offline and
 with the simulators of both clients only.
 
-Settings, round 1 (2026-12-23), see [plans/settings-rounds.md](plans/settings-rounds.md): unit frames and icons. The tables with what can be changed, what is missing and what is
-left for the next round are at the end of [plans/unitframes-look.md](plans/unitframes-look.md), which also has what to check in the game, and of [plans/icons.md](plans/icons.md).
+Settings, round 1 (2026-12-24), see [plans/settings-rounds.md](plans/settings-rounds.md): unit frames, icons, dock, minimap, tooltip and chat. The tables with what can be changed, what
+is missing, what is left for the next round and what to check in the game are at the end of [plans/unitframes-look.md](plans/unitframes-look.md), [plans/icons.md](plans/icons.md),
+[plans/dock-info.md](plans/dock-info.md), [plans/minimap.md](plans/minimap.md), [plans/tooltip.md](plans/tooltip.md) and [plans/chat.md](plans/chat.md).
 Checked offline and with the simulators only.
 
 ## The look of LUI's bars

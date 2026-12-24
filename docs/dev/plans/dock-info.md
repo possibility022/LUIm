@@ -90,3 +90,35 @@ The best of these together: bars as free as in ElvUI, but arranged with the mous
   not in combat.
 - Move speed can be secret in combat: then the cell shows a dash. Check every value with `issecretvalue`.
 - Start after the bars for experience in `modules/dock/` are committed.
+
+## Settings, round 1 (2026-12-24)
+
+The first of the [three rounds](settings-rounds.md): what a player sees of the dock and cannot change, compared with the old LUI. This table is for all of `modules/dock/`: the
+bar, its entries, the bars for experience, the lists of people and the panel with the buttons of addons. Every default is as it was. Checked offline and in the simulator only.
+
+| Element | Can be changed | Missing | Done |
+|---|---|---|---|
+| Background of the dock and the other bars | now 0 to 100 % | opacity of the panels that open | built; with less of it the edge and the shadow get fainter too. The panels: next round |
+| Menu icons | the menu of the game hidden or not | single ones left out | next round |
+| Clock | now 12 or 24 hours, and which time, whatever the game says | size of the text, a tooltip with realm and local time | built; the rest: next round |
+| Switches | now which ones there are, and with or without their names | their order | built. What a switch has hidden comes back when it is taken off. The order: next round |
+| Entries | on, off, bar and place; now the color of the values, accent or white | without icons; icons in the accent | color built; icons: next round |
+| Gold | now with silver and copper | | built |
+| Frames and latency | now one of the two alone | latency of the connection at home, which the tooltip has | built; home: next round, if wanted |
+| Durability | pulse and limit | | |
+| Friends and guild | mouse or click, notes, ranks, other games; now the order of the guild and how many rows a list has | "3 / 120" on the dock, the column with the place, size of the text | built; the rest: next round |
+| Buttons of addons | mouse or click, which addons; now the size of the icons and the number of rows | space between them | built; the space is that of all icons |
+| Bars for experience, reputation, honor | strip, line or off, hide the game's; now each of the three, height, percent, numbers or no text, size of the text, color of experience | texture, a strip above the dock | built; the texture: next round |
+
+How it works:
+
+- `switchesOff` has the ids that are not wanted, so a switch that comes later is there by itself. The same goes for `buttonsOut`.
+- With all three bars turned off the game shows its own again, although "Hide the game's bars" is on.
+- The strip has no text when it is lower than 6, and its text is never larger than the strip is high.
+
+To check in the game:
+
+- The strip with a height of 4, 16 and 24, below the dock and with a bar that follows the dock.
+- Turning the switches "Chat" and "Group" off while the chat and the frames are hidden: both come back.
+- The clock with the time of the realm and of the computer, when those differ.
+- The panel with the buttons of addons at the smallest and largest size, with buttons that addons made themselves.

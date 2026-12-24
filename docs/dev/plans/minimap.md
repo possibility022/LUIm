@@ -75,3 +75,27 @@ only while the mouse is over the map. The timer stops when the mouse leaves.
 - In instances the game gives no coordinates; the text is empty then.
 - The minimap of the old LUI and the one of LUIm must not both be on.
 - The code of ElvUI is "all rights reserved": read it, copy nothing.
+
+## Settings, round 1 (2026-12-24)
+
+The first of the [three rounds](settings-rounds.md): what a player sees of the minimap and cannot change, compared with the old LUI. Every default is as it was. Checked offline
+and in the simulator only.
+
+| Element | Can be changed | Missing | Done |
+|---|---|---|---|
+| Size, place | yes | | |
+| Neon corners | on or off | their size | next round, if wanted |
+| Edge and shadow | nothing | | left: the look of LUIm |
+| Name of the zone | on or off; now also without the mouse, and in the color of the area (own faction, other one, contested, sanctuary) | its place | built; places: next round |
+| Coordinates | on or off; now 0 to 2 decimals | without the mouse, as the old LUI had it | decimals built. The rest is a question for the owner, see below |
+| Size of the texts | yes | font, outline | next round |
+| Signs: mail, difficulty, expansion | now their size, all together | their corners, hiding one | size built; the rest: next round |
+| Buttons of addons | in the [dock](dock-info.md) | | |
+| Zoom | the mouse wheel | going back by itself after a while | left out: the game keeps the state of its zoom buttons itself, and it would be wrong after a zoom of ours |
+
+The colors are "Good", "Bad", "Neutral" and "Sanctuary" of the page "Colors". Without the mouse nothing runs: the name of the zone has events.
+
+**Question for the owner:** the old LUI showed the coordinates all the time. The game has no event for them, so they would have to be asked for five times a second, or once a second
+while the character moves. So far that is only allowed while the mouse is over the map.
+
+To check in the game: the name of the zone after a login, a loading screen and in a city; its color in contested areas; the signs at 50 % and 200 %, with mail and in a dungeon.

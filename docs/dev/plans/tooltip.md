@@ -79,3 +79,29 @@ Not chosen: A, a calm panel without color, and B, an edge in the color of the cl
 - Tooltips for which `IsForbidden()` is true, such as the one of the shop, are left alone.
 - The tooltips of the old LUI and of LUIm must not both be on.
 - The code of ElvUI is "all rights reserved": read it, copy nothing.
+
+## Settings, round 1 (2026-12-24)
+
+The first of the [three rounds](settings-rounds.md): what a player sees of the tooltips and cannot change, compared with the old LUI. Every default is as it was. Checked offline
+and in the simulator only.
+
+| Element | Can be changed | Missing | Done |
+|---|---|---|---|
+| Place | yes; now also at the mouse | | built |
+| Scale | yes | | |
+| Background | red for the other faction; now 0 to 100 % | a color | opacity built; color: next round, if wanted |
+| Neon line | now on or off | | built |
+| Head of a unit | now its width, 180 to 400 | sizes of its texts | width built; sizes: next round |
+| Bar with the health | now its texture | height, without the numbers | texture built; the rest: next round |
+| Target | nothing | leaving the row out | next round: the lines of the game begin right below it |
+| When it is shown | units hidden in combat; now also units on unit frames, and spells in combat | a key that shows them all the same | built; the key: next round |
+| Texts of the game | nothing | font, size | left: they are the fonts of the game, which other windows use too |
+
+How it works:
+
+- At the mouse means the anchor of the game for that, set right after the game has chosen the default place. Tooltips with a place of their own, such as those of buttons, stay there.
+- "Hide on unit frames" asks whose frame owns the tooltip, also for frames of the game and of other addons. The world and nameplates have none.
+- "Hide spells in combat" is for spells, buttons of pets and macros, in the tooltip of the game only. Items and auras stay. Nothing about a spell is read.
+
+To check in the game: a fight with "Hide spells in combat", with and without the addon TellMeWhen; "At the mouse" with units in the world, and with the unit frames; the width of 180
+with long names; an open tooltip when a fight begins.

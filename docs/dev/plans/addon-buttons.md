@@ -63,6 +63,7 @@ the one for friends and guild in the TOC.
 ## Limits
 
 - Left out: protected buttons stay at the map, because the panel would be protected with them and could not open in a fight. So do buttons with another name.
+- Two rows are the default since 2026-12-24; rows and size of the icons are settings.
 - A single button is one row, not two. If there were more than fit in two rows on the screen, there would be a third one.
 - The tooltips of some addons say that the button can be dragged; in the panel it cannot.
 - A button that its addon first shows later is at the map until the panel is opened the next time.
