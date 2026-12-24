@@ -42,7 +42,9 @@ local Dialogs = LUIm:NewModule("Dialogs", {
 		keys = true, value = false, spoken = true,
 		point = "TOPLEFT", x = 16, y = -116, locked = false,
 	}},
-	sharing = {width = Sharing.Range(300, 2000), height = Sharing.Range(250, 2000), titleSize = Sharing.Range(6, 100), lineSpace = Sharing.Range(0, 1)},
+	sharing = {
+		width = Sharing.Range(360, 800), height = Sharing.Range(300, 900), fontSize = Sharing.Range(10, 24), titleSize = Sharing.Range(12, 36), lineSpace = Sharing.Range(0, 1),
+	},
 	options = function(self) return self:CreateSections() end,
 	-- It stands where the game has its window, at the left. That fits both layouts, and it comes and goes, so it needs no room of its own.
 })
@@ -80,6 +82,7 @@ end
 local EVENTS = {
 	QUEST_LOG_UPDATE = "OnLogUpdate", QUEST_ITEM_UPDATE = "QueueRefresh", GET_ITEM_INFO_RECEIVED = "OnItemLoaded",
 	UNIT_PORTRAIT_UPDATE = "UpdatePortrait", PORTRAITS_UPDATED = "UpdatePortrait", PLAYER_INTERACTION_MANAGER_FRAME_SHOW = "OnInteraction",
+	UI_SCALE_CHANGED = "Update", DISPLAY_SIZE_CHANGED = "Update",
 }
 
 -- The settings window has a button for the example, which says whether it is there and is hidden during a real talk.

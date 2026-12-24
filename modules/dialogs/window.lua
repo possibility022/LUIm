@@ -16,11 +16,12 @@ local L = LUIm.L
 local Dialogs = LUIm:GetModule("Dialogs") ---@type LUImDialogs
 local UI = LUIm.UI
 
-local CreateFrame, floor, ipairs, issecretvalue, max, min, pairs, pcall, type =
-	CreateFrame, math.floor, ipairs, issecretvalue, math.max, math.min, pairs, pcall, type
+local ceil, CreateFrame, floor, ipairs, issecretvalue, max, min, pairs, pcall, type =
+	math.ceil, CreateFrame, math.floor, ipairs, issecretvalue, math.max, math.min, pairs, pcall, type
 
 local PAD = 18 -- around everything
-local HEAD, PORTRAIT = 66, 40 -- the part with the name
+local HEAD, PORTRAIT = 66, 40 -- the part with the name, which is higher for large letters
+local COUNT, SMALLEST = 12, 6 -- letters of the number on an icon
 local BUTTON, GAP = 34, 10 -- how high the buttons are, and the space between things
 local FOOT = BUTTON + 2 * PAD - 6
 local BAR = 14 -- at the right, for the bar to scroll with
@@ -223,8 +224,10 @@ local function DrawCell(cell, item, width, height, settings, small)
 		r, g, b = _G.C_Item.GetItemQualityColor(item.quality)
 		cell.edge:SetVertexColor(r, g, b)
 	end
-	LUIm.SetFont(cell.count, 12, "OUTLINE")
+	LUIm.SetFont(cell.count, COUNT, "OUTLINE")
 	cell.count:SetText(WriteCount(item))
+	local needed, room = cell.count:GetStringWidth(), side - 2 -- "1,250/2,000" would reach out of the window
+	if needed > room then LUIm.SetFont(cell.count, max(SMALLEST, floor(COUNT * room / needed)), "OUTLINE") end
 	if item.have and item.have < (item.count or 1) then cell.count:SetTextColor(1, 0.4, 0.4) else cell.count:SetTextColor(1, 1, 1) end
 	cell.best:SetShown(item.best == true)
 	LUIm.SetFont(cell.number, settings.fontSize - 2)
@@ -337,27 +340,31 @@ local function DrawArea(area, parts, width, settings, title, more, small)
 	return top
 end
 
+--- How large the window is drawn: as the settings say, but not wider than the screen.
+---@param settings table
+---@return number
+function Dialogs.GetScale(settings) return min(settings.scale, UIParent:GetWidth() / settings.width) end
+
 -- The place counts in units of the screen, whatever the scale of the window.
 local function GetPlace()
 	local settings = Dialogs.db.profile
-	return LUIm.KeepOnScreen(settings.point, settings.x, settings.y, settings.width * settings.scale, Dialogs.window.height * settings.scale)
+	local scale = Dialogs.GetScale(settings)
+	return LUIm.KeepOnScreen(settings.point, settings.x, settings.y, settings.width * scale, Dialogs.window.height * scale)
 end
 
 local function PlaceWindow(window)
-	local settings = Dialogs.db.profile
+	local point, scale = Dialogs.db.profile.point, Dialogs.GetScale(Dialogs.db.profile)
 	local x, y = GetPlace()
 	window.frame:ClearAllPoints()
-	window.frame:SetPoint(settings.point, UIParent, settings.point, x / settings.scale, y / settings.scale)
+	window.frame:SetPoint(point, UIParent, point, x / scale, y / scale)
 end
-
--- Everything of the window that is neither text nor rewards.
-local AROUND = HEAD + FOOT + 2 * GAP
 
 --- Draw the page into the window, which stays where it is.
 function Dialogs:DrawPage()
 	local window, page, settings = self.window, self.page, self.db.profile
 	local width = settings.width - 2 * PAD - BAR
-	local screen = floor(UIParent:GetHeight() / settings.scale)
+	local screen = floor(UIParent:GetHeight() / self.GetScale(settings))
+	local around = window.head + FOOT + 2 * GAP -- everything that is neither text nor rewards
 	local height = min(settings.height, screen)
 	local text = DrawArea(window.text, page.parts, width, settings, page.title)
 	local rewards = 0
@@ -367,13 +374,13 @@ function Dialogs:DrawPage()
 		local most = settings.grow and screen or height
 		local least = min(text, floor(settings.fontSize * 1.3 * 3)) -- of the text is seen
 		DrawRewards()
-		if AROUND + text + rewards > most then DrawRewards(true) end
-		if AROUND + least + rewards > screen then
+		if around + text + rewards > most then DrawRewards(true) end
+		if around + least + rewards > screen then
 			text, rewards = DrawArea(window.text, page.parts, width, settings, page.title, page.rewards, true), 0
 		end
-		height = max(height, AROUND + least + rewards)
+		height = max(height, around + least + rewards)
 	end
-	if settings.grow and page.grows then height = max(height, AROUND + text + rewards) end
+	if settings.grow and page.grows then height = max(height, around + text + rewards) end
 	height = min(floor(height + 0.5), screen)
 	window.frame:SetHeight(height)
 	if height ~= window.height then
@@ -468,7 +475,8 @@ local function MakeMovable(window, handle)
 		if not Dialogs.db.profile.locked then return GetPlace() end
 	end, function(x, y)
 		local settings = Dialogs.db.profile
-		x, y = LUIm.KeepOnScreen(settings.point, x, y, settings.width * settings.scale, window.height * settings.scale)
+		local scale = Dialogs.GetScale(settings)
+		x, y = LUIm.KeepOnScreen(settings.point, x, y, settings.width * scale, window.height * scale)
 		settings.x, settings.y = floor(x + 0.5), floor(y + 0.5)
 		PlaceWindow(window)
 	end)
@@ -526,7 +534,7 @@ end
 
 local function CreateWindow()
 	local frame = CreateFrame("Frame", "LUImDialogs", UIParent)
-	local window = {frame = frame, height = Dialogs.db.profile.height}
+	local window = {frame = frame, height = Dialogs.db.profile.height, head = HEAD}
 	frame:Hide()
 	frame:SetFrameStrata("MEDIUM") -- as the windows of the game
 	frame:SetToplevel(true)
@@ -543,20 +551,19 @@ local function CreateWindow()
 	window.name:SetWordWrap(false)
 	window.name:SetTextColor(1, 1, 1)
 	window.place = frame:CreateFontString(nil, "ARTWORK")
-	window.place:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -PAD, -PAD + 6 - PORTRAIT)
 	window.place:SetJustifyH("LEFT")
 	window.place:SetWordWrap(false)
 	window.place:SetTextColor(0.65, 0.65, 0.65)
-	for _, y in ipairs({-HEAD, FOOT}) do
-		local side = y < 0 and "TOP" or "BOTTOM"
+	window.lines = {}
+	for _, side in ipairs({"TOP", "BOTTOM"}) do -- PaintWindow places the upper one
 		local line = frame:CreateTexture(nil, "ARTWORK")
 		line:SetHeight(1)
-		line:SetPoint(side .. "LEFT", frame, side .. "LEFT", PAD, y)
-		line:SetPoint(side .. "RIGHT", frame, side .. "RIGHT", -PAD, y)
+		line:SetPoint(side .. "LEFT", frame, side .. "LEFT", PAD, FOOT)
+		line:SetPoint(side .. "RIGHT", frame, side .. "RIGHT", -PAD, FOOT)
 		line:SetColorTexture(1, 1, 1, 0.12)
+		window.lines[side] = line
 	end
 	window.scroll = UI:CreateScroll(frame)
-	window.scroll.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -HEAD - GAP)
 	window.scroll.frame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -PAD, FOOT + GAP)
 	window.text = CreateArea(window.scroll.child)
 	MakeMovable(window, window.scroll.frame) -- it has the mouse for the wheel, so the window below does not get the clicks
@@ -567,21 +574,33 @@ local function CreateWindow()
 	return window
 end
 
+-- The name and the place are below each other beside the portrait. Large letters need more room than that.
+local function PaintHead(window, settings)
+	local frame, left = window.frame, PAD + (settings.portrait and PORTRAIT + 12 or 0)
+	local large, small = settings.fontSize + 2, settings.fontSize - 2
+	local bottom = max(PAD - 6 + PORTRAIT, PAD - 2 + ceil(large * 1.15) + 2 + ceil(small * 1.15))
+	LUIm.SetFont(window.name, large)
+	LUIm.SetFont(window.place, small)
+	window.portrait:SetShown(settings.portrait)
+	window.name:SetPoint("TOPLEFT", frame, "TOPLEFT", left, -PAD + 2)
+	window.place:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", left, -bottom)
+	window.place:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -PAD, -bottom)
+	window.head = bottom + HEAD - (PAD - 6 + PORTRAIT)
+	window.lines.TOP:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -window.head)
+	window.lines.TOP:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, -window.head)
+	window.scroll.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -window.head - GAP)
+end
+
 --- What depends on the settings and the colors only.
 function Dialogs:PaintWindow()
 	local window, settings = self.window, self.db.profile
-	window.frame:SetScale(settings.scale)
+	window.frame:SetScale(self.GetScale(settings))
 	window.frame:SetWidth(settings.width) -- DrawPage sets the height
 	PlaceWindow(window)
 	window.panel:SetOpacity(settings.opacity)
 	window.neon:Show(settings.neon)
 	window.neon:SetColor(LUIm:GetAccent())
-	window.portrait:SetShown(settings.portrait)
-	local left = PAD + (settings.portrait and PORTRAIT + 12 or 0)
-	window.name:SetPoint("TOPLEFT", window.frame, "TOPLEFT", left, -PAD + 2)
-	window.place:SetPoint("BOTTOMLEFT", window.frame, "TOPLEFT", left, -PAD + 6 - PORTRAIT)
-	LUIm.SetFont(window.name, settings.fontSize + 2)
-	LUIm.SetFont(window.place, settings.fontSize - 2)
+	PaintHead(window, settings)
 	local each = floor((settings.width - 2 * PAD - GAP) / 2)
 	window.main:SetWidth(each)
 	window.other:SetWidth(each)
