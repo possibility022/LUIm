@@ -41,7 +41,9 @@ function Chat:CreateSections()
 		}, {note = L["The place and the size of the chat are set in the Edit Mode of the game."]}),
 		LUIm.CreateSection(L["Tabs"], {
 			rows.Toggle(L["Always show the tabs"], "keepTabs", Part("tabs", {desc = L["Otherwise they appear while the mouse is over the chat, and for a new whisper."]})),
-			rows.Toggle(L["Hide the buttons too"], "hideButtons", Part("buttons", {desc = L["The buttons beside the chat come and go with the tabs."]})),
+			rows.Toggle(L["Hide the buttons too"], "hideButtons", {desc = L["The buttons beside the chat come and go with the tabs."],
+				-- They follow the tabs of LUIm, so there is nothing to follow when those are left to Prat or always there.
+				disabled = function() return self:IsLeftToPrat("buttons") or self:IsLeftToPrat("tabs") or self.db.profile.keepTabs end}),
 		}),
 		LUIm.CreateSection(L["Box to type into"], {
 			rows.Background("boxOpacity", Part("box")),

@@ -509,6 +509,34 @@ do
 	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
 end
 
+-- ##### Values Nobody Planned For ####################################################################################
+do
+	local game, module, tooltip = Start()
+	local ui, env, db = game.ui, game.env, module.db.profile
+	local head, skin
+	for _, child in ipairs(tooltip.children) do skin = child.neon and child or skin end
+	Check(skin.edge.top.color[4] == 1, "a black edge")
+	dofile("tests/fixtures/sweep.lua")(ui, Check, module:CreateSections(), function()
+		if not env.InCombatLockdown() then game.ShowUnit("wolf") end
+		head = module.head
+		return {tooltip = tooltip, box = module.box}
+	end, function(why)
+		local box, screen = module.box, env.UIParent
+		Check(box:GetLeft() >= -0.01 and box:GetRight() <= screen:GetWidth() + 0.01 and box:GetTop() <= screen:GetHeight() + 0.01 and box:GetBottom() >= -0.01, why .. ": on the screen")
+		Check(not head or head.kind:GetWidth() >= 40, why .. ": there is room for the kind")
+	end)
+	Check(head ~= nil, "there was a head")
+	db.opacity = 0
+	module:Update()
+	Check(skin.fill.color[4] == 0 and skin.edge.top.color[4] == 0 and skin.edge.left.color[4] == 0, "without a background there is no empty frame around the text")
+	db.opacity = 0.4
+	module:Update()
+	Check(Near(skin.edge.top.color[4], 0.5), "it fades with it")
+	db.opacity = 1
+	module:Update()
+	Check(skin.edge.top.color[4] == 1 and #ui.errors == 0, "never darker than black: " .. tostring(ui.errors[1]))
+end
+
 -- A client without a kind for macros.
 do
 	local game = Start({before = function(client) client.env.Enum.TooltipDataType.Macro = nil end})

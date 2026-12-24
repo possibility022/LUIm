@@ -422,10 +422,12 @@ for _, forever in ipairs({false, true}) do
 	Check(env.ChatFrame1.font.file == LUIm:GetMedia("font", "LUIm Prototype") and env.ChatFrame1.font.size == 14 and tab.Text.font.size == 10, "another font, with the same sizes")
 	Row("Always show the tabs").set(true)
 	Check(client.dock:GetAlpha() == 1 and env.ChatFrame3Tab:GetAlpha() == 1 and alone.whole:GetAlpha() == 1, "tabs that stay")
+	Check(Row("Hide the buttons too").disabled(), "and the buttons with them")
 	client.Open(env.ChatFrame1)
 	Check(client.dock:GetAlpha() == 0, "but the box still takes their place")
 	client.Close(env.ChatFrame1)
 	Row("Always show the tabs").set(false)
+	Check(not Row("Hide the buttons too").disabled(), "tabs that go can take them along")
 	Row("Hide the buttons too").set(false)
 	Check(env.ChatFrame1.buttonFrame:GetAlpha() == 1 and Near(env.ChatFrame3.buttonFrame:GetAlpha(), 0.2) and not client.friends.Toast.ignoreParentAlpha, "buttons as the game has them")
 	client.Fade(env.ChatFrame3, 0.5)
@@ -793,6 +795,46 @@ do
 		local settings = game.LUIm:GetLayoutSettings(game.LUIm:GetModule("Chat"), layout.id)
 		Check(settings.font == "LUIm Noto Sans" and settings.opacity == 0.3 and settings.boxOpacity == 0.7, "font and backgrounds are the same in every layout: " .. layout.id)
 	end
+end
+
+-- ##### Values Nobody Planned For ####################################################################################
+for _, forever in ipairs({false, true}) do
+	local before
+	local game, client, module, env = Start({forever = forever, before = function(game, client)
+		game.env.SetChatWindowSize = function() end
+		before = Snapshot(game.env, client)
+	end})
+	local ui = game.ui
+	local function Regions()
+		client.Open(env.ChatFrame1)
+		client.Fade(env.ChatFrame1, 1)
+		client.Fade(env.ChatFrame3, 0.5)
+		client.Close(env.ChatFrame1)
+		local list = {}
+		for _, name in ipairs(env.CHAT_FRAMES) do list[name], list[name .. "Tab"], list[name .. "Box"] = env[name], env[name .. "Tab"], env[name].editBox end
+		return list
+	end
+	dofile("tests/fixtures/sweep.lua")(ui, Check, module:CreateSections(), Regions, function(why)
+		local window = Find(module, env.ChatFrame1)
+		local general, box = window.text, env.ChatFrame1.editBox
+		Check(general.backdrop.fill.color[4] == general.backdrop.pieces[1].color[4], why .. ": the shadow is as faint as the surface")
+		Check(select(2, box:GetFont()) <= box:GetHeight(), why .. ": the text fits into the box")
+	end)
+	client.Fade(env.ChatFrame1, 0)
+	client.Fade(env.ChatFrame3, 0)
+	module:SetTextSize(14)
+	module:SetEnabled(false)
+	CheckSame(before, Snapshot(env, client), "turned off after all of that")
+	CheckErrors(game, "values nobody planned for")
+end
+
+-- The buttons follow the tabs, so there is no choice when Prat has those.
+do
+	local game, client, module, env = Start({before = function(game) AddPrat(game, {ChatTabs = true}) end})
+	local row = module:CreateSections()[3].rows[2]
+	Check(row.name == "Hide the buttons too" and module.db.profile.hideButtons and env.ChatFrame1.buttonFrame:GetAlpha() == 1, "the buttons stay as they are")
+	Check(row.disabled() and client.style == "classic", "and the setting says so")
+	CheckErrors(game, "the tabs of Prat")
 end
 
 print("Chat checks passed: " .. passed)
