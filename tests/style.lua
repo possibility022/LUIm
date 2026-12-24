@@ -146,6 +146,10 @@ do
 	Check(Is(apart, 106, 106, 14, 14) and apartShadow.pieces[1].color[4] == 0.5, "also with a space")
 	Check(Is(fixed, 102, 102, 22, 22), "one that may not be touched stays")
 	Check(Is(LUIm:CreateIcon(button), 104, 104, 18, 18), "a new icon has them at once")
+	LUIm.SetIconSize(apart, 8)
+	Check(Is(apart, 104, 104, 18, 18), "the edge of a small icon takes no more than half of it")
+	LUIm.SetIconSize(apart, 26)
+	Check(Is(apart, 106, 106, 14, 14), "a larger one has all of it")
 	LUIm.db:SetProfile("Other")
 	Check(Is(icon, 102, 102, 22, 22) and shadow.pieces[1].color[4] == 1, "another profile has its own")
 	ui.combat = true
@@ -165,6 +169,10 @@ Check(bar.barColor[2] == 0.5 and bar.empty.color[2] == 0.5, "the empty part has 
 Check(bar.shade.color[1] == 0 and bar.shade.color[4] == 0.6 and bar.shade.subLevel > bar.empty.subLevel, "made darker by black above it")
 bar:SetBarColor(game.SECRET, game.SECRET, game.SECRET)
 Check(bar.barColor[1] == game.SECRET and bar.empty.color[1] == game.SECRET, "a secret color is passed on")
+
+-- ##### Borders ######################################################################################################
+Check(LUIm:GetMedia("border", "None") == nil, "\"None\" is no border")
+Check(LUIm:GetMedia("border", "Of an addon that is gone") == LUIm:GetMedia("border", "LUIm Glow"), "one that is missing is replaced")
 
 -- ##### Shared font ##################################################################################################
 do
