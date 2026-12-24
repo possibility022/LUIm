@@ -16,7 +16,18 @@ LUIm has its own folder (`LUIm`) and its own settings (`LUImDB`).
 
 ## License
 
-The license of LUIm will be chosen later. Fonts and libraries keep their own licenses.
+LUIm is licensed under the GNU General Public License v3.0, as LUI is; the text is in [LICENSE](LICENSE). It comes without any warranty.
+
+The look follows [LUI](https://github.com/FireSiku/LUI), created by Loui and carried on by Siku, Nitsah and Pahn. No file of LUI is in LUIm: its textures are drawn by
+`tools/textures.lua`.
+
+These parts are the work of others, with terms of their own:
+
+| Part | Terms |
+|---|---|
+| `media/fonts/NotoSans-*` | SIL Open Font License, see `media/fonts/OFL.txt` |
+| `media/fonts/Prototype.ttf` | free for personal use, see `media/fonts/Prototype.txt` |
+| the libraries in `libs/`, which only the package has | each its own, see there |
 
 ## Development
 

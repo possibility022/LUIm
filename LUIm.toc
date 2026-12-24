@@ -3,6 +3,7 @@
 ## Notes: A complete replacement for the user interface.
 ## Version: @project-version@
 ## Category: UI Overhaul
+## X-License: GPL-3.0
 ## SavedVariables: LUImDB
 ## Dependencies: SharedMedia
 ## OptionalDeps: Masque

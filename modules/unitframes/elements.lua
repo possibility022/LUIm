@@ -281,6 +281,7 @@ end
 -- ####################################################################################################################
 
 local MAX_POINTS = 10
+local EMPTY_POINT = 0.08 -- a point that is not there is nearly black, as in LUI, and not a darker one like the empty part of a bar
 
 -- Spread the points in use over the width of the frame.
 local function ArrangePoints(points, count)
@@ -319,11 +320,8 @@ local function CreateClassPower(frame)
 	local points = {holder = holder, frame = frame}
 	for i = 1, runes and 6 or MAX_POINTS do
 		points[i] = LUIm:CreateBar(holder)
+		points[i].shade:Hide()
 		points[i]:Hide()
-	end
-	function points:PostUpdateColor(color)
-		if not color then return end
-		for i = 1, #self do self[i].empty:SetVertexColor(color:GetRGB()) end
 	end
 	if runes then
 		function points:PostUpdate()
@@ -387,15 +385,15 @@ local function ApplyClassPower(frame, style)
 	points.holder:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", settings.x, settings.y)
 	UnitFrames.ApplyBackdrop(points.holder.backdrop, style)
 	for i = 1, #points do
-		points[i]:SetBarTexture(style.healthTexture)
-		points[i]:SetEmptyBrightness(style.empty)
+		points[i]:SetBarTexture(style.pointsTexture)
+		points[i].empty:SetColorTexture(EMPTY_POINT, EMPTY_POINT, EMPTY_POINT)
 	end
 	ArrangePoints(points, points.count or (frame.Runes and 6 or 5))
 	SetElementEnabled(frame, frame.Runes and "Runes" or "ClassPower", settings.enabled)
 	if frame.Runes or not settings.enabled then points.holder:SetShown(settings.enabled) end
 
 	local mana = frame.AdditionalPower
-	mana:SetBarTexture(style.powerTexture)
+	mana:SetBarTexture(style.manaTexture)
 	mana:SetEmptyBrightness(style.empty)
 	UnitFrames.ApplyBackdrop(mana.backdrop, style)
 	UnitFrames:ArrangeMana(frame, frame.settings.mana.enabled and mana:IsShown())
@@ -416,6 +414,21 @@ end
 
 UnitFrames.ColorEmpty = ColorEmpty
 UnitFrames.SetElementEnabled = SetElementEnabled
+
+-- The light under the mouse is drawn by tools/textures.lua.
+local HIGHLIGHT_FILE, HIGHLIGHT_ALPHA = "Interface\\AddOns\\" .. LUIm.name .. "\\media\\statusbars\\highlight.tga", 0.1
+
+local function CreateHighlight(frame)
+	local highlight = frame.Health:CreateTexture(nil, "OVERLAY")
+	highlight:SetAllPoints(frame)
+	highlight:SetTexture(HIGHLIGHT_FILE)
+	highlight:SetBlendMode("ADD")
+	highlight:SetVertexColor(1, 1, 1, HIGHLIGHT_ALPHA)
+	highlight:Hide()
+	frame.highlight = highlight
+	frame:HookScript("OnEnter", function() highlight:SetShown(UnitFrames:GetStyle(frame.key).highlight) end)
+	frame:HookScript("OnLeave", function() highlight:Hide() end)
+end
 
 local function ShowTooltip(frame)
 	GameTooltip_SetDefaultAnchor(GameTooltip, frame)
@@ -440,6 +453,7 @@ function UnitFrames:CreateElements(frame)
 
 	frame.backdrop = LUIm:CreateBackdrop(frame)
 	CreateBars(frame)
+	CreateHighlight(frame)
 	frame.overlay = CreateFrame("Frame", nil, frame)
 	frame.overlay:SetAllPoints(frame)
 	frame.overlay:SetFrameLevel(frame:GetFrameLevel() + 8)

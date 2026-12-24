@@ -1,6 +1,6 @@
 # Plan: the license of LUI, and the unit bars exactly as the owner had them
 
-**Status (2026-12-24): decided by the owner, not started.**
+**Status (2026-12-24): built, not confirmed in the game. The files of LUI wait for the owner**, see the end.
 
 ## License
 
@@ -32,3 +32,47 @@ the bar textures.
   terms of their own, and the repository is public. For every file copied, note where it comes from; one with unknown or forbidding
   terms is named to the owner before it is pushed.
 - Say in the `README.md` which files come from LUI and name its authors, as its `.toc` does.
+
+## Where the files of LUI come from
+
+Every file the unit bars of LUI are drawn with, in the version in the Forever client, compared point by point with files of other addons. "The same" means every point is equal.
+
+| File in `LUI/media` | What for | Found |
+|---|---|---|
+| `statusbars/Minimalist.tga` and `ufNameplates.tga` (one and the same file) | second resource, empty part and delay of the cast bar | the same as `NormTex2.tga` of ElvUI, whose license says "all rights reserved" and leaves out what comes from others |
+| `borders/glow.tga` | edge and shadow around everything | the same as `GlowTex.tga` of ElvUI |
+| `statusbars/Gradient.tga` | cast bar, class resources, runes, totems | no copy found elsewhere; nobody is named |
+| `statusbars/highlightTex.tga` | light under the mouse | unknown |
+| `buttons/ufAura.tga` | frame of auras and of the icon of a cast | unknown |
+| `textures/ufAggro.tga` | glow for aggro | unknown |
+| `textures/icons/raidicons.blp` | marks of the raid | unknown |
+| `Flat` | health and power of the owner's profile | SharedMedia, "all rights reserved". LUIm requires that addon and copies nothing |
+| `fonts/prototype.ttf` | texts | already in LUIm, with its own terms |
+
+LUI passes them on under the GPL, but that only covers what is its own. Who was first with the two files that ElvUI has as well is not known either. So none of them is in the
+repository. Whoever wants to change that needs a word of their authors.
+
+## As it was built
+
+- **License:** `LICENSE` (the text of the Free Software Foundation), `README.md` with the authors of LUI and the parts of others, `## X-License` in the TOC. The package has the file,
+  because `.pkgmeta` does not leave it out.
+- **What each part is drawn with** was compared in the code of LUI and in the owner's profile, which changes only the textures of health, power, shields and the like to `Flat`:
+
+| Part | LUI of the owner | LUIm before | Now |
+|---|---|---|---|
+| Health, power and what is empty of them, shields, alternative power | `Flat`, the empty part at 0.4 | the same | unchanged |
+| Border, shadow, ground | glow, black, edge 5, reaches 4 | the same with `LUIm Glow` | unchanged |
+| Class resources, runes | gradient, the empty ones 0.08 gray | flat, the empty ones in their own color, darker | as LUI |
+| Second resource (mana of a druid in a form) | `LUI_Minimalist` | flat | `LUIm Smooth` |
+| Cast bar | gradient | the same | unchanged |
+| Cast bar, empty part and delay | `LUI_Minimalist` | flat; one even color | `LUIm Smooth` |
+| Under the mouse | a faint light at the upper and lower edge | nothing | the same, drawn by LUIm, with a switch |
+
+- **How near the drawn textures are** to those of LUI, of 255 steps: `LUIm Gradient` 1 to 3, `LUIm Smooth` up to 5, `LUIm Glow` up to 10 in its opacity. The ground of the health bar on
+  the reference is 30 of 255 where the simulator has 36: the owner's client has other values for brightness and contrast, which the simulator does not know.
+- Three new settings of the style, also for a single unit: the textures of the empty cast bar, of the class resources and of the second resource. One switch for the light.
+- **Not as in LUI, on purpose:** auras and the icon of a cast keep the look the owner chose for all icons ([icons.md](icons.md)). Aggro colors the border instead of adding a glow; the
+  marks of the raid are the ones of the game.
+- A cast bar texture that a profile has saved stays: LUIm never wrote one by itself.
+
+To check in the game: the frames beside the old screenshot, a cast with its delay at the end, combo points or runes, a druid in a form, and the light under the mouse.

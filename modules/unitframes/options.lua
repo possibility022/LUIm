@@ -118,9 +118,13 @@ local function AddStyleSections(sections, find, key, disabled)
 		make.Media(L["Health texture"], "healthTexture", "statusbar"),
 		make.Media(L["Power texture"], "powerTexture", "statusbar"),
 		make.Media(L["Cast bar texture"], "castbarTexture", "statusbar"),
+		make.Media(L["Cast bar: empty part"], "castbarEmptyTexture", "statusbar"),
+		make.Media(L["Class resource texture"], "pointsTexture", "statusbar", {desc = L["Combo points, runes and the like."]}),
+		make.Media(L["Second resource texture"], "manaTexture", "statusbar", {desc = L["The mana of a druid in a form and the like."]}),
 		make.Toggle(L["Smooth bars"], "smooth", {desc = L["Bars glide to a new value instead of jumping."]}),
 		make.Slider(L["Brightness of the empty part"], "empty", 0, 1, {step = 0.05, percent = true}),
 		make.Slider(L["Opacity of the empty part"], "emptyAlpha", 0, 1, {step = 0.05, percent = true}),
+		make.Toggle(L["Light under the mouse"], "highlight", {desc = L["A faint light on the frame the mouse is over."]}),
 	})
 	Section(L["Border and background"], {
 		make.Media(L["Border"], "border", "border"),

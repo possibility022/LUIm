@@ -1,6 +1,6 @@
 -- Draws the textures in media/. Run from the repository root after changing a formula: luajit tools/textures.lua
--- They are made for LUIm and look like the ones of LUI; nothing is copied from there. All are grayscale and get their color in
--- the game.
+-- They are made for LUIm and look like the ones of LUI, whose files are not in here: see docs/dev/plans/unitframes-lui.md. All are grayscale
+-- and get their color in the game.
 local floor, max, min, sqrt = math.floor, math.max, math.min, math.sqrt
 
 local function Lerp(from, to, t) return from + (to - from) * t end
@@ -217,3 +217,11 @@ end)
 
 -- One even gray, as dark as the "Flat" of SharedMedia.
 Write("media/statusbars/flat.tga", 16, 16, function() return 0.56, 1 end)
+
+-- The light on a unit frame under the mouse: a thin shine along the upper and the lower edge that ends before the corners. It is added to what is
+-- there, so black is nothing.
+Write("media/statusbars/highlight.tga", 128, 16, function(x, y)
+	local row = min(y, 15 - y)
+	local shine = row == 0 and 0.88 or row == 1 and 0.76 or 0
+	return shine * math.sin(math.pi * (x + 0.5) / 128) ^ 1.1, 1
+end)

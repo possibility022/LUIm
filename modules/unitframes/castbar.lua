@@ -174,7 +174,7 @@ function UnitFrames:ApplyCastbar(frame, style)
 	castbar:SetSize(settings.width, settings.height)
 	self.Place(castbar, settings, not settings.screen and frame or nil)
 	castbar:SetBarTexture(style.castbarTexture)
-	castbar.empty:SetTexture(LUIm:GetMedia("statusbar", style.powerTexture))
+	castbar.empty:SetTexture(LUIm:GetMedia("statusbar", style.castbarEmptyTexture))
 	local background, border = settings.background, settings.border
 	castbar.empty:SetVertexColor(background.r, background.g, background.b, background.a)
 	castbar.backdrop:SetStyle({border = style.border, edge = settings.borderSize})
@@ -196,7 +196,8 @@ function UnitFrames:ApplyCastbar(frame, style)
 	castbar.Text:SetWidth(math.max(1, settings.width - 10 - (settings.time and settings.timeSize * (settings.total and 6 or 3) or 0)))
 	if castbar.latency then
 		local color = settings.latencyColor
-		castbar.latency:SetColorTexture(color.r, color.g, color.b, color.a)
+		castbar.latency:SetTexture(LUIm:GetMedia("statusbar", style.castbarEmptyTexture))
+		castbar.latency:SetVertexColor(color.r, color.g, color.b, color.a)
 		castbar.SafeZone = settings.latency and castbar.latency or nil
 		castbar.latency:SetShown(settings.latency)
 	end
