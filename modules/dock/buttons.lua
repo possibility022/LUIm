@@ -1,4 +1,4 @@
---- The buttons of other addons, which usually stand around the minimap, in a panel of the dock: always two rows of icons in the look of LUIm.
+--- The buttons of other addons, which usually stand around the minimap, in a panel of the dock: a few rows of icons in the look of LUIm.
 ---
 --- A button of the library LibDBIcon gets a stand-in: an icon of LUIm that passes clicks and tooltip on to its addon, while the original is in a
 --- hidden frame. A button that an addon made by itself moves into the panel and is dressed like the others. In both cases the addon goes on showing
@@ -24,8 +24,7 @@ local Dock = LUIm:GetModule("Dock") ---@type LUImDock
 local C_Timer, CreateFrame, InCombatLockdown = C_Timer, CreateFrame, InCombatLockdown
 local ceil, floor, ipairs, max, min, pairs, sort, type, unpack = math.ceil, math.floor, ipairs, math.max, math.min, pairs, table.sort, type, unpack
 
-local ICON, SPACE, PADDING = 28, 5, 10 -- space between the icons as between auras; padding around all of them
-local ROWS = 2
+local SPACE, PADDING = 5, 10 -- space between the icons as between auras; padding around all of them
 local EMPTY_WIDTH = 260 -- of the text in place of the icons
 local MARGIN = 8 -- to the ends of the screen
 local ABOVE = 3 -- levels of a button that was moved above the icon it stands on
@@ -139,6 +138,9 @@ local function IsRound(texture)
 	return false
 end
 
+-- As large as the icons in the panel.
+local function FitSize(button) button:SetScale(Dock.db.profile.buttonsSize / max(1, button:GetWidth(), button:GetHeight())) end
+
 -- Put the picture of a button inside of the edge.
 local function FitPicture(button, kept)
 	local picture, inset = kept.picture.region, LUIm:GetIconLook().edge / button:GetScale()
@@ -151,8 +153,7 @@ end
 -- told apart stays as it is.
 local function Dress(button, kept)
 	kept.scale = button:GetScale()
-	local scale = ICON / max(1, button:GetWidth(), button:GetHeight())
-	button:SetScale(scale)
+	FitSize(button)
 	kept.alphas = {}
 	local pictures = {}
 	for _, region in ipairs({button:GetRegions()}) do
@@ -342,7 +343,6 @@ end
 
 local function CreateSlot(index)
 	local slot = CreateFrame("Button", nil, panel)
-	slot:SetSize(ICON, ICON)
 	slot.icon = LUIm:CreateIcon(slot)
 	slot.edge = LUIm:CreateIconEdge(slot)
 	slot.edge:Hide()
@@ -396,7 +396,10 @@ local function PlaceButton(item, slot)
 	SetHome(item, home)
 	button:SetFrameStrata(panel:GetFrameStrata())
 	button:SetFrameLevel(slot:GetFrameLevel() + ABOVE)
-	if item.kept.picture and not IsLocked(button) then FitPicture(button, item.kept) end
+	if not IsLocked(button) then
+		FitSize(button) -- the settings may be others by now
+		if item.kept.picture then FitPicture(button, item.kept) end
+	end
 	Tie(item, slot)
 end
 
@@ -440,10 +443,11 @@ local function GetEmptyText()
 	return L["No addon has a button for the minimap or for panels like this one. Some addons turn theirs off by themselves: look in their settings."]
 end
 
--- The rows are filled one after the other. There are only more than two when they would be wider than the screen.
+-- The rows are filled one after the other. There are only more than the settings say when they would be wider than the screen.
 local function Draw()
 	Dock.UpdateButtons()
-	local shown, out = {}, Dock.db.profile.buttonsOut
+	local settings = Dock.db.profile
+	local shown, out, size = {}, settings.buttonsOut, settings.buttonsSize
 	for _, item in pairs(items) do
 		item.slot = nil
 		if item.launcher then
@@ -457,13 +461,14 @@ local function Draw()
 	sort(shown, IsBefore)
 
 	local room = UIParent:GetWidth() / panel:GetScale() - 2 * (MARGIN + PADDING)
-	local columns = max(1, min(ceil(#shown / ROWS), floor((room + SPACE) / (ICON + SPACE))))
+	local columns = max(1, min(ceil(#shown / settings.buttonsRows), floor((room + SPACE) / (size + SPACE))))
 	local rows = ceil(#shown / columns)
 	for i, item in ipairs(shown) do
 		local slot = slots[i] or CreateSlot(i)
 		local column, row = (i - 1) % columns, floor((i - 1) / columns)
 		slot:ClearAllPoints()
-		slot:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING + column * (ICON + SPACE), -PADDING - row * (ICON + SPACE))
+		slot:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING + column * (size + SPACE), -PADDING - row * (size + SPACE))
+		slot:SetSize(size, size)
 		LUIm.Call(FillSlot, slot, item)
 	end
 	for i = #shown + 1, #slots do
@@ -476,7 +481,7 @@ local function Draw()
 		panel.empty:SetText(GetEmptyText())
 		panel:SetSize(EMPTY_WIDTH + 2 * PADDING, floor(panel.empty:GetStringHeight() + 1.5) + 2 * PADDING)
 	else
-		panel:SetSize(columns * (ICON + SPACE) - SPACE + 2 * PADDING, rows * (ICON + SPACE) - SPACE + 2 * PADDING)
+		panel:SetSize(columns * (size + SPACE) - SPACE + 2 * PADDING, rows * (size + SPACE) - SPACE + 2 * PADDING)
 	end
 end
 
@@ -554,6 +559,12 @@ end
 
 function Dock:CreateButtonsSection()
 	local function IsOff() return self:FindEntry(entry.id) == "off" end
+	local function SetLook(key)
+		return function(value)
+			self.db.profile[key] = value
+			UpdateSoon()
+		end
+	end
 	return {title = L["Buttons of addons"], hidden = function() return not entry.available() end, rows = {
 		{kind = "toggle", name = L["Collect the buttons of addons"], desc = L["Those around the minimap move into a panel that opens at the dock. Turned off, they go back."],
 			get = function() return not IsOff() end, set = function(on) self:MoveEntry(entry.id, on and 1 or "off") end},
@@ -566,6 +577,10 @@ function Dock:CreateButtonsSection()
 				self.db.profile.buttonsHidden = value
 				UpdateSoon()
 			end},
+		{kind = "slider", name = L["Size"], desc = L["Of the icons in the panel."], min = 16, max = 48, step = 1, disabled = IsOff,
+			get = function() return self.db.profile.buttonsSize end, set = SetLook("buttonsSize")},
+		{kind = "slider", name = L["Rows"], desc = L["There are more when the panel would be wider than the screen."], min = 1, max = 8, step = 1, disabled = IsOff,
+			get = function() return self.db.profile.buttonsRows end, set = SetLook("buttonsRows")},
 		{kind = "dropdown", name = L["Addons in the panel"], desc = L["The buttons of the others stay as they are at the minimap."], wide = true, multi = true,
 			items = GetChoices, disabled = IsOff,
 			get = function(key) return not self.db.profile.buttonsOut[key] end,

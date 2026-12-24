@@ -44,7 +44,7 @@ local PULSE_ALPHA = 0.4
 ---@field available function? @ () whether the client has it now
 ---@field value function? @ (self) returns the text and the key of its color, by default the accent; nothing if it is not known. Without this function there is only the icon.
 ---The third value asks to be noticed: "slow" or "fast". With "fast" a bar that is only there under the mouse shows itself
----@field sample string? @ the cell is at least as wide as this text needs
+---@field sample string|function? @ the cell is at least as wide as this text needs; or () that returns it
 ---@field events string[]? @ the value is read again after these; they are only listened to while the entry is shown
 ---@field onEvent function? @ (self, event, ...) before that
 ---@field timer boolean? @ read the value every second while it can be seen; only for what has no events
@@ -326,6 +326,8 @@ local function PaintEntry(cell)
 	if not cell.label then return end
 	if cell.color then
 		cell.label:SetTextColor(LUIm:GetColor(cell.color))
+	elseif Dock.db.profile.valueColor == "white" then
+		cell.label:SetTextColor(1, 1, 1)
 	else
 		cell.label:SetTextColor(LUIm:GetAccent())
 	end
@@ -597,7 +599,8 @@ function Dock:CollectEntries()
 				frame.cells[#frame.cells + 1] = cell
 				if cell.label then
 					SetFont(cell.label, FONT)
-					cell.least, cell.value = MeasureText(entry.sample or ""), nil
+					local sample = entry.sample or ""
+					cell.least, cell.value = MeasureText(type(sample) == "function" and sample() or sample), nil
 				end
 				StartEntry(entry)
 				ReadValue(cell)

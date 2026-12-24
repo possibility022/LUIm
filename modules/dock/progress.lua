@@ -13,11 +13,11 @@ local Dock = LUIm:GetModule("Dock") ---@type LUImDock
 local CreateFrame, floor, format, ipairs, issecretvalue, max, min, type =
 	CreateFrame, math.floor, string.format, ipairs, issecretvalue, math.max, math.min, type
 
-local STRIP_HEIGHT, STRIP_GAP = 9, 4 -- "below": the strip and the space to the dock
+local STRIP_GAP = 4 -- "below": the space to the dock
 local BASE_HEIGHT, LINE_HEIGHT = 4, 3 -- "inside": the dark base and the line on it
 local REACH = 4 -- "inside": how far below the line the mouse finds it; above it are the buttons of the dock
 local SPLIT = 1 -- half of the gap between two bars
-local FONT = 8
+local LEAST_TEXT = 6 -- a lower strip has no text
 local TEXTURE = "Interface\\Buttons\\WHITE8X8"
 local RESTED = 0.38 -- alpha of the rested part
 
@@ -155,8 +155,18 @@ local function GetReputation(info)
 	return true
 end
 
--- By priority: experience always comes first, and honor, while it is wanted, before reputation.
-local SOURCES = {GetExperience, GetHonor, GetReputation}
+-- By priority: experience always comes first, and honor, while it is wanted, before reputation. With the setting that turns one off.
+local SOURCES = {{GetExperience, "progressExperience"}, {GetHonor, "progressHonor"}, {GetReputation, "progressReputation"}}
+
+-- The color of a key. The one for experience can be the accent instead.
+local function GetColor(key, settings)
+	if key == "Experience" and settings.experienceColor == "accent" then return LUIm:GetAccent() end
+	return LUIm:GetColor(key)
+end
+
+--- The color of the bar for experience.
+---@param settings table @ of the dock
+function Dock.GetExperienceColor(settings) return GetColor("Experience", settings) end
 
 -- How far the bar is, in numbers: what there is of the rank, what it takes and the percent. Nothing when a number is secret.
 local function Measure(info)
@@ -182,7 +192,7 @@ local function WriteTooltip(segment)
 		GameTooltip:AddLine(info.full and "100%" or format("%s / %s (%d%%)", Number(current), Number(whole), percent), 1, 1, 1)
 		local rested = info.rested
 		if not issecretvalue(rested) and rested then
-			local r, g, b = LUIm:GetColor("Experience")
+			local r, g, b = GetColor("Experience", Dock.db.profile)
 			GameTooltip:AddLine(format(L["Rested: %s (%d%%)"], Number(rested), floor(rested / whole * 100)), r, g, b)
 		end
 	end
@@ -223,7 +233,6 @@ local function CreateSegment(strip)
 	segment.text = over:CreateFontString(nil, "OVERLAY")
 	segment.text:SetWordWrap(false)
 	segment.text:SetJustifyH("CENTER")
-	LUIm.SetFont(segment.text, FONT, "OUTLINE") -- readable on every color
 	segment.text:SetTextColor(1, 1, 1)
 	segment:SetScript("OnEnter", Enter)
 	segment:SetScript("OnLeave", Leave)
@@ -251,7 +260,7 @@ local function ArrangeStrip(strip, inside)
 	strip:ClearAllPoints()
 	strip:SetPoint("TOPLEFT", Dock.frame, "BOTTOMLEFT", 0, -gap)
 	strip:SetPoint("TOPRIGHT", Dock.frame, "BOTTOMRIGHT", 0, -gap)
-	strip:SetHeight(inside and BASE_HEIGHT or STRIP_HEIGHT)
+	strip:SetHeight(inside and BASE_HEIGHT or Dock.db.profile.progressHeight)
 	strip.backdrop:SetFillColor(0.051, 0.067, 0.086, inside and 1 or 0)
 	Dock.ArrangeSurface(strip)
 	strip.outline[1]:SetShown(not inside) -- attached to the dock, it would cover the state lines of the switches
@@ -267,13 +276,13 @@ end
 
 -- `side`: -1 the left half, 1 the right one, 0 the whole width.
 local function ArrangeSegment(strip, segment, side)
-	local inside = strip.inside
-	local height = inside and LINE_HEIGHT or STRIP_HEIGHT
+	local inside, settings = strip.inside, Dock.db.profile
+	local height = inside and LINE_HEIGHT or settings.progressHeight
 	local top = inside and LINE_HEIGHT - BASE_HEIGHT or 0
 	segment:ClearAllPoints()
 	segment:SetPoint("TOPLEFT", strip, side > 0 and "TOP" or "TOPLEFT", side > 0 and SPLIT or 0, top)
 	segment:SetPoint("TOPRIGHT", strip, side < 0 and "TOP" or "TOPRIGHT", side < 0 and -SPLIT or 0, top)
-	segment:SetHeight(inside and LINE_HEIGHT + REACH or STRIP_HEIGHT)
+	segment:SetHeight(inside and LINE_HEIGHT + REACH or height)
 	PlaceTop(segment.track, segment, height)
 	PlaceTop(segment.rested, segment, height)
 	PlaceTop(segment.fill, segment, height)
@@ -283,17 +292,18 @@ local function ArrangeSegment(strip, segment, side)
 	segment.text:ClearAllPoints()
 	segment.text:SetPoint("LEFT", segment, "LEFT", 3, 0)
 	segment.text:SetPoint("RIGHT", segment, "RIGHT", -3, 0)
-	segment.text:SetShown(not inside)
+	LUIm.SetFont(segment.text, max(LEAST_TEXT, min(settings.progressFontSize, height)), "OUTLINE") -- readable on every color
+	segment.text:SetShown(not inside and settings.progressText ~= "none" and height >= LEAST_TEXT)
 end
 
 local function PaintSegment(segment)
-	local info = segment.info
-	local r, g, b = LUIm:GetColor(info.color)
+	local info, settings = segment.info, Dock.db.profile
+	local r, g, b = GetColor(info.color, settings)
 	segment.fill:SetStatusBarColor(r, g, b)
 	segment.fill:SetMinMaxValues(info.low, info.high)
 	segment.fill:SetValue(info.value)
 
-	local _, _, percent = Measure(info)
+	local current, whole, percent = Measure(info)
 	local rested = info.rested
 	local showRested = percent ~= nil and not issecretvalue(rested) and rested ~= nil
 	if showRested then
@@ -304,7 +314,11 @@ local function PaintSegment(segment)
 	segment.rested:SetShown(showRested)
 
 	if percent and not issecretvalue(info.short) then
-		segment.text:SetText(format("%s %d%%", info.short, percent))
+		if settings.progressText == "numbers" and not info.full then
+			segment.text:SetText(format("%s %s / %s", info.short, Number(current), Number(whole)))
+		else
+			segment.text:SetText(format("%s %d%%", info.short, percent))
+		end
 	else
 		segment.text:SetText(info.short)
 	end
@@ -315,14 +329,14 @@ end
 function Dock:RefreshProgress()
 	local strip = self.progress
 	if not strip or not self.enabled or not strip.on then return end
-	local count = 0
+	local count, settings = 0, self.db.profile
 	for _, source in ipairs(SOURCES) do
 		local segment = strip.segments[count + 1]
 		if not segment then break end
 		local info = segment.info
 		info.title, info.short, info.standing, info.color = nil, nil, nil, nil
 		info.low, info.value, info.high, info.rested, info.full = nil, nil, nil, nil, nil
-		if source(info) then count = count + 1 end
+		if settings[source[2]] and source[1](info) then count = count + 1 end
 	end
 	for i, segment in ipairs(strip.segments) do
 		if i <= count then
@@ -342,7 +356,7 @@ end
 --- The height the bars take below the dock, shown or not: the dock is kept that far above the bottom of the screen.
 function Dock:GetProgressDepth()
 	local style = self.db.profile.progressStyle
-	if style == "below" then return STRIP_GAP + STRIP_HEIGHT end
+	if style == "below" then return STRIP_GAP + self.db.profile.progressHeight end
 	if style == "inside" then return BASE_HEIGHT end
 	return 0
 end
@@ -391,8 +405,9 @@ local hidden = false
 local function Apply()
 	local manager = _G.StatusTrackingBarManager
 	if not manager then return end
-	local settings = Dock.db.profile
-	if Dock.enabled and settings.hideGameBars and (settings.progressStyle == "below" or settings.progressStyle == "inside") then
+	local settings, wanted = Dock.db.profile, false
+	for _, source in ipairs(SOURCES) do wanted = wanted or settings[source[2]] end
+	if Dock.enabled and wanted and settings.hideGameBars and (settings.progressStyle == "below" or settings.progressStyle == "inside") then
 		if manager:IsShown() then
 			hidden = true
 			manager:Hide()
@@ -423,12 +438,16 @@ end
 -- ####################################################################################################################
 
 function Dock:CreateProgressSection()
+	local function Get(key) return function() return self.db.profile[key] end end
 	local function Set(key)
 		return function(value)
 			self.db.profile[key] = value
 			if self.enabled then self:Update() end
 		end
 	end
+	local function IsOff() return self.db.profile.progressStyle == "off" end
+	local function HasNoStrip() return self.db.profile.progressStyle ~= "below" end
+	local function HasNoText() return HasNoStrip() or self.db.profile.progressText == "none" or self.db.profile.progressHeight < LEAST_TEXT end
 	return {title = L["Progress bars"], rows = {
 		{kind = "dropdown", name = L["Experience and reputation"],
 			desc = L["Bars for experience, reputation and honor: a strip with text below the dock, or a thin line at its bottom."],
@@ -441,6 +460,20 @@ function Dock:CreateProgressSection()
 		{kind = "toggle", name = L["Hide the game's bars"],
 			desc = L["Hides the game's experience and reputation bars while the dock shows its own. Other bars the game shows there are hidden with them."],
 			get = function() return self.db.profile.hideGameBars end, set = Set("hideGameBars"),
-			disabled = function() return self.db.profile.progressStyle == "off" end},
+			disabled = IsOff},
+		{kind = "toggle", name = L["Experience"], get = Get("progressExperience"), set = Set("progressExperience"), disabled = IsOff},
+		{kind = "toggle", name = L["Reputation"], desc = L["Of the faction you watch in the reputation window of the game."], get = Get("progressReputation"), set = Set("progressReputation"),
+			disabled = IsOff},
+		{kind = "toggle", name = L["Honor"], desc = L["On battlegrounds, in open PvP, or while you watch it in the game. There is room for two bars, and honor goes before reputation."],
+			get = Get("progressHonor"), set = Set("progressHonor"), disabled = IsOff},
+		{kind = "dropdown", name = L["Color of experience"], desc = L["A color of its own, which can be changed under Colors, tab \"Other\", or the accent of the whole interface."],
+			items = {{value = "own", text = L["Its own"]}, {value = "accent", text = L["Accent"]}}, get = Get("experienceColor"), set = Set("experienceColor"),
+			disabled = function() return IsOff() or not self.db.profile.progressExperience end},
+		{kind = "slider", name = L["Height"], desc = L["Of the strip below the dock. Below 6 there is no room for a text."], min = 4, max = 24, step = 1,
+			get = Get("progressHeight"), set = Set("progressHeight"), disabled = HasNoStrip},
+		{kind = "dropdown", name = L["Text"], items = {{value = "percent", text = L["Percent"]}, {value = "numbers", text = L["Numbers"]}, {value = "none", text = L["None"]}},
+			get = Get("progressText"), set = Set("progressText"), disabled = HasNoStrip},
+		{kind = "slider", name = L["Font size"], desc = L["Never larger than the height of the strip."], min = 6, max = 16, step = 1,
+			get = Get("progressFontSize"), set = Set("progressFontSize"), disabled = HasNoText},
 	}}
 end

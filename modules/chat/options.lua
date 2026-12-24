@@ -26,7 +26,19 @@ function Chat:CreateSections()
 		{title = L["General"], note = L["The place and the size of the chat are set in the Edit Mode of the game."], rows = {
 			Row("slider", L["Background"], "opacity", "background", {min = 0, max = 1, step = 0.05, percent = true, desc = L["How dark the panel behind the chat is. It takes the place of the background the game has for each window."]}),
 			Row("dropdown", L["Font"], "font", "font", {items = function() return LUIm:GetMediaItems("font") end,
-				desc = L["The size is set for each window: right click its tab."]}),
+				desc = L["For the text, the names of the tabs and the box to type into."]}),
+			{kind = "slider", name = L["Font size"], min = 10, max = 24, step = 1, setOnRelease = true,
+				desc = function()
+					if self:HasPratSize() then return L["Prat sets the size now, in its module \"Font\"."] end
+					return L["For the main window and those of the same size. The game keeps it for this character. Right click a tab to give one window another size."]
+				end,
+				hidden = function() return not self:GetTextSize() end, disabled = function() return self:HasPratSize() end,
+				get = function() return self:GetTextSize() end, set = function(value) self:SetTextSize(value) end},
+			Row("dropdown", L["Outline"], "outline", "font", {items = {{value = "", text = L["As in the game"]}, {value = "OUTLINE", text = L["Thin"]}, {value = "THICKOUTLINE", text = L["Thick"]}}}),
+			Row("toggle", L["Keep old lines"], "keepMessages", "fading", {desc = function()
+				if self:IsLeftToPrat("fading") then return L["Prat decides about that now, in its module \"Fading\"."] end
+				return L["The game lets lines fade out after a while. With this they stay."]
+			end}),
 			{kind = "text", hidden = function() return not self:HasPratBubbles() end, text = L["Speech bubbles get the same font from Prat. Their size is set there, under \"Bubbles\"."]},
 		}},
 		{title = L["Tabs"], rows = {
@@ -35,6 +47,7 @@ function Chat:CreateSections()
 		}},
 		{title = L["Box to type into"], rows = {
 			Row("slider", L["Background"], "boxOpacity", "box", {min = 0, max = 1, step = 0.05, percent = true}),
+			Row("toggle", L["Below the text"], "boxBelow", "box", {desc = L["Otherwise it takes the place of the tabs while you type."]}),
 		}},
 	}
 end

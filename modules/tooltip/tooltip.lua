@@ -17,8 +17,6 @@ local UI = LUIm.UI
 local C_Timer, CreateFrame, floor, hooksecurefunc, ipairs = C_Timer, CreateFrame, math.floor, hooksecurefunc, ipairs
 local KeepOnScreen, type = LUIm.KeepOnScreen, type
 
-local FILL = 0.8 -- how dark the background is
-
 -- By name, because many of them come with parts of the game that are loaded later. Those of the shop are not for addons.
 local TOOLTIPS = {
 	"GameTooltip", "ShoppingTooltip1", "ShoppingTooltip2", "ItemRefTooltip", "ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2",
@@ -36,10 +34,14 @@ local TOOLTIPS = {
 ---@class LUImTooltip : LUImModule
 ---@field box Frame @ marks the place on the screen; tooltips hang from its top left corner
 ---@field unit string? @ who the head of the GameTooltip is about, see unit.lua
+---@field hasSpell boolean? @ the GameTooltip is about a spell or a macro
 ---@field isCreature boolean? @ that one is certainly not a player
 local Tooltip = LUIm:NewModule("Tooltip", {
 	title = L["Tooltip"], desc = L["Tooltips in the look of LUIm. The one of a character or creature always has everything in the same place."],
-	defaults = {profile = {point = "RIGHT", x = -280, y = 40, unlocked = false, scale = 1, hideInCombat = false, markFaction = true}},
+	defaults = {profile = {point = "RIGHT", x = -280, y = 40, unlocked = false, scale = 1, atMouse = false, hideInCombat = false, markFaction = true,
+		hideFrames = false, hideSpells = false, opacity = 0.8, neon = true, texture = "LUIm Flat",
+		width = 220}}, -- of the head of a unit, see unit.lua
+	sharing = {width = LUIm.Sharing.Range(180, 400)},
 	options = function(self) return self:CreateSections() end,
 	layouts = {
 		-- About where it was in the settings of LUI.
@@ -50,6 +52,7 @@ local Tooltip = LUIm:NewModule("Tooltip", {
 		{kind = "toggle", key = "hideInCombat", name = L["Hide units in combat"], desc = L["No tooltips of characters and creatures during a fight."]},
 	},
 	drawLayout = function(canvas, settings)
+		if settings.atMouse then return end
 		local module = LUIm:GetModule("Tooltip")
 		local width, height = module:GetBoxSize(settings)
 		local scale = canvas.scale
@@ -57,10 +60,12 @@ local Tooltip = LUIm:NewModule("Tooltip", {
 		local box = canvas:Box(3, 0.04, 0.04, 0.04)
 		box:SetSize(width * scale, height * scale)
 		box:SetPoint(settings.point, canvas, settings.point, x * scale, y * scale)
-		local line = canvas:Box(4, LUIm:GetAccent())
-		line:SetPoint("TOPLEFT", box, "TOPLEFT", 0, 0)
-		line:SetPoint("TOPRIGHT", box, "TOPRIGHT", 0, 0)
-		line:SetHeight(1)
+		if settings.neon then
+			local line = canvas:Box(4, LUIm:GetAccent())
+			line:SetPoint("TOPLEFT", box, "TOPLEFT", 0, 0)
+			line:SetPoint("TOPRIGHT", box, "TOPRIGHT", 0, 0)
+			line:SetHeight(1)
+		end
 		local health = canvas:Box(4, LUIm:GetColor("Standing5"))
 		health:SetPoint("LEFT", box, "LEFT", 2, 0)
 		health:SetPoint("RIGHT", box, "RIGHT", -2, 0)
@@ -73,13 +78,13 @@ local Tooltip = LUIm:NewModule("Tooltip", {
 -- ####################################################################################################################
 
 local skins = {} -- tooltip -> what was laid on it
+local tint = {0, 0, 0} -- of the background of the GameTooltip
 
 -- The label above a tooltip that shows what the player wears. Its picture is the only texture.
 local function SkinLabel(skin, label)
 	skin.label = label
 	skin.labelFill = label:CreateTexture(nil, "BACKGROUND", nil, -1)
 	skin.labelFill:SetAllPoints(label)
-	skin.labelFill:SetColorTexture(0, 0, 0, FILL)
 	skin.labelPictures = {}
 	for _, region in ipairs({label:GetRegions()}) do
 		if region ~= skin.labelFill and region:IsObjectType("Texture") then skin.labelPictures[#skin.labelPictures + 1] = region end
@@ -92,7 +97,6 @@ local function CreateSkin(tooltip)
 	skin:SetFrameLevel(tooltip:GetFrameLevel()) -- as the background of the game
 	skin.fill = tooltip:CreateTexture(nil, "BACKGROUND") -- of the tooltip itself: that is always below its text
 	skin.fill:SetAllPoints(tooltip)
-	skin.fill:SetColorTexture(0, 0, 0, FILL)
 	skin.edge = UI:CreateEdge(skin)
 	skin.neon = LUIm:CreateNeonLine(skin)
 	skin.neon:SetPoint("TOPLEFT", skin, "TOPLEFT", 0, 0)
@@ -114,7 +118,18 @@ end
 --- Give the GameTooltip another background, as dark as before.
 function Tooltip:SetBackground(r, g, b)
 	local skin = skins[_G.GameTooltip]
-	if skin then skin.fill:SetColorTexture(r, g, b, FILL) end
+	tint[1], tint[2], tint[3] = r, g, b
+	if skin then skin.fill:SetColorTexture(r, g, b, self.db.profile.opacity) end
+end
+
+local function PaintFill(tooltip, skin)
+	local opacity = Tooltip.db.profile.opacity
+	if tooltip == _G.GameTooltip then
+		skin.fill:SetColorTexture(tint[1], tint[2], tint[3], opacity)
+	else
+		skin.fill:SetColorTexture(0, 0, 0, opacity)
+	end
+	if skin.labelFill then skin.labelFill:SetColorTexture(0, 0, 0, opacity) end
 end
 
 -- The game scales some tooltips itself, so nothing is touched until the player wants another size.
@@ -135,7 +150,9 @@ function Tooltip:PaintAll()
 			if skin then
 				ShowSkin(tooltip, skin, self.enabled)
 				SetTooltipScale(tooltip, skin, self.enabled and self.db.profile.scale or 1)
+				PaintFill(tooltip, skin)
 				skin.neon:SetColor(r, g, b)
+				skin.neon:SetShown(self.db.profile.neon)
 				UI:PaintEdge(skin.edge, {Color = {0, 0, 0}, Size = 1})
 			end
 		end
@@ -149,7 +166,7 @@ end
 --- The space a tooltip of a unit takes, in units of the screen.
 ---@param settings table
 function Tooltip:GetBoxSize(settings)
-	return self.HEAD_WIDTH * settings.scale, self.HEAD_HEIGHT * settings.scale
+	return settings.width * settings.scale, self.HEAD_HEIGHT * settings.scale
 end
 
 local function GetPlace()
@@ -176,14 +193,17 @@ end
 
 --- Show the cover the place is dragged with while it is unlocked, and not in combat.
 function Tooltip:UpdateMover(event)
-	local unlocked = self.enabled and self.db.profile.unlocked
+	local settings = self.db.profile
+	local unlocked = self.enabled and settings.unlocked and not settings.atMouse
 	if unlocked and not self.mover then self.mover = LUIm:CreateMover(self.box, GetPlace, Move) end
 	if self.mover then self.mover:Update(unlocked, event) end
 end
 
 -- Runs after the game has put a tooltip at its default place. One that is too tall for the space below is pushed up by the client.
-local function OnDefaultPlace(tooltip)
+local function OnDefaultPlace(tooltip, parent)
 	if not Tooltip.enabled or tooltip:IsForbidden() then return end
+	-- The game has set the owner itself right before this, and has written nothing yet.
+	if Tooltip.db.profile.atMouse and parent then return tooltip:SetOwner(parent, "ANCHOR_CURSOR") end
 	tooltip:ClearAllPoints()
 	tooltip:SetPoint("TOPLEFT", Tooltip.box, "TOPLEFT", 0, 0)
 end
@@ -205,6 +225,7 @@ end
 function Tooltip:Update()
 	self:Place()
 	self:PaintAll()
+	self:ArrangeHead()
 	self:UpdateMover()
 end
 
@@ -260,21 +281,36 @@ function Tooltip:CreateSections()
 			if self.enabled then self:Update() end
 		end
 	end
+	local function IsAtMouse() return self.db.profile.atMouse end
 	return {
-		{title = L["General"], rows = {
+		{title = L["Look"], rows = {
 			{kind = "slider", name = L["Scale"], min = 0.5, max = 2, step = 0.05, percent = true, get = Get("scale"), set = Set("scale")},
+			{kind = "slider", name = L["Background"], min = 0, max = 1, step = 0.05, percent = true, get = Get("opacity"), set = Set("opacity")},
+			{kind = "toggle", name = L["Neon line"], desc = L["The line in the accent color at the top."], get = Get("neon"), set = Set("neon")},
+		}},
+		{title = L["Characters and creatures"], rows = {
+			{kind = "slider", name = L["Width"], min = 180, max = 400, step = 5, desc = L["At least. A longer line of the game makes it wider."], get = Get("width"), set = Set("width")},
+			{kind = "dropdown", name = L["Texture"], desc = L["For the bar with the health."], preview = "texture", items = function() return LUIm:GetMediaItems("statusbar") end,
+				get = Get("texture"), set = Set("texture")},
 			{kind = "toggle", name = L["Mark the other faction"], desc = L["A slightly red background for players of the other faction. The color of the race shows the faction in any case."],
 				get = Get("markFaction"), set = Set("markFaction")},
 			{kind = "toggle", name = L["Hide units in combat"], desc = L["No tooltips of characters and creatures during a fight."],
 				get = Get("hideInCombat"), set = Set("hideInCombat")},
+			{kind = "toggle", name = L["Hide on unit frames"], desc = L["No tooltips for the frames of units. Characters and creatures in the world still have one."],
+				get = Get("hideFrames"), set = Set("hideFrames")},
+		}},
+		{title = L["Spells"], rows = {
+			{kind = "toggle", name = L["Hide spells in combat"], desc = L["No tooltips of spells and macros during a fight, such as those on the action bars."],
+				get = Get("hideSpells"), set = Set("hideSpells")},
 		}},
 		{title = L["Position"], note = L["For tooltips without a place of their own, such as those of units. The ones of buttons stay beside them."], rows = {
+			{kind = "toggle", name = L["At the mouse"], desc = L["They follow the mouse instead of having a place on the screen."], get = Get("atMouse"), set = Set("atMouse")},
 			{kind = "toggle", name = L["Lock position"], desc = L["Unlocked, the place can be dragged anywhere with the mouse, outside of combat."],
-				get = function() return not self.db.profile.unlocked end,
+				disabled = IsAtMouse, get = function() return not self.db.profile.unlocked end,
 				set = function(value) return Set("unlocked")(not value) end},
-			{kind = "slider", name = L["Horizontal"], min = -2500, max = 2500, step = 1, get = Get("x"), set = Set("x")},
-			{kind = "slider", name = L["Vertical"], min = -1500, max = 1500, step = 1, get = Get("y"), set = Set("y")},
-			{kind = "buttons", buttons = {{text = L["Reset Position"], onClick = function()
+			{kind = "slider", name = L["Horizontal"], min = -2500, max = 2500, step = 1, disabled = IsAtMouse, get = Get("x"), set = Set("x")},
+			{kind = "slider", name = L["Vertical"], min = -1500, max = 1500, step = 1, disabled = IsAtMouse, get = Get("y"), set = Set("y")},
+			{kind = "buttons", buttons = {{text = L["Reset Position"], disabled = IsAtMouse, onClick = function()
 				-- The place in the layout that was installed, or else the default.
 				local place = LUIm:GetLayoutSettings(self, LUIm.db.profile.layout or "")
 				local settings = self.db.profile

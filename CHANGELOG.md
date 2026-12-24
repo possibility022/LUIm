@@ -51,10 +51,13 @@
 - Friends and guild on the dock: how many are online, and a list of them under the mouse or by a click, with level, zone, note and rank, the message of the
   day, and friends in other games. A click on a name whispers, with Alt it invites. A click on the number opens the window of the game.
 - A switch "Threat" in the dock while Omen 3 - Reforged or Forever Meter is there: it shows and hides the window of the meter, with a choice on the page of the dock when both are.
+- More settings for the dock: its background, the clock, which switches it has and whether they have names, the color of the values, gold with silver and copper, which progress bars
+  there are, how high they are and what they say, experience in its own color or the accent, the order and length of the guild list, and size and rows of the buttons of addons.
 - Buttons of addons in the dock: a panel, under the mouse or by a click, takes the buttons that addons put at the minimap. Which addons are in it can be
   chosen; the others stay at the map. Buttons that are hidden at the map are in it too, and addons that only have one for panels like this; a setting leaves them out.
 - Minimap: a square map with neon corners in the accent color. The name of the zone and the coordinates appear under the mouse, a right click opens the
   tracking menu, mail and other signs of the game are on the map. Size and place can be changed, and it can be dragged when it is unlocked.
+- More settings for the minimap: the name of the zone all the time and in the color of the area, how exact the coordinates are, and the size of the signs.
 - Bags: everything you carry in one window, in groups that can be folded, turned off and put into another order. Sorted by kind, price, quality or name; the prices are
   those of the auction house with the addon Auctionator, or else of a vendor. With a search, your money, and a button that lets the game tidy the
   real bags. While another addon shows the bags, such as BetterBags, LUIm leaves them alone; a button in the settings and a choice in the installer turn that addon off
@@ -67,9 +70,11 @@
   Characters can be forgotten, and remembering can be turned off.
 - Tooltips: black with a neon line in the accent color. The one of a character or creature always has level, name, race or kind, health and target in the
   same places. The race of a player is green or red by faction, and players of the other faction have a slightly red background, which can be turned off. Tooltips without a place of their own open at a corner that can be moved, and those of units can be hidden in combat.
+- More settings for tooltips: at the mouse, none on unit frames, none for spells in combat, background, neon line, width and the texture of the health bar.
 - Chat: the windows stand on one see-through panel. The tabs appear under the mouse and for a new whisper, with a line in the accent color below the
   active one, and the box to type into takes their place while you type. Background, font and tabs can be changed, and what the addon Prat styles is
   left to it.
+- More settings for the chat: the size and an outline of the text, lines that do not fade out, and the box to type into below the text.
 - Small frames of the game: the bars for breath, fatigue and feigned death and the eye of the group finder in the look of LUIm. Objectives and scores at the top center stand below
   the dock, and the bars for capturing and the rolls for loot can have a place of their own. While the addon XLoot shows the rolls, they are left to it.
 - Group menu: a small handle in a group or raid, which unfolds the signs for your target, the marks on the ground, ready check, roles, countdown, party or raid, everybody an assistant,

@@ -579,4 +579,52 @@ game, dock, client = Start({modules = {Dock = false}, prepare = function(client,
 end})
 Check(game.env.Minimap:GetWidth() == 250 and AtEdge(client.own, game.env.Minimap) and client.fixed.points[1][1] == "TOPLEFT", "only those that need it are moved")
 
+-- ##### Size and Rows ################################################################################################
+game, dock, client = Start({prepare = function(client)
+	client.Library()
+	for i = 1, 5 do client.Add("Addon" .. i) end
+	client.own = client.Own("KuiMinimapButton")
+end})
+do
+	local ui, env = game.ui, game.env
+	local rows = {}
+	for _, row in ipairs(dock:CreateButtonsSection().rows) do rows[row.name] = row end
+	local cell = dock.entryCells.buttons
+	local function Open()
+		ui.Update(0)
+		ui.Leave(cell)
+		ui.Update(1)
+		ui.Enter(cell)
+		return Slots(game)
+	end
+	-- How the panel looks: columns, rows, and whether icons and the button of the addon are as large as they should be.
+	local function CheckPanel(size, columns, count, why)
+		slots = Open()
+		local panel = slots[1]:GetParent()
+		Check(#slots == 6 and Near(slots[1]:GetWidth(), size) and Near(slots[1]:GetHeight(), size), why .. ": the size of an icon")
+		Check(Near(panel:GetWidth(), columns * (size + 5) + 15) and Near(panel:GetHeight(), count * (size + 5) + 15), why .. ": " .. panel:GetWidth() .. " " .. panel:GetHeight())
+		Check(client.own:IsVisible() and Near(client.own:GetWidth() * client.own:GetScale(), size), why .. ": the button of an addon")
+	end
+	CheckPanel(28, 3, 2, "by default")
+	rows["Size"].set(48)
+	CheckPanel(48, 3, 2, "the largest")
+	rows["Rows"].set(1)
+	CheckPanel(48, 6, 1, "one row")
+	rows["Size"].set(16)
+	rows["Rows"].set(8)
+	CheckPanel(16, 1, 6, "the smallest, below each other")
+	game.LUIm.db:SetProfile("Other")
+	CheckPanel(28, 3, 2, "another profile")
+	rows["Size"].set(40)
+	dock:SetEnabled(false)
+	ui.Update(0)
+	Check(client.own.parent == env.Minimap and AtEdge(client.own, env.Minimap) and client.own:GetScale() == 1, "back at the map in its own size")
+	rows["Rows"].set(3)
+	dock:SetEnabled(true)
+	ui.Update(0)
+	cell = dock.entryCells.buttons
+	CheckPanel(40, 2, 3, "and on again")
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+end
+
 print("Dock button checks passed: " .. passed)

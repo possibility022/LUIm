@@ -16,7 +16,7 @@ return function(game)
 	end
 	env.canaccesstable = function() return true end
 
-	env.Enum.TooltipDataType = {Item = 0, Unit = 2}
+	env.Enum.TooltipDataType = {Item = 0, Spell = 1, Unit = 2, PetAction = 11, Macro = 25}
 	env.Enum.TooltipDataLineType = {None = 0, UnitName = 2, UnitOwner = 16, UnitLevel = 47, UnitType = 48, UnitDead = 49}
 	local calls = {tooltip = {}, line = {}, after = {}}
 	game.tooltipCalls = calls
@@ -63,11 +63,11 @@ return function(game)
 			self.lines, self.minimum = {}, 0
 			Script(self, "OnTooltipCleared")
 		end
-		function tooltip:SetOwner(owner)
+		function tooltip:SetOwner(owner, anchor)
 			self:Hide()
 			self:ClearLines()
 			self:ClearAllPoints()
-			self.owner = owner
+			self.owner, self.anchor = owner, anchor
 		end
 		function tooltip:GetOwner() return self.owner end
 		function tooltip:IsOwned(owner) return self.owner == owner end
@@ -133,7 +133,7 @@ return function(game)
 	env.GameTooltipDefaultContainer = env.CreateFrame("Frame", nil, env.UIParent)
 	env.GameTooltipDefaultContainer:SetPoint("BOTTOMRIGHT", env.UIParent, "BOTTOMRIGHT", -9, 85)
 	env.GameTooltip_SetDefaultAnchor = function(tooltip, owner)
-		tooltip:SetOwner(owner)
+		tooltip:SetOwner(owner, "ANCHOR_NONE")
 		tooltip:SetPoint("BOTTOMRIGHT", env.GameTooltipDefaultContainer, "BOTTOMRIGHT", 0, 0)
 	end
 	function game.ShowUnit(unit, data)

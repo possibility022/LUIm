@@ -72,3 +72,30 @@ The owner allowed this on 2026-12-22 and made it the rule for all addons: LUIm o
 - Place and size of the main window belong to the game's Edit Mode. LUIm follows the window and does not move it.
 - LUIm must not open the chat to type from its own code, see `wow-addon-development.md`.
 - The code of ElvUI is "all rights reserved" and Prat is under the GPL: read them, copy nothing.
+
+## Settings, round 1 (2026-12-24)
+
+The first of the [three rounds](settings-rounds.md): what a player sees of the chat and cannot change, compared with the old LUI. Every default is as it was. Checked offline and
+in the simulator only.
+
+| Element | Can be changed | Missing | Done |
+|---|---|---|---|
+| Panel | opacity | | |
+| Font | yes; now the outline of the text | shadow of the text | outline built |
+| Size of the text | with a right click on a tab, a setting of the game; now on the page too | | built, for the main window and those of the same size. It is in no profile |
+| Old lines | now they can stay | after how long they fade | staying built; the time: next round |
+| Tabs | always or under the mouse | font size, brightness of the ones that are not chosen | next round |
+| Buttons beside the chat | with the tabs | gone altogether | next round |
+| Box to type into | opacity; now also below the text | | built; then the tabs stay while the player types |
+| Place and size | in the Edit Mode of the game | | a question for the owner, see [chat-fixes.md](chat-fixes.md) |
+| Names of channels, times, links | in Prat | | left to Prat: LUIm reads no message |
+
+How it works:
+
+- Prat's module "Fading" is on by default and decides whether lines fade. Then the setting is locked and says so. It is not in the list at the top of the page and the
+  installer does not turn it off, because that list is about the look.
+- `SetFading` is a method the game offers addons for this. What each window had before is kept and comes back.
+- An outline that Prat or the game sets later is kept while the one of LUIm is "As in the game".
+
+To check in the game: a size of 13 or 17 after `/reload`, because the menu of the game only has some sizes; "Keep old lines" with Prat's "Fading" off; the box below the text at the
+lower edge of the screen, and whispering and sending with it.

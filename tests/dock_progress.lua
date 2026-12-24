@@ -404,6 +404,90 @@ for _, forever in ipairs({false, true}) do
 	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
 end
 
+-- ##### What is shown, and how #######################################################################################
+do
+	local game, dock, client = Start({})
+	local ui, LUIm = game.ui, game.LUIm
+	local rows = {}
+	for _, section in ipairs(dock:CreateSections()) do
+		if section.title == "Progress bars" then
+			for _, row in ipairs(section.rows) do rows[row.name] = row end
+		end
+	end
+	local one, two = Segments(dock)
+	local function HasColor(segment, r, g, b) local color = segment.fill.barColor return Near(color[1], r) and Near(color[2], g) and Near(color[3], b) end
+
+	-- The color of experience.
+	Check(HasColor(one, LUIm:GetColor("Experience")), "its own color by default")
+	rows["Color of experience"].set("accent")
+	Check(HasColor(one, LUIm:GetAccent()) and HasColor(two, LUIm:GetColor("Standing5")), "or the accent, and only for experience")
+	LUIm:SetAccentCustom(true)
+	LUIm:SetAccentColor(0.9, 0.1, 0.2)
+	Check(HasColor(one, 0.9, 0.1, 0.2) and Near(one.rested.barColor[1], 0.9), "which it follows, with the rested part")
+	LUIm:SetColor("Experience", 0.1, 0.2, 0.3)
+	Check(HasColor(one, 0.9, 0.1, 0.2), "its own color does not matter then")
+	rows["Color of experience"].set("own")
+	Check(HasColor(one, 0.1, 0.2, 0.3), "but again afterwards")
+
+	-- Which bars.
+	client.battleground = true
+	ui.Fire("UPDATE_BATTLEFIELD_STATUS")
+	ui.Update(0)
+	Check(Titles(dock) == "Experience+Honor", "two of three: " .. Titles(dock))
+	rows["Honor"].set(false)
+	ui.Update(0)
+	Check(Titles(dock) == "Experience+Stormwind", "without honor there is room for the reputation: " .. Titles(dock))
+	rows["Experience"].set(false)
+	ui.Update(0)
+	Check(Titles(dock) == "Stormwind" and Shown(dock) == 1 and rows["Color of experience"].disabled(), "one alone: " .. Titles(dock))
+	rows["Reputation"].set(false)
+	ui.Update(0)
+	Check(Shown(dock) == 0 and #ui.errors == 0, "or none")
+	Check(game.env.StatusTrackingBarManager:IsShown(), "then the game shows its own")
+	for _, name in ipairs({"Honor", "Experience", "Reputation"}) do rows[name].set(true) end
+	client.battleground = nil
+	ui.Fire("UPDATE_BATTLEFIELD_STATUS")
+	ui.Update(0)
+	Check(Titles(dock) == "Experience+Stormwind" and not game.env.StatusTrackingBarManager:IsShown(), "all again")
+
+	-- Height and text.
+	local function Size(segment) return select(2, segment.text:GetFont()) end
+	Check(rows["Height"].get() == 9 and Size(one) == 8, "as before by default")
+	rows["Height"].set(24)
+	rows["Font size"].set(16)
+	Check(Near(dock.progress:GetHeight(), 24) and Near(one.fill:GetHeight(), 24) and Near(two.track:GetHeight(), 24) and Size(one) == 16, "the largest")
+	Check(dock:GetProgressDepth() == 28, "the dock keeps the room for it")
+	rows["Height"].set(10)
+	Check(Size(one) == 10, "a text is never higher than its bar")
+	rows["Height"].set(4)
+	Check(Near(dock.progress:GetHeight(), 4) and not one.text:IsShown() and rows["Font size"].disabled(), "the lowest has no text")
+	rows["Height"].set(9)
+	rows["Text"].set("numbers")
+	Check(one.text:GetText():find("^XP 620 / 1.?000$") and two.text:GetText():find("^Stormwind 2.?700 / 6.?000$"), "numbers: " .. one.text:GetText() .. ", " .. two.text:GetText())
+	rows["Text"].set("none")
+	Check(not one.text:IsShown() and rows["Font size"].disabled(), "no text")
+	rows["Text"].set("percent")
+	Check(one.text:IsShown() and one.text:GetText() == "XP 62%", "percent again")
+	rows["Experience and reputation"].set("inside")
+	rows["Height"].set(20)
+	Check(Near(dock.progress:GetHeight(), 4) and rows["Height"].disabled() and rows["Text"].disabled(), "the line on the dock has its own height")
+
+	-- Another profile, and the module off.
+	LUIm.db:SetProfile("Other")
+	ui.Update(0)
+	CheckGeometry(dock, "below", 2, "another profile")
+	LUIm.db:SetProfile("Default")
+	rows["Experience and reputation"].set("below")
+	ui.Update(0)
+	Check(Near(dock.progress:GetHeight(), 20), "the first one kept its height")
+	dock:SetEnabled(false)
+	for name, value in pairs({["Height"] = 12, ["Text"] = "numbers", ["Honor"] = false, ["Color of experience"] = "accent"}) do rows[name].set(value) end
+	Check(not dock.progress:IsVisible(), "the settings do not bring it back")
+	dock:SetEnabled(true)
+	ui.Update(0)
+	Check(Near(dock.progress:GetHeight(), 12) and HasColor(one, 0.9, 0.1, 0.2) and #ui.errors == 0, "they count later: " .. tostring(ui.errors[1]))
+end
+
 -- An event the client does not know is left out.
 local _, dock = Start({unknown = true})
 Check(dock.progress.events.PLAYER_XP_UPDATE and not dock.progress.events.UPDATE_BATTLEFIELD_STATUS, "unknown events are not registered")

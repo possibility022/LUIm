@@ -10,7 +10,7 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local Dock = LUIm:GetModule("Dock") ---@type LUImDock
 
-local floor, format, ipairs = math.floor, string.format, ipairs
+local floor, format, ipairs, max = math.floor, string.format, ipairs, math.max
 
 local DIRECTIONS = {
 	{value = "auto", text = L["Automatic"]}, {value = "row", text = L["Row"]}, {value = "column", text = L["Column"]},
@@ -174,11 +174,30 @@ local function CreateBarSections()
 	}}
 end
 
+-- How the entries write what they show.
+local function CreateContentSection()
+	local function Row(key, row)
+		row.get = function() return Dock.db.profile[key] end
+		row.set = function(value)
+			Dock.db.profile[key] = value
+			if Dock.enabled then Dock:Update() end
+		end
+		return row
+	end
+	return {title = L["Content"], rows = {
+		Row("valueColor", {kind = "dropdown", name = L["Color of the values"], desc = L["A value that warns of something keeps its color."],
+			items = {{value = "accent", text = L["Accent"]}, {value = "white", text = L["White"]}}}),
+		Row("performanceShows", {kind = "dropdown", name = L["Frames and latency"],
+			items = {{value = "both", text = L["Both"]}, {value = "frames", text = L["Only the frames"]}, {value = "latency", text = L["Only the latency"]}}}),
+		Row("goldWhole", {kind = "toggle", name = L["Gold with silver and copper"], desc = L["Otherwise only the gold, as long as there is some. The tooltip always has all of it."]}),
+	}}
+end
+
 --- The pages below the one of the dock.
 function Dock:CreatePages()
 	return {{
 		id = "dock:information", title = L["Information"], desc = L["What the dock and the other bars show, and where."],
-		sections = function() return {CreateArrangeSection(), CreateEntrySection(), CreateBarSections()} end,
+		sections = function() return {CreateArrangeSection(), CreateEntrySection(), CreateBarSections(), CreateContentSection()} end,
 	}}
 end
 
@@ -198,8 +217,8 @@ function Dock.info.drawPreview(canvas, settings, getSettings)
 		bar:SetSize((right - left) * scale, (top - bottom) * scale)
 		bar:SetPoint("BOTTOMLEFT", canvas, "BOTTOMLEFT", left * scale, bottom * scale)
 		if isFirst and settings.progressStyle ~= "off" then
-			local line = canvas:Box(2, LUIm:GetAccent())
-			line:SetSize((right - left) * 0.6 * scale, settings.progressStyle == "below" and 3 or 1)
+			local line = canvas:Box(2, Dock.GetExperienceColor(settings))
+			line:SetSize((right - left) * 0.6 * scale, settings.progressStyle == "below" and max(1, settings.progressHeight * scale) or 1)
 			line:SetPoint(settings.progressStyle == "below" and "TOPLEFT" or "BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 0)
 		end
 		isFirst = false

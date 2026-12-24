@@ -23,11 +23,13 @@ local MEDIA = "Interface\\AddOns\\" .. LUIm.name .. "\\media\\icons\\"
 local HEIGHT = 26
 local MENU_WIDTH, MENU_ICON = 24, 14 -- at least; both sides are as wide as the wider one
 local SWITCH_WIDTH, SWITCH_ICON, SWITCH_FONT = 72, 13, 11
+local BARE_WIDTH = 30 -- of a switch without its name
 local CLOCK_WIDTH, CLOCK_FONT = 66, 16
 local SPACE = 5 -- between the icon and the label of a switch
 local PADDING = 4 -- at both ends of what is written on a cell
 local SMALLEST = 8 -- font size a long text is shrunk to, at most
 local STATE = 2 -- height of the line that shows whether something is on
+local OPACITY = 0.92 -- by default; from here on down the edge and the shadow of a bar get fainter with it
 
 local WHITE = {1, 1, 1}
 local MENU_COLOR = {0.68, 0.725, 0.765}
@@ -38,14 +40,26 @@ local SWITCH_OFF = {0.576, 0.627, 0.675}
 local Dock = LUIm:NewModule("Dock", {
 	title = L["Dock"], desc = L["A slim bar with the menu of the game, a clock, and switches for the chat, the damage meter and the group frames."],
 	defaults = {profile = {scale = 1, x = 0, y = -6, unlocked = false, hideGameMenu = true,
+		opacity = OPACITY, -- of all bars that have a background
+		switchNames = true, switchesOff = {}, -- the last one: ids of the switches that are not wanted
+		clockFormat = "game", clockSource = "game",
 		progressStyle = "below", hideGameBars = true,
+		progressExperience = true, progressHonor = true, progressReputation = true, experienceColor = "own",
+		progressHeight = 9, progressText = "percent", progressFontSize = 8, -- the last three: only below the dock
+		valueColor = "accent", goldWhole = false, performanceShows = "both",
 		durabilityPulse = true, durabilityLimit = 30, -- percent
-		peopleByClick = false, peopleNotes = true, peopleRanks = true, peopleOthers = true,
-		buttonsByClick = false, buttonsHidden = true, buttonsOut = {}, -- the last one: buttons of addons that are not in the panel, see buttons.lua
+		peopleByClick = false, peopleNotes = true, peopleRanks = true, peopleOthers = true, peopleRows = 25, guildOrder = "rank",
+		buttonsByClick = false, buttonsHidden = true, buttonsSize = 28, buttonsRows = 2, buttonsOut = {}, -- the last one: buttons of addons that are not in the panel, see buttons.lua
 		threatMeter = "omen", -- whose window the switch "Threat" shows and hides, see features.lua
 		arrangement = false}}, -- the entries and their bars once the player changed something, see bars.lua
 	sharing = {buttonsOut = LUIm.Sharing.Map(LUIm.Sharing.Word, LUIm.Sharing.Yes), durabilityLimit = LUIm.Sharing.Range(1, 100),
-		threatMeter = LUIm.Sharing.OneOf("omen", "forevermeter")}, -- bars.lua adds the arrangement
+		threatMeter = LUIm.Sharing.OneOf("omen", "forevermeter"), switchesOff = LUIm.Sharing.Map(LUIm.Sharing.Word, LUIm.Sharing.Yes),
+		clockFormat = LUIm.Sharing.OneOf("game", "24", "12"), clockSource = LUIm.Sharing.OneOf("game", "local", "realm"),
+		progressStyle = LUIm.Sharing.OneOf("below", "inside", "off"), experienceColor = LUIm.Sharing.OneOf("own", "accent"),
+		progressHeight = LUIm.Sharing.Range(4, 24), progressText = LUIm.Sharing.OneOf("percent", "numbers", "none"), progressFontSize = LUIm.Sharing.Range(6, 16),
+		valueColor = LUIm.Sharing.OneOf("accent", "white"), performanceShows = LUIm.Sharing.OneOf("both", "frames", "latency"),
+		peopleRows = LUIm.Sharing.Range(5, 40), guildOrder = LUIm.Sharing.OneOf("rank", "name", "level", "zone"),
+		buttonsSize = LUIm.Sharing.Range(16, 48), buttonsRows = LUIm.Sharing.Range(1, 8)}, -- bars.lua adds the arrangement
 	options = function(self) return self:CreateSections() end,
 	pages = function(self) return self:CreatePages() end,
 })
@@ -95,7 +109,7 @@ end
 -- The surface of the bar: fill, shadow, a black line around it and a hairline of light at the top.
 local function CreateSurface(bar)
 	local backdrop = LUIm:CreateBackdrop(bar, {padding = 5, edge = 5, inset = 5})
-	backdrop:SetFillColor(0.051, 0.067, 0.086, 0.92)
+	backdrop:SetFillColor(0.051, 0.067, 0.086, OPACITY)
 	backdrop:SetBorderColor(0, 0, 0, 0.6)
 	bar.backdrop = backdrop
 	bar.outline = {}
@@ -105,6 +119,16 @@ local function CreateSurface(bar)
 	end
 	bar.light = bar:CreateTexture(nil, "BORDER")
 	bar.light:SetColorTexture(1, 1, 1, 0.07)
+end
+
+-- How dark the surface is, as the settings say. Without one its edge would stand there like an empty frame, so that goes with it.
+local function PaintSurface(bar)
+	local opacity = Dock.db.profile.opacity
+	local share = min(1, opacity / OPACITY)
+	bar.backdrop:SetFillColor(0.051, 0.067, 0.086, opacity)
+	bar.backdrop:SetBorderColor(0, 0, 0, 0.6 * share)
+	for _, line in ipairs(bar.outline) do line:SetColorTexture(0, 0, 0, share) end
+	bar.light:SetColorTexture(1, 1, 1, 0.07 * share)
 end
 
 local function ArrangeSurface(bar)
@@ -243,9 +267,10 @@ local function CreateSwitch(feature)
 end
 
 local function ArrangeSwitch(switch, first)
-	local width = switch:GetWidth()
-	local text = Fit(switch.label, switch.feature.title, SWITCH_FONT, width - SWITCH_ICON - SPACE - 2 * PADDING)
-	local left = floor((width - SWITCH_ICON - SPACE - text) / 2)
+	local width, named = switch:GetWidth(), Dock.db.profile.switchNames
+	local text = named and Fit(switch.label, switch.feature.title, SWITCH_FONT, width - SWITCH_ICON - SPACE - 2 * PADDING) + SPACE or 0
+	local left = floor((width - SWITCH_ICON - text) / 2)
+	switch.label:SetShown(named)
 	switch.icon:ClearAllPoints()
 	switch.icon:SetPoint("LEFT", switch, "LEFT", left, 0)
 	switch.label:ClearAllPoints()
@@ -279,17 +304,18 @@ end
 
 -- ##### Clock ########################################################################################################
 
--- The time as the player set it for the clock of the game, and the seconds until it changes.
+-- The time as the player set it here or for the clock of the game, and the seconds until it changes.
 local function ReadClock()
+	local settings = Dock.db.profile
 	local hour, minute, second
-	if GetCVarBool("timeMgrUseLocalTime") then
+	if settings.clockSource == "local" or settings.clockSource == "game" and GetCVarBool("timeMgrUseLocalTime") then
 		hour, minute, second = tonumber(date("%H")), tonumber(date("%M")), tonumber(date("%S"))
 	else
 		hour, minute = GetGameTime()
 		second = GetServerTime() % 60 -- time zones differ by whole minutes
 	end
 	local text
-	if GetCVarBool("timeMgrUseMilitaryTime") then
+	if settings.clockFormat == "24" or settings.clockFormat == "game" and GetCVarBool("timeMgrUseMilitaryTime") then
 		text = format("%02d:%02d", hour, minute)
 	else
 		text = format("%d:%02d", (hour - 1) % 12 + 1, minute)
@@ -412,15 +438,19 @@ end
 -- Everything that can be seen. Both sides are equally wide, so that the clock is in the middle. The entries have the width they need, at the
 -- right end; the switches share the rest.
 local function ArrangeBar(self)
-	local available = {}
+	local available, settings = {}, self.db.profile
 	for _, feature in ipairs(self.features) do
-		if feature.available() then available[#available + 1] = feature end
+		if settings.switchesOff[feature.id] then
+			if feature.restore then LUIm.Call(feature.restore) end -- nothing else could show it
+		elseif feature.available() then
+			available[#available + 1] = feature
+		end
 	end
 	self.menu = Collect(self.menuCells, self:GetMenu(), CreateMenuCell)
 	self.shown = Collect(self.switches, available, CreateSwitch)
 	local entries = self:CollectEntries()
 
-	local side = max(#self.menu * MENU_WIDTH, #self.shown * SWITCH_WIDTH + entries)
+	local side = max(#self.menu * MENU_WIDTH, #self.shown * (settings.switchNames and SWITCH_WIDTH or BARE_WIDTH) + entries)
 	local switches = #self.shown > 0 and side - entries or 0
 	self.frame:SetSize(2 * side + CLOCK_WIDTH, HEIGHT)
 	self:Place()
@@ -496,6 +526,7 @@ function Dock:Paint()
 	self.clock.tint:SetColorTexture(r, g, b, 0.16)
 	self.clock.time:SetTextColor(1, 1, 1)
 	self:PaintMenu()
+	for _, bar in ipairs(self.bars) do PaintSurface(bar) end
 	for _, switch in ipairs(self.shown) do PaintSwitch(switch) end
 	self:PaintEntries()
 end
@@ -604,6 +635,8 @@ function Dock:CreateSections()
 	return {
 		{title = L["Look"], rows = {
 			{kind = "slider", name = L["Scale"], min = 0.5, max = 2, step = 0.05, percent = true, get = Get("scale"), set = Set("scale")},
+			{kind = "slider", name = L["Background"], min = 0, max = 1, step = 0.05, percent = true, desc = L["How dark it is, for the dock and for the other bars that have one."],
+				get = Get("opacity"), set = Set("opacity")},
 			{kind = "toggle", name = L["Hide the game's menu"], desc = L["The dock has the same buttons. Only the game's menu itself is left out: press Escape for it."],
 				get = Get("hideGameMenu"), set = Set("hideGameMenu")},
 		}},
@@ -624,6 +657,26 @@ function Dock:CreateSections()
 		self:CreateDurabilitySection(),
 		self:CreatePeopleSection(),
 		self:CreateButtonsSection(),
+		{title = L["Clock and switches"], rows = {
+			{kind = "dropdown", name = L["Format of the time"], items = {{value = "game", text = L["As in the game"]}, {value = "24", text = L["24 hours"]}, {value = "12", text = L["12 hours"]}},
+				get = Get("clockFormat"), set = Set("clockFormat")},
+			{kind = "dropdown", name = L["Which time"], items = {{value = "game", text = L["As in the game"]}, {value = "local", text = L["Of the computer"]}, {value = "realm", text = L["Of the realm"]}},
+				get = Get("clockSource"), set = Set("clockSource")},
+			{kind = "dropdown", name = L["Switches"], desc = L["A chat or groups that a switch has hidden come back when it is taken off."], multi = true,
+				items = function()
+					local items = {}
+					for _, feature in ipairs(self.features) do
+						if feature.available() then items[#items + 1] = {value = feature.id, text = feature.title} end
+					end
+					return items
+				end,
+				get = function(id) return not self.db.profile.switchesOff[id] end,
+				set = function(id, checked)
+					self.db.profile.switchesOff[id] = not checked or nil
+					if self.enabled then self:Update() end
+				end},
+			{kind = "toggle", name = L["Names of the switches"], desc = L["Without them the dock gets narrower. The tooltip says what a switch does."], get = Get("switchNames"), set = Set("switchNames")},
+		}},
 		self:CreateThreatSection(), -- nil without two threat meters, so it has to stay last
 	}
 end

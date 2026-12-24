@@ -146,6 +146,9 @@ local function ShowButtons(button, share)
 	SetAlpha(button, share)
 end
 
+-- Whether the box to type into is in the place of the tabs now.
+local function IsCovered(window) return window.typing and not Chat.db.profile.boxBelow or false end
+
 -- `share` is how much of the tabs is shown. The box to type into takes their place.
 local function ShowHead(window, share, typing)
 	local shown = typing and 0 or share
@@ -161,7 +164,7 @@ local function UpdateDock()
 	for _, window in ipairs(Chat.windows) do
 		if window.frame.isDocked then
 			if window.alerting then share = 1 elseif window.frame == selected then share = max(share, window.share) end
-			typing, taken = typing or window.typing, taken or window.tabTaken
+			typing, taken = typing or IsCovered(window), taken or window.tabTaken
 		end
 	end
 	for _, window in ipairs(Chat.windows) do
@@ -181,7 +184,7 @@ end
 
 local function UpdateHead(window)
 	if window.frame.isDocked then return UpdateDock() end
-	ShowHead(window, Chat.db.profile.keepTabs and 1 or window.share, window.typing)
+	ShowHead(window, Chat.db.profile.keepTabs and 1 or window.share, IsCovered(window))
 end
 
 --- Show the tabs, their part of the panels and the buttons as they have to be now.

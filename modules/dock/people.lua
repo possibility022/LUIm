@@ -26,7 +26,6 @@ local PADDING, SPACE = 10, 12 -- around everything; between two columns
 local ROW, FONT = 18, 11
 local TITLE, TITLE_FONT = 20, 13
 local HINT, HINT_FONT = 18, 10
-local MOST_ROWS = 25 -- more are scrolled
 local STEP = 3 -- rows for one step of the wheel
 local MARK = 2 -- width of the mark that shows how far the list is scrolled
 local MESSAGE_LINES = 4
@@ -100,10 +99,19 @@ local function CountGuild()
 	return Readable((select(2, _G.GetNumGuildMembers())))
 end
 
--- By rank, zone and name, as the owner had it in the old LUI.
-local function IsBefore(a, b)
-	if a.order ~= b.order then return a.order < b.order end
+-- The orders of the guild. By rank, then zone and name, is what the old LUI had.
+local ORDERS = {name = function(a, b) return a.sorted < b.sorted end}
+function ORDERS.zone(a, b)
 	if a.zone ~= b.zone then return (a.zone or "") < (b.zone or "") end
+	return a.sorted < b.sorted
+end
+function ORDERS.rank(a, b)
+	if a.order ~= b.order then return a.order < b.order end
+	return ORDERS.zone(a, b)
+end
+function ORDERS.level(a, b)
+	local first, second = a.level or 0, b.level or 0
+	if first ~= second then return first > second end
 	return a.sorted < b.sorted
 end
 
@@ -133,7 +141,7 @@ local function ReadGuild()
 			}
 		end
 	end
-	sort(list, IsBefore)
+	sort(list, ORDERS[Dock.db.profile.guildOrder] or ORDERS.rank)
 	return {people = list, title = Word((_G.GetGuildInfo("player"))) or L["Guild"], online = #list, total = total, message = ReadMessage()}
 end
 
@@ -482,7 +490,7 @@ local function ArrangeContent()
 		panel.top = panel.top + floor(panel.message:GetStringHeight() + 0.5) + 6
 	end
 	local bottom = HINT + PADDING
-	local fitting = max(1, min(MOST_ROWS, floor((panel:GetRoom() - panel.top - bottom) / ROW)))
+	local fitting = max(1, min(floor(Dock.db.profile.peopleRows), floor((panel:GetRoom() - panel.top - bottom) / ROW)))
 	local shown = min(fitting, #people)
 	panel.shownRows = shown
 	panel.empty:SetShown(shown == 0)
@@ -613,5 +621,10 @@ function Dock:CreatePeopleSection()
 		Toggle("peopleNotes", L["Notes"], L["A column with your notes about friends and the public notes of the guild."]),
 		Toggle("peopleRanks", L["Ranks"], L["A column with the rank in the guild."]),
 		Toggle("peopleOthers", L["Friends in other games"], L["Below the others, with what they play, and counted in the number. Also those who only have the app open."]),
+		{kind = "slider", name = L["Rows of the lists"], desc = L["What does not fit is scrolled with the mouse wheel. They never get higher than the screen."], min = 5, max = 40, step = 1,
+			get = function() return self.db.profile.peopleRows end, set = function(value) self.db.profile.peopleRows = value end},
+		{kind = "dropdown", name = L["Order of the guild"],
+			items = {{value = "rank", text = L["Rank"]}, {value = "name", text = L["Name"]}, {value = "level", text = L["Level"]}, {value = "zone", text = L["Place"]}},
+			get = function() return self.db.profile.guildOrder end, set = function(value) self.db.profile.guildOrder = value end},
 	}}
 end

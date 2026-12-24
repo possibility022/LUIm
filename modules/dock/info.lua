@@ -194,7 +194,7 @@ Dock:AddEntry({
 	end,
 	value = function()
 		local money = ReadMoney()
-		return money and LUIm.WriteMoney(money, true)
+		return money and LUIm.WriteMoney(money, not Dock.db.profile.goldWhole)
 	end,
 	tooltip = function(self)
 		AddTitle(self)
@@ -213,16 +213,22 @@ Dock:AddEntry({
 -- ##### Frames and Latency ###########################################################################################
 -- ####################################################################################################################
 
-local PERFORMANCE = L["%d fps  %d ms"]
+local PERFORMANCE, FRAMES, LATENCY = L["%d fps  %d ms"], L["%d fps"], L["%d ms"]
+
+local function WritePerformance(frames, latency)
+	local shows = Dock.db.profile.performanceShows
+	if shows == "frames" then return frames and format(FRAMES, frames) end
+	if shows == "latency" then return latency and format(LATENCY, latency) end
+	return frames and latency and format(PERFORMANCE, frames, latency)
+end
 
 Dock:AddEntry({
-	id = "performance", title = L["Frames and latency"], icon = "performance", place = "bar", sample = format(PERFORMANCE, 144, 144),
+	id = "performance", title = L["Frames and latency"], icon = "performance", place = "bar", sample = function() return WritePerformance(144, 144) end,
 	desc = L["Frames per second, and the latency to the server of the world."],
 	available = function() return type(_G.GetFramerate) == "function" and type(_G.GetNetStats) == "function" end,
 	timer = true,
 	value = function()
-		local frames, world = Readable(_G.GetFramerate()), Readable((select(4, _G.GetNetStats())))
-		return frames and world and format(PERFORMANCE, frames, world)
+		return WritePerformance(Readable(_G.GetFramerate()), Readable((select(4, _G.GetNetStats()))))
 	end,
 	tooltip = function(self)
 		AddTitle(self)

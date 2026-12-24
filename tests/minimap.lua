@@ -320,6 +320,121 @@ for _, forever in ipairs({false, true}) do
 	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
 end
 
+-- ##### Settings of Texts and Signs ##################################################################################
+do
+	local game, module, client = Start({before = function(game) game.env.C_PvP = {} end})
+	local env, ui, LUIm, texts = game.env, game.ui, game.LUIm, module.texts
+	local map, cluster = env.Minimap, env.MinimapCluster
+	local rows = {}
+	for _, section in ipairs(module:CreateSections()) do
+		for _, row in ipairs(section.rows) do rows[row.name or "buttons"] = row end
+	end
+
+	-- The name of the zone without the mouse.
+	client.zone = "Goldshire"
+	Check(not texts:IsShown(), "nothing without the mouse by default")
+	client.asked = 0
+	rows["Always show the zone"].set(true)
+	Check(texts.zone:IsVisible() and texts.zone:GetText() == "Goldshire" and not texts.coordinates:IsVisible(), "the zone alone")
+	client.zone = "Elwynn Forest"
+	ui.Fire("ZONE_CHANGED_NEW_AREA")
+	ui.Update(1)
+	Check(texts.zone:GetText() == "Elwynn Forest" and client.asked == 0 and not texts.ticker, "it follows the events, and nothing is asked again and again")
+	ui.Enter(map)
+	Check(texts.zone:IsVisible() and texts.coordinates:IsVisible() and texts.ticker ~= nil, "the coordinates come with the mouse")
+	ui.Leave(map)
+	Check(texts.zone:IsVisible() and not texts.coordinates:IsVisible() and not texts.ticker, "and go with it")
+	ui.Enter(map)
+	map:Hide()
+	Check(not texts.ticker, "nothing runs while the map is hidden")
+	map:Show()
+	Check(texts.zone:IsVisible() and not texts.coordinates:IsVisible() and not texts.ticker, "then the zone is there again")
+	rows["Name of the zone"].set(false)
+	Check(not texts:IsShown() and rows["Always show the zone"].disabled() and rows["Color by the kind of area"].disabled(), "not without its name")
+	rows["Name of the zone"].set(true)
+
+	-- Its color.
+	local kind = "contested"
+	env.C_PvP.GetZonePVPInfo = function() return kind end
+	local function HasColor(r, g, b) local color = texts.zone.textColor return color[1] == r and color[2] == g and color[3] == b end
+	ui.Fire("ZONE_CHANGED")
+	Check(HasColor(1, 1, 1), "white by default")
+	rows["Color by the kind of area"].set(true)
+	Check(HasColor(LUIm:GetColor("Neutral")), "contested")
+	for area, key in pairs({sanctuary = "Sanctuary", friendly = "Good", hostile = "Bad", arena = "Bad", combat = "Bad"}) do
+		kind = area
+		ui.Fire("ZONE_CHANGED")
+		Check(HasColor(LUIm:GetColor(key)), area)
+	end
+	LUIm:SetColor("Bad", 0.3, 0.2, 0.1)
+	kind = "hostile"
+	ui.Fire("ZONE_CHANGED")
+	Check(HasColor(0.3, 0.2, 0.1), "in the colors of the player")
+	LUIm:SetColor("Bad", 0.4, 0.2, 0.1)
+	Check(HasColor(0.4, 0.2, 0.1), "at once")
+	for _, unknown in ipairs({"something", game.SECRET}) do
+		kind = unknown
+		ui.Fire("ZONE_CHANGED")
+		Check(HasColor(1, 1, 1), "white for what is not known")
+	end
+	kind = nil
+	ui.Fire("ZONE_CHANGED")
+	Check(HasColor(1, 1, 1), "or is nothing special")
+	env.C_PvP.GetZonePVPInfo = nil
+	ui.Fire("ZONE_CHANGED")
+	Check(HasColor(1, 1, 1) and #ui.errors == 0, "or cannot be asked")
+
+	-- How exact the coordinates are.
+	client.position = {0.4567, 0.1234}
+	ui.Enter(map)
+	Check(texts.coordinates:GetText() == "45.7, 12.3", "one decimal by default")
+	rows["Decimals"].set(0)
+	ui.Enter(map)
+	Check(texts.coordinates:GetText() == "46, 12", "none: " .. texts.coordinates:GetText())
+	rows["Decimals"].set(2)
+	ui.Enter(map)
+	Check(texts.coordinates:GetText() == "45.67, 12.34", "two")
+	ui.Leave(map)
+
+	-- The signs.
+	local indicator, difficulty, expansion = cluster.IndicatorFrame, cluster.InstanceDifficulty, env.ExpansionLandingPageMinimapButton
+	local function CheckSigns(share, why)
+		local place = indicator.points[1]
+		Check(Near(indicator:GetScale(), share) and place[2] == map and Near(place[4] * share, 4) and Near(place[5] * share, 4), why .. ": the letter")
+		if difficulty then
+			place = difficulty.points[1]
+			Check(Near(difficulty:GetScale(), share) and Near(place[4] * share, 4) and Near(place[5] * share, -4), why .. ": the difficulty")
+		end
+		if expansion then Check(Near(expansion:GetScale(), 0.75 * share), why .. ": the button of the expansion") end
+	end
+	CheckSigns(1, "by default")
+	rows["Size of the signs"].set(2)
+	CheckSigns(2, "the largest")
+	env.MiniMapIndicatorFrame_UpdatePosition()
+	CheckSigns(2, "placed by the game")
+	rows["Size of the signs"].set(0.5)
+	CheckSigns(0.5, "the smallest")
+
+	-- Another profile, and the module off.
+	LUIm.db:SetProfile("Other")
+	ui.Update(0)
+	CheckSigns(1, "another profile")
+	Check(not texts:IsShown(), "without the zone")
+	LUIm.db:SetProfile("Default")
+	ui.Update(0)
+	CheckSigns(0.5, "the first one again")
+	Check(texts.zone:IsVisible(), "with the zone")
+	module:SetEnabled(false)
+	Check(not texts:IsShown() and indicator:GetScale() == 1 and (not expansion or expansion:GetScale() == 1), "turned off, no text and signs in their own size")
+	rows["Size of the signs"].set(1.5)
+	rows["Always show the zone"].set(true)
+	Check(not texts:IsShown() and indicator:GetScale() == 1, "settings wait")
+	module:SetEnabled(true)
+	ui.Update(0)
+	CheckSigns(1.5, "on again")
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+end
+
 -- ##### Special Cases ################################################################################################
 -- A reload in combat.
 local game, module = Start({before = function(game) game.ui.combat = true end})

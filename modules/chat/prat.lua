@@ -15,6 +15,7 @@ local PARTS = {
 	{id = "box", title = L["the box to type into"], modules = {"Editbox"}},
 	{id = "buttons", title = L["the buttons beside the chat"], modules = {"Buttons", "OriginalButtons"}},
 	{id = "font", title = L["the font"], modules = {"Font"}, setting = "fontface"},
+	{id = "fading", modules = {"Fading"}}, -- on in Prat by default. The setting itself says so, this is nothing the page has to begin with
 }
 
 local function FindModule(name)
@@ -35,7 +36,7 @@ local function IsBusy(part)
 	return false
 end
 
----@param id string @ "background", "tabs", "box", "buttons" or "font"
+---@param id string @ "background", "tabs", "box", "buttons", "font" or "fading"
 ---@return boolean
 function Chat:IsLeftToPrat(id)
 	for _, part in ipairs(PARTS) do
@@ -49,7 +50,7 @@ end
 function Chat:DescribePrat()
 	local list
 	for _, part in ipairs(PARTS) do
-		if IsBusy(part) then list = list and list .. ", " .. part.title or part.title end
+		if part.title and IsBusy(part) then list = list and list .. ", " .. part.title or part.title end
 	end
 	return list
 end

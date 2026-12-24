@@ -1,4 +1,5 @@
---- The name of the zone and the coordinates, on the map while the mouse is over it.
+--- The name of the zone and the coordinates, on the map while the mouse is over it. The name of the zone can stay there: the game tells when it
+--- changes.
 
 -- ####################################################################################################################
 -- ##### Setup and Locals #############################################################################################
@@ -8,7 +9,7 @@
 local LUIm = select(2, ...)
 local Map = LUIm:GetModule("Minimap") ---@type LUImMinimap
 
-local C_Map, C_Timer, CreateFrame, ipairs, issecretvalue = C_Map, C_Timer, CreateFrame, ipairs, issecretvalue
+local C_Map, C_PvP, C_Timer, CreateFrame, format, ipairs, issecretvalue = C_Map, C_PvP, C_Timer, CreateFrame, string.format, ipairs, issecretvalue
 
 local MARGIN = 6 -- to the edges of the map
 local SIGNS = 42 -- what the signs in the upper corners need
@@ -17,13 +18,26 @@ local ABOVE = 6 -- levels above the map
 local INTERVAL = 0.2
 
 local texts -- the frame with both
+local over = false -- whether the mouse is over the map
+
+-- The kinds of areas of the game, and our colors for them. In all others the name is white.
+local AREAS = {sanctuary = "Sanctuary", friendly = "Good", contested = "Neutral", hostile = "Bad", arena = "Bad", combat = "Bad"}
 
 -- ####################################################################################################################
 -- ##### Values #######################################################################################################
 -- ####################################################################################################################
 
+local function GetZoneColor()
+	local kind
+	if Map.db.profile.zoneColor and C_PvP and C_PvP.GetZonePVPInfo then kind = C_PvP.GetZonePVPInfo() end
+	local key = kind and not issecretvalue(kind) and AREAS[kind]
+	if key then return LUIm:GetColor(key) end
+	return 1, 1, 1
+end
+
 local function UpdateZone()
 	texts.zone:SetText(_G.GetMinimapZoneText() or "")
+	texts.zone:SetTextColor(GetZoneColor())
 end
 
 -- In instances the game gives no coordinates, and it could keep them secret.
@@ -33,7 +47,7 @@ local function UpdateCoordinates()
 	local x, y
 	if position then x, y = position:GetXY() end
 	if x and y and not issecretvalue(x) and not issecretvalue(y) then
-		texts.coordinates:SetFormattedText("%.1f, %.1f", x * 100, y * 100)
+		texts.coordinates:SetFormattedText(texts.form, x * 100, y * 100)
 	else
 		texts.coordinates:SetText("")
 	end
@@ -48,28 +62,38 @@ local function Stop()
 	texts.ticker = nil
 end
 
-local function Show()
-	if not Map.taken then return end
+local function Update()
 	local settings = Map.db.profile
-	if settings.zone then UpdateZone() end
+	local zone = Map.taken and settings.zone and (over or settings.zoneAlways) or false
+	local coordinates = Map.taken and settings.coordinates and over or false
 	Stop()
-	if settings.coordinates then
+	if zone then UpdateZone() end
+	if coordinates then
 		UpdateCoordinates()
 		texts.ticker = C_Timer.NewTicker(INTERVAL, UpdateCoordinates)
 	end
-	texts:Show()
+	texts.zone:SetShown(zone)
+	texts.coordinates:SetShown(coordinates)
+	texts:SetShown(zone or coordinates)
 end
 
+local function SetOver(value)
+	over = value
+	Update()
+end
+
+--- The map belongs to the game again.
 function Map:HideTexts()
-	if texts then texts:Hide() end
+	if texts then SetOver(false) end
 end
 
+--- Another zone, or other colors.
 function Map:OnZoneChanged()
-	if texts and texts:IsShown() and self.db.profile.zone then UpdateZone() end
+	if texts and texts:IsShown() and texts.zone:IsShown() then UpdateZone() end
 end
 
 function Map:RegisterZoneEvents()
-	for _, event in ipairs({"ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA"}) do
+	for _, event in ipairs({"ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD"}) do
 		self:RegisterEvent(event, "OnZoneChanged")
 	end
 end
@@ -97,12 +121,9 @@ local function CreateTexts(self)
 	texts.coordinates = CreateText()
 	texts.coordinates:SetPoint("BOTTOMRIGHT", texts, "BOTTOMRIGHT", -MARGIN, MARGIN)
 	-- Also when the map disappears under the mouse.
-	texts:SetScript("OnHide", function()
-		Stop()
-		texts:Hide()
-	end)
-	map:HookScript("OnEnter", Show)
-	map:HookScript("OnLeave", function() texts:Hide() end)
+	texts:SetScript("OnHide", function() SetOver(false) end)
+	map:HookScript("OnEnter", function() SetOver(true) end)
+	map:HookScript("OnLeave", function() SetOver(false) end)
 	self.texts = texts
 end
 
@@ -111,9 +132,8 @@ function Map:ArrangeTexts()
 	if not texts then CreateTexts(self) end
 	local settings = self.db.profile
 	texts:SetFrameLevel(_G.Minimap:GetFrameLevel() + ABOVE)
-	for _, key in ipairs({"zone", "coordinates"}) do
-		LUIm.SetFont(texts[key], settings.fontSize, "OUTLINE")
-		texts[key]:SetShown(settings[key])
-	end
-	if texts:IsShown() then Show() end
+	for _, key in ipairs({"zone", "coordinates"}) do LUIm.SetFont(texts[key], settings.fontSize, "OUTLINE") end
+	local number = format("%%.%df", settings.decimals)
+	texts.form = number .. ", " .. number
+	Update()
 end
