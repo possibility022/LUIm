@@ -10,9 +10,11 @@ local LUIm = select(2, ...)
 local Map = LUIm:GetModule("Minimap") ---@type LUImMinimap
 
 local C_Map, C_PvP, C_Timer, CreateFrame, format, ipairs, issecretvalue = C_Map, C_PvP, C_Timer, CreateFrame, string.format, ipairs, issecretvalue
+local floor, max, min = math.floor, math.max, math.min
 
 local MARGIN = 6 -- to the edges of the map
-local SIGNS = 42 -- what the signs in the upper corners need
+local NAME = 7.5 -- how wide the name of the zone is at least, in sizes of its font: enough for most of them
+local SIGN = 0.5 -- how wide a sign of the coordinates is, in the same measure
 local ABOVE = 6 -- levels above the map
 -- The game has no event for the coordinates. The owner allowed to ask for them, but only while the mouse is over the map.
 local INTERVAL = 0.2
@@ -115,8 +117,6 @@ local function CreateTexts(self)
 	texts:Hide()
 	texts:SetAllPoints(map)
 	texts.zone = CreateText()
-	texts.zone:SetPoint("TOPLEFT", texts, "TOPLEFT", SIGNS, -MARGIN)
-	texts.zone:SetPoint("TOPRIGHT", texts, "TOPRIGHT", -SIGNS, -MARGIN)
 	texts.zone:SetJustifyH("CENTER")
 	texts.coordinates = CreateText()
 	texts.coordinates:SetPoint("BOTTOMRIGHT", texts, "BOTTOMRIGHT", -MARGIN, MARGIN)
@@ -132,8 +132,19 @@ function Map:ArrangeTexts()
 	if not texts then CreateTexts(self) end
 	local settings = self.db.profile
 	texts:SetFrameLevel(_G.Minimap:GetFrameLevel() + ABOVE)
-	for _, key in ipairs({"zone", "coordinates"}) do LUIm.SetFont(texts[key], settings.fontSize, "OUTLINE") end
+	local _, top, bottom = self:GetSignScale()
+	-- Between the signs in the upper corners. On a small map only a few letters would be left there, so the name goes over them, and is not larger
+	-- than the map has room for.
+	local fontSize = min(settings.fontSize, floor((settings.size - 2 * MARGIN) / NAME))
+	local side = max(MARGIN, min(top, (settings.size - NAME * fontSize) / 2))
+	LUIm.SetFont(texts.zone, fontSize, "OUTLINE")
+	texts.zone:ClearAllPoints()
+	texts.zone:SetPoint("TOPLEFT", texts, "TOPLEFT", side, -MARGIN)
+	texts.zone:SetPoint("TOPRIGHT", texts, "TOPRIGHT", -side, -MARGIN)
 	local number = format("%%.%df", settings.decimals)
 	texts.form = number .. ", " .. number
+	-- Beside the letter for mail, so on a small map not larger than there is room for.
+	local signs = #format(texts.form, 99, 99)
+	LUIm.SetFont(texts.coordinates, min(settings.fontSize, floor((settings.size - MARGIN - bottom) / (SIGN * signs))), "OUTLINE")
 	Update()
 end

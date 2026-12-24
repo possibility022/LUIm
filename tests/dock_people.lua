@@ -652,4 +652,61 @@ do
 	Check(env.LUImDockPeople.shownRows == 10 and #ui.errors == 0, "chosen while the dock was off: " .. tostring(ui.errors[1]))
 end
 
+-- ##### Values Nobody Planned For ####################################################################################
+do
+	local long = ("Long words "):rep(8)
+	local game, dock, client = Start({prepare = function(_, client)
+		client.message = long:rep(6)
+		for i = 1, 60 do client.members[#client.members + 1] = Member("Somebodywithalongname" .. i, long, 3, long, {note = long}) end
+	end})
+	local ui, env = game.ui, game.env
+	local guild = dock.entryCells.guild
+	local function Open()
+		ui.Update(0)
+		ui.Leave(guild)
+		ui.Update(1)
+		ui.Enter(guild)
+	end
+	dock:MoveEntry("guild", "new")
+	for _, scale in ipairs({0.5, 1, 2}) do
+		for _, size in ipairs({0.5, 1, 2}) do
+			for _, rows in ipairs({5, 40}) do
+				for _, y in ipairs({0, -1000}) do
+					local settings = dock.db.profile
+					settings.scale, settings.peopleRows, settings.y = scale, rows, y
+					dock:SetBar(3, "size", size)
+					Open()
+					local why = ("scale %.1f x %.1f, %d rows, y %d"):format(scale, size, rows, y)
+					Check(env.LUImDockPeople:IsVisible() and env.LUImDockPeople.shownRows >= 5, why .. ": it is there, with a few rows at least")
+					CheckOnScreen(game, why)
+					local panel, bar = env.LUImDockPeople, dock.bars[3]
+					local above = panel:GetBottom() * panel:GetScale() >= bar:GetTop() * bar:GetScale() - 1
+					Check(above or panel:GetTop() * panel:GetScale() <= bar:GetBottom() * bar:GetScale() + 1, why .. ": and not over its bar")
+				end
+			end
+		end
+	end
+	client.members = {}
+
+	-- A bar that is only there under the mouse stays while its list is open.
+	dock.db.profile.scale, dock.db.profile.y = 1, -6
+	dock:SetBar(3, "size", 1)
+	dock:SetBar(3, "hover", true)
+	ui.Leave(guild)
+	ui.Update(1)
+	local bar = dock.bars[3]
+	Check(bar:GetAlpha() == 0 and not env.LUImDockPeople:IsShown(), "there is nothing to see")
+	ui.Enter(guild)
+	Check(bar:GetAlpha() == 1 and env.LUImDockPeople:IsVisible(), "bar and list")
+	ui.Leave(guild)
+	env.LUImDockPeople.hovered = true
+	ui.Update(1)
+	Check(env.LUImDockPeople:IsVisible() and bar:GetAlpha() == 1, "the mouse is on the list: it does not hang at nothing")
+	env.LUImDockPeople.hovered = nil
+	env.LUImDockPeople:CloseSoon()
+	ui.Update(1)
+	Check(not env.LUImDockPeople:IsShown() and bar:GetAlpha() == 0, "both go together")
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+end
+
 print("Friends and guild checks passed: " .. passed)

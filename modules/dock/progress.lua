@@ -443,7 +443,14 @@ Dock.PROGRESS_STYLES = {{value = "below", text = L["Below the dock"]}, {value = 
 ---@param rows LUImRows
 function Dock:CreateProgressSection(rows)
 	local function IsOff() return self.db.profile.progressStyle == "off" end
-	local function HasNoStrip() return self.db.profile.progressStyle ~= "below" end
+	-- None of the three is wanted.
+	local function HasNothing()
+		for _, source in ipairs(SOURCES) do
+			if self.db.profile[source[2]] then return false end
+		end
+		return true
+	end
+	local function HasNoStrip() return self.db.profile.progressStyle ~= "below" or HasNothing() end
 	local function HasNoText() return HasNoStrip() or self.db.profile.progressText == "none" or self.db.profile.progressHeight < LEAST_TEXT end
 	return LUIm.CreateSection(L["Progress bars"], {
 		rows.Dropdown(L["Place"], "progressStyle", self.PROGRESS_STYLES, {desc = L["Bars for experience, reputation and honor: a strip with text below the dock, or a thin line at its bottom."]}),
@@ -460,7 +467,8 @@ function Dock:CreateProgressSection(rows)
 		rows.Dropdown(L["Text"], "progressText", {{value = "percent", text = L["Percent"]}, {value = "numbers", text = L["Numbers"]}, {value = "none", text = L["None"]}}, {disabled = HasNoStrip}),
 		rows.FontSize("progressFontSize", 6, 16, {desc = L["Never larger than the height of the strip."], disabled = HasNoText}),
 		rows.Toggle(L["Hide the game's bars"], "hideGameBars", {
-			desc = L["Hides the game's experience and reputation bars while the dock shows its own. Other bars the game shows there are hidden with them."], disabled = IsOff,
+			desc = L["Hides the game's experience and reputation bars while the dock shows its own. Other bars the game shows there are hidden with them."],
+			disabled = function() return IsOff() or HasNothing() end,
 		}),
 	}, {fold = IsOff, note = function() return IsOff() and L["off"] or nil end})
 end

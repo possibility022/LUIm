@@ -437,6 +437,54 @@ do
 	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
 end
 
+-- ##### Values Nobody Planned For ####################################################################################
+for _, forever in ipairs({false, true}) do
+	local game, module, client = Start({forever = forever})
+	local env, ui, texts, db = game.env, game.ui, module.texts, module.db.profile
+	local map, cluster = env.Minimap, env.MinimapCluster
+	local letter, difficulty, expansion = cluster.IndicatorFrame, cluster.InstanceDifficulty, env.ExpansionLandingPageMinimapButton
+	client.position = {0.9444, 0.9444}
+	local function Edges(region)
+		local scale = region:GetEffectiveScale()
+		return region:GetLeft() * scale, region:GetBottom() * scale, region:GetRight() * scale, region:GetTop() * scale
+	end
+	local function Apart(a, b)
+		local left, bottom, right, top = Edges(a)
+		local left2, bottom2, right2, top2 = Edges(b)
+		return right <= left2 + 0.001 or right2 <= left + 0.001 or top <= bottom2 + 0.001 or top2 <= bottom + 0.001
+	end
+	local function CheckMap(why)
+		ui.Enter(map)
+		local signs = {letter, expansion, difficulty}
+		for i, sign in ipairs(signs) do
+			for k = i + 1, #signs do Check(Apart(sign, signs[k]), why .. ": no sign lies on another") end
+			if db.coordinates then Check(sign == expansion or Apart(sign, texts.coordinates), why .. ": the coordinates have their place") end
+		end
+		if db.coordinates then Check(texts.coordinates:GetLeft() >= map:GetLeft(), why .. ": the coordinates are on the map") end
+		if db.zone then Check(texts.zone:GetWidth() >= 7.5 * texts.zone.font.size - 0.001 and texts.zone:GetLeft() >= map:GetLeft() + 6, why .. ": there is room for a name: " .. texts.zone:GetWidth()) end
+		ui.Leave(map)
+	end
+	CheckMap("by default")
+	Check(Near(texts.zone:GetWidth(), 250 - 84) and texts.coordinates.font.size == 12 and Near(letter:GetScale(), 1), "as it always was")
+	dofile("tests/fixtures/sweep.lua")(ui, Check, module:CreateSections(), function() return {map = module.frame} end, CheckMap)
+	db.zone, db.coordinates = true, true
+	for _, size in ipairs({120, 170, 250, 400}) do
+		for _, scale in ipairs({0.5, 1, 2}) do
+			for _, font in ipairs({8, 12, 24}) do
+				for decimals = 0, 2 do
+					db.size, db.signScale, db.fontSize, db.decimals = size, scale, font, decimals
+					module:Update()
+					CheckMap(("%d, signs %.1f, font %d, %d decimals"):format(size, scale, font, decimals))
+				end
+			end
+		end
+	end
+	Check(Near(letter:GetScale(), 2), "as large as the player wants where there is room")
+	local rule = module.info.sharing.size
+	Check(rule(120) == 120 and rule(400) == 400 and rule(6) ~= 6, "a text of somebody else cannot make the map too small for them")
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+end
+
 -- ##### Special Cases ################################################################################################
 -- A reload in combat.
 local game, module = Start({before = function(game) game.ui.combat = true end})

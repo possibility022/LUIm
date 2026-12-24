@@ -1349,4 +1349,117 @@ do
 	Check(Text(dock, "performance") == "61 fps" and #ui.errors == 0, "chosen while the dock was off: " .. tostring(ui.errors[1]))
 end
 
+-- ##### Values Nobody Planned For ####################################################################################
+-- All bars on the screen, and what is on them inside of them.
+local function CheckOnScreen(game, dock, why)
+	local screen, height = game.env.UIParent:GetWidth(), game.env.UIParent:GetHeight()
+	for index, frame in ipairs(dock.bars) do
+		if frame:IsVisible() then
+			local scale = frame:GetScale()
+			Check(frame:GetLeft() * scale >= -0.51 and frame:GetRight() * scale <= screen + 0.51 and frame:GetBottom() * scale >= -0.51
+				and frame:GetTop() * scale <= height + 0.51, ("%s: bar %d is on the screen: %.0f to %.0f, %.0f to %.0f"):format(why, index, frame:GetLeft() * scale, frame:GetRight() * scale,
+				frame:GetBottom() * scale, frame:GetTop() * scale))
+			for _, cell in ipairs(frame.cells) do
+				Check(cell:GetLeft() >= frame:GetLeft() - 0.01 and cell:GetRight() <= frame:GetRight() + 0.01 and cell:GetBottom() >= frame:GetBottom() - 0.01,
+					why .. ": " .. cell.info.id .. " is on its bar " .. index)
+				Check(cell:GetWidth() >= cell.need - 0.02, ("%s: %s has room for its value: %.1f of %.1f"):format(why, cell.info.id, cell:GetWidth(), cell.need))
+			end
+		end
+	end
+end
+for _, forever in ipairs({false, true}) do
+	local game, dock = Start({forever = forever})
+	local map = AddMap(game)
+	local ui, Sweep = game.ui, dofile("tests/fixtures/sweep.lua")
+	local function Regions()
+		local list = {}
+		for i, frame in ipairs(dock.bars) do list["bar " .. i] = frame end
+		return list
+	end
+	local function More(why) CheckOnScreen(game, dock, why) end
+	Sweep(ui, Check, dock:CreateSections(), Regions, More)
+	dock.db.profile.scale = 1
+	dock.db.profile.x, dock.db.profile.y = 0, -6
+	local tabs = dock:CreatePages()[1].tabs
+	Sweep(ui, Check, tabs[2].sections(), Regions, More)
+	Sweep(ui, Check, tabs[1].sections(), Regions, More)
+	dock:SetArranging(false)
+
+	-- Many entries on one bar, in every way it can stand there.
+	dock:ResetArrangement()
+	for _, entry in ipairs(dock.entries) do
+		if dock:IsEntryAvailable(entry) then dock:MoveEntry(entry.id, 2) end
+	end
+	Check(#dock.bars[2].cells > 9, "nearly all of them: " .. #dock.bars[2].cells)
+	for _, size in ipairs({120, 400}) do
+		AddMap(game, {size = size})
+		for _, scale in ipairs({0.5, 1, 2}) do
+			for _, own in ipairs({0.5, 2}) do
+				for _, space in ipairs({0, 40}) do
+					for _, to in ipairs({"below", "above", "top", "dock", "free"}) do
+						for _, direction in ipairs({"row", "column"}) do
+							dock.db.profile.scale = scale
+							local bar = dock.db.profile.arrangement.bars[2]
+							bar.size, bar.space, bar.direction, bar.to, bar.follow = own, space, direction, to, to ~= "free"
+							bar.point, bar.x, bar.y = "LEFT", 0, 0
+							dock:Update()
+							More(("map %d, scale %.1f x %.1f, space %d, %s, %s"):format(size, scale, own, space, to, direction))
+						end
+					end
+				end
+			end
+		end
+	end
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+	map.db.profile.size = 250
+end
+
+-- A dock that would be wider than the screen is smaller, together with the buttons above its icons.
+do
+	local game, dock = Start()
+	for _, entry in ipairs(dock.entries) do
+		if dock:IsEntryAvailable(entry) then dock:MoveEntry(entry.id, 1) end
+	end
+	dock.db.profile.scale = 2
+	dock:Update()
+	local screen = game.env.UIParent:GetWidth()
+	Check(dock.frame:GetScale() < 2 and Near(dock.frame:GetWidth() * dock.frame:GetScale(), screen) and dock.holder:GetScale() == dock.frame:GetScale(), "as wide as the screen")
+	local wide
+	dock.info.getAreas(function(_, left, _, right) wide = wide or right - left end, dock.db.profile)
+	Check(Near(wide, screen), "and the installer knows it")
+	dock.db.profile.scale = 0.7
+	dock:Update()
+	Check(dock.frame:GetScale() == 0.7, "where there is room it has the scale of the player")
+	dock.frame.scale = 0.7 - 1e-8 -- what the client makes of it
+	Check(not dock:CreatePages()[1].tabs[1].sections()[1].rows[2].text():find("wider than the screen"), "and nothing is said about it")
+end
+
+-- Settings that do nothing right now cannot be changed.
+do
+	local game, dock = Start()
+	local tabs = dock:CreatePages()[1].tabs
+	local function Row(sections, name)
+		for _, section in ipairs(sections) do
+			for _, row in ipairs(section.rows) do if row.name == name then return row end end
+		end
+		error("there is no row " .. name)
+	end
+	local places, content, page = tabs[1].sections(), tabs[2].sections(), dock:CreateSections()
+	Row(places, "Bar").set(2)
+	local LOOK = {"Direction", "Scale", "Spacing", "Background", "Only under the mouse", "Lock position"}
+	for _, name in ipairs(LOOK) do Check(not Row(places, name).disabled(), name .. " can be changed") end
+	dock:SetBarTo(2, "top")
+	Check(Row(places, "Direction").disabled() and not Row(places, "Spacing").disabled(), "a line at the top has no direction")
+	Check(not Row(content, "Gold with silver and copper").disabled() and not Row(content, "Frames and latency").disabled(), "both can be seen")
+	dock:SetBarTo(2, "off")
+	for _, name in ipairs(LOOK) do Check(Row(places, name).disabled(), name .. " of a bar that is off") end
+	Check(Row(content, "Gold with silver and copper").disabled() and Row(content, "Frames and latency").disabled(), "nor what the entries on it show")
+	dock:SetBarTo(2, "dock")
+	dock:MoveEntry("gold", "off")
+	Check(Row(content, "Gold with silver and copper").disabled() and not Row(content, "Frames and latency").disabled(), "or an entry that is off")
+	Check(not Row(page, "Names of the switches").disabled(), "switches have names")
+	for _, feature in ipairs(dock.features) do dock.db.profile.switchesOff[feature.id] = true end
+	Check(Row(page, "Names of the switches").disabled() and #game.ui.errors == 0, "but not when there are none")
+end
+
 print("Dock information checks passed: " .. passed)

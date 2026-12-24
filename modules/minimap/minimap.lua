@@ -25,7 +25,7 @@ local Map = LUIm:NewModule("Minimap", {
 	title = L["Minimap"], desc = L["A square minimap with neon corners. A right click opens the tracking menu."],
 	defaults = {profile = {size = 250, point = "TOPRIGHT", x = -8, y = -8, unlocked = false,
 		corners = true, signScale = 1, zone = true, zoneAlways = false, zoneColor = false, coordinates = true, decimals = 1, fontSize = 12}},
-	sharing = {signScale = LUIm.Sharing.Scale, decimals = LUIm.Sharing.Range(0, 2)},
+	sharing = {size = LUIm.Sharing.Range(120, 400), signScale = LUIm.Sharing.Scale, decimals = LUIm.Sharing.Range(0, 2)},
 	options = function(self) return self:CreateSections() end,
 	layouts = {
 		-- Near the lower right corner, where it was in the settings of LUI on both clients.
@@ -217,7 +217,7 @@ function Map:CreateSections()
 	return {
 		LUIm.CreateSection(L["Look"], {
 			rows.Slider(L["Size"], "size", 120, 400), rows.Toggle(L["Neon corners"], "corners", {desc = L["Lines in the accent color around the corners of the map."]}),
-			rows.Percent(L["Scale of the signs"], "signScale", 0.5, 2, {desc = L["The letter for mail, the difficulty of a dungeon, and the button of the expansion."]}),
+			rows.Percent(L["Scale of the signs"], "signScale", 0.5, 2, {desc = L["The letter for mail, the difficulty of a dungeon, and the button of the expansion. On a small map they never lie on each other."]}),
 		}),
 		LUIm.CreateSection(L["Texts"], {
 			rows.Toggle(L["Name of the zone"], "zone"), rows.Toggle(L["Always show the zone"], "zoneAlways", {desc = L["Also without the mouse over the map."], disabled = NoZone}),
@@ -225,7 +225,7 @@ function Map:CreateSections()
 				{desc = L["Green in areas of your faction, red in those of the other one, yellow in contested ones."], disabled = NoZone}),
 			rows.Toggle(L["Coordinates"], "coordinates", {desc = L["The game gives none in dungeons, raids and battlegrounds."]}),
 			rows.Slider(L["Decimals"], "decimals", 0, 2, {desc = L["How exact the coordinates are."], disabled = function() return not self.db.profile.coordinates end}),
-			rows.FontSize("fontSize", 8, 24, {disabled = function() return NoZone() and not self.db.profile.coordinates end}),
+			rows.FontSize("fontSize", 8, 24, {desc = L["On a small map the texts are only as large as there is room for."], disabled = function() return NoZone() and not self.db.profile.coordinates end}),
 		}, {note = L["They are shown while the mouse is over the map. The name of the zone can stay there."]}),
 		rows.CreatePositionSection({unlock = "unlocked", desc = L["Unlocked, the map can be dragged anywhere with the mouse, outside of combat."]}),
 	}

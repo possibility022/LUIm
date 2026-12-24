@@ -109,3 +109,18 @@ something in it was changed. Not tried in the game.
 - "Reset Position" is now "Reset" in the heading of "Position".
 
 To check in the game: "Reset" of the position while the map is unlocked, and with the layout "Compact"; a change in a fight still waits for its end.
+
+## Settings, round 3 (2026-12-24)
+
+Does it hold with values nobody planned for? Tried offline on both clients: every setting with its smallest and its largest value, all of them at once, and every size of the map with every scale of the signs, size of the font and number of
+decimals. `tests/minimap.lua`, "Values Nobody Planned For", keeps doing it. **Not tried in the game.** No key, default or range has changed.
+
+| What was tried | What was wrong | Now |
+|---|---|---|
+| Large signs on a small map | difficulty, button of the expansion and letter lay on each other | only as large as there is room for: 200% needs a map of 164 |
+| Large signs, name of the zone | the name ran through them | it begins beside them, however large they are |
+| Name of the zone on a small map | three or four letters were left between the signs | it has room for a usual name. There it goes over the signs, and is not larger than the map allows |
+| Coordinates with a large font on a small map | ran over the letter for mail and out of the map | only as large as there is room for |
+| A profile from a text with a map smaller than the slider allows | the signs would have had no size | the size has to be 120 to 400 |
+
+To check in the game: a map of 120 with the signs at 200%, in a dungeon and with mail; the longest name of a zone there; coordinates with two decimals and a font of 24.

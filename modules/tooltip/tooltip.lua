@@ -15,7 +15,7 @@ local L = LUIm.L
 local UI = LUIm.UI
 
 local C_Timer, CreateFrame, floor, hooksecurefunc, ipairs = C_Timer, CreateFrame, math.floor, hooksecurefunc, ipairs
-local KeepOnScreen, tinsert, type = LUIm.KeepOnScreen, table.insert, type
+local KeepOnScreen, min, tinsert, type = LUIm.KeepOnScreen, math.min, table.insert, type
 
 -- By name, because many of them come with parts of the game that are loaded later. Those of the shop are not for addons.
 local TOOLTIPS = {
@@ -76,6 +76,8 @@ local Tooltip = LUIm:NewModule("Tooltip", {
 -- ####################################################################################################################
 -- ##### Look #########################################################################################################
 -- ####################################################################################################################
+
+local OPACITY = 0.8 -- by default; from here on down the edge gets fainter with the background
 
 local skins = {} -- tooltip -> what was laid on it
 local tint = {0, 0, 0} -- of the background of the GameTooltip
@@ -153,7 +155,8 @@ function Tooltip:PaintAll()
 				PaintFill(tooltip, skin)
 				skin.neon:SetColor(r, g, b)
 				skin.neon:SetShown(self.db.profile.neon)
-				UI:PaintEdge(skin.edge, {Color = {0, 0, 0}, Size = 1})
+				-- Without a background it would stand around the text like an empty frame.
+				UI:PaintEdge(skin.edge, {Color = {0, 0, 0}, Size = 1, Alpha = min(1, self.db.profile.opacity / OPACITY)})
 			end
 		end
 	end

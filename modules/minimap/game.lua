@@ -15,7 +15,7 @@ local L = LUIm.L
 local Map = LUIm:GetModule("Minimap") ---@type LUImMinimap
 
 local C_Timer, CreateFrame, hooksecurefunc, InCombatLockdown = C_Timer, CreateFrame, hooksecurefunc, InCombatLockdown
-local ipairs, type, unpack = ipairs, type, unpack
+local ipairs, min, type, unpack = ipairs, math.min, type, unpack
 
 local SQUARE = "Interface\\Buttons\\WHITE8X8"
 -- The game does not tell which mask its map has. Forever sets one by name, Retail leaves the one of the client.
@@ -25,6 +25,9 @@ local HYBRID_MASK, HYBRID_INSET = "Interface\\CharacterFrame\\TempPortraitAlphaM
 local SPACE = 4 -- between a sign and the edges of the map
 local ABOVE = 5 -- levels of the signs above the map; the area for right clicks is in between
 local EXPANSION_SCALE = 0.75
+-- What is in one row at the top, in the size of the game: the difficulty, 38 wide, and the button of the expansion with 53 * 0.75. The column at the
+-- left is lower: the difficulty with 46, and the letter with 24.
+local DIFFICULTY, LETTER, ROW = 38, 32, 78
 
 --- Whether the client has the map this module was written for.
 ---@return boolean
@@ -128,11 +131,19 @@ local function KeepPlace(sign)
 	end
 end
 
+--- How large the signs are: as the settings say, but on a small map only so large that none lies on another.
+---@return number share, number top, number bottom @ and what they take from the left edge, in the upper and in the lower corner
+function Map:GetSignScale()
+	local settings = self.db.profile
+	local share = min(settings.signScale, (settings.size - 2 * SPACE) / ROW)
+	return share, SPACE + DIFFICULTY * share, SPACE + LETTER * share
+end
+
 local function PlaceSign(sign, scale, point, x, y)
 	-- None of them is protected as far as the code of the game shows, but another addon may tie something protected to one.
 	if InCombatLockdown() and sign:IsProtected() then return true end
 	sign:SetFrameLevel(_G.Minimap:GetFrameLevel() + ABOVE)
-	local share = Map.db.profile.signScale
+	local share = Map:GetSignScale()
 	sign:SetScale(scale * share)
 	sign:ClearAllPoints()
 	sign:SetPoint(point, _G.Minimap, point, x / share, y / share) -- as far from the edges in every size

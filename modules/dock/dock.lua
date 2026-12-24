@@ -404,6 +404,15 @@ function Dock:GetPlace() return GetPlace() end
 -- ##### Arrangement ##################################################################################################
 -- ####################################################################################################################
 
+--- A scale at which something is not larger than the screen: the one that is wanted, or a smaller one.
+---@param wanted number
+---@param width number @ in units of its own
+---@param height number
+---@return number
+function Dock.FitScale(wanted, width, height)
+	return min(wanted, UIParent:GetWidth() / max(1, width), UIParent:GetHeight() / max(1, height))
+end
+
 local function PlaceFrame(frame, scale, x, y)
 	frame:SetScale(scale)
 	frame:ClearAllPoints()
@@ -413,10 +422,11 @@ end
 --- Put the bar where the settings say, but never off the screen. What is saved stays. In combat only while there is no menu.
 function Dock:Place()
 	local settings = self.db.profile
-	self.frame:SetScale(settings.scale)
+	local scale = self.FitScale(settings.scale, self.frame:GetSize())
+	self.frame:SetScale(scale)
 	local x, y = Clamp(settings.x, settings.y)
-	PlaceFrame(self.frame, settings.scale, x, y)
-	if self.holder then PlaceFrame(self.holder, settings.scale, x, y) end
+	PlaceFrame(self.frame, scale, x, y)
+	if self.holder then PlaceFrame(self.holder, scale, x, y) end
 	self:PlaceBars()
 end
 
@@ -645,6 +655,12 @@ end
 
 function Dock:CreateSections()
 	local rows = self:CreateRows()
+	local function HasNoSwitches()
+		for _, feature in ipairs(self.features) do
+			if not self.db.profile.switchesOff[feature.id] and feature.available() then return false end
+		end
+		return true
+	end
 	return {
 		LUIm.CreateSection(L["Look"], {
 			rows.Scale("scale"), rows.Background("opacity", {desc = L["For the dock and for the other bars that have one."]}),
@@ -662,7 +678,7 @@ function Dock:CreateSections()
 					if self.enabled then self:Update() end
 				end,
 			}),
-			rows.Toggle(L["Names of the switches"], "switchNames", {desc = L["Without them the dock gets narrower. The tooltip says what a switch does."]}),
+			rows.Toggle(L["Names of the switches"], "switchNames", {desc = L["Without them the dock gets narrower. The tooltip says what a switch does."], disabled = HasNoSwitches}),
 			self:CreateThreatRow(rows),
 		}),
 		self:CreateProgressSection(rows),

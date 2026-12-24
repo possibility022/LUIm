@@ -116,3 +116,16 @@ something in it was changed. Not tried in the game.
 - "Neon line" stays a switch: the saved value is yes or no, and the line is only at the top.
 
 To check in the game: "At the mouse" on and off, and "Reset" of the position.
+
+## Settings, round 3 (2026-12-24)
+
+Does it hold with values nobody planned for? Tried offline: every setting with its smallest and its largest value, and all of them at once, with the tooltip of a creature open. `tests/tooltip.lua`, "Values Nobody Planned For", keeps
+doing it. **Not tried in the game.** No key, default or range has changed.
+
+| What was tried | What was wrong | Now |
+|---|---|---|
+| "Background" at 0% | the black edge stood around the text like an empty frame | it fades with the background; from 80% on, the default, it is as before |
+
+Looked at and left: another width counts for the next tooltip of a character, not for the one that is open.
+
+To check in the game: tooltips without a background, of a creature and of an item. The simulator still draws a dark surface behind the text; where it comes from was not found out. The frame is gone there.

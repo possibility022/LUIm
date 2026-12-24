@@ -537,8 +537,9 @@ of [plans/unitframes-look.md](plans/unitframes-look.md), [plans/dock-info.md](pl
 [plans/damage-meter.md](plans/damage-meter.md), [plans/bags.md](plans/bags.md), [plans/bank-window.md](plans/bank-window.md), [plans/extras.md](plans/extras.md), [plans/game-frames.md](plans/game-frames.md), [plans/raid-menu.md](plans/raid-menu.md),
 [plans/quests.md](plans/quests.md), [plans/dialogs.md](plans/dialogs.md) and [plans/installer-paths.md](plans/installer-paths.md).
 
-Settings, round 3 (2026-12-24): does it hold with values nobody planned for? Batch 1, unit frames and icons, is written and not tried in the game. What was wrong and is corrected, what is left and what to
-check are at the end of [plans/unitframes-look.md](plans/unitframes-look.md) and [plans/icons.md](plans/icons.md). The other batches are in [plans/settings-rounds.md](plans/settings-rounds.md#round-3-in-use).
+Settings, round 3 (2026-12-24): does it hold with values nobody planned for? Batch 1, unit frames and icons, and batch 2, dock, minimap, tooltip and chat, are written and not tried in the game. What was wrong and is
+corrected, what is left and what to check are at the end of [plans/unitframes-look.md](plans/unitframes-look.md), [plans/icons.md](plans/icons.md), [plans/dock-info.md](plans/dock-info.md),
+[plans/minimap.md](plans/minimap.md), [plans/tooltip.md](plans/tooltip.md) and [plans/chat.md](plans/chat.md). The other batches are in [plans/settings-rounds.md](plans/settings-rounds.md#round-3-in-use).
 
 ## The look of LUI's bars
 
