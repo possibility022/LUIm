@@ -12,7 +12,7 @@ local L = LUIm.L
 local Dock = LUIm:GetModule("Dock") ---@type LUImDock
 local UI, Pixel, KeepOnScreen = LUIm.UI, LUIm.UI.Pixel, LUIm.KeepOnScreen
 
-local CreateFrame, C_Timer, max, pairs = CreateFrame, C_Timer, math.max, pairs
+local CreateFrame, C_Timer, max, min, pairs = CreateFrame, C_Timer, math.max, math.min, pairs
 
 local GAP = 4 -- between the bar and the panel
 local MARGIN = 8 -- to the end of the screen
@@ -73,11 +73,25 @@ local function Place(panel)
 	panel:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x / scale, y / scale)
 end
 
+-- The scale at which it fits beside the bar as it is drawn now, if the one it has is too large.
+local function GetFittingScale(panel)
+	local _, _, room = GetSide(panel.cell.bar)
+	return min(panel:GetScale(), (UIParent:GetWidth() - 2 * MARGIN) / max(1, panel:GetWidth()), max(1, room) / max(1, panel:GetHeight()))
+end
+
 --- Draw what is in it again, for new data. `draw` of the entry also gives the panel its size.
 function Panel:Redraw()
 	local cell = self.cell
 	if not cell then return end
+	local scale = cell.bar:GetScale()
+	self:SetScale(scale)
 	LUIm.Call(cell.info.draw, cell.info, self)
+	local fitting = GetFittingScale(self)
+	if fitting < scale then
+		self:SetScale(fitting)
+		LUIm.Call(cell.info.draw, cell.info, self) -- more may fit now
+		self:SetScale(GetFittingScale(self))
+	end
 	UI:PaintEdge(self.edge, EDGE)
 	Place(self)
 end
@@ -88,19 +102,26 @@ function Panel:Open(cell)
 	if self.cell == cell then return end
 	if current then current:Close() end
 	current, self.cell = self, cell
-	self:SetScale(cell.bar:GetScale())
 	self.neon:SetColor(LUIm:GetAccent())
 	self:Show()
 	self:Redraw()
+	Dock.UpdateConcealed(cell.bar)
 	if cell.info.opened then LUIm.Call(cell.info.opened, cell.info) end
 end
 
 function Panel:Close()
 	if self.timer then self.timer:Cancel() end
+	local cell = self.cell
 	self.timer, self.cell = nil, nil
 	if current == self then current = nil end
 	self:Hide()
+	if cell then Dock.UpdateConcealed(cell.bar) end
 end
+
+--- Whether a panel is open at an entry of a bar.
+---@param bar Frame
+---@return boolean
+function Dock.HasOpenPanel(bar) return current ~= nil and current.cell.bar == bar end
 
 --- Close it in a moment, unless the mouse is on it or on its cell by then. Everything in it that notices the mouse calls this when the
 --- mouse leaves.

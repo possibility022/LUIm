@@ -79,8 +79,8 @@ local function Refresh() LUIm.callbacks:Fire("OptionsChanged") end
 
 local function GetNote()
 	local frame = Dock.enabled and Dock.frame
-	if frame and frame:GetWidth() * frame:GetScale() > UIParent:GetWidth() then
-		return L["The dock is wider than the screen. Move some of its entries to another bar, or make it smaller."]
+	if frame and frame:GetScale() < Dock.db.profile.scale - 0.001 then -- the client does not keep a scale exactly
+		return L["The dock would be wider than the screen, so it is smaller than its scale says. Move some of its entries to another bar."]
 	end
 	return L["The clock stays in the middle and both sides of the dock are equally wide, so each entry on the dock makes it wider by up to twice its own width."]
 end
@@ -118,6 +118,14 @@ end
 
 local function IsDock() return select(2, GetChosenBar()) == 1 end
 
+-- Whether the chosen bar is one of these ready made places.
+local function IsAt(place)
+	local bar = GetChosenBar()
+	return bar.follow and bar.to == place or false
+end
+
+local function IsBarOff() return IsAt("off") end
+
 -- Which bar this section and the next one are about, and how it looks. The dock itself has only the order of its entries here.
 local function CreateBarSection(rows, SetBar)
 	local function Shift(step)
@@ -137,7 +145,9 @@ local function CreateBarSection(rows, SetBar)
 		{kind = "buttons", buttons = {
 			{text = L["Earlier"], onClick = Shift(-1), disabled = HasNoOrder}, {text = L["Later"], onClick = Shift(1), disabled = HasNoOrder},
 		}},
-		rows.Dropdown(L["Direction"], "direction", DIRECTIONS, SetBar("direction", {desc = L["Automatic: a column at the left and right edge of the screen, elsewhere a row."]})),
+		rows.Dropdown(L["Direction"], "direction", DIRECTIONS, SetBar("direction", {
+			desc = L["Automatic: a column at the left and right edge of the screen, elsewhere a row."], disabled = function() return IsBarOff() or IsAt("top") end,
+		})),
 		rows.Scale("size", SetBar("size", {desc = L["Next to the scale of the dock."]})),
 		rows.Slider(L["Spacing"], "space", 0, 40, SetBar("space")),
 		rows.Toggle(L["Background"], "background", SetBar("background", {desc = L["How dark it is can be set on the page \"General\" of the dock."]})),
@@ -190,6 +200,7 @@ local function CreatePlaceSections()
 	end)
 	local function SetBar(key, row)
 		row = row or {}
+		row.disabled = row.disabled or IsBarOff
 		row.hidden, row.set = IsDock, function(value) Dock:SetBar(select(2, GetChosenBar()), key, value) end
 		return row
 	end
@@ -204,7 +215,7 @@ end
 function Dock:CreateContentSection(title, ids, list, isHidden)
 	local function IsOff()
 		for _, id in ipairs(ids) do
-			if self:FindEntry(id) ~= "off" then return false end
+			if not self:IsEntryOff(id) then return false end
 		end
 		return true
 	end
@@ -214,12 +225,15 @@ end
 
 local function CreateContentSections()
 	local rows = Dock:CreateRows()
+	local function IsOff(id)
+		return function() return Dock:IsEntryOff(id) end
+	end
 	return {
 		CreateSection(L["Values"], {
 			rows.Dropdown(L["Color"], "valueColor", {{value = "accent", text = L["Accent"]}, {value = "white", text = L["White"]}}, {desc = L["A value that warns of something keeps its color."]}),
 			rows.Dropdown(L["Frames and latency"], "performanceShows",
-				{{value = "both", text = L["Both"]}, {value = "frames", text = L["Only the frames"]}, {value = "latency", text = L["Only the latency"]}}),
-			rows.Toggle(L["Gold with silver and copper"], "goldWhole", {desc = L["Otherwise only the gold, as long as there is some. The tooltip always has all of it."]}),
+				{{value = "both", text = L["Both"]}, {value = "frames", text = L["Only the frames"]}, {value = "latency", text = L["Only the latency"]}}, {disabled = IsOff("performance")}),
+			rows.Toggle(L["Gold with silver and copper"], "goldWhole", {desc = L["Otherwise only the gold, as long as there is some. The tooltip always has all of it."], disabled = IsOff("gold")}),
 		}),
 		Dock:CreateDurabilitySection(), Dock:CreatePeopleSection(), Dock:CreateButtonsSection(),
 	}
@@ -258,7 +272,8 @@ function Dock.info.drawPreview(canvas, settings, getSettings)
 		isFirst = false
 	end
 	if Dock.frame then return Dock.info.getAreas(Draw, settings, getSettings) end
-	local width, height = WIDTH * settings.scale, HEIGHT * settings.scale
+	local fitting = Dock.FitScale(settings.scale, WIDTH, HEIGHT)
+	local width, height = WIDTH * fitting, HEIGHT * fitting
 	local x, y = LUIm.KeepOnScreen("TOP", settings.x, settings.y, width, height)
 	local left, top = (UIParent:GetWidth() - width) / 2 + x, UIParent:GetHeight() + y
 	Draw(nil, left, top - height, left + width, top)

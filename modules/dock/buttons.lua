@@ -561,7 +561,7 @@ function Dock:CreateButtonsSection()
 	local rows = self:CreateRows(UpdateSoon)
 	return self:CreateContentSection(L["Buttons of addons"], {entry.id}, {
 		{kind = "toggle", name = L["Enabled"], desc = L["The buttons around the minimap move into a panel that opens at the dock. Turned off, they go back."], disabled = function() return false end,
-			get = function() return self:FindEntry(entry.id) ~= "off" end, set = function(on) self:MoveEntry(entry.id, on and 1 or "off") end},
+			get = function() return not self:IsEntryOff(entry.id) end, set = function(on) self:MoveEntry(entry.id, on and 1 or "off") end},
 		rows.Dropdown(L["Addons in the panel"], "buttonsOut", GetChoices, {
 			desc = L["The buttons of the others stay as they are at the minimap."], wide = true, multi = true,
 			get = function(key) return not self.db.profile.buttonsOut[key] end,

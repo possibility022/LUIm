@@ -237,6 +237,15 @@ function Dock:FindEntry(id)
 	return "off"
 end
 
+--- Whether an entry is on no bar, or on one that is off.
+---@param id string
+---@return boolean
+function Dock:IsEntryOff(id)
+	local place = self:FindEntry(id)
+	local bar = place ~= "off" and self:GetArrangement().bars[place]
+	return not bar or place > 1 and bar.follow and bar.to == "off"
+end
+
 --- Put an entry somewhere else, or turn it off.
 ---@param id string
 ---@param place number|"new"|"off" @ index of a bar; "new" is one that follows the dock
@@ -374,7 +383,7 @@ end
 -- A bar that is only there under the mouse is as good as gone otherwise, but it still has to notice the mouse.
 local function UpdateConcealed(frame)
 	local settings = frame.settings
-	local concealed = settings ~= nil and settings.hover and Dock.enabled and not Dock.arranging and not frame:IsMouseOver()
+	local concealed = settings ~= nil and settings.hover and Dock.enabled and not Dock.arranging and not frame:IsMouseOver() and not Dock.HasOpenPanel(frame)
 	for _, cell in ipairs(frame.cells) do
 		if cell.pulse == "fast" then concealed = false end
 	end
@@ -387,6 +396,8 @@ local function UpdateConcealed(frame)
 	end
 	Dock:UpdateTicker()
 end
+
+Dock.UpdateConcealed = UpdateConcealed -- for panel.lua: a bar stays while a panel hangs at it
 
 --- The colors of all entries.
 function Dock:PaintEntries()
@@ -873,8 +884,8 @@ local function ArrangeFree(frame)
 	end
 end
 
--- As wide as the map, in as many rows as that takes; each of them is filled. An entry that is wider than the map is cut off.
-local function ArrangeAtMap(frame, width)
+-- As wide as the map, in as many rows as that takes; each of them is filled.
+local function FillWidth(frame, width)
 	local cells, space, single = frame.cells, frame.settings.space, frame.settings.direction == "column"
 	local first, y = 1, 0
 	while cells[first] do
@@ -895,6 +906,20 @@ local function ArrangeAtMap(frame, width)
 		first, y = last + 1, y + HEIGHT + space
 	end
 	frame:SetSize(width, y - space)
+	return y - space
+end
+
+-- Smaller when an entry would be wider than the map, or all rows higher than the screen.
+local function ArrangeAtMap(frame, scale, width)
+	local widest = Measure(frame, true)
+	scale = min(scale, width / widest)
+	local height = FillWidth(frame, width / scale)
+	local fitting = Dock.FitScale(scale, 0, height)
+	if fitting < scale then
+		scale = fitting
+		FillWidth(frame, width / scale)
+	end
+	frame:SetScale(scale)
 end
 
 local function ArrangeBar(frame, map)
@@ -902,10 +927,18 @@ local function ArrangeBar(frame, map)
 	if not settings or #frame.cells == 0 then return frame:Hide() end
 	local scale, leader = Dock.db.profile.scale * settings.size, GetLeader(settings, map)
 	frame.column, frame.line = false, leader == "top"
-	frame:SetScale(scale)
 	frame:SetFrameStrata(frame.line and "BACKGROUND" or "MEDIUM") -- everything else at the top of the screen lies on the line
-	-- What is on a line gets its place together with the line, see PlaceBars.
-	if frame.line then frame:SetSize(UIParent:GetWidth() / scale, LINE) elseif leader == "map" then ArrangeAtMap(frame, (map[3] - map[1]) / scale) else ArrangeFree(frame) end
+	if frame.line then
+		-- What is on it gets its place together with the line, see PlaceBars.
+		scale = Dock.FitScale(scale, Measure(frame, false), LINE)
+		frame:SetScale(scale)
+		frame:SetSize(UIParent:GetWidth() / scale, LINE)
+	elseif leader == "map" then
+		ArrangeAtMap(frame, scale, map[3] - map[1])
+	else
+		frame:SetScale(Dock.FitScale(scale, Measure(frame, IsColumn(settings))))
+		ArrangeFree(frame)
+	end
 	Dock.ArrangeSurface(frame)
 	frame.backdrop:SetShown(settings.background)
 	frame.light:SetShown(settings.background)
@@ -997,7 +1030,8 @@ end
 function Dock.info.getAreas(add, settings, getSettings)
 	local frame = Dock.frame
 	if not frame then return end
-	local width, height = frame:GetWidth() * settings.scale, frame:GetHeight() * settings.scale
+	local scale = Dock.FitScale(settings.scale, frame:GetSize())
+	local width, height = frame:GetWidth() * scale, frame:GetHeight() * scale
 	local x, y = KeepOnScreen("TOP", settings.x, settings.y, width, height)
 	local left, top = (UIParent:GetWidth() - width) / 2 + x, UIParent:GetHeight() + y
 	add(Dock.info.title, left, top - height, left + width, top)

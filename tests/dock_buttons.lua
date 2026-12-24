@@ -165,8 +165,9 @@ end
 local function CheckOnScreen(game, why)
 	local panel, screen = game.env.LUImDockButtons, game.env.UIParent
 	local scale = panel:GetScale()
-	Check(panel:GetLeft() * scale >= -0.01 and panel:GetRight() * scale <= screen:GetWidth() + 0.01 and panel:GetBottom() * scale >= -0.01
-		and panel:GetTop() * scale <= screen:GetHeight() + 0.01, why .. ": on the screen")
+	-- It is put on whole pixels, which can be half of one too far.
+	Check(panel:GetLeft() * scale >= -0.51 and panel:GetRight() * scale <= screen:GetWidth() + 0.51 and panel:GetBottom() * scale >= -0.51
+		and panel:GetTop() * scale <= screen:GetHeight() + 0.51, why .. ": on the screen")
 	for _, slot in ipairs(Slots(game)) do
 		Check(slot:GetLeft() > panel:GetLeft() and slot:GetRight() < panel:GetRight() and slot:GetBottom() > panel:GetBottom() and slot:GetTop() < panel:GetTop(), why .. ": inside")
 	end
@@ -538,6 +539,28 @@ dock:Update()
 game.ui.Enter(dock.entryCells.buttons)
 Check(#Slots(game) == 90 and game.env.LUImDockButtons:GetBottom() * 1.5 > dock.frame:GetTop() * 1.5, "above the dock")
 CheckOnScreen(game, "many")
+
+-- The largest icons at the largest scale.
+for _, scale in ipairs({0.5, 1, 2}) do
+	for _, size in ipairs({16, 48}) do
+		for _, rows in ipairs({1, 8}) do
+			for _, y in ipairs({0, -1000}) do
+				local settings = dock.db.profile
+				settings.scale, settings.buttonsSize, settings.buttonsRows, settings.y = scale, size, rows, y
+				dock:SetBar(2, "size", 2)
+				dock:MoveEntry("buttons", y == 0 and 2 or 1)
+				game.ui.Update(0)
+				game.ui.Leave(dock.entryCells.buttons)
+				game.ui.Update(1)
+				game.ui.Enter(dock.entryCells.buttons)
+				local why = ("scale %.1f, icons %d, rows %d, y %d"):format(scale, size, rows, y)
+				Check(#Slots(game) == 90, why .. ": all of them")
+				CheckOnScreen(game, why)
+			end
+		end
+	end
+end
+Check(#game.ui.errors == 0, "no errors: " .. tostring(game.ui.errors[1]))
 
 -- An error in an addon stays there.
 game, dock, client = Start({prepare = function(client)

@@ -26,6 +26,7 @@ local PADDING, SPACE = 10, 12 -- around everything; between two columns
 local ROW, FONT = 18, 11
 local TITLE, TITLE_FONT = 20, 13
 local HINT, HINT_FONT = 18, 10
+local LEAST_ROWS = 5 -- if there are so many people; where they have no room the whole list gets smaller
 local STEP = 3 -- rows for one step of the wheel
 local MARK = 2 -- width of the mark that shows how far the list is scrolled
 local MESSAGE_LINES = 4
@@ -490,7 +491,7 @@ local function ArrangeContent()
 		panel.top = panel.top + floor(panel.message:GetStringHeight() + 0.5) + 6
 	end
 	local bottom = HINT + PADDING
-	local fitting = max(1, min(floor(Dock.db.profile.peopleRows), floor((panel:GetRoom() - panel.top - bottom) / ROW)))
+	local fitting = max(LEAST_ROWS, min(floor(Dock.db.profile.peopleRows), floor((panel:GetRoom() - panel.top - bottom) / ROW)))
 	local shown = min(fitting, #people)
 	panel.shownRows = shown
 	panel.empty:SetShown(shown == 0)

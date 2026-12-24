@@ -446,12 +446,14 @@ do
 	rows["Reputation"].set(false)
 	ui.Update(0)
 	Check(Shown(dock) == 0 and #ui.errors == 0, "or none")
+	for _, name in ipairs({"Height", "Text", "Font size", "Hide the game's bars"}) do Check(rows[name].disabled(), "then this does nothing: " .. name) end
 	Check(game.env.StatusTrackingBarManager:IsShown(), "then the game shows its own")
 	for _, name in ipairs({"Honor", "Experience", "Reputation"}) do rows[name].set(true) end
 	client.battleground = nil
 	ui.Fire("UPDATE_BATTLEFIELD_STATUS")
 	ui.Update(0)
 	Check(Titles(dock) == "Experience+Stormwind" and not game.env.StatusTrackingBarManager:IsShown(), "all again")
+	for _, name in ipairs({"Height", "Text", "Font size", "Hide the game's bars"}) do Check(not rows[name].disabled(), "and it can be changed: " .. name) end
 
 	-- Height and text.
 	local function Size(segment) return select(2, segment.text:GetFont()) end
