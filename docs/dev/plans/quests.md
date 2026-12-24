@@ -174,3 +174,20 @@ How it works:
 - A boss is known by `ENCOUNTER_START` and `ENCOUNTER_END`, and by `IsEncounterInProgress` after a login or another place. A value that is secret counts as no boss.
 
 To check in the game: both choices for fights, with a reload in the middle of a boss; the buttons for items meanwhile.
+
+## Settings, round 2 (2026-12-24)
+
+By the [rules of order and naming](settings-rounds.md#round-2-rules-of-order-and-naming). Every setting is still there, under the same saved key and with the same default. Each section has "Reset" while
+something in it was changed. Not tried in the game.
+
+| Before | Now |
+|---|---|
+| "List" with eleven settings | "Look", "Scrolling" and "Visibility" |
+| "Scrolling" as a row, "Greatest height" | a section with "Enabled" and "Height"; what the setting does right now is still written there |
+| "Items and sound": "Buttons for items", "Size of the items" | the section "Buttons for items" with "Enabled" and "Size" |
+| "Play button of Spoken", gray without the addon | "Buttons of Spoken" in "Look", hidden without it, as for conversations |
+| "Width" in "Position" | in "Look" |
+| "Direction" in "List" | in "Position", because it says which edge stays |
+| "Reset Position", also for width and height | "Reset" in the heading of "Position", without them: they have the one of their own section |
+
+To check in the game: "Reset" of the position with "Direction" changed.

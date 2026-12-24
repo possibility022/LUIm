@@ -94,3 +94,20 @@ How it works:
 - With a see-through background the shadow and the surface do not lie on each other, or there would be a darker ring.
 
 To check in the game: the handle at 0 % in a fight; a background of 50 %.
+
+## Settings, round 2 (2026-12-24)
+
+By the [rules of order and naming](settings-rounds.md#round-2-rules-of-order-and-naming). Every setting is still there, under the same saved key and with the same default. Each section has "Reset" while
+something in it was changed. Not tried in the game.
+
+| Before | Now |
+|---|---|
+| "Show it without a group" | "Show Preview" at the lower edge of the window. It still ends with the next fight |
+| "Menu" | "Look", and "Use" with "Unfolded" and "Tooltips" |
+| "Handle without the mouse" | "Opacity of the handle" |
+| "What is in it" | "Contents" |
+| "Raid manager of the game", "Hide it" | "Hide the game's raid manager", in "Use" |
+| Scale from 60 % | from 50 %, as every scale |
+| "Reset Position" | "Reset" in the heading of "Position" |
+
+To check in the game: the preview, also when a fight begins; the menu at 50 %.

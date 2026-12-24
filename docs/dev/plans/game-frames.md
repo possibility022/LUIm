@@ -79,3 +79,18 @@ How it works:
 - The place to drag, the edge of the screen and the areas in the installer follow the scale.
 
 To check in the game: the bars for capturing and a roll for loot at 150 %, also when they appear in a fight; turned off, they have their size back; no "action blocked".
+
+## Settings, round 2 (2026-12-24)
+
+By the [rules of order and naming](settings-rounds.md#round-2-rules-of-order-and-naming). Every setting is still there, under the same saved key and with the same default. Each section has "Reset" while
+something in it was changed. Not tried in the game.
+
+| Before | Now |
+|---|---|
+| "In the look of LUIm" | "Enabled", in "Timers" and "Group finder" |
+| "Your buffs", "Own font for the time" | the section "Time below your buffs", with "Enabled" |
+| "Lock positions" | "Lock position" |
+| "At a place of your own" | "Enabled" in the section of each frame. These sections start folded; when there is no such frame, or another addon has it, the heading says so |
+| "Reset Positions" for all | "Reset" for each frame. It also brings back its scale and whether it has a place of its own |
+
+To check in the game: "Reset" of the objectives while they are on the screen.

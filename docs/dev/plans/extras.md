@@ -93,3 +93,20 @@ How it works:
 - `Extras:WatchFights(func, wanted)` tells the parts when a fight begins and ends, because a module has only one handler for an event.
 
 To check in the game: "Only in fights": no error in a fight, "Inventory is full" outside of it.
+
+## Settings, round 2 (2026-12-24)
+
+By the [rules of order and naming](settings-rounds.md#round-2-rules-of-order-and-naming). Every setting is still there, under the same saved key and with the same default. Each section has "Reset" while
+something in it was changed. Not tried in the game.
+
+| Before | Now |
+|---|---|
+| "Invite by a word", "Change the numbers", "Change the font" as rows | sections with "Enabled" as their first row; folded while they are off |
+| "The word" | "Word" |
+| "Numbers above enemies": "Size" | "Scale", behind the switch |
+| "Windows of the game": up to 150 % | up to 200 %, as every scale. No window gets larger than the screen |
+| With NiceDamage only a text inside | the heading says it too |
+
+"Things to use" has no "Reset": these are settings of the game, and "Back to How It Was" is for them.
+
+To check in the game: windows of the game at 200 %; "Reset" of the numbers, which shows after a new login.

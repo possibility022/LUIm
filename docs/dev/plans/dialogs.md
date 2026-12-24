@@ -115,3 +115,17 @@ only.
 | Answers and keys | keys on or off | keys of the player's own | left |
 
 To check in the game: a long quest with the smallest and the largest space between the lines.
+
+## Settings, round 2 (2026-12-24)
+
+By the [rules of order and naming](settings-rounds.md#round-2-rules-of-order-and-naming). Every setting is still there, under the same saved key and with the same default. Each section has "Reset" while
+something in it was changed. Not tried in the game.
+
+- "Show an example" is now "Show Preview" at the lower edge of the window. It is not there during a real talk, or when another addon shows the conversations.
+- "Window" goes from the portrait and the size to the texts, the background and the neon line. "Size of the titles" is "Font size of the titles", "Space between lines" is "Spacing of the lines".
+- "Hold Shift ..." is in "Use", with the keys.
+- "Reset Position" is now "Reset" in the heading of "Position".
+
+How it works: `info.preview.isPossible(module)` is optional and hides the button; see `options/window.lua`. `OptionsChanged` is sent when the window comes and goes.
+
+To check in the game: the preview, closed with the button, with Escape and by talking to somebody.
