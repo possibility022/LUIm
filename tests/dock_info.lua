@@ -838,13 +838,13 @@ do
 	local page = dock:CreateDurabilitySection().rows
 	Set(45)
 	Check(not IsPulsing(), "fine with 30")
-	page[2].set(50)
-	Check(IsPulsing() == "slow" and page[2].get() == 50, "a higher limit")
-	page[1].set(false)
+	page[1].set(50)
+	Check(IsPulsing() == "slow" and page[1].get() == 50, "a higher limit")
+	page[2].set(false)
 	Check(not IsPulsing() and cell.label.textColor[2] == orange and cell.icon.color[1] == 0.68, "turned off: only the color is left")
 	Set(0)
 	Check(not IsPulsing() and cell.label.textColor[1] == bad, "also when broken")
-	page[1].set(true)
+	page[2].set(true)
 	Check(IsPulsing() == "fast", "on again")
 
 	-- It runs only where it is seen.
@@ -857,7 +857,7 @@ do
 	dock.frame:Show()
 	Check(IsPulsing() == "fast", "shown")
 	dock:SetEnabled(false)
-	page[2].set(30)
+	page[1].set(30)
 	Check(not IsPulsing(), "the dock is off")
 	dock:SetEnabled(true) ui.Update(0)
 	Check(IsPulsing() == "fast", "the dock is on")
@@ -1052,7 +1052,9 @@ do
 	ui.Update(1)
 	local window = LUIm.Options.window
 	Check(window:OpenPage("dock:information") and #ui.errors == 0, "the page opens: " .. tostring(ui.errors[1]))
-	local sections = dock:CreatePages()[1].sections()
+	Check(window:OpenPage("dock:information", "content") and #ui.errors == 0, "and its other tab: " .. tostring(ui.errors[1]))
+	Check(window:OpenPage("dock:information", "places"), "and the first one again")
+	local sections = dock:CreatePages()[1].tabs[1].sections()
 	local function Row(name)
 		for _, section in ipairs(sections) do
 			for _, row in ipairs(section.rows) do if row.name == name then return row end end
@@ -1073,6 +1075,8 @@ do
 		return table.concat(texts, ",")
 	end
 	Check(#sections[2].rows == #dock.entries, "a row for every entry")
+	local reset, look, place = sections[1].action, sections[3].action, sections[4].action
+	Check(reset.hidden() and look.hidden() and place.hidden() and not dock.db.profile.arrangement, "there is nothing to set back")
 	Check(Row("Gold").get() == 2 and Row("Mail").get() == "off" and Items(Row("Gold")) == "Dock,Bar 1,New bar,Off", "where it is")
 	Row("Gold").set("new")
 	Check(List(dock, 3) == "gold" and Row("Gold").get() == 3 and Items(Row("Gold")) == "Dock,Bar 1,Bar 2,New bar,Off", "a new bar")
@@ -1094,6 +1098,10 @@ do
 	Check(Row("Place").get() == "free" and Row("Vertical").get() == -38 and Row("Horizontal").get() == 0, "it stays there")
 	Row("Vertical").set(-300)
 	Check(Near(dock.bars[2]:GetTop(), game.env.UIParent:GetHeight() - 300), "moved by a number")
+	Check(not place.hidden() and look.hidden(), "it can be set back")
+	place.onClick()
+	Check(Row("Place").get() == "below" and Near(Row("Vertical").get(), -38) and place.hidden() and not reset.hidden(), "to where such a bar is at first")
+	Row("Vertical").set(-300)
 	Row("Place").set("dock")
 	Check(Near(Row("Vertical").get(), -38) and Saved(game).arrangement.bars[2].to == "dock", "and follows again")
 	Row("Place").set("off")
@@ -1101,10 +1109,16 @@ do
 	Check(Items(Row("Order")) == "Frames and latency,Saved instances", "its entries are kept")
 	Row("Place").set("below")
 	Check(List(dock, 2) == "performance instances", "and come back")
-	for _, change in ipairs({{"Direction", "column"}, {"Size", 1.2}, {"Space between the entries", 3}, {"Background", false}, {"Only under the mouse", true}, {"Lock position", true}}) do
+	for _, change in ipairs({{"Direction", "column"}, {"Scale", 1.2}, {"Spacing", 3}, {"Background", false}, {"Only under the mouse", true}, {"Lock position", true}}) do
 		Row(change[1]).set(change[2])
 		Check(Row(change[1]).get() == change[2], change[1])
 	end
+	look.onClick()
+	Check(look.hidden() and Row("Direction").get() == "auto" and Row("Scale").get() == 1 and Row("Background").get() and Row("Lock position").get(), "the look goes back, the place has its own link")
+	Check(List(dock, 2) == "performance instances", "and the entries stay")
+	Row("Bar").set(1)
+	Check(look.hidden() and place.hidden() and Row("Place").hidden() and Row("Lock position").hidden(), "the dock has its place on its own page")
+	Row("Bar").set(2)
 	Row("Arrange with the mouse").set(true)
 	Check(dock.arranging and Row("Arrange with the mouse").get(), "arranging starts here")
 	Row("Arrange with the mouse").set(false)
@@ -1112,14 +1126,14 @@ do
 	Check(#dock:GetArrangement().bars == 1 and Row("Bar").get() == 1, "without the bar the dock is chosen")
 
 	-- Too wide for the screen.
-	local note = sections[1].rows[3].text
+	local note = sections[1].rows[2].text
 	Check(note():find("equally wide"), "why the dock gets wide")
 	dock.db.profile.scale = 2
 	dock:Update()
 	Check(note():find("wider than the screen"), "and that it is too wide")
 	dock.db.profile.scale = 1
-	Press("Reset")
-	Check(List(dock, 1) == "bags durability" and List(dock, 2) == "gold performance instances", "reset")
+	reset.onClick()
+	Check(reset.hidden() and List(dock, 1) == "bags durability" and List(dock, 2) == "gold performance instances", "reset")
 
 	-- With the module off the settings can still be changed.
 	dock:SetEnabled(false)
@@ -1301,8 +1315,8 @@ do
 	local game, dock, client = Start()
 	local ui, LUIm = game.ui, game.LUIm
 	local rows = {}
-	for _, section in ipairs(dock:CreatePages()[1].sections()) do
-		if section.title == "Content" then
+	for _, section in ipairs(dock:CreatePages()[1].tabs[2].sections()) do
+		if section.title == "Values" then
 			for _, row in ipairs(section.rows) do rows[row.name] = row end
 		end
 	end
@@ -1312,7 +1326,7 @@ do
 	ui.Fire("UPDATE_INVENTORY_DURABILITY")
 	ui.Update(0)
 	local warning = Color("durability")[1]
-	rows["Color of the values"].set("white")
+	rows["Color"].set("white")
 	Check(Color("gold")[1] == 1 and Color("gold")[2] == 1 and Color("gold")[3] == 1, "white")
 	Check(Color("durability")[1] == warning and Color("durability")[2] < 1, "a warning keeps its color")
 	local short, width = Text(dock, "gold"), dock.entryCells.performance:GetWidth()

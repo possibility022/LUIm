@@ -558,31 +558,12 @@ local function GetChoices()
 end
 
 function Dock:CreateButtonsSection()
-	local function IsOff() return self:FindEntry(entry.id) == "off" end
-	local function SetLook(key)
-		return function(value)
-			self.db.profile[key] = value
-			UpdateSoon()
-		end
-	end
-	return {title = L["Buttons of addons"], hidden = function() return not entry.available() end, rows = {
-		{kind = "toggle", name = L["Collect the buttons of addons"], desc = L["Those around the minimap move into a panel that opens at the dock. Turned off, they go back."],
-			get = function() return not IsOff() end, set = function(on) self:MoveEntry(entry.id, on and 1 or "off") end},
-		{kind = "toggle", name = L["Open the panel by a click"], desc = L["Otherwise it opens under the mouse."], disabled = IsOff,
-			get = function() return self.db.profile.buttonsByClick end, set = function(value) self.db.profile.buttonsByClick = value end},
-		{kind = "toggle", name = L["Also buttons that are hidden at the minimap"], disabled = IsOff,
-			desc = L["Those you have hidden there in the settings of their addon, and those of addons that only have one for panels like this. At the minimap they stay hidden."],
-			get = function() return self.db.profile.buttonsHidden end,
-			set = function(value)
-				self.db.profile.buttonsHidden = value
-				UpdateSoon()
-			end},
-		{kind = "slider", name = L["Size"], desc = L["Of the icons in the panel."], min = 16, max = 48, step = 1, disabled = IsOff,
-			get = function() return self.db.profile.buttonsSize end, set = SetLook("buttonsSize")},
-		{kind = "slider", name = L["Rows"], desc = L["There are more when the panel would be wider than the screen."], min = 1, max = 8, step = 1, disabled = IsOff,
-			get = function() return self.db.profile.buttonsRows end, set = SetLook("buttonsRows")},
-		{kind = "dropdown", name = L["Addons in the panel"], desc = L["The buttons of the others stay as they are at the minimap."], wide = true, multi = true,
-			items = GetChoices, disabled = IsOff,
+	local rows = self:CreateRows(UpdateSoon)
+	return self:CreateContentSection(L["Buttons of addons"], {entry.id}, {
+		{kind = "toggle", name = L["Enabled"], desc = L["The buttons around the minimap move into a panel that opens at the dock. Turned off, they go back."], disabled = function() return false end,
+			get = function() return self:FindEntry(entry.id) ~= "off" end, set = function(on) self:MoveEntry(entry.id, on and 1 or "off") end},
+		rows.Dropdown(L["Addons in the panel"], "buttonsOut", GetChoices, {
+			desc = L["The buttons of the others stay as they are at the minimap."], wide = true, multi = true,
 			get = function(key) return not self.db.profile.buttonsOut[key] end,
 			set = function(key, checked)
 				self.db.profile.buttonsOut[key] = not checked or nil
@@ -590,6 +571,12 @@ function Dock:CreateButtonsSection()
 					if item.key == key then item.refused = nil end
 				end
 				UpdateSoon()
-			end},
-	}}
+			end,
+		}),
+		rows.Toggle(L["Also buttons that are hidden at the minimap"], "buttonsHidden",
+			{desc = L["Those you have hidden there in the settings of their addon, and those of addons that only have one for panels like this. At the minimap they stay hidden."]}),
+		rows.Slider(L["Size"], "buttonsSize", 16, 48, {desc = L["Of the icons in the panel."]}),
+		rows.Slider(L["Rows"], "buttonsRows", 1, 8, {desc = L["There are more when the panel would be wider than the screen."]}),
+		rows.Toggle(L["Open by a click"], "buttonsByClick", {desc = L["Otherwise the panel opens under the mouse."]}),
+	}, function() return not entry.available() end)
 end

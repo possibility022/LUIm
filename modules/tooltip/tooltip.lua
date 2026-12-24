@@ -15,7 +15,7 @@ local L = LUIm.L
 local UI = LUIm.UI
 
 local C_Timer, CreateFrame, floor, hooksecurefunc, ipairs = C_Timer, CreateFrame, math.floor, hooksecurefunc, ipairs
-local KeepOnScreen, type = LUIm.KeepOnScreen, type
+local KeepOnScreen, tinsert, type = LUIm.KeepOnScreen, table.insert, type
 
 -- By name, because many of them come with parts of the game that are loaded later. Those of the shop are not for addons.
 local TOOLTIPS = {
@@ -274,50 +274,30 @@ function Tooltip:OnProfileChanged() self:Update() end
 -- ####################################################################################################################
 
 function Tooltip:CreateSections()
-	local function Get(key) return function() return self.db.profile[key] end end
-	local function Set(key)
-		return function(value)
-			self.db.profile[key] = value
-			if self.enabled then self:Update() end
-		end
-	end
-	local function IsAtMouse() return self.db.profile.atMouse end
+	local rows = LUIm.CreateRows({module = self, update = function()
+		if self.enabled then self:Update() end
+	end})
+	local position = rows.CreatePositionSection({
+		unlock = "unlocked", desc = L["Unlocked, the place can be dragged anywhere with the mouse, outside of combat."], isOff = function() return self.db.profile.atMouse end,
+		note = L["Of units and other tooltips without a place of their own. Those of buttons stay beside them."],
+	})
+	-- Before the others, which mean nothing then.
+	tinsert(position.rows, 1, rows.Toggle(L["At the mouse"], "atMouse", {desc = L["They follow the mouse instead of having a place on the screen."]}))
 	return {
-		{title = L["Look"], rows = {
-			{kind = "slider", name = L["Scale"], min = 0.5, max = 2, step = 0.05, percent = true, get = Get("scale"), set = Set("scale")},
-			{kind = "slider", name = L["Background"], min = 0, max = 1, step = 0.05, percent = true, get = Get("opacity"), set = Set("opacity")},
-			{kind = "toggle", name = L["Neon line"], desc = L["The line in the accent color at the top."], get = Get("neon"), set = Set("neon")},
-		}},
-		{title = L["Characters and creatures"], rows = {
-			{kind = "slider", name = L["Width"], min = 180, max = 400, step = 5, desc = L["At least. A longer line of the game makes it wider."], get = Get("width"), set = Set("width")},
-			{kind = "dropdown", name = L["Texture"], desc = L["For the bar with the health."], preview = "texture", items = function() return LUIm:GetMediaItems("statusbar") end,
-				get = Get("texture"), set = Set("texture")},
-			{kind = "toggle", name = L["Mark the other faction"], desc = L["A slightly red background for players of the other faction. The color of the race shows the faction in any case."],
-				get = Get("markFaction"), set = Set("markFaction")},
-			{kind = "toggle", name = L["Hide units in combat"], desc = L["No tooltips of characters and creatures during a fight."],
-				get = Get("hideInCombat"), set = Set("hideInCombat")},
-			{kind = "toggle", name = L["Hide on unit frames"], desc = L["No tooltips for the frames of units. Characters and creatures in the world still have one."],
-				get = Get("hideFrames"), set = Set("hideFrames")},
-		}},
-		{title = L["Spells"], rows = {
-			{kind = "toggle", name = L["Hide spells in combat"], desc = L["No tooltips of spells and macros during a fight, such as those on the action bars."],
-				get = Get("hideSpells"), set = Set("hideSpells")},
-		}},
-		{title = L["Position"], note = L["For tooltips without a place of their own, such as those of units. The ones of buttons stay beside them."], rows = {
-			{kind = "toggle", name = L["At the mouse"], desc = L["They follow the mouse instead of having a place on the screen."], get = Get("atMouse"), set = Set("atMouse")},
-			{kind = "toggle", name = L["Lock position"], desc = L["Unlocked, the place can be dragged anywhere with the mouse, outside of combat."],
-				disabled = IsAtMouse, get = function() return not self.db.profile.unlocked end,
-				set = function(value) return Set("unlocked")(not value) end},
-			{kind = "slider", name = L["Horizontal"], min = -2500, max = 2500, step = 1, disabled = IsAtMouse, get = Get("x"), set = Set("x")},
-			{kind = "slider", name = L["Vertical"], min = -1500, max = 1500, step = 1, disabled = IsAtMouse, get = Get("y"), set = Set("y")},
-			{kind = "buttons", buttons = {{text = L["Reset Position"], disabled = IsAtMouse, onClick = function()
-				-- The place in the layout that was installed, or else the default.
-				local place = LUIm:GetLayoutSettings(self, LUIm.db.profile.layout or "")
-				local settings = self.db.profile
-				settings.point, settings.x, settings.y = place.point, place.x, place.y
-				if self.enabled then self:Update() end
-				LUIm.callbacks:Fire("OptionsChanged")
-			end}}},
-		}},
+		LUIm.CreateSection(L["Look"], {
+			rows.Scale("scale"), rows.Background("opacity"), rows.Toggle(L["Neon line"], "neon", {desc = L["The line in the accent color at the top."]}),
+		}),
+		LUIm.CreateSection(L["Characters and creatures"], {
+			rows.Slider(L["Width"], "width", 180, 400, {step = 5, desc = L["At least. A longer line of the game makes it wider."]}),
+			rows.Texture("texture", {desc = L["For the bar with the health."]}),
+			rows.Toggle(L["Mark the other faction"], "markFaction",
+				{desc = L["A slightly red background for players of the other faction. The color of the race shows the faction in any case."]}),
+		}),
+		LUIm.CreateSection(L["Visibility"], {
+			rows.Toggle(L["Hide units in combat"], "hideInCombat", {desc = L["No tooltips of characters and creatures during a fight."]}),
+			rows.Toggle(L["Hide spells in combat"], "hideSpells", {desc = L["No tooltips of spells and macros during a fight, such as those on the action bars."]}),
+			rows.Toggle(L["Hide on unit frames"], "hideFrames", {desc = L["No tooltips for the frames of units. Characters and creatures in the world still have one."]}),
+		}),
+		position,
 	}
 end

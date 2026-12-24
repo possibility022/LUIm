@@ -310,7 +310,7 @@ for _, forever in ipairs({false, true}) do
 	local rows = {}
 	local section = dock:CreateButtonsSection()
 	for _, row in ipairs(section.rows) do rows[row.name] = row end
-	Check(not section.hidden() and rows["Collect the buttons of addons"].get(), "it is on")
+	Check(not section.hidden() and rows["Enabled"].get(), "it is on")
 	local which = rows["Addons in the panel"]
 	local texts = {}
 	for i, item in ipairs(which.items()) do texts[i] = item.text end
@@ -326,15 +326,16 @@ for _, forever in ipairs({false, true}) do
 	dock.db.profile.buttonsHidden = false
 	ui.Update(0)
 	Check(not own:IsVisible(), "another profile")
-	rows["Open the panel by a click"].set(true)
+	rows["Open by a click"].set(true)
 	ui.Enter(cell)
 	Check(not panel:IsVisible() and env.GameTooltip:IsOwned(cell), "with the option a tooltip")
 	ui.Click(cell)
 	Check(panel:IsVisible(), "and a click")
-	rows["Collect the buttons of addons"].set(false)
+	rows["Enabled"].set(false)
 	Check(not panel:IsVisible() and not cell:IsVisible() and spoken:IsVisible() and own:IsVisible() and AtEdge(own, map), "without the panel all are at the map")
-	Check(which.disabled() and #which.items() == 8, "the list is still known")
-	rows["Collect the buttons of addons"].set(true)
+	Check(which.disabled() and #which.items() == 8 and section.fold() and section.note():find("off", 1, true), "the list is still known")
+	Check(not rows["Enabled"].disabled(), "it can be turned on again")
+	rows["Enabled"].set(true)
 	ui.Update(0)
 	Check(cell:IsVisible() and not spoken:IsVisible() and #ui.errors == 0, "and back: " .. tostring(ui.errors[1]))
 	Check(client.dragged == 0 and settings.minimapPos == 100, "no place was ever written")

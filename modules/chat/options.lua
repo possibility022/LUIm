@@ -8,25 +8,21 @@ local Chat = LUIm:GetModule("Chat") ---@type LUImChat
 local LINES = {0.62, 0.45, 0.8, 0.55} -- how long the texts in the picture are
 
 function Chat:CreateSections()
-	local function Row(kind, name, key, part, row)
-		row.kind, row.name = kind, name
-		row.get = function() return self.db.profile[key] end
-		row.set = function(value)
-			self.db.profile[key] = value
-			if self.enabled then self:Update() end
-		end
+	local rows = LUIm.CreateRows({module = self, update = function()
+		if self.enabled then self:Update() end
+	end})
+	-- What Prat does cannot be changed here.
+	local function Part(part, row)
+		row = row or {}
 		row.disabled = function() return self:IsLeftToPrat(part) end
 		return row
 	end
-	local function HasPrat() return self:DescribePrat() ~= nil end
 	return {
-		{hidden = function() return not HasPrat() end, rows = {{kind = "text", text = function()
+		{hidden = function() return self:DescribePrat() == nil end, rows = {{kind = "text", text = function()
 			return L["Prat takes care of: %s. LUIm leaves that alone. Turn it off in Prat if LUIm should do it, or let the page \"Other Addons\" of the installer do so in a copy of your profile."]:format(self:DescribePrat() or "")
 		end}}},
-		{title = L["General"], note = L["The place and the size of the chat are set in the Edit Mode of the game."], rows = {
-			Row("slider", L["Background"], "opacity", "background", {min = 0, max = 1, step = 0.05, percent = true, desc = L["How dark the panel behind the chat is. It takes the place of the background the game has for each window."]}),
-			Row("dropdown", L["Font"], "font", "font", {items = function() return LUIm:GetMediaItems("font") end,
-				desc = L["For the text, the names of the tabs and the box to type into."]}),
+		LUIm.CreateSection(L["Look"], {
+			rows.Font("font", Part("font", {desc = L["For the text, the names of the tabs and the box to type into."]})),
 			{kind = "slider", name = L["Font size"], min = 10, max = 24, step = 1, setOnRelease = true,
 				desc = function()
 					if self:HasPratSize() then return L["Prat sets the size now, in its module \"Font\"."] end
@@ -34,21 +30,23 @@ function Chat:CreateSections()
 				end,
 				hidden = function() return not self:GetTextSize() end, disabled = function() return self:HasPratSize() end,
 				get = function() return self:GetTextSize() end, set = function(value) self:SetTextSize(value) end},
-			Row("dropdown", L["Outline"], "outline", "font", {items = {{value = "", text = L["As in the game"]}, {value = "OUTLINE", text = L["Thin"]}, {value = "THICKOUTLINE", text = L["Thick"]}}}),
-			Row("toggle", L["Keep old lines"], "keepMessages", "fading", {desc = function()
+			-- Without one of its own a window keeps what the game or Prat gave it.
+			rows.Dropdown(L["Outline"], "outline", {{value = "", text = L["As in the game"]}, LUIm.OUTLINES[2], LUIm.OUTLINES[3]}, Part("font")),
+			rows.Background("opacity", Part("background", {desc = L["How dark the panel behind the chat is. It takes the place of the background the game has for each window."]})),
+			rows.Toggle(L["Keep old lines"], "keepMessages", Part("fading", {desc = function()
 				if self:IsLeftToPrat("fading") then return L["Prat decides about that now, in its module \"Fading\"."] end
 				return L["The game lets lines fade out after a while. With this they stay."]
-			end}),
+			end})),
 			{kind = "text", hidden = function() return not self:HasPratBubbles() end, text = L["Speech bubbles get the same font from Prat. Their size is set there, under \"Bubbles\"."]},
-		}},
-		{title = L["Tabs"], rows = {
-			Row("toggle", L["Always show the tabs"], "keepTabs", "tabs", {desc = L["Otherwise they appear while the mouse is over the chat, and for a new whisper."]}),
-			Row("toggle", L["Hide the buttons too"], "hideButtons", "buttons", {desc = L["The buttons beside the chat come and go with the tabs."]}),
-		}},
-		{title = L["Box to type into"], rows = {
-			Row("slider", L["Background"], "boxOpacity", "box", {min = 0, max = 1, step = 0.05, percent = true}),
-			Row("toggle", L["Below the text"], "boxBelow", "box", {desc = L["Otherwise it takes the place of the tabs while you type."]}),
-		}},
+		}, {note = L["The place and the size of the chat are set in the Edit Mode of the game."]}),
+		LUIm.CreateSection(L["Tabs"], {
+			rows.Toggle(L["Always show the tabs"], "keepTabs", Part("tabs", {desc = L["Otherwise they appear while the mouse is over the chat, and for a new whisper."]})),
+			rows.Toggle(L["Hide the buttons too"], "hideButtons", Part("buttons", {desc = L["The buttons beside the chat come and go with the tabs."]})),
+		}),
+		LUIm.CreateSection(L["Box to type into"], {
+			rows.Background("boxOpacity", Part("box")),
+			rows.Toggle(L["Below the text"], "boxBelow", Part("box", {desc = L["Otherwise it takes the place of the tabs while you type."]})),
+		}),
 	}
 end
 

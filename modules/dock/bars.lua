@@ -179,6 +179,13 @@ function Dock:GetArrangement()
 	return default
 end
 
+--- What a bar has while nothing was changed. No layout of the installer has an arrangement of its own. Only to be read.
+---@param index number
+function Dock:GetInstalledBar(index)
+	default = default or Complete({})
+	return default.bars[index] or NEW_BAR
+end
+
 -- The one in the settings, which may be changed.
 local function GetSaved()
 	local settings = Dock.db.profile

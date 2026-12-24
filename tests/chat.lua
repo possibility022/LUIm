@@ -640,7 +640,7 @@ do
 	client.Fade(env.ChatFrame1, 0)
 	local sections = module:CreateSections()
 	Check(not sections[1].hidden() and sections[1].rows[1].text():find("the box to type into, the buttons beside the chat.", 1, true), "which the page says: " .. sections[1].rows[1].text())
-	Check(sections[4].rows[1].disabled() and sections[3].rows[2].disabled() and not sections[2].rows[1].disabled(), "and its settings cannot be changed")
+	Check(sections[4].rows[1].disabled() and sections[3].rows[2].disabled() and sections[2].rows[4].name == "Background" and not sections[2].rows[4].disabled(), "and its settings cannot be changed")
 
 	-- Turned off and on in Prat.
 	prat.modules.Editbox:Set(false)

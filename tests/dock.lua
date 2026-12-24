@@ -306,7 +306,9 @@ for _, forever in ipairs({false, true}) do
 	-- ##### Lock, dragging, clamping #################################################################################
 	local width = dock.frame:GetWidth()
 	Check(not dock.overlay and not dock.db.profile.unlocked, "locked at first")
-	local lock = dock:CreateSections()[2].rows[1]
+	local position = dock:CreateSections()[4]
+	local lock = position.rows[1]
+	Check(position.title == "Position" and position.action.hidden(), "nothing to set back")
 	Check(lock.get() == true, "and the settings say so")
 	lock.set(false)
 	local overlay = dock.overlay
@@ -362,8 +364,8 @@ for _, forever in ipairs({false, true}) do
 	dock:Update()
 	Check(Near(dock.frame:GetBottom(), 13) and dock.frame:GetScale() == 1.5, "also scaled") -- 13 units of the bar's scale
 	CheckGeometry(dock, entries, 3, "scaled")
-	dock:CreateSections()[2].rows[4].buttons[1].onClick()
-	Check(dock.db.profile.x == 0 and dock.db.profile.y == -6, "the place can be reset")
+	position.action.onClick()
+	Check(dock.db.profile.x == 0 and dock.db.profile.y == -6 and dock.db.profile.scale == 1.5 and position.action.hidden(), "the place can be reset")
 
 	-- In combat the bar keeps its form.
 	StartCombat(game)
@@ -652,6 +654,13 @@ do
 	Check(game.env.ChatFrame1:IsShown() and #ui.errors == 0, "the clock switches nothing then: " .. tostring(ui.errors[1]))
 	rows["Switches"].set("chat", true)
 	Check(#dock.shown == 1 and dock.db.profile.switchesOff.chat == nil and dock.switches.chat.on, "one comes back")
+	local section = dock:CreateSections()[2]
+	Check(not section.action.hidden(), "the section can be set back")
+	section.action.onClick()
+	Check(#dock.shown == 3 and section.action.hidden() and next(dock.info.defaults.profile.switchesOff) == nil, "with all switches")
+	rows["Switches"].set("group", false)
+	Check(next(dock.info.defaults.profile.switchesOff) == nil and next(LUIm.GetInstalledSettings(dock).switchesOff) == nil, "a later change does not reach the defaults")
+	rows["Switches"].set("damage", false)
 
 	-- In a fight the switches wait.
 	StartCombat(game)
@@ -746,7 +755,7 @@ for _, add in ipairs({AddOmen, AddForeverMeter}) do
 	Check(#dock.shown == 4, "the fourth one")
 	CheckGeometry(dock, #dock.menu, 4, "four switches")
 	Check(addon.calls == 0, "nothing is changed at the login")
-	Check(dock:CreateThreatSection() == nil, "nothing to choose with one meter")
+	Check(dock:CreateThreatRow(dock:CreateRows()).hidden(), "nothing to choose with one meter")
 	Press(game, dock, "threat")
 	Check(not window:IsShown() and not threat.on, "it hides the window")
 	Press(game, dock, "threat")
@@ -770,9 +779,8 @@ do
 	local game, dock, window, omen = StartWith(AddOmen, function(env) other, meter = AddForeverMeter(env) end)
 	Press(game, dock, "threat")
 	Check(not window:IsShown() and other:IsShown() and meter.calls == 0, "with both the switch is for Omen")
-	local section = dock:CreateThreatSection()
-	local row = section.rows[1]
-	Check(#row.items() == 2 and row.get() == "omen", "and there is a choice")
+	local row = dock:CreateThreatRow(dock:CreateRows())
+	Check(not row.hidden() and #row.items() == 2 and row.get() == "omen", "and there is a choice")
 	row.set("forevermeter")
 	Check(Switch(dock, "threat").on, "the switch shows the chosen one")
 	Press(game, dock, "threat")

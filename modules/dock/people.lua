@@ -608,23 +608,15 @@ end
 -- ####################################################################################################################
 
 function Dock:CreatePeopleSection()
-	local function Toggle(key, name, desc)
-		return {kind = "toggle", name = name, desc = desc, get = function() return self.db.profile[key] end,
-			set = function(value)
-				self.db.profile[key] = value
-				if self.enabled then self:Update() end
-			end}
-	end
-	return {title = L["Friends and guild"], rows = {
-		Toggle("peopleByClick", L["Open the lists by a click"],
-			L["The left button opens the list, the right one the window of the game. Otherwise the lists open under the mouse, and every click opens the window."]),
-		Toggle("peopleNotes", L["Notes"], L["A column with your notes about friends and the public notes of the guild."]),
-		Toggle("peopleRanks", L["Ranks"], L["A column with the rank in the guild."]),
-		Toggle("peopleOthers", L["Friends in other games"], L["Below the others, with what they play, and counted in the number. Also those who only have the app open."]),
-		{kind = "slider", name = L["Rows of the lists"], desc = L["What does not fit is scrolled with the mouse wheel. They never get higher than the screen."], min = 5, max = 40, step = 1,
-			get = function() return self.db.profile.peopleRows end, set = function(value) self.db.profile.peopleRows = value end},
-		{kind = "dropdown", name = L["Order of the guild"],
-			items = {{value = "rank", text = L["Rank"]}, {value = "name", text = L["Name"]}, {value = "level", text = L["Level"]}, {value = "zone", text = L["Place"]}},
-			get = function() return self.db.profile.guildOrder end, set = function(value) self.db.profile.guildOrder = value end},
-	}}
+	local rows = self:CreateRows()
+	return self:CreateContentSection(L["Friends and guild"], {"friends", "guild"}, {
+		rows.Toggle(L["Notes"], "peopleNotes", {desc = L["A column with your notes about friends and the public notes of the guild."]}),
+		rows.Toggle(L["Ranks"], "peopleRanks", {desc = L["A column with the rank in the guild."]}),
+		rows.Toggle(L["Friends in other games"], "peopleOthers", {desc = L["Below the others, with what they play, and counted in the number. Also those who only have the app open."]}),
+		rows.Slider(L["Rows"], "peopleRows", 5, 40, {desc = L["At most. What does not fit is scrolled with the mouse wheel. A list never gets higher than the screen."]}),
+		rows.Dropdown(L["Order of the guild"], "guildOrder",
+			{{value = "rank", text = L["Rank"]}, {value = "name", text = L["Name"]}, {value = "level", text = L["Level"]}, {value = "zone", text = L["Place"]}}),
+		rows.Toggle(L["Open by a click"], "peopleByClick",
+			{desc = L["The left button opens the list, the right one the window of the game. Otherwise the lists open under the mouse, and every click opens the window."]}),
+	})
 end
