@@ -212,7 +212,7 @@ local function AddPrat(game, on)
 	env.Prat3DB = env.Prat3DB or {}
 	env.C_AddOns.IsAddOnLoaded = function() return false end
 	prat.db = env.LibStub("AceDB-3.0"):New("Prat3DB", {profile = {modules = {["*"] = 3}}}, true)
-	for _, name in ipairs({"Editbox", "Buttons", "OriginalButtons", "ChatTabs", "SideTabs", "Font", "Frames", "Timestamps", "Bubbles"}) do
+	for _, name in ipairs({"Editbox", "Buttons", "OriginalButtons", "ChatTabs", "SideTabs", "Font", "Frames", "Timestamps", "Bubbles", "Fading"}) do
 		local module = {db = prat.db:RegisterNamespace("Prat_" .. name, {profile = {on = on[name] == true, font = name == "Bubbles" or nil, fontsize = name == "Bubbles" and 14 or nil}}), enabled = on[name] == true}
 		function module:IsEnabled() return self.enabled end
 		function module:SetEnabledState(state) self.enabled = state end
@@ -503,6 +503,127 @@ do
 	CheckErrors(game, "parts may be missing")
 	module:SetEnabled(false)
 	CheckErrors(game, "also when it is turned off")
+end
+
+-- ##### Settings of Text and Box #####################################################################################
+do
+	local sizes = {}
+	local game, client, module, env = Start({before = function(game)
+		game.env.SetChatWindowSize = function(id, size) sizes[id] = size end
+		for i, name in ipairs(game.env.CHAT_FRAMES) do
+			local window = game.env[name]
+			window.fading = i ~= 3
+			function window:SetFading(fading) self.fading = fading end
+			function window:GetFading() return self.fading end
+		end
+	end})
+	local ui, LUIm, main, alone = game.ui, game.LUIm, env.ChatFrame1, env.ChatFrame3
+	local rows = {}
+	for _, section in ipairs(module:CreateSections()) do
+		for _, row in ipairs(section.rows) do if row.name then rows[rows[row.name] and row.name .. " 2" or row.name] = row end end
+	end
+	local function Font(frame) local _, size, flags = frame:GetFont() return size .. flags end
+
+	-- The outline.
+	local before = Font(main)
+	Check(before == "14" and rows["Outline"].get() == "", "as in the game by default")
+	rows["Outline"].set("OUTLINE")
+	Check(Font(main) == "14OUTLINE" and Font(alone) == "14OUTLINE", "thin, for all windows")
+	rows["Outline"].set("THICKOUTLINE")
+	Check(Font(main) == "14THICKOUTLINE", "thick")
+	rows["Font size"].set(18)
+	Check(Font(main) == "18THICKOUTLINE" and sizes[1] == 18 and rows["Font size"].get() == 18, "with another size, which the game saves")
+	rows["Outline"].set("")
+	Check(Font(main) == "18", "and without an outline again")
+	rows["Font size"].set(14)
+	Check(rows["Font size"].setOnRelease and not rows["Font size"].hidden() and not rows["Font size"].disabled(), "the size is only saved when the mouse lets go")
+
+	-- Somebody else, such as Prat, sets an outline while the font is the one of LUIm.
+	main:SetFont("x", 14, "OUTLINE")
+	module:Update()
+	Check(Font(main) == "14OUTLINE" and main.font.file == LUIm:GetMedia("font", "LUIm Noto Sans"), "it stays")
+	rows["Outline"].set("THICKOUTLINE")
+	rows["Outline"].set("")
+	Check(Font(main) == "14OUTLINE", "also after another one of LUIm")
+	main:SetFont("x", 14, "")
+	module:Update()
+	Check(Font(main) == "14", "and goes again")
+
+	-- Old lines.
+	Check(main.fading and not alone.fading, "nothing about old lines by default")
+	rows["Keep old lines"].set(true)
+	Check(not main.fading and not alone.fading, "they stay")
+	module:Update()
+	rows["Keep old lines"].set(false)
+	Check(main.fading and not alone.fading, "as each window had it")
+
+	-- The box below the text.
+	local window = Find(module, main)
+	client.Fade(main, 1)
+	client.Open(main)
+	local box, background = main.editBox, main.Background
+	Check(Near(box:GetBottom(), background:GetTop()) and client.dock:GetAlpha() == 0, "in the place of the tabs by default")
+	rows["Below the text"].set(true)
+	Check(Near(box:GetTop(), background:GetBottom()) and Near(box:GetLeft(), background:GetLeft()) and Near(box:GetRight(), background:GetRight()) and Near(box:GetHeight(), 26), "below the text")
+	Check(client.dock:GetAlpha() == 1 and window.whole:GetAlpha() == 1, "the tabs stay while the player types")
+	client.Close(main)
+	Check(client.dock:GetAlpha() == 1, "and afterwards")
+	client.Fade(main, 0)
+	client.Open(main)
+	Check(client.dock:GetAlpha() == 0 and window.whole:GetAlpha() == 0, "without the mouse they are gone as always")
+	client.Close(main)
+	client.Fade(alone, 1)
+	client.Open(alone)
+	Check(env.ChatFrame3Tab:GetAlpha() == 1, "also for a window that stands alone")
+	rows["Below the text"].set(false)
+	Check(env.ChatFrame3Tab:GetAlpha() == 0, "above again it takes their place")
+	client.Close(alone)
+
+	-- Another profile, and the module off.
+	for name, value in pairs({["Outline"] = "OUTLINE", ["Keep old lines"] = true, ["Below the text"] = true}) do rows[name].set(value) end
+	LUIm.db:SetProfile("Other")
+	Check(Font(main) == "14" and main.fading and Near(box:GetBottom(), background:GetTop()), "another profile")
+	LUIm.db:SetProfile("Default")
+	Check(Font(main) == "14OUTLINE" and not main.fading and Near(box:GetTop(), background:GetBottom()), "the first one again")
+	module:SetEnabled(false)
+	Check(Font(main) == "14" and main.fading and not alone.fading and main.font.file == "Fonts\\ARIALN.TTF" and box.points[1][2] == main, "turned off all of it is as in the game")
+	rows["Keep old lines"].set(false)
+	rows["Keep old lines"].set(true)
+	rows["Outline"].set("THICKOUTLINE")
+	Check(main.fading and Font(main) == "14", "settings wait")
+	module:SetEnabled(true)
+	Check(not main.fading and Font(main) == "14THICKOUTLINE", "for the module")
+	CheckErrors(game, "text and box")
+end
+
+-- Prat decides whether lines fade, and about the font and its size.
+do
+	local prat
+	local game, _, module, env = Start({before = function(game)
+		prat = AddPrat(game, {Fading = true, Font = true})
+		game.env.SetChatWindowSize = function() end
+		local window = game.env.ChatFrame1
+		window.fading = true
+		function window:SetFading(fading) self.fading = fading end
+		function window:GetFading() return self.fading end
+	end})
+	local rows = {}
+	for _, section in ipairs(module:CreateSections()) do
+		for _, row in ipairs(section.rows) do if row.name then rows[row.name] = rows[row.name] or row end end
+	end
+	Check(module:DescribePrat() == nil, "nothing to say at the top of the page: that part of Prat is always on")
+	Check(rows["Keep old lines"].disabled() and rows["Keep old lines"].desc():find("Prat", 1, true), "the setting says it")
+	Check(rows["Font size"].disabled() and rows["Font size"].desc():find("Prat", 1, true), "and so does the one for the size")
+	rows["Keep old lines"].set(true)
+	Check(env.ChatFrame1.fading, "LUIm leaves it alone")
+	prat.modules.Fading:Set(false)
+	game.ui.Update(0)
+	Check(not env.ChatFrame1.fading and not rows["Keep old lines"].disabled(), "until it is turned off in Prat")
+	prat.modules.Fading.OnSet = function() env.ChatFrame1:SetFading(true) end
+	prat.modules.Fading:Set(true)
+	game.ui.Update(0)
+	Check(env.ChatFrame1.fading and Find(module, env.ChatFrame1).fading == nil, "then it is Prat's again")
+	CheckErrors(game, "Prat and old lines")
 end
 
 -- ##### Prat #########################################################################################################

@@ -13,7 +13,7 @@
 local LUIm = select(2, ...)
 local L = LUIm.L
 
-local floor, hooksecurefunc, ipairs, pairs, type = math.floor, hooksecurefunc, ipairs, pairs, type
+local floor, hooksecurefunc, ipairs, pairs, select, type = math.floor, hooksecurefunc, ipairs, pairs, select, type
 
 local SAVED_WINDOWS = _G.NUM_CHAT_WINDOWS or 10
 
@@ -26,6 +26,9 @@ local SAVED_WINDOWS = _G.NUM_CHAT_WINDOWS or 10
 ---@field whole LUImPanel? @ behind text and tabs
 ---@field text LUImPanel? @ behind the text only
 ---@field hidden table<Texture, true> @ textures of the game that were hidden here
+---@field font table? @ font and outline of the window before LUIm
+---@field flags string? @ the outline as LUIm left it; another one was set by somebody else since
+---@field fading boolean? @ whether old lines went before LUIm kept them
 ---@field typing boolean? @ the player types into its box
 ---@field share number @ how much of the tabs the game would show, 0 to 1
 
@@ -33,7 +36,9 @@ local SAVED_WINDOWS = _G.NUM_CHAT_WINDOWS or 10
 ---@field windows LUImChatWindow[]
 local Chat = LUIm:NewModule("Chat", {
 	title = L["Chat"], desc = L["The chat windows on one dark panel, with tabs that appear under the mouse."],
-	defaults = {profile = {opacity = 0.3, boxOpacity = 0.7, font = "LUIm Noto Sans", keepTabs = false, hideButtons = true}},
+	defaults = {profile = {opacity = 0.3, boxOpacity = 0.7, font = "LUIm Noto Sans", outline = "", -- as the game has it, usually without one
+		keepMessages = false, boxBelow = false, keepTabs = false, hideButtons = true}},
+	sharing = {outline = LUIm.Sharing.OneOf("", "OUTLINE", "THICKOUTLINE")},
 	options = function(self) return self:CreateSections() end,
 })
 
@@ -123,12 +128,30 @@ local function UpdateFont(window, wanted)
 	local frame = window.frame
 	local file, size, flags = frame:GetFont()
 	if not file then return end
+	flags = flags or ""
+	-- Prat can have an outline of its own while the font is the one of LUIm.
+	if window.font and flags ~= window.flags then window.font[2] = flags end
 	if wanted then
-		window.font = window.font or file
-		LUIm.SetFont(frame, size, flags, Chat.db.profile.font)
+		window.font = window.font or {file, flags}
+		local settings = Chat.db.profile
+		LUIm.SetFont(frame, size, settings.outline ~= "" and settings.outline or window.font[2], settings.font)
+		window.flags = select(3, frame:GetFont()) or ""
 	elseif window.font then
-		if not Chat:IsLeftToPrat("font") then frame:SetFont(window.font, size, flags or "") end
+		if not Chat:IsLeftToPrat("font") then frame:SetFont(window.font[1], size, window.font[2]) end
 		window.font = nil
+	end
+end
+
+-- The game lets old lines fade out after a while and offers this to addons. They are all still there: scrolling brings them back.
+local function UpdateFading(window, wanted)
+	local frame = window.frame
+	if type(frame.SetFading) ~= "function" or type(frame.GetFading) ~= "function" then return end
+	if wanted then
+		if window.fading == nil then window.fading = frame:GetFading() and true or false end
+		frame:SetFading(false)
+	elseif window.fading ~= nil then
+		if not Chat:IsLeftToPrat("fading") then frame:SetFading(window.fading) end
+		window.fading = nil
 	end
 end
 
@@ -188,9 +211,11 @@ function Chat:Update()
 		end
 	end
 	local panel, font, tabs, box = self:Owns("background"), self:Owns("font"), self:Owns("tabs"), self:Owns("box")
+	local fading = self.db.profile.keepMessages and self:Owns("fading")
 	for _, window in ipairs(self.windows) do
 		UpdatePanel(window, panel)
 		UpdateFont(window, font)
+		UpdateFading(window, fading)
 		self:UpdateTab(window, tabs)
 		self:UpdateBox(window, box)
 	end

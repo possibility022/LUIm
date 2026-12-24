@@ -1,5 +1,5 @@
---- The box to type into. It takes the place of the tabs above the text and is only seen while the player types. The game opens it, closes it
---- and fills it: LUIm never does, because a chat that an addon opened may not send or whisper everything any more.
+--- The box to type into. It takes the place of the tabs above the text, or stands below it, and is only seen while the player types. The game
+--- opens it, closes it and fills it: LUIm never does, because a chat that an addon opened may not send or whisper everything any more.
 
 -- ####################################################################################################################
 -- ##### Setup and Locals #############################################################################################
@@ -77,8 +77,13 @@ local function PlaceBox(window)
 		window.boxPoints = points
 	end
 	box:ClearAllPoints()
-	box:SetPoint("BOTTOMLEFT", window.background, "TOPLEFT", 0, 0)
-	box:SetPoint("BOTTOMRIGHT", window.background, "TOPRIGHT", 0, 0)
+	if Chat.db.profile.boxBelow then -- where the game keeps room for its own
+		box:SetPoint("TOPLEFT", window.background, "BOTTOMLEFT", 0, 0)
+		box:SetPoint("TOPRIGHT", window.background, "BOTTOMRIGHT", 0, 0)
+	else
+		box:SetPoint("BOTTOMLEFT", window.background, "TOPLEFT", 0, 0)
+		box:SetPoint("BOTTOMRIGHT", window.background, "TOPRIGHT", 0, 0)
+	end
 	box:SetHeight(Chat.HEAD_HEIGHT)
 end
 
