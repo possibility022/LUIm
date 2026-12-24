@@ -82,3 +82,13 @@ something in it was changed. Not tried in the game.
 - The page has the order of before: the numbers in the tooltip, remembering, the known characters. Nothing has another name.
 - What the search looks through is on the page of the bags, in the section "Search elsewhere" (before: "Search").
 - "Reset" never forgets a character: the list of the known ones has no such link.
+
+## Settings, round 3 (2026-12-24)
+
+Does it hold with values nobody planned for? Tried offline: every setting with its smallest and its largest value, with eight characters with very long names, and the window with the list of what is elsewhere in every size. Nothing on
+this page was wrong. `tests/storage.lua`, "Values Nobody Planned For", keeps doing it. **Not tried in the game.** What was corrected in the window is in the plan of the [bags](bags.md).
+
+- What another character has is shown as large as the own bags, also when these had to get smaller.
+- The list beside the window chooses its side by where the window really is, also when that is smaller.
+
+To check in the game: the list of what is elsewhere beside a very large window.

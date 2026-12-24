@@ -92,3 +92,16 @@ something in it was changed. Not tried in the game.
 - The groups and their order can be set back.
 
 To check in the game: "Reset" of the position with one window at the bank and with two.
+
+## Settings, round 3 (2026-12-24)
+
+Does it hold with values nobody planned for? Tried offline on a screen of 1024 x 768, on both clients, with six tabs: every setting with its smallest and its largest value, and all of them at once. `tests/bank.lua`, "Values Nobody
+Planned For", keeps doing it. **Not tried in the game.** No key, default or range on a page has changed. What is the same as in the bags is [there](bags.md).
+
+| What was tried | What was wrong | Now |
+|---|---|---|
+| Narrow window | title and number ran into the buttons at the top | the number goes first, then the title |
+| Narrow window without anything to show | the reason ran out of the window | the window is as high as the text needs |
+| Many large icons in a row | wider than the screen | as many as there is room for |
+
+To check in the game: 6 icons in a row, with a search that finds nothing.

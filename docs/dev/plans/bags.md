@@ -300,3 +300,32 @@ something in it was changed; lists of items have none, because the player has ma
 
 To check in the game: "Reset" of the groups and their order while the bags are open; the page of the vendor with the window of the game chosen, and back; the limit for repairs after "Reset"; the
 section "Search elsewhere" with "All Items" off.
+
+## Settings, round 3 (2026-12-24)
+
+Does it hold with values nobody planned for? Tried offline, on a screen of 1920 x 1080 and one of 1024 x 768: every setting of bags and vendor with its smallest and its largest value, all of them at once, and narrow and wide windows
+with small and large icons and fonts, with 86 full places and with 30 goods. `tests/bags.lua` and `tests/vendor.lua`, "Values Nobody Planned For", keep doing it. **Not tried in the game.** No key, default or range on a page has changed.
+
+| What was tried | What was wrong | Now |
+|---|---|---|
+| Many icons in a row, large and far apart | the window was wider than the screen | a row has as many as the screen has room for |
+| Large icons with many places | when longer rows did not help, the window was higher than the screen | the whole window gets smaller, and is dragged as before. The page says so |
+| Large font | the title of a group ran into its line and the icons; the title of the window into the line below | the line of a group grows with the font; at the top the font stops at 18 |
+| Large font on small icons | numbers of stacks were wider than the icon | they are as large as the icon allows, smaller with four digits |
+| Narrow window | the money ran into the search | only the gold, or nothing where even that has no room |
+| | with room for the title but not for the number of free places, both were gone | the title stays |
+| | the number of what is elsewhere could leave the window | it gets smaller |
+| Vendor with few icons in a row, or a list of 260 | the texts of the buttons below the goods were cut off | two lines of buttons, when there are four |
+| Vendor, narrow list with a large font | the price left no room for the name | the price in gold only; the tooltip has all of it |
+| "Equipment" where the game cannot leave anything out | did nothing | hidden |
+| A question over a narrow window at the edge of the screen | began beyond the edge | it stays on the screen (`ui/controls/dialog.lua`) |
+| Another profile while the question how many to restock is open | the number went into the profile from before | into the one in use |
+| A profile from a text with sizes the page does not offer | a window of one icon in a row | the limits are those of the page, for bags, bank, vendor and damage meter |
+
+Looked at and left: with 24 icons in a row on a small screen, 15 and 24 can look the same.
+
+For others: `Bags.GetMostColumns(settings, more, scale)`, `Window:GetWantedWidth()`, `Window:SetInfo(text, short)` and `window.scale`, which `Window:Place` takes into account. `CheckLayout` in `tests/fixtures/bags.lua` says what has
+to be true of every window made with `Bags.CreateWindow`.
+
+To check in the game: the bags with icons of 56, spacing 16 and "Free places: All": the window stays on the screen, and a click still hits the right item; dragging it then; a font of 20; a vendor who repairs, with 4 icons in a row,
+in a guild that pays for repairs.

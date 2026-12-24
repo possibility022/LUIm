@@ -66,6 +66,8 @@
 - More settings for the minimap: the name of the zone all the time and in the color of the area, how exact the coordinates are, and the size of the signs.
 - Dock, minimap, tooltip and chat hold with extreme settings: the dock, its bars and its lists are never larger than the screen, the signs and texts of a small map stay readable, a tooltip
   without a background has no frame, and settings that do nothing right now cannot be changed.
+- So do bags, bank and vendor: their windows are never larger than the screen, titles, numbers and money do not run into each other with large fonts or in narrow windows, and the buttons
+  of a narrow vendor take two lines.
 - Bags: everything you carry in one window, in groups that can be folded, turned off and put into another order. Sorted by kind, price, quality or name; the prices are
   those of the auction house with the addon Auctionator, or else of a vendor. With a search, your money, and a button that lets the game tidy the
   real bags. While another addon shows the bags, such as BetterBags, LUIm leaves them alone; a button in the settings and a choice in the installer turn that addon off
