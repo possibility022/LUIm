@@ -28,6 +28,8 @@ end
 
 local function HasNoOthers() return #OtherProfiles() == 0 end
 
+local function Tell(title, text) LUIm.UI:ShowDialog(LUIm.Options.window, {title = title, text = text}) end
+
 local function AskForName()
 	LUIm.UI:ShowDialog(LUIm.Options.window, {
 		title = L["New Profile"], text = L["The new profile starts with the default settings."],
@@ -38,6 +40,9 @@ local function AskForName()
 				name = name:trim()
 				-- The dialog stays open.
 				if name == "" then return false end
+				-- Or one that is there already would be used, with all its settings.
+				local problem = Sharing.CheckName(name)
+				if problem then return Tell(L["New Profile"], problem) end
 				LUIm.db:SetProfile(name)
 			end},
 		},
@@ -47,8 +52,6 @@ end
 -- ####################################################################################################################
 -- ##### Export and Import ############################################################################################
 -- ####################################################################################################################
-
-local function Tell(title, text) LUIm.UI:ShowDialog(LUIm.Options.window, {title = title, text = text}) end
 
 local function Export()
 	local text, problem = Sharing.Export()

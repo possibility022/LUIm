@@ -182,6 +182,34 @@ Choose("Delete", "Raid")
 Press("OK")
 Check(#LUIm.db:GetProfiles() == 1 and not Row(window, "Delete").enabled, "and one can be deleted")
 
+-- A name that is taken would switch to that profile, with all its settings.
+do
+	local profile = LUIm.db:GetCurrentProfile()
+	LUIm.db:SetProfile("Taken")
+	LUIm.db.profile.accent.custom = true
+	LUIm.db:SetProfile(profile)
+	window:OpenPage("profiles")
+	ui.Update(1)
+	local function Type(name)
+		for _, block in ipairs(window.pages.view.blocks) do
+			for _, entry in ipairs(block.entries) do
+				for _, button in ipairs(entry.spec.buttons or {}) do if button.text == "New Profile" then button.onClick() end end
+			end
+		end
+		Dialog.input:SetValue(name, true)
+		Press("Create")
+	end
+	Type(" Taken ")
+	Check(LUIm.db:GetCurrentProfile() == profile and Dialog:IsShown() and Dialog.text:GetText():find("already", 1, true), "a name that is taken is refused, and it says why")
+	Press("OK")
+	Type("Fresh")
+	Check(LUIm.db:GetCurrentProfile() == "Fresh" and not LUIm.db.profile.accent.custom, "another one is made")
+	LUIm.db:SetProfile(profile)
+	LUIm.db:DeleteProfile("Fresh")
+	LUIm.db:DeleteProfile("Taken")
+	ui.Update(1)
+end
+
 -- ##### Changes from elsewhere #######################################################################################
 window:OpenPage("general")
 LUIm.db:SetProfile("Elsewhere")
@@ -225,5 +253,33 @@ Check(Row(window, "Nothing to set."), "options can be a plain list")
 Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
 window:OpenPage("module:Wrong")
 Check(#ui.errors == 1 and ui.errors[1]:find("broken options") and window:OpenPage("general"), "broken options are reported and harm no other page")
+
+-- ##### Values nobody planned for ####################################################################################
+-- What all modules share, with everything on that a client without a group and a target can show.
+for _, screen in ipairs({{1920, 1080}, {1024, 768}}) do
+	local game, LUIm, window = Open({width = screen[1], height = screen[2]})
+	local function Root() return {screen = game.env.UIParent} end
+	local Sweep = dofile("tests/fixtures/sweep.lua")
+	Sweep(game.ui, Check, LUIm.Options.CreateGeneralPage().sections, Root)
+	for _, color in ipairs({{0, 0, 0}, {1, 1, 1}}) do
+		LUIm:SetAccentCustom(true)
+		LUIm:SetAccentColor(unpack(color))
+		for _, group in ipairs(LUIm.ColorGroups) do
+			for _, entry in ipairs(group.colors) do LUIm:SetColor(entry[1], unpack(color)) end
+		end
+		for _, id in ipairs({"general", "colors", "modules", "profiles"}) do
+			window:OpenPage(id)
+			game.ui.Update(1)
+			Check(#game.ui.errors == 0, "with one color for everything: " .. tostring(game.ui.errors[1]))
+		end
+	end
+	for _, module in ipairs(LUIm.modules) do
+		window:OpenPage("module:" .. module.name)
+		game.ui.Update(1)
+		Check(#game.ui.errors == 0, module.name .. ": " .. tostring(game.ui.errors[1]))
+	end
+	local left, bottom, right, top = LUIm.GetArea(window.frame)
+	Check(left >= 0 and bottom >= 0 and right <= game.env.UIParent:GetWidth() and top <= game.env.UIParent:GetHeight(), "the window is on the screen")
+end
 
 print("Options checks passed: " .. passed)
