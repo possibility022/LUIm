@@ -74,6 +74,10 @@ function Storage:CreateSections()
 		{title = L["Numbers in the tooltip"], rows = {
 			Bags.CreateSettingRow(self, "toggle", L["Bags and bank"], "own", {desc = L["How many of an item you carry, and how many are in the bank."]}),
 			Bags.CreateSettingRow(self, "toggle", L["Other characters"], "others", {desc = L["Who else has some, in the color of the class."]}),
+			Bags.CreateSettingRow(self, "slider", L["Lines for characters"], "most", {min = 1, max = 20, step = 1, disabled = function() return not self.db.profile.others end,
+				desc = L["Those who have the most. The others share one line."]}),
+			Bags.CreateSettingRow(self, "toggle", L["All together"], "together", {disabled = function() return not self.db.profile.own and not self.db.profile.others end,
+				desc = L["The last line, when there is more than one."]}),
 		}},
 		{title = L["Remembering"], rows = {
 			Bags.CreateSettingRow(self, "toggle", L["Remember this character and its bank"], "remember",

@@ -563,6 +563,15 @@ for _, forever in ipairs({true, false}) do
 	do
 		local game, _, bank, module, bags = Start({forever = forever})
 		Check(module.db.profile.columns == 12, "twelve in a row")
+		bank.Open()
+		local function Look(id)
+			for _, item in ipairs(module.items) do if item.id == id then return Bags.GetLook(bags.GetButton(item)) end end
+		end
+		Check(Look(SWORD).number == "" and Look(SWORD).edge and not Look(TOOTH).gray, "items look as in the bags")
+		for _, row in ipairs(bags.CreateItemSection(module).rows) do row.set(row.kind == "toggle" or "none") end
+		Check(Look(SWORD).number == "50" and not Look(SWORD).edge and Look(TOOTH).gray, "and have settings of their own")
+		Check(not bags.db.profile.itemLevel and bags.db.profile.edges == "uncommon", "which the bags do not share")
+		bank.Close()
 		for _, open in ipairs({false, true}) do
 			if open then bank.Open() end
 			local lists = {module:CreateSections()}

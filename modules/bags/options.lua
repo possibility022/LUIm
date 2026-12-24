@@ -64,6 +64,26 @@ function Bags.CreateWindowSection(module, columns)
 	}}
 end
 
+--- What is seen of a single item.
+---@param module LUImBags|LUImBank|LUImVendor
+---@param isOff function? @ () whether the window is not used
+---@return table[]
+function Bags.CreateItemRows(module, isOff)
+	return {
+		Row(module, "dropdown", L["Colored edge"], "edges", {disabled = isOff, items = {
+			{value = "all", text = L["Every item"]}, {value = "uncommon", text = L["Uncommon and better"]}, {value = "rare", text = L["Rare and better"]}, {value = "none", text = L["None"]},
+		}, desc = L["In the color of the quality. Things for quests have an edge too, except with \"None\"."]}),
+		Row(module, "toggle", L["Item level"], "itemLevel", {disabled = isOff, desc = L["On weapons and armor, in the color of the quality."]}),
+	}
+end
+
+---@param module LUImBags|LUImBank
+function Bags.CreateItemSection(module)
+	local rows = Bags.CreateItemRows(module)
+	rows[#rows + 1] = Row(module, "toggle", L["Junk without color"], "paleJunk", {desc = L["The pictures of gray items are gray too."]})
+	return {title = L["Items"], rows = rows}
+end
+
 ---@param module LUImBags|LUImBank
 ---@param note string
 function Bags.CreateOrderSection(module, note)
@@ -107,6 +127,7 @@ function Bags:CreateSections()
 	return {
 		self.CreateObstacleSection(self),
 		self.CreateWindowSection(self, L["Rows get longer by themselves when the window would not fit on the screen."]),
+		self.CreateItemSection(self),
 		order,
 		CreateSearchSection(self),
 		self.CreatePositionSection(self),

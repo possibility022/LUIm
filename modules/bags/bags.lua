@@ -35,6 +35,7 @@ local Bags = LUIm:NewModule("Bags", {
 	title = L["Bags"], desc = L["All bags in one window, sorted into groups, with a search and the prices of the auction house."],
 	defaults = {profile = {
 		columns = 8, size = 36, space = 5, fontSize = 12, opacity = 0.8, neon = "top",
+		edges = "uncommon", itemLevel = false, paleJunk = false, -- see Bags.PaintItem
 		order = "usual", priceOf = "stack", tooltip = true,
 		groups = {favorite = true, new = true, quest = true, equipment = true, use = true, crafting = true},
 		groupOrder = {"new", "quest", "equipment", "use", "crafting", "rest", "keys", "junk", "free"},

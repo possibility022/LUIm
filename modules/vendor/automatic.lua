@@ -1,5 +1,5 @@
 --- What LUIm does by itself at a vendor: selling junk, repairing, restocking, in this order. All of it is off until the player turns it on, and one
---- line in the chat says what was done. The button for junk uses the same way of selling.
+--- line in the chat says what was done, unless the player does not want it. What was not possible is always said. The button for junk uses the same way of selling.
 ---
 --- - Only one thing is on the way at a time. The next one waits until the last one has been seen in the bags, or is given up.
 --- - What is sold is chosen when it begins, by the numbers the client gives to every single item (GUID). So it does not matter where they lie, and what
@@ -40,8 +40,7 @@ local POOR = 0
 -- ##### Running ######################################################################################################
 -- ####################################################################################################################
 
-local function Write(work)
-	local parts = {}
+local function WriteDone(parts, work)
 	if work.sold > 0 then parts[#parts + 1] = L["sold %d for %s"]:format(work.sold, LUIm.WriteMoney(work.income)) end
 	if work.repair then parts[#parts + 1] = L["repaired for %s"]:format(LUIm.WriteMoney(work.repair)) end
 	if work.guild then parts[#parts + 1] = L["repaired with %s of the guild"]:format(LUIm.WriteMoney(work.guild)) end
@@ -51,6 +50,11 @@ local function Write(work)
 		sort(names)
 		parts[#parts + 1] = L["bought %s for %s"]:format(table.concat(names, ", "), LUIm.WriteMoney(work.spent))
 	end
+end
+
+local function Write(work)
+	local parts = {}
+	if Vendor.db.profile.report then WriteDone(parts, work) end
 	for _, note in ipairs(work.notes) do parts[#parts + 1] = note end
 	if #parts > 0 then LUIm:Print(L["Vendor: %s."]:format(table.concat(parts, "; "))) end
 end

@@ -667,6 +667,17 @@ for _, forever in ipairs({true, false}) do
 		ui.Fire("BAG_UPDATE_DELAYED") ui.Update(0)
 		Check(not actions.junk.frame:IsVisible(), "a vendor who buys nothing")
 
+		-- The look of the goods.
+		server.goods[2] = {SWORD, 9}
+		ui.Fire("MERCHANT_UPDATE") ui.Update(0)
+		local function Good(id)
+			for _, cell in ipairs(Cells(vendor)) do if cell.good.id == id then return Bags.GetLook(cell.holder) end end
+		end
+		Check(Good(SWORD).number == "" and Good(SWORD).edge == 0.3, "a colored edge and no level, as always")
+		for _, row in ipairs(Bags.FindRows(vendor:CreateSections(), "Items")) do row.set(row.kind == "toggle" or "none") end
+		Check(Good(SWORD).number == "50" and Good(SWORD).red == 0.3 and not Good(SWORD).edge, "the level of equipment, and no edge")
+		settings.itemLevel, settings.edges = false, "uncommon"
+
 		-- Every setting while the window is open, also in a fight.
 		for _, combat in ipairs({false, true}) do
 			ui.combat = combat
@@ -717,6 +728,8 @@ for _, forever in ipairs({true, false}) do
 		local client, server, game = Visit(Junk())
 		Check(Content(client) == "Bread 1, Hearthstone 1" and #server.used == 4, "gray items are sold, each once: " .. Content(client))
 		Check(#game.printed == 1 and game.printed[1]:find("sold 4 for 78c", 1, true), "one line says so: " .. tostring(game.printed[1]))
+		client, _, game = Visit(Junk(), function(settings) settings.report = false end)
+		Check(Content(client) == "Bread 1, Hearthstone 1" and #game.printed == 0, "without a word, if the player wants it so")
 		client, server, game = Visit(Junk(), function(_, server) server.shift = true end)
 		Check(#server.used == 0 and #game.printed == 0, "not with Shift held")
 		client, server = Visit(Junk(), function(settings) settings.keep[TOOTH] = true end)
@@ -848,6 +861,8 @@ for _, forever in ipairs({true, false}) do
 		Check(repairs == "own" and client.money == 99000 and printed:find("repaired for 10s 0c", 1, true), "it repairs: " .. printed)
 		repairs, _, printed = Visit(function(settings) settings.limit = 999 end)
 		Check(repairs == "" and printed:find("more than your limit"), "not above the limit: " .. printed)
+		repairs, _, printed = Visit(function(settings) settings.limit, settings.report = 999, false end)
+		Check(repairs == "" and printed:find("more than your limit"), "which is said in any case: " .. printed)
 		Check(Visit(function(settings) settings.limit = 1000 end) == "own", "the limit itself is allowed")
 		repairs, client, printed = Visit(function(settings, server) settings.guild, server.guild = true, 5000 end)
 		Check(repairs == "guild" and client.money == 100000 and printed:find("of the guild"), "the guild pays first: " .. printed)
