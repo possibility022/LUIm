@@ -35,6 +35,8 @@ color.set(0.5, 0.5, 0.5)
 Check(profile.color.r == 0.5 and profile.color.a == 1, "a color changes in its table")
 local line, x, y = rows.Offsets()
 Check(line.kind == "break" and x.min == -2500 and x.max == 2500 and y.min == -1500 and y.max == 1500, "a place on the screen")
+local input = rows.Input("Number", "x", {numeric = true})
+Check(input.kind == "input" and input.numeric and input.get() == 10 and input.keys[1] == "x", "a field to type into")
 line, x, y = rows.Offsets(300, "left", "up")
 Check(x.min == -300 and y.max == 300 and x.keys[1] == "left" and y.keys[1] == "up", "or at something else")
 LUIm.db:SetProfile("Other")
@@ -111,9 +113,22 @@ Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
 -- ##### Pages of the modules #########################################################################################
 -- Every setting has a row, and no two rows change the same one. What has none is named here.
 LUIm.db.profile.layout = false
+game.env.C_Container = game.env.C_Container or {}
+game.env.C_Container.GetContainerItemInfo = function() end -- or "All Items" has nothing to set
+game.env.C_Item = game.env.C_Item or {}
+game.env.C_Item.GetItemInfoInstant = game.env.C_Item.GetItemInfoInstant or function() end
+local WITHOUT_RESET = {
+	Entries = true, -- of the dock
+	["Edit Mode"] = true, ["Known characters"] = true, -- no settings
+	Favorites = true, ["Never sell"] = true, ["Sell as well"] = true, ["Always in the bags"] = true, -- lists the player has made
+}
+local HAS_BUTTONS = {Dock = true, DamageMeter = true, Storage = true, Bags = true, Bank = true, Vendor = true} -- for something else than a place
 for name, without in pairs({
 	Dock = {arrangement = true}, -- the tab "Places" changes it with the entries and bars
 	Minimap = {point = true}, Tooltip = {point = true}, Chat = {}, -- a drag may change it, and the row "Horizontal" brings it back
+	DamageMeter = {}, Storage = {},
+	-- What is folded in the window, and the lists of items.
+	Bags = {point = true, folded = true, favorites = true}, Bank = {point = true, folded = true}, Vendor = {point = true, folded = true, keep = true, also = true, stock = true},
 }) do
 	local owner = LUIm:GetModule(name)
 	local seen, titles = {}, {}
@@ -123,13 +138,17 @@ for name, without in pairs({
 			if section.title then
 				Check(not titles[section.title], "a title comes once: " .. section.title)
 				titles[section.title] = true
-				Check(section.action or section.title == "Entries", "it can be set back: " .. section.title)
+				Check(section.action or WITHOUT_RESET[section.title], "it can be set back: " .. section.title)
 			end
 			Check(not section.action or section.action.hidden(), "but nothing was changed yet: " .. tostring(section.title))
 			for _, row in ipairs(section.rows) do
-				Check(row.kind ~= "buttons" or name == "Dock", "there is no button for it: " .. name)
-				if row.keys and row.source.find() == owner.db.profile then
-					local key = row.keys[1]
+				Check(row.kind ~= "buttons" or HAS_BUTTONS[name] and section.title ~= "Position", "there is no button for it: " .. name)
+				local key = row.keys and row.keys[1]
+				-- A setting that is a table can have a row for each part of it.
+				for group, value in pairs(owner.db.profile) do
+					if key and type(value) == "table" and row.source.find() == value then seen[group] = true end
+				end
+				if key and row.source.find() == owner.db.profile then
 					Check(not seen[key], "there is one row only for " .. key)
 					seen[key] = true
 				end
@@ -138,7 +157,7 @@ for name, without in pairs({
 	end
 	Look(owner.info.options)
 	for _, page in ipairs(owner.info.pages and owner.info.pages(owner) or {}) do
-		for _, tab in ipairs(page.tabs) do Look(tab.sections) end
+		for _, tab in ipairs(page.tabs or page.pages) do Look(tab.sections) end
 	end
 	for key in pairs(owner.info.defaults.profile) do Check(seen[key] or without[key], name .. " has a row for " .. key) end
 end

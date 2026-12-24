@@ -105,3 +105,15 @@ How it works:
 
 To check in the game: a thick line with a texture in a fight and while scrolling, also of the own entry at the edge of the list; a title of 18 beside its buttons; turned off, the bars have their
 picture back.
+
+## Settings, round 2 (2026-12-24)
+
+By the [rules of order and naming](settings-rounds.md#round-2-rules-of-order-and-naming). Every setting is still there, under the same saved key and with the same default. Each section has "Reset" while
+something in it was changed. Not tried in the game.
+
+- "Font" is in "Window" now, because the title has it too. "Size of the title" is "Font size of the title", "Size of the text" is "Font size".
+- "Dark line behind it" is "Background", in the section "Line of an entry".
+- "Window" begins with the title and ends with background and neon line, as everywhere.
+- "Edit Mode" stays as it was: its height, space and numbers are settings of the game, so "Reset" leaves them alone.
+
+To check in the game: "Reset" of each section while the meter is open, outside of a fight and in one.

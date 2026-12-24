@@ -598,6 +598,7 @@ for _, forever in ipairs({true, false}) do
 						elseif row.kind == "buttons" then
 							row.buttons[1].onClick()
 						end
+						if section.title == "Position" and row == section.rows[#section.rows] then section.action.onClick() end
 					end
 				end
 			end
@@ -668,7 +669,7 @@ do
 	Check(not bank.IsHidden() and not module.taken and not module:HasChoice(), "on Retail the window of the game stays where it is")
 	bank.Open()
 	Check(bank.frame:IsVisible() and module.window.frame:IsVisible() and not module:CanTidy() and not bank.buy, "with everything that belongs to it")
-	local hidden = module:CreateSections()[2].hidden
+	local hidden = module:CreateSections()[3].rows[1].hidden
 	Check(hidden(), "and there is nothing to choose")
 	Check(#game.ui.errors == 0, "no errors: " .. tostring(game.ui.errors[1]))
 end
@@ -859,8 +860,8 @@ end
 do
 	local game, client, bank, module, bags, ui = StartAlone({})
 	local function Next() ui.Update(0) end
-	local choice = module:CreateSections()[2]
-	Check(not choice.hidden() and module:CreateSections()[3].hidden(), "it can be chosen")
+	local choice = module:CreateSections()[3]
+	Check(not choice.rows[1].hidden() and module:CreateSections()[2].hidden(), "it can be chosen")
 	bank.Open()
 	local window = module.window
 	choice.rows[1].set("game")
@@ -876,7 +877,7 @@ do
 	bank.Close() Next()
 	Check(bank.IsHidden() and bank.closed == 2 and module.db.profile.x == 16, "hidden again")
 	module.db.profile.x = 3
-	for _, row in ipairs(bags.CreatePositionSection(module).rows) do if row.kind == "buttons" then row.buttons[1].onClick() end end
+	bags.CreatePositionSection(module).action.onClick()
 	Check(module.db.profile.x == 16, "the position is back")
 	game.LUIm.db:SetProfile("Other")
 	Check(module.db.profile.x == 16, "in another profile it stands there too")
@@ -939,7 +940,7 @@ do
 	Check(window.frame:IsVisible() and bank.IsHidden(), "this visit goes on")
 	bank.Close() Next()
 	bank.warband = nil -- away from the bank it does not say so
-	Check(not module.taken and not bank.IsHidden() and choice.hidden(), "from the next one on there are both")
+	Check(not module.taken and not bank.IsHidden() and choice.rows[1].hidden(), "from the next one on there are both")
 	Check(#ui.errors == 0 and bank.moved == 0, "no errors: " .. tostring(ui.errors[1]))
 end
 

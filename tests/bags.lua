@@ -826,7 +826,26 @@ for _, forever in ipairs({true, false}) do
 			for _ in pairs(seen) do count = count + 1 end
 			Check(#order == 10 and count == 10, "each group is there once")
 		end
-		Check(bags.db.profile.x == bags.info.defaults.profile.x, "the position is back")
+		local position = bags.CreatePositionSection(bags)
+		position.action.onClick()
+		Check(bags.db.profile.x == bags.info.defaults.profile.x and position.action.hidden(), "the position is back")
+
+		-- The groups: a part of the settings in a table of its own, and an order that is saved with some left out.
+		local groups, order = unpack(bags.CreateGroupSections(bags, {}, ""))
+		groups.action.onClick() order.action.onClick()
+		Check(groups.action.hidden() and order.action.hidden(), "nothing to set back")
+		local first, second = order.rows[1].get(), order.rows[2].get()
+		order.rows[1].set(second)
+		Check(order.rows[1].get() == second and order.rows[2].get() == first and not order.action.hidden(), "two change places")
+		order.rows[1].set(first)
+		Check(order.rows[1].get() == first and order.action.hidden(), "changed back by hand it is as installed")
+		order.rows[3].set(first)
+		order.action.onClick()
+		Check(order.rows[1].get() == first and order.action.hidden(), "and set back too")
+		groups.rows[1].set(not groups.rows[1].get())
+		Check(not groups.action.hidden(), "a group was changed")
+		groups.action.onClick()
+		Check(groups.action.hidden() and bags.info.defaults.profile.groupOrder ~= bags.db.profile.groupOrder, "and is back")
 		Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
 	end
 end

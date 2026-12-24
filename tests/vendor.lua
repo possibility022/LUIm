@@ -678,6 +678,27 @@ for _, forever in ipairs({true, false}) do
 		Check(Good(SWORD).number == "50" and Good(SWORD).red == 0.3 and not Good(SWORD).edge, "the level of equipment, and no edge")
 		settings.itemLevel, settings.edges = false, "uncommon"
 
+		-- With the window of the game the page only has what still counts.
+		local sections = vendor:CreateSections()
+		local function IsHidden(row) return row.hidden ~= nil and row.hidden() end
+		for _, own in ipairs({true, false}) do
+			settings.window = own and "luim" or "game"
+			for _, section in ipairs(sections) do
+				if section.title == "Items" or section.title == "Position" then Check(section.hidden() == not own, section.title) end
+				if section.title == "Window" then
+					for i, row in ipairs(section.rows) do Check(IsHidden(row) == (not own and i > 1), row.name) end
+				end
+			end
+		end
+		settings.window = "luim"
+		-- Repairs: the limit is in gold on the page and in copper in the settings.
+		local repairs = vendor:CreatePages()[1].pages[2].sections()[1]
+		Check(not repairs.rows[1].disabled() and repairs.rows[2].disabled() and repairs.rows[3].disabled() and repairs.action.hidden(), "only the switch works while it is off")
+		repairs.rows[1].set(true) repairs.rows[2].set(1.5)
+		Check(settings.repair and settings.limit == 15000 and repairs.rows[2].get() == 1.5 and not repairs.rows[2].disabled(), "then the rest does too")
+		repairs.action.onClick()
+		Check(not settings.repair and settings.limit == 0 and repairs.action.hidden(), "both are set back")
+
 		-- Every setting while the window is open, also in a fight.
 		for _, combat in ipairs({false, true}) do
 			ui.combat = combat

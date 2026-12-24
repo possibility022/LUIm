@@ -66,23 +66,24 @@ end
 
 function Storage:CreateSections()
 	if not self:HasItems() then return {{rows = {{kind = "text", text = L["This game does not have what this module needs."]}}}} end
+	local rows = Bags.CreateRows(self)
 	return {
 		{rows = {
 			{kind = "text", text = L["The window of the bags shows all of it, and its search looks through it. Beside another addon for bags it opens with /luim items, or here. What the search looks through is set on the page of the bags."]},
 			{kind = "buttons", buttons = {{text = L["Open the window"], onClick = function() Bags:Find() end}}},
 		}},
-		{title = L["Numbers in the tooltip"], rows = {
-			Bags.CreateSettingRow(self, "toggle", L["Bags and bank"], "own", {desc = L["How many of an item you carry, and how many are in the bank."]}),
-			Bags.CreateSettingRow(self, "toggle", L["Other characters"], "others", {desc = L["Who else has some, in the color of the class."]}),
-			Bags.CreateSettingRow(self, "slider", L["Lines for characters"], "most", {min = 1, max = 20, step = 1, disabled = function() return not self.db.profile.others end,
+		LUIm.CreateSection(L["Numbers in the tooltip"], {
+			rows.Toggle(L["Bags and bank"], "own", {desc = L["How many of an item you carry, and how many are in the bank."]}),
+			rows.Toggle(L["Other characters"], "others", {desc = L["Who else has some, in the color of the class."]}),
+			rows.Slider(L["Lines for characters"], "most", 1, 20, {disabled = function() return not self.db.profile.others end,
 				desc = L["Those who have the most. The others share one line."]}),
-			Bags.CreateSettingRow(self, "toggle", L["All together"], "together", {disabled = function() return not self.db.profile.own and not self.db.profile.others end,
+			rows.Toggle(L["All together"], "together", {disabled = function() return not self.db.profile.own and not self.db.profile.others end,
 				desc = L["The last line, when there is more than one."]}),
-		}},
-		{title = L["Remembering"], rows = {
-			Bags.CreateSettingRow(self, "toggle", L["Remember this character and its bank"], "remember",
+		}),
+		LUIm.CreateSection(L["Remembering"], {
+			rows.Toggle(L["Remember this character and its bank"], "remember",
 				{desc = L["Saved on this computer only, for all characters of the account. Turned off, what is known stays until you forget it."]}),
-		}},
+		}),
 		CreateKnownSection(self),
 	}
 end

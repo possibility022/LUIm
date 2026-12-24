@@ -142,6 +142,8 @@ function LUIm.CreateRows(info)
 	end
 	--- kind: see LUIm:GetMediaItems
 	function rows.Media(name, key, kind, row) return rows.Dropdown(name, key, function() return LUIm:GetMediaItems(kind) end, row) end
+	--- A field to type into.
+	function rows.Input(name, key, row) return Row("input", name, key, row) end
 	function rows.Color(name, key, row)
 		row = row or {}
 		row.set = function(r, g, b, a)

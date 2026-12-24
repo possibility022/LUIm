@@ -1005,10 +1005,13 @@ for _, forever in ipairs({true, false}) do
 		ui.Leave(item.choice.frame)
 
 		-- The settings of the search do what they say, also while the window is closed.
+		local found = false
 		for _, open in ipairs({true, false}) do
 			if not open then bags:Close() ui.Update(0) end
 			for _, section in ipairs(bags:CreateSections()) do
-				if section.title == "Search" then
+				if section.title == "Search elsewhere" then
+					Check(section.note() ~= "off", "it is on")
+					found = true
 					for _, row in ipairs(section.rows) do
 						Check(not row.disabled(), row.name .. " can be set")
 						for _, choice in ipairs(row.items or {{value = false}, {value = true}}) do
@@ -1019,6 +1022,15 @@ for _, forever in ipairs({true, false}) do
 				end
 			end
 		end
+
+		Check(found, "the section is there")
+		storage:SetEnabled(false)
+		for _, section in ipairs(bags:CreateSections()) do
+			if section.title == "Search elsewhere" then
+				Check(section.fold() and section.note():find("All Items", 1, true) and section.rows[1].disabled() and section.rows[2].disabled(), "without the module it is folded and says why")
+			end
+		end
+		storage:SetEnabled(true) ui.Update(0)
 
 		-- Its entry on the dock is gone. Whoever had it in an arrangement keeps the rest of it.
 		Check(not LUIm:GetModule("Dock").entriesById.storage, "no entry on the dock")
