@@ -32,6 +32,8 @@ local type, unpack = type, unpack
 ---@field head LUImPanel? @ behind the title of a minimized window
 ---@field sourceSurface LUImMeterSurface?
 ---@field hovered boolean?
+---@field ownPlaced boolean? @ the game has laid the player's own entry over the list
+---@field ownAtTop boolean? @ over its first entry, not the last one
 ---@field taken boolean?
 
 ---@class LUImDamageMeter : LUImModule

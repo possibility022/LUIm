@@ -515,6 +515,7 @@ Corrections of 2026-12-24 after the owner played, checked offline and with the s
 - [scrolling in the list of quests](plans/quests-fixes.md): it had nothing to do, because the list was allowed to be as high as the screen. The page says now what the setting does.
 - [the window for conversations](plans/dialogs-fixes.md): rewards are always seen, in an area of their own; long quests make the window higher; money and experience have pictures.
 - [the notice about a new talent](plans/talent-alert.md): notices of the game's small menu are at the icons of the dock, with an arrow that points at them.
+- [scrolling the damage meter](plans/damage-meter-fixes.md): the player's own bar covers the entry below it exactly. The line of that one was seen under it.
 
 Settings, round 1 (2026-12-24), see [plans/settings-rounds.md](plans/settings-rounds.md): unit frames, icons, dock, minimap, tooltip and chat. The tables with what can be changed, what
 is missing, what is left for the next round and what to check in the game are at the end of [plans/unitframes-look.md](plans/unitframes-look.md), [plans/icons.md](plans/icons.md),
