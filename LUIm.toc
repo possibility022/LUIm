@@ -32,6 +32,7 @@ core\mover.lua
 core\mapbuttons.lua
 core\modules.lua
 core\layouts.lua
+core\rows.lua
 core\bridge.lua
 core\slash.lua
 core\startup.lua
