@@ -128,6 +128,7 @@ local function Apply()
 		hidden = false
 		container:Show()
 	end
+	Dock:UpdateNotices()
 end
 
 local waiting = false

@@ -53,6 +53,7 @@ modules\unitframes\options.lua
 modules\dock\dock.lua
 modules\dock\features.lua
 modules\dock\menu.lua
+modules\dock\notices.lua
 modules\dock\progress.lua
 modules\dock\bars.lua
 modules\dock\arrange.lua
