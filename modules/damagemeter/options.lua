@@ -84,11 +84,13 @@ function Meter.info.drawLayout(canvas, settings)
 	local box = canvas:Box(1, 0, 0, 0, settings.opacity)
 	box:SetSize(width * scale, height * scale)
 	box:SetPoint("BOTTOMLEFT", canvas, "BOTTOMLEFT", left * scale, bottom * scale)
-	if settings.neon == "top" or settings.neon == "both" then
-		local line = canvas:Box(2, LUIm:GetAccent())
-		line:SetPoint("TOPLEFT", box, "TOPLEFT", 0, 0)
-		line:SetPoint("TOPRIGHT", box, "TOPRIGHT", 0, 0)
-		line:SetHeight(1)
+	for _, side in ipairs({"TOP", "BOTTOM"}) do
+		if settings.neon == "both" or settings.neon == side:lower() then
+			local line = canvas:Box(2, LUIm:GetAccent())
+			line:SetPoint(side .. "LEFT", box, side .. "LEFT", 0, 0)
+			line:SetPoint(side .. "RIGHT", box, side .. "RIGHT", 0, 0)
+			line:SetHeight(1)
+		end
 	end
 	for i, class in ipairs({"MAGE", "WARRIOR", "HUNTER"}) do
 		local r, g, b = LUIm:GetColor(class)

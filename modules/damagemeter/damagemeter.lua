@@ -45,7 +45,7 @@ local Meter = LUIm:NewModule("DamageMeter", {
 		classNames = true, line = 3, texture = "", glow = true, emptyAlpha = 0.35},
 		-- What editmode.lua has done for this character: the names of its layout, of the one before, and of the one to look for after the reload.
 		char = {}},
-	sharing = {line = LUIm.Sharing.Range(1, 40), titleSize = LUIm.Sharing.Range(6, 100)},
+	sharing = {line = LUIm.Sharing.Range(1, 12), titleSize = LUIm.Sharing.Range(8, 18), fontSize = LUIm.Sharing.Range(8, 24)},
 	options = function(self) return self:CreateSections() end,
 	layouts = {compact = {neon = "none"}},
 })

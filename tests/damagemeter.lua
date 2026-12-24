@@ -406,4 +406,45 @@ for _, forever in ipairs({true, false}) do
 	Check(offFrame.Header:IsShown() and not next(off.LUIm:GetModule("DamageMeter").windows), "turned off, nothing is touched")
 end
 
+-- ####################################################################################################################
+-- ##### Values Nobody Planned For ####################################################################################
+-- ####################################################################################################################
+for _, height in ipairs({15, 40}) do
+	local game = Load({})
+	local meter, frame = Client(game)
+	meter:OnBarHeightChanged(height)
+	frame.textScale = 1.5
+	local content = frame.MinimizeContainer
+	local entry, spell = content.ScrollBox.Add(MAGE), content.SourceWindow.ScrollBox.Add(CREATURE)
+	game.Login()
+	local module = game.LUIm:GetModule("DamageMeter")
+	local window = Find(module, frame)
+	local function CheckEntries(why)
+		for _, each in ipairs({entry, spell, content.LocalPlayerEntry}) do
+			local bar = each.StatusBar
+			local size = select(2, bar.Name:GetFont())
+			Check(size > 0 and bar:GetHeight() + 2 + size * frame.textScale <= height + 0.01, why .. ": text and line have room: " .. size)
+			Check(bar:GetWidth() > 0, why .. ": there is a line")
+		end
+	end
+	dofile("tests/fixtures/sweep.lua")(game.ui, Check, module:CreateSections(), function() return {body = window.surface.body, whole = window.whole} end, CheckEntries)
+	module:SetEnabled(false)
+	Check(frame.Header:IsShown() and entry.StatusBar.barRegion.atlas == "bar of the game", "turned off, the game has it back")
+	-- The picture in the installer has the lines that are chosen.
+	for neon, wanted in pairs({none = 0, top = 1, bottom = 1, both = 2}) do
+		local lines = 0
+		local canvas = {scale = 1, Box = function(_, _, r, g, b)
+			local box = {}
+			function box.SetSize() end
+			function box.SetPoint() end
+			function box.SetHeight() lines = lines + 1 end
+			return box, r, g, b
+		end}
+		local settings = setmetatable({neon = neon}, {__index = module.db.profile})
+		module.info.drawLayout(canvas, settings)
+		Check(lines == wanted, "the picture with " .. neon .. ": " .. lines)
+	end
+	CheckErrors(game, "with extreme settings")
+end
+
 print("Damage meter checks passed: " .. passed)
