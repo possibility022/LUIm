@@ -66,3 +66,18 @@ To check in the game, in Forever, **with BetterBags turned off** and `/console t
 - The setting "The one of the game too": both windows at the next visit, and back again. The module turned off, the bags turned off, BetterBags on: the window of the game is there.
 - Coming to the bank in a fight, and a fight that begins there.
 - Retail: both windows, as before.
+
+## Settings, round 1 (2026-12-24)
+
+The first of the [three rounds](settings-rounds.md): what a player sees of the bank and cannot change, compared with the bags and the bank of the old LUI. Every default is as it was. Checked offline and in the simulator
+only.
+
+| Element | Can be changed | Missing | Done |
+|---|---|---|---|
+| Window | place, icons in a row, height, size, space, font size, background, neon line | the font | next round, with the bags |
+| Items | order, groups; now the colored edge, the level of equipment, junk without color | | built, with values of their own beside those of the bags |
+| Tabs of the bank | nothing | which one is open first, their size | next round |
+| Places for bags, buying, tidying (Forever) | nothing | folding them | next round, if wanted |
+| Window of the game | on Retail always there; in Forever by choice | | what the game allows, see above |
+
+To check in the game: the level and the edge of items in the bank, also of a bag that was just bought.

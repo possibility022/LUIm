@@ -94,6 +94,9 @@
 - Damage meter: the one of the game in a new look, with the text above a thin line in the color of the class on a see-through panel with a neon line. Time, list
   and buttons appear under the mouse. Background, neon line, icons and text can be changed; height, spacing and numbers
   belong to the Edit Mode of the game, where LUIm can set them on a click, in a layout of its own (new, reloads the interface).
+- More settings for the damage meter: thickness, texture and glow of the line, the dark line behind it, names in white, and the size of the title.
+- More settings for bags, bank and vendor: from which quality on an item has a colored edge, the level of weapons and armor on the icon, junk without color, and whether the chat says
+  what was sold, repaired and bought. For the tooltip of an item: how many characters have a line, and whether there is a sum.
 - Vendor: all goods in one list to scroll, or as icons with prices, with search, buying any number, buying back, repairing and selling junk. If you turn it on, it sells
   junk with exceptions, repairs up to a limit, also with the money of the guild, and restocks what you always want to have. One line in the chat says what was done.
 - Conversations: one window for what characters say, for their quests and for the rewards. Large, light text on black, answers as full rows, and buttons that are always at the same place. 1 to 9

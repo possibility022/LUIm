@@ -63,3 +63,21 @@ To check in the game:
 - The window hidden by the addon outside of groups, or by `/omen toggle` and `/fm toggle`: the switch follows.
 - `/reload` with the window hidden, and the dock turned off while it is hidden.
 - Four switches: does the dock still fit?
+
+## Settings, round 1 (2026-12-24)
+
+The first of the [three rounds](settings-rounds.md): what a player sees of the threat meters and cannot change, compared with the settings of both addons. Every default is as it was. Checked offline and in the simulator
+only: nothing was changed.
+
+LUIm measures no threat. It has the switch in the dock, for the window of an addon.
+
+| Element | Can be changed | Missing | Done |
+|---|---|---|---|
+| Switch "Threat" | there or not, with or without its name, on the page "Dock" | | |
+| Whose window it is | Omen or Forever Meter, when both are there | both with one switch; other addons | left: the owner wanted these two, and one of them |
+| Bars, colors, font, place, when the window shows | in the addon | the look of LUIm | a question for the owner: LUIm changes no settings of other addons outside of the installer. Omen has profiles, so the installer could set up a copy of one, as for XLoot |
+| Threat on the unit frames | the aggro border, on the pages of the units | | see [unitframes-look.md](unitframes-look.md) |
+
+Both addons are installed at the owner's by now, in the versions this was written for: Omen 3.3.3 and Forever Meter 1.18.2. Both still have the functions LUIm calls.
+
+Nothing was built.

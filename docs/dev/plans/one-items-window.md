@@ -57,3 +57,19 @@ that stays**. What the second window can do goes into it and is not lost.
 - At the banker the tab "Bank" and hits in the bank bring LUIm's bank window to the front (`Bank:ComeForward`), with the search, if the window of the game shows that bank. Otherwise the remembered one is shown.
 - The settings are in the section "Search" on the page of the bags. The saved values of the old window (place, size, groups) are not used any more; nothing deletes what was remembered.
 - Left out: nothing of the plan.
+
+## Settings, round 1 (2026-12-24)
+
+The first of the [three rounds](settings-rounds.md): what a player sees of "All Items" and cannot change, compared with the bags and the tooltip of LUIm (the old LUI has nothing like it, and no addon of the kind is installed). Every default is as it was. Checked offline and in the simulator
+only.
+
+| Element | Can be changed | Missing | Done |
+|---|---|---|---|
+| Lines in the tooltip | own, other characters; now how many characters have a line (1 to 20, 8 by default), and the sum | bags and bank of other characters apart; only while a key is held | built; the rest: next round |
+| Who is counted | everybody who is known; "Forget" | leaving a character or a realm out without forgetting it | next round |
+| Colors of the names | the class colors of LUIm | | |
+| What is remembered | on or off for the character in play | | |
+| Remembered bags and banks in the window | as the bags; now with the edge, level and junk as there | how pale they are | left, an inner detail |
+| Search and its list | what it looks through, what the number counts, how it unfolds | place and length of the list | left: it stands where there is room |
+
+To check in the game: an item that many characters have, with 1 and with 20 lines.

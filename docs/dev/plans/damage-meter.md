@@ -79,3 +79,29 @@ Read in the interface code of the game; the same in Retail and Forever.
   calculate with them.
 - Bars are reused while scrolling, so each one is styled once and must not depend on whom it shows.
 - The code of ElvUI is "all rights reserved" and Details has its own license: ideas only, copy nothing.
+
+## Settings, round 1 (2026-12-24)
+
+The first of the [three rounds](settings-rounds.md): what a player sees of the damage meter and cannot change, compared with Details in the owner's old settings and Forever Meter 1.18.2. Every default is as it was. Checked offline and in the simulator
+only.
+
+| Element | Can be changed | Missing | Done |
+|---|---|---|---|
+| Place, size, height of an entry, space, numbers, icons of the game, when it is seen | in the Edit Mode of the game, some with the button "Set up the Edit Mode" | | left to the game: see `modules/damagemeter/editmode.lua` |
+| Background, neon line | yes | color of the background | next round, for all panels together, if wanted |
+| Title | always or under the mouse; now its size, 8 to 18 | without the buttons | size built |
+| Names | font, size; now in the color of the class or white | outline; without the number in front | color built. The outline: next round. The number is written by the game |
+| Numbers on the right | with the names | a size and color of their own | next round, if wanted |
+| Line of an entry | now its thickness (1 to 12), its texture, the glow, and how dark the line behind it is | the color, for those who want all alike | built; one color: next round |
+| Window for one player | as above | how dark it is at least | left: it opens above other things |
+| Own entry | nothing | a mark | next round: it is only known by the name, or while the game lays it over the list |
+| Sound or color for a high place, reset by itself, columns | | | left: they need the values, which are secret in a fight, or change a setting of the meter |
+
+How it works:
+
+- A thick line is cut down where an entry is too low: the text keeps at least 8. The line of 3 that LUIm has by default fits everywhere.
+- "Plain" is the texture of before, in the full color. The textures of LUIm and SharedMedia are darker.
+- Everything is done with methods of the frames, as before. Nothing is read from an entry.
+
+To check in the game: a thick line with a texture in a fight and while scrolling, also of the own entry at the edge of the list; a title of 18 beside its buttons; turned off, the bars have their
+picture back.
