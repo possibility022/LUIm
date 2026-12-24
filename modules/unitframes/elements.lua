@@ -9,7 +9,7 @@ local LUIm = select(2, ...)
 local UnitFrames = LUIm:GetModule("UnitFrames") ---@type LUImUnitFrames
 local oUF = LUIm.oUF
 
-local CreateFrame, format, GetComboPoints, GetRuneCooldown, ipairs, issecretvalue, pairs = CreateFrame, string.format, GetComboPoints, GetRuneCooldown, ipairs, issecretvalue, pairs
+local CreateFrame, format, GetComboPoints, GetRuneCooldown, ipairs, issecretvalue, max, min, pairs = CreateFrame, string.format, GetComboPoints, GetRuneCooldown, ipairs, issecretvalue, math.max, math.min, pairs
 local pcall, select, setmetatable, UnitHealthPercent, UnitIsConnected, UnitPower, UnitPowerMax, UnitPowerPercent = pcall, select, setmetatable, UnitHealthPercent, UnitIsConnected, UnitPower, UnitPowerMax, UnitPowerPercent
 
 local GAP = 2 -- between health and power
@@ -47,6 +47,15 @@ local function UpdateHealthTexts(health, unit)
 		local always = frame.settings.texts[id].whenFull or not connected
 		frame.texts[id]:SetAlpha(always and 1 or UnitHealthPercent(unit, true, GetCurve(true, false)))
 	end
+end
+
+-- Whether a text of the power comes and goes with it. Without the bar it still needs what oUF tells the bar.
+local function HasPowerText(settings)
+	for _, id in ipairs(POWER_TEXTS) do
+		local text = settings.texts[id]
+		if text.enabled and not (text.whenEmpty and text.whenFull) then return true end
+	end
+	return false
 end
 
 local function UpdatePowerTexts(power, unit)
@@ -151,7 +160,9 @@ end
 
 -- Set up one of the two bars: `settings` is its part of the unit's settings.
 local function ApplyBar(frame, bar, settings, texture, style)
-	local width = settings.width > 0 and settings.width or UnitFrames:GetWidth(frame.key)
+	local width = UnitFrames:GetWidth(frame.key)
+	-- In a large raid all frames can be narrower than their settings say, and their bars with them.
+	if settings.width > 0 then width = settings.width * width / frame.settings.width end
 	bar:SetSize(width, settings.height)
 	bar:SetBarTexture(texture)
 	bar:SetEmptyBrightness(style.empty)
@@ -175,7 +186,12 @@ local function ApplyBars(frame, style)
 	frame.colors.health:SetRGB(custom.r, custom.g, custom.b)
 	ApplyPrediction(frame, style)
 
-	SetElementEnabled(frame, "Power", settings.power.enabled)
+	-- oUF shows the bar whenever it is updated, so one that is only there for the texts cannot be hidden.
+	SetElementEnabled(frame, "Power", settings.power.enabled or HasPowerText(settings))
+	power:SetAlpha(settings.power.enabled and 1 or 0)
+	if not frame:IsElementEnabled("Power") then
+		for _, id in ipairs(POWER_TEXTS) do frame.texts[id]:SetAlpha(1) end
+	end
 	if settings.power.enabled then
 		ApplyBar(frame, power, settings.power, style.powerTexture, style)
 		power:SetPoint("TOPLEFT", frame, "TOPLEFT", settings.power.x, settings.power.y - settings.health.height - GAP)
@@ -235,7 +251,7 @@ local function ApplyTexts(frame, style)
 			SetFont(text, style, settings.size, settings.outline, GetTextFont(id))
 			UnitFrames.Place(text, settings, frame.textParents[id] or frame)
 			-- A frame can be narrower than its settings say, see GetWidth.
-			local width = frame.key == "raid" and settings.width > 0 and math.min(settings.width, UnitFrames:GetWidth("raid") - 4) or settings.width
+			local width = frame.key == "raid" and settings.width > 0 and min(settings.width, UnitFrames:GetWidth("raid") - 4) or settings.width
 			text:SetWidth(width) -- 0: as wide as the text. The game cuts longer ones, also secret names.
 			text:SetJustifyH(settings.point:match("LEFT") or settings.point:match("RIGHT") or "CENTER")
 			text:SetTextColor(settings.custom.r, settings.custom.g, settings.custom.b)
@@ -281,13 +297,16 @@ end
 -- ####################################################################################################################
 
 local MAX_POINTS = 10
+local SMALLEST_POINT = 2
 local EMPTY_POINT = 0.08 -- a point that is not there is nearly black, as in LUI, and not a darker one like the empty part of a bar
 
 -- Spread the points in use over the width of the frame.
 local function ArrangePoints(points, count)
 	local settings = points.frame.settings
-	local spacing = settings.classpower.spacing
-	local width = (points.holder:GetWidth() - (count - 1) * spacing) / count
+	local space = points.holder:GetWidth()
+	-- On a narrow frame the points come closer together before nothing is left of them.
+	local spacing = count > 1 and max(0, min(settings.classpower.spacing, (space - count * SMALLEST_POINT) / (count - 1))) or 0
+	local width = (space - (count - 1) * spacing) / count
 	for i = 1, count do
 		points[i]:SetSize(width, settings.classpower.height)
 		points[i]:ClearAllPoints()
@@ -359,14 +378,17 @@ local function CreateClassPower(frame)
 	frame.textParents.mana = UnitFrames.CreateTextLayer(mana)
 end
 
+--- Whether the second resource is in the bar of the power, which has to be there for that.
+function UnitFrames.IsManaInside(settings) return settings.mana.inside and settings.power.enabled end
+
 --- The mana of a druid in a form shares the space of the power bar, or has its own place below the frame.
 function UnitFrames:ArrangeMana(frame, visible)
 	local settings, mana, power = frame.settings, frame.AdditionalPower, frame.Power
-	local inside = settings.mana.inside and settings.power.enabled
+	local inside = self.IsManaInside(settings)
 	mana.backdrop:SetShown(not inside)
 	mana:ClearAllPoints()
 	if inside then
-		local gap = math.min(GAP, math.max(0, settings.power.height - 2))
+		local gap = min(GAP, max(0, settings.power.height - 2))
 		local height = (settings.power.height - gap) / 2
 		power:SetHeight(visible and height or settings.power.height)
 		mana:SetSize(power:GetWidth(), height)
@@ -380,10 +402,11 @@ end
 
 local function ApplyClassPower(frame, style)
 	local settings, points = frame.settings.classpower, frame.classPoints
-	points.holder:SetSize(settings.width > 0 and settings.width or frame.settings.width, settings.height)
+	local width = settings.width > 0 and settings.width or frame.settings.width
+	points.holder:SetSize(width, settings.height)
 	points.holder:ClearAllPoints()
 	points.holder:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", settings.x, settings.y)
-	UnitFrames.ApplyBackdrop(points.holder.backdrop, style)
+	UnitFrames.ApplyBackdrop(points.holder.backdrop, style, width, settings.height)
 	for i = 1, #points do
 		points[i]:SetBarTexture(style.pointsTexture)
 		points[i].empty:SetColorTexture(EMPTY_POINT, EMPTY_POINT, EMPTY_POINT)
@@ -395,7 +418,7 @@ local function ApplyClassPower(frame, style)
 	local mana = frame.AdditionalPower
 	mana:SetBarTexture(style.manaTexture)
 	mana:SetEmptyBrightness(style.empty)
-	UnitFrames.ApplyBackdrop(mana.backdrop, style)
+	UnitFrames.ApplyBackdrop(mana.backdrop, style, frame.settings.width, frame.settings.mana.height)
 	UnitFrames:ArrangeMana(frame, frame.settings.mana.enabled and mana:IsShown())
 	SetElementEnabled(frame, "AdditionalPower", frame.settings.mana.enabled)
 end
@@ -437,8 +460,13 @@ end
 
 local function HideTooltip() GameTooltip:Hide() end
 
-function UnitFrames.ApplyBackdrop(backdrop, style)
-	backdrop:SetStyle({border = style.border, edge = style.borderSize, padding = style.padding, inset = style.padding - 1})
+--- Give a backdrop the border and the background of a style.
+---@param width number @ of what it is around
+---@param height number
+function UnitFrames.ApplyBackdrop(backdrop, style, width, height)
+	-- A border thicker than half of it all would have corners that lie on each other, and sides with less than no length.
+	local edge = min(style.borderSize, style.padding + min(width, height) / 2)
+	backdrop:SetStyle({border = style.border, edge = edge, padding = style.padding, inset = style.padding - 1})
 	local border, fill = style.borderColor, style.background
 	backdrop:SetBorderColor(border.r, border.g, border.b, border.a)
 	backdrop:SetFillColor(fill.r, fill.g, fill.b, fill.a)
@@ -472,8 +500,9 @@ function UnitFrames:ApplySettings(frame)
 	-- The frames of a group are scaled by their header, and their pets and targets with them.
 	local info = self.unitInfo[frame.key]
 	if not info.group and not info.suffix then frame:SetScale(settings.scale) end
-	frame:SetSize(self:GetWidth(frame.key), self.GetHeight(settings))
-	self.ApplyBackdrop(frame.backdrop, style)
+	local width, height = self:GetWidth(frame.key), self.GetHeight(settings)
+	frame:SetSize(width, height)
+	self.ApplyBackdrop(frame.backdrop, style, width, height)
 	ApplyBars(frame, style)
 	ApplyTexts(frame, style)
 	ApplyIcons(frame)

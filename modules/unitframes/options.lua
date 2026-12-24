@@ -142,10 +142,10 @@ local function CreateAnchorItems(key)
 	for _, info in ipairs(UnitFrames.units) do
 		if not info.parent and not info.group and not info.count and info.key ~= key then
 			local current, steps = info.key, 0
-			while current ~= "" and current ~= key and steps < #UnitFrames.units do
+			while units[current] and current ~= key and steps < #UnitFrames.units do
 				current, steps = units[current].anchor, steps + 1
 			end
-			if current == "" then items[#items + 1] = {value = info.key, text = info.title} end
+			if not units[current] then items[#items + 1] = {value = info.key, text = info.title} end
 		end
 	end
 	return items
@@ -166,8 +166,13 @@ local function CreatePositionSection(info, rows)
 	end
 	local function IsOnScreen() return rows.Find().anchor == "" end
 	return CreateSection(L["Position"], {
-		rows.Dropdown(L["Tied to"], "anchor", function() return CreateAnchorItems(info.key) end),
-		rows.Dropdown(function() return IsOnScreen() and L["Place on the screen"] or L["Own corner"] end, "point", POINTS),
+		rows.Dropdown(L["Tied to"], "anchor", function() return CreateAnchorItems(info.key) end, {
+			desc = L["It stays where it is, and then goes where the other one goes."], set = function(anchor) UnitFrames:SetAnchor(info.key, anchor) end,
+		}),
+		rows.Dropdown(function() return IsOnScreen() and L["Place on the screen"] or L["Own corner"] end, "point", POINTS, {set = function(point)
+			rows.Find().point = point
+			if IsOnScreen() then UnitFrames:KeepOnScreen(info.key) else UnitFrames:Update(info.key) end
+		end}),
 		rows.Dropdown(L["Corner of the other frame"], "relativePoint", POINTS, {
 			disabled = IsOnScreen, get = function() return rows.Find().relativePoint or rows.Find().point end,
 		}), line, x, y,
@@ -182,7 +187,10 @@ local function CreateArrangementSection(rows, defaults)
 	if defaults.spacing then Append(list, rows.Slider(L["Spacing"], "spacing", 0, 150)) end
 	if defaults.groupsPerRow then
 		Append(list, rows.Slider(L["Spacing of the groups"], "groupSpacing", 0, 50), rows.Slider(L["Groups per row"], "groupsPerRow", 1, 8),
-			rows.Toggle(L["Narrow frames in large raids"], "compact", {desc = L["All eight groups share the space of one row. Changes after a fight."]}))
+			rows.Toggle(L["Narrow frames in large raids"], "compact", {
+				desc = L["All eight groups share the space of one row, or as many as leave enough of the frames. Changes after a fight."],
+				disabled = function() return not UnitFrames.GetNarrowLayout(rows.Find()) end,
+			}))
 	end
 	return #list > 0 and CreateSection(L["Arrangement"], list) or nil
 end
@@ -332,8 +340,9 @@ local function CreateTextSection(info, id, title)
 	if own.whenFull ~= nil then Append(list, rows.Toggle(L["Also when full"], "whenFull")) end
 	if own.whenEmpty ~= nil then Append(list, rows.Toggle(L["Also when empty"], "whenEmpty")) end
 	if own.classification then
-		Append(list, rows.Dropdown(L["Kind after the level"], "classification", KINDS),
-			rows.Toggle(L["Level by difficulty"], "levelColor", {desc = L["Colors the level by how hard the unit is."]}))
+		local function HasNoLevel() return not UnitFrames.HasLevel(rows.Find().format) end
+		Append(list, rows.Dropdown(L["Kind after the level"], "classification", KINDS, {disabled = HasNoLevel}),
+			rows.Toggle(L["Level by difficulty"], "levelColor", {desc = L["Colors the level by how hard the unit is."], disabled = HasNoLevel}))
 	end
 	Append(list, rows.FontSize("size", 6, 48), rows.Dropdown(L["Outline"], "outline", TEXT_OUTLINES))
 	if formats and formats[1].tag:find("{color}", 1, true) then
@@ -385,11 +394,17 @@ local function CreateCastbarSections(info)
 
 	-- One at its frame can be dragged far away from it.
 	local line, x, y = rows.Offsets(not defaults.screen and 1500 or nil)
+	local function CreateCorner(name, key)
+		return rows.Dropdown(name, key, POINTS, {set = function(point)
+			rows.Find()[key] = point
+			if defaults.screen then UnitFrames:KeepOnScreen(info.key, true) else UnitFrames:Update(info.key) end
+		end})
+	end
 	local sections = {
 		rows.CreatePart(L["Cast bar"], bar),
 		CreateRest(L["Position"], {
-			rows.Dropdown(L["Own corner"], "point", POINTS),
-			rows.Dropdown(defaults.screen and L["Place on the screen"] or L["Corner of the frame"], "relativePoint", POINTS), line, x, y,
+			CreateCorner(L["Own corner"], "point"),
+			CreateCorner(defaults.screen and L["Place on the screen"] or L["Corner of the frame"], "relativePoint"), line, x, y,
 		}),
 		CreateRest(L["Border and background"], {
 			rows.Color(L["Border color"], "border", {hasAlpha = true}), rows.Slider(L["Thickness"], "borderSize", 1, 20),

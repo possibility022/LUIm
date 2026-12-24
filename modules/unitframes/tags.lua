@@ -143,7 +143,7 @@ end
 UnitFrames.textFormats = {
 	name = {
 		{value = "name", text = L["Name"], tag = "{color}[name]"},
-		{value = "level", text = L["Level"], tag = "{level}"},
+		{value = "level", text = L["Level"], tag = "{color}{level}"},
 		{value = "levelname", text = L["Level and name"], tag = "{level} {color}[name]"},
 		{value = "namelevel", text = L["Name and level"], tag = "{color}[name]{end} {level}"},
 		{value = "namelevelclass", text = L["Name, level, class"], tag = "{color}[name]{end} {level} {color}[luim:class]"},
@@ -173,6 +173,14 @@ UnitFrames.textFormats = {
 	pvp = {{value = "timer", text = L["Time left"], tag = "[luim:pvptimer]"}},
 	group = {{value = "group", text = L["Group"], tag = "[" .. _G.GROUP .. " $>group]"}},
 }
+
+--- Whether a format of the name shows the level too.
+function UnitFrames.HasLevel(value)
+	for _, item in ipairs(UnitFrames.textFormats.name) do
+		if item.value == value then return item.tag:find("{level}", 1, true) ~= nil end
+	end
+	return false
+end
 
 local COLOR_TAGS = {class = "[luim:unitcolor]", power = "[powercolor]", custom = ""}
 

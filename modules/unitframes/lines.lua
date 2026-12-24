@@ -33,6 +33,8 @@ local function GetOther(frame)
 	local other = UnitFrames.db.profile.units[parent or BELONGS[key]]
 	local width, height = other.width, UnitFrames.GetHeight(other)
 	if parent then
+		-- The frames in a group are scaled together, those of bosses each for itself.
+		if not UnitFrames.unitInfo[key].suffix then width, height = width * other.scale / settings.scale, height * other.scale / settings.scale end
 		-- Worked out, because the frames of a group have no place while nobody is in it.
 		local corner, to = settings.point, settings.relativePoint
 		local x = (LEFT[to] or 0.5) * width + settings.x - (LEFT[corner] or 0.5) * settings.width

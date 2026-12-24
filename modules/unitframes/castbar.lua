@@ -9,7 +9,7 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local UnitFrames = LUIm:GetModule("UnitFrames") ---@type LUImUnitFrames
 
-local CreateFrame = CreateFrame
+local abs, CreateFrame, max, min = math.abs, CreateFrame, math.max, math.min
 
 -- ####################################################################################################################
 -- ##### Colors #######################################################################################################
@@ -128,10 +128,16 @@ local function ShowExample(castbar)
 	castbar:Show()
 end
 
+-- A thick border grows outwards. Inside it would lie on the empty part of the bar.
+local BORDER = 4
+local function GetBorderStyle(style, settings)
+	return {border = style.border, edge = settings.borderSize, padding = max(BORDER, settings.borderSize)}
+end
+
 local function ApplyShield(shield, settings, style)
 	local fill, border = settings.shieldColor, settings.shieldBorder and settings.shieldBorderColor or nil
 	shield.fill:SetColorTexture(fill.r, fill.g, fill.b, fill.a)
-	shield.backdrop:SetStyle({border = style.border, edge = settings.borderSize})
+	shield.backdrop:SetStyle(GetBorderStyle(style, settings))
 	shield.backdrop:SetShown(border ~= nil)
 	if border then shield.backdrop:SetBorderColor(border.r, border.g, border.b, border.a) end
 	UnitFrames.SetFont(shield.text, style, settings.size)
@@ -139,6 +145,8 @@ local function ApplyShield(shield, settings, style)
 	shield.text:SetTextColor(settings.nameColor.r, settings.nameColor.g, settings.nameColor.b)
 	shield.text:SetShown(settings.shieldText)
 end
+
+local MARGIN = 5 -- behind the name, without a time
 
 local function ApplyText(text, castbar, settings, style, id, point)
 	local isName = id == "name"
@@ -177,12 +185,13 @@ function UnitFrames:ApplyCastbar(frame, style)
 	castbar.empty:SetTexture(LUIm:GetMedia("statusbar", style.castbarEmptyTexture))
 	local background, border = settings.background, settings.border
 	castbar.empty:SetVertexColor(background.r, background.g, background.b, background.a)
-	castbar.backdrop:SetStyle({border = style.border, edge = settings.borderSize})
+	castbar.backdrop:SetStyle(GetBorderStyle(style, settings))
 	castbar.backdrop:SetBorderColor(border.r, border.g, border.b, border.a)
 	ApplyShield(castbar.Shield, settings, style)
 
 	castbar.iconHolder:SetShown(settings.icon)
 	castbar.iconHolder:SetSize(settings.iconSize, settings.iconSize)
+	LUIm.SetIconSize(castbar.Icon, settings.iconSize)
 	castbar.iconHolder:ClearAllPoints()
 	if settings.side == "RIGHT" then
 		castbar.iconHolder:SetPoint("LEFT", castbar, "RIGHT", settings.iconGap, 0)
@@ -193,7 +202,14 @@ function UnitFrames:ApplyCastbar(frame, style)
 
 	ApplyText(castbar.Text, castbar, settings, style, "name", "LEFT")
 	ApplyText(castbar.Time, castbar, settings, style, "time", "RIGHT")
-	castbar.Text:SetWidth(math.max(1, settings.width - 10 - (settings.time and settings.timeSize * (settings.total and 6 or 3) or 0)))
+	-- The name ends inside of the bar, and before the time if that is behind it. The time can also be moved to the other side, or to another line.
+	local right, timeWidth = settings.width - MARGIN, settings.timeSize * (settings.total and 6 or 3)
+	local timeRight = settings.width + settings.timeX
+	local sameLine = abs(settings.nameY - settings.timeY) < (settings.size + settings.timeSize) / 2
+	if settings.time and sameLine and timeRight - timeWidth / 2 > settings.nameX then right = min(right, timeRight - timeWidth) end
+	local room = right - settings.nameX
+	castbar.Text:SetWidth(max(1, room))
+	if room < settings.size then castbar.Text:Hide() end -- not even for one letter
 	if castbar.latency then
 		local color = settings.latencyColor
 		castbar.latency:SetTexture(LUIm:GetMedia("statusbar", style.castbarEmptyTexture))

@@ -9,7 +9,7 @@
 local LUIm = select(2, ...)
 local UnitFrames = LUIm:GetModule("UnitFrames") ---@type LUImUnitFrames
 
-local CreateFrame, ipairs, max, min = CreateFrame, ipairs, math.max, math.min
+local CreateFrame, floor, ipairs, max, min = CreateFrame, math.floor, ipairs, math.max, math.min
 
 -- Buttons are always made in this size and the container is scaled: the buttons themselves may not be touched later.
 local SIZE = 26
@@ -24,7 +24,8 @@ local KINDS = {{key = "buffs", filter = "HELPFUL"}, {key = "debuffs", filter = "
 -- ####################################################################################################################
 
 local function CreateButton(container, options, button)
-	local look, style = container.look, container.style
+	-- Asked for each button: with another profile the settings are another table.
+	local look, style = container.owner.settings[container.kind], UnitFrames:GetStyle(container.owner.key)
 	button:SetSize(SIZE, SIZE)
 	button:SetTooltipAnchorPoint("ANCHOR_BOTTOMRIGHT", 0, 0)
 
@@ -77,11 +78,11 @@ end
 -- ##### Containers ###################################################################################################
 -- ####################################################################################################################
 
-local function CreateContainer(frame, filter, settings)
+local function CreateContainer(frame, kind)
 	local container = frame:CreateAurasElement({initialAnchor = "TOPLEFT"})
 	container:SetFrameLevel(frame:GetFrameLevel() + 9)
-	container.CreateButton, container.look, container.style = CreateButton, settings, UnitFrames:GetStyle(frame.key)
-	container.group = container:AddGroup(filter, {maxFrameCount = 0, layout = {elementWidth = SIZE, elementHeight = SIZE}})
+	container.CreateButton, container.owner, container.kind = CreateButton, frame, kind.key
+	container.group = container:AddGroup(kind.filter, {maxFrameCount = 0, layout = {elementWidth = SIZE, elementHeight = SIZE}})
 	return container
 end
 
@@ -106,13 +107,22 @@ local function ApplyOthers(container, filter, settings, layout)
 	return wanted
 end
 
+-- How many are in a line. In a large raid the frames can be narrower than their settings say, and a line that reached beyond one would lie on the next.
+local function GetLineLength(frame, settings)
+	local count = min(settings.perRow, settings.count)
+	if frame.key == "raid" and UnitFrames:GetWidth("raid") < frame.settings.width then
+		count = min(count, floor((UnitFrames:GetWidth("raid") + settings.spacing) / (settings.size + settings.spacing)))
+	end
+	return max(1, count)
+end
+
 local function ApplyContainer(frame, container, filter, settings)
 	container:SetAuraGroupEnabled(container.group, settings.enabled)
 	container:SetShown(settings.enabled)
 	if not settings.enabled then return end
 	local scale = settings.size / SIZE
 	local spacing = settings.spacing / scale
-	local perRow = max(1, min(settings.perRow, settings.count))
+	local perRow = GetLineLength(frame, settings)
 	container:SetScale(scale)
 	container:ClearAllPoints()
 	container:SetPoint(settings.point, frame, settings.relativePoint, settings.x / scale, settings.y / scale)
@@ -138,7 +148,7 @@ function UnitFrames:ApplyAuras(frame)
 		local container = frame[kind.key]
 		-- Containers are only made for those who want them: a raid would have dozens.
 		if settings and settings.enabled and not container then
-			container = CreateContainer(frame, kind.filter, settings)
+			container = CreateContainer(frame, kind)
 			frame[kind.key] = container
 			frame:EnableElement("Auras")
 			container:SetEnabled(true)

@@ -19,7 +19,7 @@ local L = LUIm.L
 local oUF = LUIm.oUF
 local OneOf, Range = LUIm.Sharing.OneOf, LUIm.Sharing.Range
 
-local ipairs, pairs = ipairs, pairs
+local CreateFrame, ipairs, pairs = CreateFrame, ipairs, pairs
 
 ---@class LUImUnitFrames : LUImModule
 ---@field unitInfo table<string, table> @ entries of UNITS by key
@@ -170,6 +170,17 @@ function UnitFrames.Place(region, settings, relativeTo, scale, up)
 end
 local Place = UnitFrames.Place
 
+-- What stands in the place of a frame that is turned off, for the ones that are tied to it. Without it they would go to the edge of the screen.
+local standIns = {}
+local function GetStandIn(key)
+	local standIn, settings = standIns[key] or CreateFrame("Frame", nil, UIParent), UnitFrames.db.profile.units[key]
+	standIns[key] = standIn
+	standIn:SetScale(settings.scale)
+	standIn:SetSize(UnitFrames:GetWidth(key), UnitFrames.GetHeight(settings))
+	Place(standIn, settings, UnitFrames:GetAnchor(key), settings.scale)
+	return standIn
+end
+
 --- The first frame of the unit this one is tied to, or nil for the screen. A circle of frames would be an error.
 function UnitFrames:GetAnchor(key)
 	local units = self.db.profile.units
@@ -180,7 +191,8 @@ function UnitFrames:GetAnchor(key)
 		seen[current] = true
 		current = units[current].anchor
 	end
-	return anchor ~= "" and self.frames[anchor] and self.frames[anchor][1] or nil
+	if anchor == "" then return end
+	return self:IsUnitWanted(anchor) and self.frames[anchor] and self.frames[anchor][1] or GetStandIn(anchor)
 end
 
 --- Put the frames of a unit where its settings say.
@@ -264,8 +276,16 @@ function UnitFrames:UpdateNow()
 	LUIm:RunOutOfCombat(UpdateWaiting)
 end
 
+-- Another profile has other tables, and the old ones lose their defaults. Frames of a module that is off can still be asked for something.
+local function TakeSettings()
+	for key, frames in pairs(UnitFrames.frames) do
+		for _, frame in ipairs(frames) do frame.settings = UnitFrames.db.profile.units[key] end
+	end
+end
+
 function UnitFrames:OnEnable()
 	self:UpdateProfile()
+	TakeSettings()
 	LUIm.RegisterCallback(self, "ColorsChanged", function()
 		UpdateColors()
 		self:Update()
@@ -284,6 +304,7 @@ end
 
 function UnitFrames:OnDisable()
 	self.groupsHidden = false
+	TakeSettings()
 	self:StopPreview()
 	self:Update()
 	LUIm:Print(L["The unit frames of the game come back after /reload."])
@@ -291,8 +312,6 @@ end
 
 function UnitFrames:OnProfileChanged()
 	self:UpdateProfile()
-	for key, frames in pairs(self.frames) do
-		for _, frame in ipairs(frames) do frame.settings = self.db.profile.units[key] end
-	end
+	TakeSettings()
 	self:Update()
 end

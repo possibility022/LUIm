@@ -97,9 +97,9 @@ end
 local button = MakeButton(debuffs)
 Check(units.target.debuffs.kind and button.kindTexture.color[1] == 1 and not button.kindSettings.showWithoutDispelType, "an aura shows its kind, which the game colors")
 Check(button:GetWidth() == 26 and button.SetIconResult:GetWidth() == 22, "with an edge of 2")
-debuffs.look = {kind = false, countSize = 20}
+units.target.debuffs.kind = false
 Check(not rawget(MakeButton(debuffs), "kindSettings"), "unless that is turned off")
-debuffs.look = units.target.debuffs
+units.target.debuffs.kind = true
 Check(own.calls.SetAuraGroupLayout.elementSpacing == 5, "auras are 5 apart")
 Check(#module.frames.party[1].debuffs.groups == 1, "the group is only made where it is wanted")
 units.target.debuffs.size, units.target.debuffs.mine, units.target.debuffs.count = 52, true, 3
@@ -606,6 +606,297 @@ do
 	frames:SetEnabled(true)
 	freshUi.Update(0)
 	Check(member.elements.TargetIndicator and header.attributes.groupBy == "ASSIGNEDROLE", "it follows when it is on again")
+	Check(#freshUi.errors == 0, "no errors: " .. tostring(freshUi.errors[1]))
+end
+
+-- ##### Values nobody planned for ####################################################################################
+do
+	local fresh = Addon({files = false})
+	fresh.env.UnitClass = function() return "Rogue", "ROGUE" end
+	fresh.LoadAddon()
+	fresh.Login()
+	local freshUi, frames = fresh.ui, fresh.LUIm:GetModule("UnitFrames")
+	local db, screen = frames.db, fresh.env.UIParent
+	local all, style = db.profile.units, db.profile.style
+	local function Apply() frames:Update() freshUi.Update(0) end
+	local me, target, member = frames.frames.player[1], frames.frames.target[1], frames.frames.raid[1]
+	-- Nothing that can be seen may have less than no size.
+	local function CheckSizes(why)
+		local function Look(region, path)
+			if not region.shown then return end
+			if #region.points > 0 then
+				local width, height = region:GetWidth(), region:GetHeight()
+				Check(width >= -0.001 and height >= -0.001, ("%s: %s is %s x %s"):format(why, path, tostring(width), tostring(height)))
+			end
+			for _, list in ipairs({region.children, region.regions}) do
+				for i, child in ipairs(list) do Look(child, path .. " " .. i) end
+			end
+		end
+		for key, list in pairs(frames.frames) do Look(list[1], key) end
+		Check(#freshUi.errors == 0, why .. ": " .. tostring(freshUi.errors[1]))
+	end
+
+	-- Every setting with its smallest and its largest value: one after the other for units of each sort, and all at once.
+	local rows, before = {}, fresh.LUIm.Copy(db.profile)
+	local ALONE = {player = true, target = true, targettarget = true, party = true, raid = true, boss = true}
+	all.player.altpower.enabled = true
+	frames:StartPreview()
+	local function Collect(sections, key)
+		for _, section in ipairs(sections) do
+			for _, row in ipairs(section.rows) do
+				if row.source then rows[#rows + 1] = {spec = row, unit = key, setting = row.keys[1]} end
+			end
+		end
+	end
+	Collect(frames:CreateStyleSections())
+	for _, page in ipairs(frames:CreateUnitPages()[1].pages) do
+		for _, tab in ipairs(page.tabs) do Collect(tab.sections(), page.id:sub(6)) end
+	end
+	local function GetValues(spec)
+		if spec.kind == "slider" then return {spec.min, spec.max} end
+		if spec.kind == "toggle" then return {false, true} end
+		local values = {}
+		if spec.kind == "dropdown" then
+			for i, item in ipairs(type(spec.items) == "function" and spec.items() or spec.items) do values[i] = item.value end
+		end
+		return values
+	end
+	for _, row in ipairs(rows) do
+		local settings = row.spec.source.find()
+		local old = settings[row.setting]
+		for _, value in ipairs((not row.unit or ALONE[row.unit]) and GetValues(row.spec) or {}) do
+			settings[row.setting] = value
+			frames:Update(row.unit)
+			freshUi.Update(0)
+			Check(#freshUi.errors == 0, ("%s, %s = %s: %s"):format(row.unit or "style", row.setting, tostring(value), tostring(freshUi.errors[1])))
+		end
+		settings[row.setting] = old
+	end
+	for _, on in ipairs({1, 2}) do
+		for _, which in ipairs({1, 2}) do
+			for _, row in ipairs(rows) do
+				local kind = row.spec.kind
+				if kind == "slider" then row.spec.source.find()[row.setting] = GetValues(row.spec)[which]
+				elseif kind == "toggle" then row.spec.source.find()[row.setting] = on == 2 end
+			end
+			Apply()
+			CheckSizes((which == 1 and "the smallest" or "the largest") .. (on == 1 and " values" or " values with everything on"))
+			-- The thickest border around the smallest frames.
+			style.borderSize, style.padding = 50, 1
+			for _, unit in pairs(all) do unit.style.borderSize, unit.style.padding = 50, 1 end
+			Apply()
+			CheckSizes("a thick border on a small frame")
+		end
+	end
+	frames:StopPreview()
+	local function Restore(target, source)
+		for key, value in pairs(source) do
+			if type(value) == "table" then Restore(target[key], value) else target[key] = value end
+		end
+	end
+	for _, unit in pairs(all) do unit.relativePoint = nil end
+	Restore(db.profile, before)
+	Apply()
+	Check(me:GetWidth() == 250 and Near(me:GetLeft(), screen:GetWidth() / 2 - 325), "and back")
+
+	-- Borders.
+	style.borderSize, all.raid.mark.enabled = 50, true
+	all.target.castbar.borderSize, all.target.castbar.shieldBorder = 20, true
+	Apply()
+	Check(me.backdrop.pieces[1]:GetHeight() == 25.5, "a border is at most half as thick as the frame is high: " .. me.backdrop.pieces[1]:GetHeight())
+	Check(member.TargetIndicator.pieces[1]:GetWidth() == 6, "the mark of the target stays outside of the frame")
+	local cast = target.Castbar
+	Check(cast.backdrop.pieces[1]:GetRight() == cast:GetLeft() and cast.Shield.backdrop.pieces[1]:GetRight() == cast:GetLeft(), "a thick border of a cast bar grows outwards")
+	style.borderSize, all.target.castbar.borderSize = 5, 4
+	style.border = "None"
+	Apply()
+	Check(me.backdrop.pieces[1]:GetTexture() == nil, "without a border nothing is drawn")
+	style.border = "Of an addon that is gone"
+	Apply()
+	Check(File(me.backdrop.pieces[1]) == "glow", "one that is missing is replaced")
+	style.border = "LUIm Glow"
+
+	-- Points on a narrow frame.
+	all.player.width, all.player.classpower.spacing = 30, 10
+	Apply()
+	local points = me.classPoints
+	Check(Near(points[1]:GetWidth(), 2) and Near(points[points.count]:GetRight(), points.holder:GetRight()), "points come closer together on a narrow frame")
+	all.player.width, all.player.classpower.spacing = 250, 1
+
+	-- Texts of the power without its bar.
+	all.player.power.enabled = false
+	Apply()
+	Check(not me.elements.Power and me.texts.power.alpha == 1, "without the bar a text that is always there needs nothing")
+	all.player.texts.power.whenEmpty = false
+	Apply()
+	Check(me.elements.Power and me.Power.alpha == 0, "one that comes and goes follows the bar, which cannot be seen")
+	me.texts.power.alpha = 0
+	all.player.texts.power.whenEmpty = true
+	Apply()
+	Check(not me.elements.Power and me.texts.power.alpha == 1, "it does not stay hidden")
+	all.player.mana.inside, all.player.altpower.enabled = true, true
+	Apply()
+	Check(me.AlternativePower:GetTop() < me.AdditionalPower:GetBottom(), "without that bar the second resource is below the frame, and the alternative power below that")
+	all.player.power.enabled, all.player.altpower.enabled = true, false
+	Apply()
+	Check(me.Power.alpha == 1, "the bar comes back")
+
+	-- The name on a cast bar.
+	local bar = all.player.castbar
+	Check(me.Castbar.Text:GetWidth() == bar.width - 10 - 39, "the name leaves room for the time")
+	bar.nameX, bar.timeX = 40, -60
+	Apply()
+	Check(me.Castbar.Text:GetRight() == me.Castbar.Time.points[1][4] + me.Castbar:GetRight() - 39, "also when both were moved")
+	bar.timeX = 300
+	Apply()
+	Check(me.Castbar.Text:GetRight() == me.Castbar:GetRight() - 5, "it never leaves the bar")
+	bar.nameX, bar.timeX = 60, -300
+	Apply()
+	Check(me.Castbar.Text:IsShown() and me.Castbar.Text:GetWidth() == 295, "a time before the name takes nothing from it")
+	bar.nameX, bar.timeX, bar.timeY = 5, -160, -40
+	Apply()
+	Check(me.Castbar.Text:GetWidth() == 350, "nor does one on another line")
+	bar.timeX, bar.timeY, bar.width, bar.total, bar.timeSize = -5, 1, 120, true, 20
+	Apply()
+	Check(not me.Castbar.Text:IsShown(), "a time as wide as the bar leaves no room for a name")
+	bar.width, bar.total, bar.timeSize = 50, false, 13
+	Apply()
+	Check(not me.Castbar.Text:IsShown() and me.Castbar.Time:IsShown(), "on a bar without room for it there is no name")
+	bar.width = 360
+	Apply()
+	Check(me.Castbar.Text:IsShown(), "it comes back")
+
+	-- Small icons with a thick edge.
+	fresh.LUIm:GetIconLook().edge, bar.iconSize, all.player.totems.size = 4, 8, 10
+	fresh.LUIm:UpdateIcons()
+	Apply()
+	Check(me.Castbar.Icon:GetWidth() == 4 and me.Totems[1].Icon:GetWidth() == 5, "at least half of an icon is the picture")
+	bar.iconSize, all.player.totems.size = 28.5, 24
+	Apply()
+	Check(me.Castbar.Icon:GetWidth() == 20.5 and me.Totems[1].Icon:GetWidth() == 16, "larger ones have the whole edge")
+
+	-- A large raid.
+	fresh.members = 40
+	local raid = all.raid
+	raid.debuffs.enabled, raid.health.width, raid.mark.enabled = true, 77.5, false
+	Apply()
+	Check(member:GetWidth() < 50 and Near(member.Health:GetWidth(), member:GetWidth()), "a bar with a width of its own gets narrower with the frame")
+	Check(member.debuffs.calls.SetFlowLayoutMaximumLineSize[1] < 3 * 26, "the auras take another line instead of lying on the next frame")
+	raid.groupsPerRow = 2
+	Apply()
+	local function GetRow(i) return frames.headers.raid[i].points[1][5] end
+	Check(member:GetWidth() >= 20 and GetRow(6) == 0 and GetRow(7) ~= 0, "where too little would be left of the frames, a row has fewer groups")
+	local area = frames.GetUnitArea(all, "raid")
+	Check(Near(area.right - area.left, frames.raidHolder:GetWidth()) and area.top - area.bottom > 2 * 181 and area.top - area.bottom < 3 * 181, "the installer knows about it")
+	raid.groupsPerRow = 1
+	Apply()
+	Check(member:GetWidth() >= 20 and GetRow(3) == 0 and GetRow(7) ~= 0 and frames.headers.raid[7]:GetTop() <= screen:GetHeight(), "all of them are on the screen")
+	raid.groupsPerRow = 5
+	fresh.members = 0
+
+	-- Frames of bosses with different scales.
+	all.boss.scale, all.bosstarget.enabled, all.bosstarget.x, all.bosstarget.y = 2, true, -20, 0
+	Apply()
+	local boss, bossTarget = frames.frames.boss[1], frames.frames.bosstarget[1]
+	Check(Near(bossTarget.lines.across:GetRight(), (boss:GetLeft() + boss:GetWidth() / 6) * 2), "the line ends a little inside of the larger frame")
+	all.boss.scale = 1
+
+	-- Copies.
+	local place = {all.target.castbar.x, all.target.castbar.y, all.target.castbar.relativePoint}
+	bar.height = 44
+	frames:CopySettings("player", "target")
+	Check(all.target.castbar.height == 44 and all.target.castbar.x == place[1] and all.target.castbar.y == place[2], "the cast bar on the screen keeps its place")
+	frames:CopySettings("focus", "player")
+	Check(bar.relativePoint == "BOTTOM" and bar.y == 155 and bar.height == 26, "also when the other one stands at its frame")
+	frames:CopySettings("player", "focus")
+	Check(all.focus.castbar.relativePoint == "TOP" and all.focus.castbar.y == 20, "and the other way round")
+	all.player.scale = 1.5
+	frames:CopySettings("player", "target")
+	Check(all.target.scale == 1.5 and all.target.castbar.x == math.floor(place[1] / 1.5 + 0.5) and all.target.castbar.y == math.floor(place[2] / 1.5 + 0.5), "also with another scale")
+	all.party.castbar.x = 44
+	frames:CopySettings("party", "arena")
+	Check(all.arena.castbar.x == 44, "at a frame the place is a part of the look")
+
+	-- Tying and corners.
+	frames:Reset("focus") frames:Reset("player") frames:Reset("target")
+	Apply()
+	local focus = frames.frames.focus[1]
+	local left, bottom = focus:GetLeft(), focus:GetBottom()
+	frames:SetAnchor("focus", "target")
+	Apply()
+	Check(focus.points[1][2] == target and Near(focus:GetLeft(), left) and Near(focus:GetBottom(), bottom), "a frame stays where it is when it is tied")
+	all.target.enabled = false
+	Apply()
+	Check(focus.points[1][2] ~= target and focus.points[1][2] ~= screen and Near(focus:GetLeft(), left) and Near(focus:GetBottom(), bottom), "also when the other one is turned off")
+	all.target.x = all.target.x + 10
+	Apply()
+	Check(Near(focus:GetLeft(), left + 10), "and still follows its settings")
+	all.target.enabled, all.target.x = true, 200
+	frames:SetAnchor("focus", "")
+	Apply()
+	Check(all.focus.x == -435 and all.focus.y == -250, "back on the screen it has its old place")
+	all.focus.point = "TOPLEFT"
+	frames:KeepOnScreen("focus")
+	Apply()
+	local edge = focus.Castbar.iconHolder:GetLeft() -- distances are whole numbers, the icon is 28.5 wide
+	Check(edge >= -0.5 and edge <= 0.5 and focus:GetLeft() > 0 and all.focus.y == -250, "another corner does not take it off the screen, nor its cast bar: " .. edge)
+	all.target.castbar.relativePoint = "TOP"
+	frames:KeepOnScreen("target", true)
+	Apply()
+	Check(Near(cast:GetTop(), screen:GetHeight()), "nor a cast bar")
+	all.raid.point = "TOPLEFT"
+	frames:KeepOnScreen("raid")
+	Apply()
+	Check(Near(frames.raidHolder:GetLeft(), 0) and frames.raidHolder:GetTop() <= screen:GetHeight(), "nor the raid")
+
+	-- What the settings show.
+	local function FindRow(id, setting, path)
+		for _, page in ipairs(frames:CreateUnitPages()[1].pages) do
+			if page.id == "unit:" .. id or page.id:sub(6) == id then
+				for _, tab in ipairs(page.tabs) do
+					for _, section in ipairs(tab.sections()) do
+						for _, row in ipairs(section.rows) do
+							if row.source and row.keys[1] == setting and row.source.find() == path then return row end
+						end
+					end
+				end
+			end
+		end
+	end
+	all.target.anchor = "a unit of another version"
+	local tied = FindRow("focus", "anchor", all.focus)
+	local offered = false
+	for _, item in ipairs(tied.items()) do offered = offered or item.value == "target" end
+	Check(offered, "a unit that is tied to an unknown one stands on the screen, and others can be tied to it")
+	all.target.anchor = ""
+	local name = all.target.texts.name
+	local kind, format = FindRow("target", "classification", name), name.format
+	name.format = "name"
+	Check(kind.disabled(), "without a level there is no kind after it")
+	name.format = "level"
+	Check(not kind.disabled() and frames.textFormats.name[2].tag:find("{color}", 1, true), "the level alone has both the kind and a color")
+	name.format = format
+	local compact = FindRow("raid", "compact", all.raid)
+	Check(not compact.disabled(), "raid frames can be narrowed")
+	all.raid.groupsPerRow = 8
+	Check(compact.disabled(), "but not when all groups are in a row")
+	all.raid.groupsPerRow = 5
+
+	-- An aura button that the game makes while other settings are in use.
+	all.target.debuffs.countSize = 20
+	fresh.LUIm.db:SetProfile("Other")
+	Check(MakeButton(target.debuffs).SetApplicationCountResult.font.size == 12, "a new button has the look of the profile in use")
+	fresh.LUIm.db:SetProfile("Default")
+	Check(MakeButton(target.debuffs).SetApplicationCountResult.font.size == 20, "also in the first one")
+	-- Another profile while the module is off.
+	freshUi.Update(0)
+	frames:SetEnabled(false)
+	freshUi.Update(0)
+	fresh.LUIm.db.profiles.Third = {modules = {UnitFrames = false}}
+	fresh.LUIm.db:SetProfile("Third")
+	fresh.LUIm.db:SetProfile("Other")
+	freshUi.Update(0)
+	Check(me.settings == db.profile.units.player and me:GetWidth() == 250, "frames have the settings of a profile that was chosen while they were off")
 	Check(#freshUi.errors == 0, "no errors: " .. tostring(freshUi.errors[1]))
 end
 
