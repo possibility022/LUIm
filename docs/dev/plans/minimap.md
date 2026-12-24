@@ -99,3 +99,13 @@ The colors are "Good", "Bad", "Neutral" and "Sanctuary" of the page "Colors". Wi
 while the character moves. So far that is only allowed while the mouse is over the map.
 
 To check in the game: the name of the zone after a login, a loading screen and in a city; its color in contested areas; the signs at 50 % and 200 %, with mail and in a dungeon.
+
+## Settings, round 2 (2026-12-24)
+
+By the [rules of order and naming](settings-rounds.md#round-2-rules-of-order-and-naming). Every setting is still there, under the same saved key and with the same default. Each section has "Reset" while
+something in it was changed. Not tried in the game.
+
+- "Size of the signs" is now "Scale of the signs", because it is in percent.
+- "Reset Position" is now "Reset" in the heading of "Position".
+
+To check in the game: "Reset" of the position while the map is unlocked, and with the layout "Compact"; a change in a fight still waits for its end.

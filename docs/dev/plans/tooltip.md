@@ -105,3 +105,14 @@ How it works:
 
 To check in the game: a fight with "Hide spells in combat", with and without the addon TellMeWhen; "At the mouse" with units in the world, and with the unit frames; the width of 180
 with long names; an open tooltip when a fight begins.
+
+## Settings, round 2 (2026-12-24)
+
+By the [rules of order and naming](settings-rounds.md#round-2-rules-of-order-and-naming). Every setting is still there, under the same saved key and with the same default. Each section has "Reset" while
+something in it was changed. Not tried in the game.
+
+- The new section "Visibility" has what hides tooltips: units in combat, spells in combat, on unit frames. They were in "Characters and creatures" and in "Spells", which is gone.
+- "At the mouse" is still the first row of "Position", and the only one that can be changed while it is on. "Reset Position" is now "Reset" in the heading, and turns "At the mouse" off too.
+- "Neon line" stays a switch: the saved value is yes or no, and the line is only at the top.
+
+To check in the game: "At the mouse" on and off, and "Reset" of the position.
