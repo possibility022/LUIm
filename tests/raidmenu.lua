@@ -7,7 +7,7 @@ local Load = dofile("tests/fixtures/addon.lua")
 -- options.profile: settings; options.group: what the player is in from the start; options.bare: a client without anything the menu asks for
 local function Start(options)
 	options = options or {}
-	local game = Load({files = false, forever = options.forever, width = 1365, height = 768, savedVariables = {profileKeys = {["Player - Realm"] = "Default"},
+	local game = Load({files = false, forever = options.forever, width = options.width or 1365, height = options.height or 768, savedVariables = {profileKeys = {["Player - Realm"] = "Default"},
 		profiles = {Default = {layout = "lui", modules = options.modules}}, namespaces = {RaidMenu = {profiles = {Default = options.profile}}}}})
 	local env, ui = game.env, game.ui
 	local group = options.group or {}
@@ -382,6 +382,43 @@ do
 	Check(game.module.menu:IsShown() and game.Seen() == "9 0 Leave", "a client that has nothing of it: " .. game.Seen())
 	game = Login({modules = {RaidMenu = false}})
 	Check(not game.module.frame, "a module that is off makes nothing")
+end
+
+-- ##### Values nobody planned for ####################################################################################
+for _, screen in ipairs({{1365, 768}, {1024, 768}}) do
+	local game = Login({width = screen[1], height = screen[2], group = {size = 12, raid = true, leader = true}, profile = {unfolded = true}})
+	local module, settings, parent = game.module, game.settings, game.env.UIParent
+	local function CheckMenu(why)
+		for name, frame in pairs({handle = module.handle, menu = module.menu}) do
+			if frame:IsShown() then
+				local left, bottom, right, top = game.LUIm.GetArea(frame)
+				Check(left >= -0.01 and bottom >= -0.01 and right <= parent:GetWidth() + 0.01 and top <= parent:GetHeight() + 0.01, why .. ": it is on the screen: " .. name)
+			end
+		end
+		if not module.menu:IsShown() then return end
+		local left, _, right = game.LUIm.GetArea(module.handle)
+		local from, _, to = game.LUIm.GetArea(module.menu)
+		Check(from >= right or to <= left, why .. ": the menu is beside the handle")
+	end
+	CheckMenu("by default")
+	Check(module.menu:GetScale() == 1, "as large as the handle")
+	dofile("tests/fixtures/sweep.lua")(game.ui, Check, module:CreateSections(), function() return {frame = module.frame} end, CheckMenu)
+	for _, key in ipairs({"targets", "ground", "commands", "unfolded"}) do settings[key] = true end
+	for _, scale in ipairs({0.5, 1, 2}) do
+		for _, point in ipairs({"TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT"}) do
+			for _, x in ipairs({-60, 0, 60}) do
+				settings.scale, settings.point, settings.x, settings.y = scale, point, x, 0
+				module:Update()
+				CheckMenu(("scale %.1f, %s, %d"):format(scale, point, x))
+			end
+		end
+	end
+	local unfolded
+	for _, section in ipairs(module:CreateSections()) do if section.title == "Use" then unfolded = section.rows[1] end end
+	Check(not unfolded.disabled(), "there is something to unfold")
+	settings.targets, settings.ground, settings.commands = false, false, false
+	Check(unfolded.disabled(), "and now nothing")
+	Check(#game.ui.errors == 0, "no errors: " .. tostring(game.ui.errors[1]))
 end
 
 print(("Group menu checks passed: %d"):format(passed))

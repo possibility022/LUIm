@@ -544,4 +544,49 @@ do
 	NoErrors(game)
 end
 
+-- ##### Values nobody planned for ####################################################################################
+do
+	local game = Start({profile = {places = {capture = {own = true}, loot = {own = true}}}})
+	local env, module, settings = game.env, game.module, game.settings
+	local timer = game.timers[1]
+	game.Do(timer.Setup, timer, "BREATH", 119, 180, "Breath")
+	local function CheckTimer(why)
+		if not settings().timers then return end
+		local bar, look = timer.StatusBar, timer.Text
+		Check(Near(bar:GetWidth(), settings().width) and Near(bar:GetHeight(), settings().height), why .. ": the bar is as large as it was set")
+		Check(look:GetHeight() <= bar:GetHeight() + 0.01, why .. ": the text is not higher than its bar")
+		Check(look:GetWidth() > 0 and look:GetRight() <= bar:GetRight(), why .. ": and ends on it")
+	end
+	local function CheckAll(why)
+		CheckTimer(why)
+		for _, place in ipairs(module.places) do
+			if settings().places[place.id].own then
+				local holder = place.holder
+				Check(holder:GetLeft() >= -0.01 and holder:GetRight() <= env.UIParent:GetWidth() + 0.01 and holder:GetBottom() >= -0.01 and holder:GetTop() <= env.UIParent:GetHeight() + 0.01,
+					why .. ": the place is on the screen: " .. place.id)
+			end
+		end
+	end
+	CheckAll("by default")
+	dofile("tests/fixtures/sweep.lua")(game.ui, Check, module:CreateSections(), function() return {timer = timer} end, CheckAll)
+	for _, width in ipairs({100, 500}) do
+		for _, height in ipairs({10, 20, 50}) do
+			for _, font in ipairs({8, 24}) do
+				local db = settings()
+				db.timers, db.width, db.height, db.fontSize = true, width, height, font
+				module:Update()
+				CheckTimer(("%d x %d, font %d"):format(width, height, font))
+			end
+		end
+	end
+	-- Without a place of its own there is nothing to drag.
+	local lock
+	for _, section in ipairs(module:CreateSections()) do if section.title == "Places" then lock = section.rows[1] end end
+	for _, place in ipairs(module.places) do settings().places[place.id].own = false end
+	Check(lock.disabled(), "nothing has a place, so there is nothing to unlock")
+	settings().places.capture.own = true
+	Check(not lock.disabled(), "now there is")
+	NoErrors(game)
+end
+
 print("Game frame checks passed: " .. passed)

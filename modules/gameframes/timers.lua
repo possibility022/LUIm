@@ -10,7 +10,7 @@ local L = LUIm.L
 local GameFrames = LUIm:GetModule("GameFrames") ---@type LUImGameFrames
 
 local ceil, CreateFrame, floor, format, hooksecurefunc, ipairs = math.ceil, CreateFrame, math.floor, string.format, hooksecurefunc, ipairs
-local issecretvalue, max, pairs = issecretvalue, math.max, pairs
+local issecretvalue, max, min, pairs = issecretvalue, math.max, math.min, pairs
 
 local GAP = 8 -- between two bars, with their shadows
 local INSET, SPACE = 6, 4 -- of the texts from the ends of the bar, and between them
@@ -104,9 +104,10 @@ local function Apply(timer)
 	bar:SetSize(settings.width, settings.height)
 	SetArtShown(look, false)
 	look.plate:Show()
-	LUIm.SetFont(look.time, settings.fontSize)
+	local size = min(settings.fontSize, settings.height) -- larger letters would stand on the next bar
+	LUIm.SetFont(look.time, size)
 	look.time:Show()
-	LUIm.SetFont(text, settings.fontSize, "", LUIm.GetFontName()) -- it belongs to the game
+	LUIm.SetFont(text, size, "", LUIm.GetFontName()) -- it belongs to the game
 	text:SetJustifyH("LEFT")
 	text:SetWordWrap(false)
 	text:ClearAllPoints()

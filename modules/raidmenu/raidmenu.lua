@@ -20,7 +20,7 @@
 local LUIm = select(2, ...)
 local L = LUIm.L
 
-local CreateFrame, floor, InCombatLockdown, ipairs, KeepOnScreen = CreateFrame, math.floor, InCombatLockdown, ipairs, LUIm.KeepOnScreen
+local CreateFrame, floor, InCombatLockdown, ipairs, KeepOnScreen, min = CreateFrame, math.floor, InCombatLockdown, ipairs, LUIm.KeepOnScreen, math.min
 local RegisterAttributeDriver, UnregisterAttributeDriver = RegisterAttributeDriver, UnregisterAttributeDriver
 
 local MEDIA = "Interface\\AddOns\\" .. LUIm.name .. "\\media\\icons\\"
@@ -64,7 +64,7 @@ local function GetPlace()
 end
 
 -- The menu unfolds beside the handle, towards the middle of the screen, where there is room for it. At the place it comes with it ends just above the frames
--- of the party.
+-- of the party. A handle in the middle of a small screen can leave less room than a large menu needs; the menu is smaller then.
 local function PlaceMenu()
 	local settings = RaidMenu.db.profile
 	local x, y = GetPlace()
@@ -72,8 +72,13 @@ local function PlaceMenu()
 	local toLeft, down = (fromLeft - 0.5) * UIParent:GetWidth() + x > 0, (fromBottom - 0.5) * UIParent:GetHeight() + y > 0
 	local side = down and "TOP" or "BOTTOM"
 	RaidMenu.unfoldsLeft, RaidMenu.unfoldsDown = toLeft, down
+	local size = HANDLE * settings.scale
+	local left = fromLeft * (UIParent:GetWidth() - size) + x
+	local room = (toLeft and left or UIParent:GetWidth() - left - size) / settings.scale - GAP
+	local scale = min(1, room / RaidMenu.menu:GetWidth())
+	RaidMenu.menu:SetScale(scale)
 	RaidMenu.menu:ClearAllPoints()
-	RaidMenu.menu:SetPoint(side .. (toLeft and "RIGHT" or "LEFT"), RaidMenu.frame, side .. (toLeft and "LEFT" or "RIGHT"), toLeft and -GAP or GAP, 0)
+	RaidMenu.menu:SetPoint(side .. (toLeft and "RIGHT" or "LEFT"), RaidMenu.frame, side .. (toLeft and "LEFT" or "RIGHT"), (toLeft and -GAP or GAP) / scale, 0)
 end
 
 local function Place()

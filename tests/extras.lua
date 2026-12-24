@@ -499,4 +499,22 @@ do
 	NoErrors(game)
 end
 
+-- ##### Values nobody planned for ####################################################################################
+for _, others in ipairs({false, true}) do
+	local game, extras = Login(nil, function(env, addons)
+		AddMarks(env, addons)
+		if others then env.C_AddOns.IsAddOnLoaded = function(name) return name == "NiceDamage" end end
+	end)
+	local window = game.env.CreateFrame("Frame", "CharacterFrame", game.env.UIParent)
+	window:SetSize(600, 500)
+	window:SetPoint("CENTER", game.env.UIParent, "CENTER", 0, 0)
+	dofile("tests/fixtures/sweep.lua")(game.ui, Check, extras:CreateSections(), function() return {window = window} end, function(why)
+		Check(window:GetWidth() * window:GetScale() <= game.env.UIParent:GetWidth() and window:GetHeight() * window:GetScale() <= game.env.UIParent:GetHeight(), why .. ": a window fits on the screen")
+		Check(others or not extras.db.profile.numbers or tonumber(game.cvars.WorldTextScale_v2) == extras.db.profile.numbersScale, why .. ": the numbers are as large as it was set")
+	end)
+	extras:SetEnabled(false)
+	Check(window:GetScale() == 1 and tonumber(game.cvars.WorldTextScale_v2) == 1 and game.env.UIErrorsFrame.registered.UI_ERROR_MESSAGE and #game.filters == 0, "turned off, everything is as it was")
+	NoErrors(game)
+end
+
 print("Extras checks passed: " .. passed)
