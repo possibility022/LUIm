@@ -437,43 +437,30 @@ end
 -- ##### Settings #####################################################################################################
 -- ####################################################################################################################
 
-function Dock:CreateProgressSection()
-	local function Get(key) return function() return self.db.profile[key] end end
-	local function Set(key)
-		return function(value)
-			self.db.profile[key] = value
-			if self.enabled then self:Update() end
-		end
-	end
+--- What the dock and the installer let the player choose.
+Dock.PROGRESS_STYLES = {{value = "below", text = L["Below the dock"]}, {value = "inside", text = L["In the dock"]}, {value = "off", text = L["Off"]}}
+
+---@param rows LUImRows
+function Dock:CreateProgressSection(rows)
 	local function IsOff() return self.db.profile.progressStyle == "off" end
 	local function HasNoStrip() return self.db.profile.progressStyle ~= "below" end
 	local function HasNoText() return HasNoStrip() or self.db.profile.progressText == "none" or self.db.profile.progressHeight < LEAST_TEXT end
-	return {title = L["Progress bars"], rows = {
-		{kind = "dropdown", name = L["Experience and reputation"],
-			desc = L["Bars for experience, reputation and honor: a strip with text below the dock, or a thin line at its bottom."],
-			items = {
-				{value = "below", text = L["Below the dock"]},
-				{value = "inside", text = L["In the dock"]},
-				{value = "off", text = L["Off"]},
-			},
-			get = function() return self.db.profile.progressStyle end, set = Set("progressStyle")},
-		{kind = "toggle", name = L["Hide the game's bars"],
-			desc = L["Hides the game's experience and reputation bars while the dock shows its own. Other bars the game shows there are hidden with them."],
-			get = function() return self.db.profile.hideGameBars end, set = Set("hideGameBars"),
-			disabled = IsOff},
-		{kind = "toggle", name = L["Experience"], get = Get("progressExperience"), set = Set("progressExperience"), disabled = IsOff},
-		{kind = "toggle", name = L["Reputation"], desc = L["Of the faction you watch in the reputation window of the game."], get = Get("progressReputation"), set = Set("progressReputation"),
-			disabled = IsOff},
-		{kind = "toggle", name = L["Honor"], desc = L["On battlegrounds, in open PvP, or while you watch it in the game. There is room for two bars, and honor goes before reputation."],
-			get = Get("progressHonor"), set = Set("progressHonor"), disabled = IsOff},
-		{kind = "dropdown", name = L["Color of experience"], desc = L["A color of its own, which can be changed under Colors, tab \"Other\", or the accent of the whole interface."],
-			items = {{value = "own", text = L["Its own"]}, {value = "accent", text = L["Accent"]}}, get = Get("experienceColor"), set = Set("experienceColor"),
-			disabled = function() return IsOff() or not self.db.profile.progressExperience end},
-		{kind = "slider", name = L["Height"], desc = L["Of the strip below the dock. Below 6 there is no room for a text."], min = 4, max = 24, step = 1,
-			get = Get("progressHeight"), set = Set("progressHeight"), disabled = HasNoStrip},
-		{kind = "dropdown", name = L["Text"], items = {{value = "percent", text = L["Percent"]}, {value = "numbers", text = L["Numbers"]}, {value = "none", text = L["None"]}},
-			get = Get("progressText"), set = Set("progressText"), disabled = HasNoStrip},
-		{kind = "slider", name = L["Font size"], desc = L["Never larger than the height of the strip."], min = 6, max = 16, step = 1,
-			get = Get("progressFontSize"), set = Set("progressFontSize"), disabled = HasNoText},
-	}}
+	return LUIm.CreateSection(L["Progress bars"], {
+		rows.Dropdown(L["Place"], "progressStyle", self.PROGRESS_STYLES, {desc = L["Bars for experience, reputation and honor: a strip with text below the dock, or a thin line at its bottom."]}),
+		rows.Toggle(L["Experience"], "progressExperience", {disabled = IsOff}),
+		rows.Dropdown(L["Color of experience"], "experienceColor", {{value = "own", text = L["Its own"]}, {value = "accent", text = L["Accent"]}}, {
+			desc = L["A color of its own, which can be changed under Colors, tab \"Other\", or the accent of the whole interface."],
+			disabled = function() return IsOff() or not self.db.profile.progressExperience end,
+		}),
+		rows.Toggle(L["Reputation"], "progressReputation", {desc = L["Of the faction you watch in the reputation window of the game."], disabled = IsOff}),
+		rows.Toggle(L["Honor"], "progressHonor", {
+			desc = L["On battlegrounds, in open PvP, or while you watch it in the game. There is room for two bars, and honor goes before reputation."], disabled = IsOff,
+		}),
+		rows.Slider(L["Height"], "progressHeight", 4, 24, {desc = L["Of the strip below the dock. Below 6 there is no room for a text."], disabled = HasNoStrip}),
+		rows.Dropdown(L["Text"], "progressText", {{value = "percent", text = L["Percent"]}, {value = "numbers", text = L["Numbers"]}, {value = "none", text = L["None"]}}, {disabled = HasNoStrip}),
+		rows.FontSize("progressFontSize", 6, 16, {desc = L["Never larger than the height of the strip."], disabled = HasNoText}),
+		rows.Toggle(L["Hide the game's bars"], "hideGameBars", {
+			desc = L["Hides the game's experience and reputation bars while the dock shows its own. Other bars the game shows there are hidden with them."], disabled = IsOff,
+		}),
+	}, {fold = IsOff, note = function() return IsOff() and L["off"] or nil end})
 end

@@ -625,59 +625,47 @@ end
 -- ##### Settings #####################################################################################################
 -- ####################################################################################################################
 
-function Dock:CreateSections()
-	local function Get(key) return function() return self.db.profile[key] end end
-	local function Set(key)
-		return function(value)
-			self.db.profile[key] = value
-			if self.enabled then self:Update() end
-		end
+--- Makes rows for settings of the dock, see core/rows.lua.
+---@param update function? @ shows a change; without it everything is brought up to date
+---@param find function? @ (profile) returns the table with the settings
+---@return LUImRows
+function Dock:CreateRows(update, find)
+	return LUIm.CreateRows({module = self, find = find, update = update or function()
+		if self.enabled then self:Update() end
+	end})
+end
+
+local function CreateSwitchItems()
+	local items = {}
+	for _, feature in ipairs(Dock.features) do
+		if feature.available() then items[#items + 1] = {value = feature.id, text = feature.title} end
 	end
+	return items
+end
+
+function Dock:CreateSections()
+	local rows = self:CreateRows()
 	return {
-		{title = L["Look"], rows = {
-			{kind = "slider", name = L["Scale"], min = 0.5, max = 2, step = 0.05, percent = true, get = Get("scale"), set = Set("scale")},
-			{kind = "slider", name = L["Background"], min = 0, max = 1, step = 0.05, percent = true, desc = L["How dark it is, for the dock and for the other bars that have one."],
-				get = Get("opacity"), set = Set("opacity")},
-			{kind = "toggle", name = L["Hide the game's menu"], desc = L["The dock has the same buttons. Only the game's menu itself is left out: press Escape for it."],
-				get = Get("hideGameMenu"), set = Set("hideGameMenu")},
-		}},
-		{title = L["Position"], rows = {
-			{kind = "toggle", name = L["Lock position"], desc = L["Unlocked, the bar can be dragged anywhere with the mouse, outside of combat. Its buttons do not react then."],
-				get = function() return not self.db.profile.unlocked end,
-				set = function(value) return Set("unlocked")(not value) end},
-			{kind = "slider", name = L["Horizontal"], min = -1500, max = 1500, step = 1, get = Get("x"), set = Set("x")},
-			{kind = "slider", name = L["Vertical"], min = -1500, max = 0, step = 1, get = Get("y"), set = Set("y")},
-			{kind = "buttons", buttons = {{text = L["Reset Position"], onClick = function()
-				local defaults = self.info.defaults.profile
-				self.db.profile.x, self.db.profile.y = defaults.x, defaults.y
-				if self.enabled then self:Update() end
-				LUIm.callbacks:Fire("OptionsChanged")
-			end}}},
-		}},
-		self:CreateProgressSection(),
-		self:CreateDurabilitySection(),
-		self:CreatePeopleSection(),
-		self:CreateButtonsSection(),
-		{title = L["Clock and switches"], rows = {
-			{kind = "dropdown", name = L["Format of the time"], items = {{value = "game", text = L["As in the game"]}, {value = "24", text = L["24 hours"]}, {value = "12", text = L["12 hours"]}},
-				get = Get("clockFormat"), set = Set("clockFormat")},
-			{kind = "dropdown", name = L["Which time"], items = {{value = "game", text = L["As in the game"]}, {value = "local", text = L["Of the computer"]}, {value = "realm", text = L["Of the realm"]}},
-				get = Get("clockSource"), set = Set("clockSource")},
-			{kind = "dropdown", name = L["Switches"], desc = L["A chat or groups that a switch has hidden come back when it is taken off."], multi = true,
-				items = function()
-					local items = {}
-					for _, feature in ipairs(self.features) do
-						if feature.available() then items[#items + 1] = {value = feature.id, text = feature.title} end
-					end
-					return items
-				end,
+		LUIm.CreateSection(L["Look"], {
+			rows.Scale("scale"), rows.Background("opacity", {desc = L["For the dock and for the other bars that have one."]}),
+		}),
+		LUIm.CreateSection(L["Menu, clock and switches"], {
+			rows.Toggle(L["Hide the game's menu"], "hideGameMenu", {desc = L["The dock has the same buttons. Only the game's menu itself is left out: press Escape for it."]}),
+			rows.Dropdown(L["Format of the time"], "clockFormat", {{value = "game", text = L["As in the game"]}, {value = "24", text = L["24 hours"]}, {value = "12", text = L["12 hours"]}}),
+			rows.Dropdown(L["Which time"], "clockSource",
+				{{value = "game", text = L["As in the game"]}, {value = "local", text = L["Of the computer"]}, {value = "realm", text = L["Of the realm"]}}),
+			rows.Dropdown(L["Switches"], "switchesOff", CreateSwitchItems, {
+				desc = L["A chat or groups that a switch has hidden come back when it is taken off."], multi = true,
 				get = function(id) return not self.db.profile.switchesOff[id] end,
 				set = function(id, checked)
 					self.db.profile.switchesOff[id] = not checked or nil
 					if self.enabled then self:Update() end
-				end},
-			{kind = "toggle", name = L["Names of the switches"], desc = L["Without them the dock gets narrower. The tooltip says what a switch does."], get = Get("switchNames"), set = Set("switchNames")},
-		}},
-		self:CreateThreatSection(), -- nil without two threat meters, so it has to stay last
+				end,
+			}),
+			rows.Toggle(L["Names of the switches"], "switchNames", {desc = L["Without them the dock gets narrower. The tooltip says what a switch does."]}),
+			self:CreateThreatRow(rows),
+		}),
+		self:CreateProgressSection(rows),
+		rows.CreatePositionSection({unlock = "unlocked", desc = L["Unlocked, the bar can be dragged anywhere with the mouse, outside of combat. Its buttons do not react then."]}),
 	}
 end

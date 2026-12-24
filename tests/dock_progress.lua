@@ -280,7 +280,9 @@ for _, forever in ipairs({false, true}) do
 	Check(#ui.errors == 0, "no errors with secrets: " .. tostring(ui.errors[1]))
 
 	-- ##### In the dock ##############################################################################################
-	local row = dock:CreateSections()[3].rows[1]
+	local section = dock:CreateSections()[3]
+	local row = section.rows[1]
+	Check(section.title == "Progress bars" and row.name == "Place" and not section.fold() and section.note() == nil, "the section is open")
 	Check(row.kind == "dropdown" and row.items[1].text == "Below the dock" and row.items[2].text == "In the dock" and row.items[3].text == "Off", "the names")
 	row.set("inside")
 	ui.Update(0)
@@ -342,7 +344,8 @@ for _, forever in ipairs({false, true}) do
 	Check(not manager:IsShown() and dock.progress.events.PLAYER_XP_UPDATE, "with events")
 
 	-- ##### The bars of the game #####################################################################################
-	local hide = dock:CreateSections()[3].rows[2]
+	local hide
+	for _, other in ipairs(section.rows) do if other.name == "Hide the game's bars" then hide = other end end
 	hide.set(false)
 	ui.Update(0)
 	Check(manager:IsShown(), "the option brings them back")
@@ -468,7 +471,7 @@ do
 	Check(not one.text:IsShown() and rows["Font size"].disabled(), "no text")
 	rows["Text"].set("percent")
 	Check(one.text:IsShown() and one.text:GetText() == "XP 62%", "percent again")
-	rows["Experience and reputation"].set("inside")
+	rows["Place"].set("inside")
 	rows["Height"].set(20)
 	Check(Near(dock.progress:GetHeight(), 4) and rows["Height"].disabled() and rows["Text"].disabled(), "the line on the dock has its own height")
 
@@ -477,7 +480,7 @@ do
 	ui.Update(0)
 	CheckGeometry(dock, "below", 2, "another profile")
 	LUIm.db:SetProfile("Default")
-	rows["Experience and reputation"].set("below")
+	rows["Place"].set("below")
 	ui.Update(0)
 	Check(Near(dock.progress:GetHeight(), 20), "the first one kept its height")
 	dock:SetEnabled(false)

@@ -48,7 +48,8 @@ end
 local function Rows(module)
 	local rows = {}
 	for _, section in ipairs(module:CreateSections()) do
-		for _, row in ipairs(section.rows) do rows[row.name or "buttons"] = row end
+		for _, row in ipairs(section.rows) do if row.name then rows[row.name] = row end end
+		if section.title == "Position" then rows.reset = section.action end
 	end
 	return rows
 end
@@ -348,7 +349,7 @@ for _, forever in ipairs({false, true}) do
 	Check(tooltip:GetScale() == 1, "and back")
 	rows["Horizontal"].set(500)
 	Check(Near(module.box:GetRight(), width) and module.db.profile.x == 500, "the place stays on the screen")
-	rows["buttons"].buttons[1].onClick()
+	rows.reset.onClick()
 	Check(module.db.profile.x == -280 and Near(module.box:GetRight(), width - 280), "back to its place")
 	Check(not module.mover, "nothing to drag while it is locked")
 	rows["Lock position"].set(false)
@@ -435,7 +436,7 @@ do
 	rows["At the mouse"].set(true)
 	game.ShowUnit("wolf")
 	Check(tooltip.anchor == "ANCHOR_CURSOR" and tooltip.owner == env.UIParent and #tooltip.points == 0 and module.unit == "wolf", "at the mouse, for the same owner")
-	Check(rows["Horizontal"].disabled() and rows["buttons"].buttons[1].disabled() and rows["Lock position"].disabled(), "the place does not matter then")
+	Check(rows["Horizontal"].disabled() and rows["Vertical"].disabled() and rows["Lock position"].disabled() and not (rows["At the mouse"].disabled and rows["At the mouse"].disabled()), "the place does not matter then")
 	module.db.profile.unlocked = true
 	module:Update()
 	Check(not module.mover or not module.mover:IsShown(), "and there is nothing to drag")

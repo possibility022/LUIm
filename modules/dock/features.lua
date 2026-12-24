@@ -207,19 +207,15 @@ local function SetThreatShown(shown)
 end
 
 --- The choice on the settings page, only while there is something to choose.
-function Dock:CreateThreatSection()
-	if #GetThereMeters() < 2 then return end
-	return {title = L["Threat Meter"], rows = {
-		{kind = "dropdown", name = L["Switch \"Threat\""], desc = L["The addon whose window the switch shows and hides."], items = GetThereMeters,
-			get = function()
-				local meter = GetChosen()
-				return meter and meter.id
-			end,
-			set = function(id)
-				self.db.profile.threatMeter = id
-				if self.enabled then self:Update() end
-			end},
-	}}
+---@param rows LUImRows
+function Dock:CreateThreatRow(rows)
+	return rows.Dropdown(L["Switch \"Threat\""], "threatMeter", GetThereMeters, {
+		desc = L["The addon whose window the switch shows and hides."], hidden = function() return #GetThereMeters() < 2 end,
+		get = function()
+			local meter = GetChosen()
+			return meter and meter.id
+		end,
+	})
 end
 
 Dock.features[#Dock.features + 1] = {

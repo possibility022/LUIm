@@ -155,20 +155,15 @@ Dock:AddEntry({
 })
 
 function Dock:CreateDurabilitySection()
-	local function Row(key, row)
-		row.get = function() return self.db.profile[key] end
-		row.set = function(value)
-			self.db.profile[key] = value
-			if self.enabled then self:RefreshEntry(self.entriesById.durability) end
-		end
-		return row
-	end
-	return {title = L["Durability"], rows = {
-		Row("durabilityPulse", {kind = "toggle", name = L["Pulse when it is low"],
-			desc = L["Icon and number pulse slowly while an item is about to break, and fast while one is broken. A bar that is only there under the mouse shows itself then."]}),
-		Row("durabilityLimit", {kind = "slider", name = L["Low below this value (percent)"], min = 10, max = 50, step = 1,
-			desc = L["From here on the number has another color and pulses. Also when the game itself shows its figure for damaged items."]}),
-	}}
+	local rows = self:CreateRows(function()
+		if self.enabled then self:RefreshEntry(self.entriesById.durability) end
+	end)
+	return self:CreateContentSection(L["Durability"], {"durability"}, {
+		rows.Slider(L["Low below this value (percent)"], "durabilityLimit", 10, 50,
+			{desc = L["From here on the number has another color and pulses. Also when the game itself shows its figure for damaged items."]}),
+		rows.Toggle(L["Pulse when it is low"], "durabilityPulse",
+			{desc = L["Icon and number pulse slowly while an item is about to break, and fast while one is broken. A bar that is only there under the mouse shows itself then."]}),
+	})
 end
 
 -- ####################################################################################################################

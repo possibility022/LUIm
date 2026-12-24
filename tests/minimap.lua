@@ -259,7 +259,8 @@ for _, forever in ipairs({false, true}) do
 	-- ##### Settings #################################################################################################
 	local rows = {}
 	for _, section in ipairs(module:CreateSections()) do
-		for _, row in ipairs(section.rows) do rows[row.name or "buttons"] = row end
+		for _, row in ipairs(section.rows) do if row.name then rows[row.name] = row end end
+		if section.title == "Position" then rows.reset = section.action end
 	end
 	rows["Size"].set(300)
 	Check(Is(map, width - 308, height - 308, 300, 300), "another size")
@@ -272,8 +273,9 @@ for _, forever in ipairs({false, true}) do
 	ui.Leave(map)
 	rows["Horizontal"].set(500)
 	Check(Near(map:GetRight(), width) and module.db.profile.x == 500, "it stays on the screen")
-	rows["buttons"].buttons[1].onClick()
-	Check(module.db.profile.x == -8 and Near(map:GetRight(), width - 8), "back to its place")
+	Check(not rows.reset.hidden(), "it can be set back")
+	rows.reset.onClick()
+	Check(rows.reset.hidden() and module.db.profile.size == 300 and module.db.profile.x == -8 and Near(map:GetRight(), width - 8), "back to its place")
 
 	rows["Lock position"].set(false)
 	local mover = module.mover
@@ -327,7 +329,7 @@ do
 	local map, cluster = env.Minimap, env.MinimapCluster
 	local rows = {}
 	for _, section in ipairs(module:CreateSections()) do
-		for _, row in ipairs(section.rows) do rows[row.name or "buttons"] = row end
+		for _, row in ipairs(section.rows) do if row.name then rows[row.name] = row end end
 	end
 
 	-- The name of the zone without the mouse.
@@ -408,11 +410,11 @@ do
 		if expansion then Check(Near(expansion:GetScale(), 0.75 * share), why .. ": the button of the expansion") end
 	end
 	CheckSigns(1, "by default")
-	rows["Size of the signs"].set(2)
+	rows["Scale of the signs"].set(2)
 	CheckSigns(2, "the largest")
 	env.MiniMapIndicatorFrame_UpdatePosition()
 	CheckSigns(2, "placed by the game")
-	rows["Size of the signs"].set(0.5)
+	rows["Scale of the signs"].set(0.5)
 	CheckSigns(0.5, "the smallest")
 
 	-- Another profile, and the module off.
@@ -426,7 +428,7 @@ do
 	Check(texts.zone:IsVisible(), "with the zone")
 	module:SetEnabled(false)
 	Check(not texts:IsShown() and indicator:GetScale() == 1 and (not expansion or expansion:GetScale() == 1), "turned off, no text and signs in their own size")
-	rows["Size of the signs"].set(1.5)
+	rows["Scale of the signs"].set(1.5)
 	rows["Always show the zone"].set(true)
 	Check(not texts:IsShown() and indicator:GetScale() == 1, "settings wait")
 	module:SetEnabled(true)

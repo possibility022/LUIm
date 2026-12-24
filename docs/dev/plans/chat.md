@@ -99,3 +99,14 @@ How it works:
 
 To check in the game: a size of 13 or 17 after `/reload`, because the menu of the game only has some sizes; "Keep old lines" with Prat's "Fading" off; the box below the text at the
 lower edge of the screen, and whispering and sending with it.
+
+## Settings, round 2 (2026-12-24)
+
+By the [rules of order and naming](settings-rounds.md#round-2-rules-of-order-and-naming). Every setting is still there, under the same saved key and with the same default. Each section has "Reset" while
+something in it was changed. Not tried in the game.
+
+- "General" is now "Look", in the usual order: font, font size, outline, background, and then "Keep old lines".
+- The outline keeps "As in the game" as its first entry, because a window can have one of the game or of Prat.
+- The font size is a setting of the game, so "Reset" leaves it alone.
+
+To check in the game: "Reset" of the look, with and without Prat.

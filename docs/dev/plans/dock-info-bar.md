@@ -22,7 +22,7 @@ they settled on the minimap for now.
 
 ## As it was built
 
-- Page "Information" of the dock, section "Bars", row "Place", for each bar: below the minimap (the default), above it, a line at the top of the screen, below the dock, a place
+- Page "Information" of the dock, tab "Places", section "Position of the bar", row "Place", for each bar: below the minimap (the default), above it, a line at the top of the screen, below the dock, a place
   of its own, off. In the installer there is nothing to choose: the settings offer all of it, and dragging still works. "Off" keeps the entries of the bar.
 - **Saved arrangements stay.** Only who never changed the bars gets the new default. A bar that followed the dock is saved with `to = "dock"` from now on.
 - **At the map** the bar is exactly as wide as the map, in as many rows as its entries need. If there is no room on the chosen side, it is on the other one. The minimap module tells with

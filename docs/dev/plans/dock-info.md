@@ -122,3 +122,25 @@ To check in the game:
 - Turning the switches "Chat" and "Group" off while the chat and the frames are hidden: both come back.
 - The clock with the time of the realm and of the computer, when those differ.
 - The panel with the buttons of addons at the smallest and largest size, with buttons that addons made themselves.
+
+## Settings, round 2 (2026-12-24)
+
+By the [rules of order and naming](settings-rounds.md#round-2-rules-of-order-and-naming). Every setting is still there, under the same saved key and with the same default. Each section has "Reset" while
+something in it was changed. Not tried in the game.
+
+| Page | Before | Now |
+|---|---|---|
+| Dock, page "General" | nine sections | "Look", "Menu, clock and switches", "Progress bars", "Position" |
+| | "Hide the game's menu" in "Look"; "Threat Meter" as a section of its own | both in "Menu, clock and switches"; the choice of the threat meter is there while there are two |
+| | "Experience and reputation" | "Place"; the section is folded while it is "Off". In the installer "Place of the progress bars" |
+| | "Reset Position" went to the defaults | "Reset" of the section, to the installed layout |
+| "Information" | one page | two tabs, "Places" and "Content" |
+| Tab "Places" | "Bars" with everything about a bar; "Size", "Space between the entries" | "Bars" (order and look) and "Position of the bar"; "Scale", "Spacing" |
+| | a button that resets all entries and bars | "Reset" in the heading of "Arrange", which does the same; the look and the place of one bar have links of their own |
+| Tab "Content" | durability, friends and guild, buttons of addons were on the first page | they are here, below "Values" (before: "Content"). While an entry is on no bar, its section is folded, locked, and says where to turn it on |
+| | "Color of the values", "Rows of the lists", "Open the lists by a click", "Open the panel by a click", "Collect the buttons of addons" | "Color", "Rows", twice "Open by a click", "Enabled" |
+| Ranges | position ±1500, and -1500 to 0 | ±2500 and ±1500 as everywhere; the dock never leaves the screen |
+
+The place of a bar goes back to "Below the minimap" for the first one, and to "Below the dock" for the others. The link looks at what the bar follows, not at numbers from before.
+
+To check in the game: both tabs of "Information"; "Reset" of a bar that was dragged away, and of "Arrange"; "Enabled" of the buttons of addons, off and on; the progress bars off and on.

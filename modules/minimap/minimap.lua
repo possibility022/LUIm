@@ -210,48 +210,23 @@ end
 -- ####################################################################################################################
 
 function Map:CreateSections()
-	local function Get(key) return function() return self.db.profile[key] end end
-	local function Set(key)
-		return function(value)
-			self.db.profile[key] = value
-			if self.enabled and self.frame then self:Update() end
-		end
-	end
+	local rows = LUIm.CreateRows({module = self, update = function()
+		if self.enabled and self.frame then self:Update() end
+	end})
 	local function NoZone() return not self.db.profile.zone end
-	local function NoTexts() return not (self.db.profile.zone or self.db.profile.coordinates) end
 	return {
-		{title = L["Look"], rows = {
-			{kind = "slider", name = L["Size"], min = 120, max = 400, step = 1, get = Get("size"), set = Set("size")},
-			{kind = "toggle", name = L["Neon corners"], desc = L["Lines in the accent color around the corners of the map."],
-				get = Get("corners"), set = Set("corners")},
-			{kind = "slider", name = L["Size of the signs"], min = 0.5, max = 2, step = 0.05, percent = true, desc = L["The letter for mail, the difficulty of a dungeon, and the button of the expansion."],
-				get = Get("signScale"), set = Set("signScale")},
-		}},
-		{title = L["Texts"], note = L["They are shown while the mouse is over the map. The name of the zone can stay there."], rows = {
-			{kind = "toggle", name = L["Name of the zone"], get = Get("zone"), set = Set("zone")},
-			{kind = "toggle", name = L["Always show the zone"], desc = L["Also without the mouse over the map."], get = Get("zoneAlways"), set = Set("zoneAlways"), disabled = NoZone},
-			{kind = "toggle", name = L["Color by the kind of area"], desc = L["Green in areas of your faction, red in those of the other one, yellow in contested ones."],
-				get = Get("zoneColor"), set = Set("zoneColor"), disabled = NoZone},
-			{kind = "toggle", name = L["Coordinates"], desc = L["The game gives none in dungeons, raids and battlegrounds."],
-				get = Get("coordinates"), set = Set("coordinates")},
-			{kind = "slider", name = L["Decimals"], min = 0, max = 2, step = 1, desc = L["How exact the coordinates are."], get = Get("decimals"), set = Set("decimals"),
-				disabled = function() return not self.db.profile.coordinates end},
-			{kind = "slider", name = L["Font size"], min = 8, max = 24, step = 1, get = Get("fontSize"), set = Set("fontSize"), disabled = NoTexts},
-		}},
-		{title = L["Position"], rows = {
-			{kind = "toggle", name = L["Lock position"], desc = L["Unlocked, the map can be dragged anywhere with the mouse, outside of combat."],
-				get = function() return not self.db.profile.unlocked end,
-				set = function(value) return Set("unlocked")(not value) end},
-			{kind = "slider", name = L["Horizontal"], min = -2500, max = 2500, step = 1, get = Get("x"), set = Set("x")},
-			{kind = "slider", name = L["Vertical"], min = -1500, max = 1500, step = 1, get = Get("y"), set = Set("y")},
-			{kind = "buttons", buttons = {{text = L["Reset Position"], onClick = function()
-				-- The place in the layout that was installed, or else the default.
-				local place = LUIm:GetLayoutSettings(self, LUIm.db.profile.layout or "")
-				local settings = self.db.profile
-				settings.point, settings.x, settings.y = place.point, place.x, place.y
-				if self.enabled and self.frame then self:Update() end
-				LUIm.callbacks:Fire("OptionsChanged")
-			end}}},
-		}},
+		LUIm.CreateSection(L["Look"], {
+			rows.Slider(L["Size"], "size", 120, 400), rows.Toggle(L["Neon corners"], "corners", {desc = L["Lines in the accent color around the corners of the map."]}),
+			rows.Percent(L["Scale of the signs"], "signScale", 0.5, 2, {desc = L["The letter for mail, the difficulty of a dungeon, and the button of the expansion."]}),
+		}),
+		LUIm.CreateSection(L["Texts"], {
+			rows.Toggle(L["Name of the zone"], "zone"), rows.Toggle(L["Always show the zone"], "zoneAlways", {desc = L["Also without the mouse over the map."], disabled = NoZone}),
+			rows.Toggle(L["Color by the kind of area"], "zoneColor",
+				{desc = L["Green in areas of your faction, red in those of the other one, yellow in contested ones."], disabled = NoZone}),
+			rows.Toggle(L["Coordinates"], "coordinates", {desc = L["The game gives none in dungeons, raids and battlegrounds."]}),
+			rows.Slider(L["Decimals"], "decimals", 0, 2, {desc = L["How exact the coordinates are."], disabled = function() return not self.db.profile.coordinates end}),
+			rows.FontSize("fontSize", 8, 24, {disabled = function() return NoZone() and not self.db.profile.coordinates end}),
+		}, {note = L["They are shown while the mouse is over the map. The name of the zone can stay there."]}),
+		rows.CreatePositionSection({unlock = "unlocked", desc = L["Unlocked, the map can be dragged anywhere with the mouse, outside of combat."]}),
 	}
 end

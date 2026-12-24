@@ -3,7 +3,7 @@
 **Status (2026-12-24): round 1 is through all modules and waits for the test in the game.** Written: unit frames ([table](unitframes-look.md)), icons ([table](icons.md)), dock ([table](dock-info.md)), minimap ([table](minimap.md)),
 tooltip ([table](tooltip.md)), chat ([table](chat.md)), damage meter ([table](damage-meter.md)), action bars ([table](action-bars.md)), nameplates ([table](nameplates.md)), bags and vendor
 ([tables](bags.md)), bank ([table](bank-window.md)), all items ([table](one-items-window.md)), threat ([table](threat.md)), extras ([table](extras.md)), game frames ([table](game-frames.md)), group menu ([table](raid-menu.md)),
-quests ([table](quests.md)), conversations ([table](dialogs.md)), and the core pages with the installer ([table](installer-paths.md)). **Round 2 has begun:** its rules and batches are [below](#round-2-rules-of-order-and-naming); batch 1 is written. The owner wants three rounds over every module, so that a player can fit a large part
+quests ([table](quests.md)), conversations ([table](dialogs.md)), and the core pages with the installer ([table](installer-paths.md)). **Round 2 has begun:** its rules and batches are [below](#round-2-rules-of-order-and-naming); batches 1 and 2 are written. The owner wants three rounds over every module, so that a player can fit a large part
 of the elements to their own needs. How the rounds are divided is proposed.
 
 ## Goal
@@ -95,15 +95,15 @@ what it does; the rare. A setting stands right behind the one it depends on.
 | Batch | Modules | State |
 |---|---|---|
 | 1 | rules, helpers, unit frames ([table](unitframes-look.md)), icons ([list](icons.md)) | written, not confirmed in the game |
-| 2 | dock, minimap, tooltip, chat | open |
+| 2 | dock ([table](dock-info.md)), minimap ([list](minimap.md)), tooltip ([list](tooltip.md)), chat ([list](chat.md)) | written, not confirmed in the game |
 | 3 | damage meter, action bars, nameplates, bags, bank, all items, vendor, threat | open |
 | 4 | extras, game frames, group menu, quests, conversations, core pages, installer | open |
 
 Seen on the way, for the next batches:
 
-- **Dock:** nine open sections, "Position" is the second. "Size" of a bar is a scale; "Space between the entries" is Spacing. **Minimap, dock, quests** save `unlocked`, the others `locked`:
-  `CreatePositionSection` takes `unlock` or `lock`. **Minimap:** "Size of the signs" is a scale. **Tooltip:** the position means nothing while it is at the mouse. **Chat:** the section
-  "General" is the look; its outline has another first entry ("As in the game").
+- **From batch 2:** a row before those of "Position" goes in with `table.insert(section.rows, 1, row)`, as in the tooltip. A setting that is not in the profile of the module, or
+  that is written by a function of its own, gets `get`, `set` and `keys` in the last table, as the bars of the dock. `tests/rows.lua` has a list of modules whose pages are checked for one row
+  for each setting and a link in each section: add those of the next batch. **Minimap, dock, quests** save `unlocked`, the others `locked`: `CreatePositionSection` takes `unlock` or `lock`.
 - **Damage meter:** "Size of the title", "Size of the text" are font sizes. **Bags, bank, vendor:** they share `Bags.Create...Section`, and the lists of neon lines are written out by hand. A place
   that is not in the layout (`GetDefaultPlace`) is known to `CreatePositionSection`. **Vendor:** ten rows are disabled while the window of the game is used: hide the section.
 - **Game frames:** "In the look of LUIm" and "At a place of your own" are switches of a part; the three places are rare. **Conversations** ("Show an example") and **group menu** ("Show it without a

@@ -532,8 +532,8 @@ is missing, what is left for the next round and what to check in the game are at
 Checked offline and with the simulators only.
 
 Settings, round 2 (2026-12-24): the rules of order and naming, the helpers in `core/rows.lua`, sections that fold, "Reset" for one section, "Show Preview" at the lower edge of the settings window, and with
-them the pages of the unit frames and the icons. The other modules follow in three batches, see [plans/settings-rounds.md](plans/settings-rounds.md#round-2-rules-of-order-and-naming). Not tried in the game; what to check is at the end
-of [plans/unitframes-look.md](plans/unitframes-look.md).
+them the pages of the unit frames and the icons; then dock, minimap, tooltip and chat. The other modules follow in two batches, see [plans/settings-rounds.md](plans/settings-rounds.md#round-2-rules-of-order-and-naming). Not tried in the game; what to check is at the end
+of [plans/unitframes-look.md](plans/unitframes-look.md), [plans/dock-info.md](plans/dock-info.md), [plans/minimap.md](plans/minimap.md), [plans/tooltip.md](plans/tooltip.md) and [plans/chat.md](plans/chat.md).
 
 ## The look of LUI's bars
 

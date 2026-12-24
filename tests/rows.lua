@@ -108,4 +108,39 @@ icons.action.onClick()
 Check(LUIm:GetIconLook().edge == LUIm.defaults.profile.icons.edge, "and it can be set back")
 Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
 
+-- ##### Pages of the modules #########################################################################################
+-- Every setting has a row, and no two rows change the same one. What has none is named here.
+LUIm.db.profile.layout = false
+for name, without in pairs({
+	Dock = {arrangement = true}, -- the tab "Places" changes it with the entries and bars
+	Minimap = {point = true}, Tooltip = {point = true}, Chat = {}, -- a drag may change it, and the row "Horizontal" brings it back
+}) do
+	local owner = LUIm:GetModule(name)
+	local seen, titles = {}, {}
+	local function Look(sections)
+		if type(sections) == "function" then sections = sections(owner) end
+		for _, section in ipairs(sections) do
+			if section.title then
+				Check(not titles[section.title], "a title comes once: " .. section.title)
+				titles[section.title] = true
+				Check(section.action or section.title == "Entries", "it can be set back: " .. section.title)
+			end
+			Check(not section.action or section.action.hidden(), "but nothing was changed yet: " .. tostring(section.title))
+			for _, row in ipairs(section.rows) do
+				Check(row.kind ~= "buttons" or name == "Dock", "there is no button for it: " .. name)
+				if row.keys and row.source.find() == owner.db.profile then
+					local key = row.keys[1]
+					Check(not seen[key], "there is one row only for " .. key)
+					seen[key] = true
+				end
+			end
+		end
+	end
+	Look(owner.info.options)
+	for _, page in ipairs(owner.info.pages and owner.info.pages(owner) or {}) do
+		for _, tab in ipairs(page.tabs) do Look(tab.sections) end
+	end
+	for key in pairs(owner.info.defaults.profile) do Check(seen[key] or without[key], name .. " has a row for " .. key) end
+end
+
 print("Row checks passed: " .. passed)
