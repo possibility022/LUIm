@@ -30,6 +30,7 @@ local Sharing = LUIm.Sharing
 ---@field fighting boolean
 ---@field showsGame boolean? @ the list of the game is shown, not the one of LUIm
 ---@field gamePainted boolean @ it has the fonts and colors of LUIm
+---@field needed number? @ how high the list would be if all of it was seen; nil while it is not there
 local Quests = LUIm:NewModule("Quests", {
 	title = L["Quests"], desc = L["The list of watched quests and achievements, with tabs, scrolling and buttons for the items of quests."],
 	defaults = {profile = {

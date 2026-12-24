@@ -510,6 +510,10 @@ list of the game could not be used: it sets its size and place again all the tim
 a quest cannot be opened. See [plans/quests.md](plans/quests.md), which has why and how, what was left out, the questions for the owner and what to check in the game. Checked offline and
 with the simulators of both clients only.
 
+Corrections of 2026-12-24 after the owner played, checked offline and with the simulators only; each plan says what it was and what to check in the game:
+
+- [scrolling in the list of quests](plans/quests-fixes.md): it had nothing to do, because the list was allowed to be as high as the screen. The page says now what the setting does.
+
 Settings, round 1 (2026-12-24), see [plans/settings-rounds.md](plans/settings-rounds.md): unit frames, icons, dock, minimap, tooltip and chat. The tables with what can be changed, what
 is missing, what is left for the next round and what to check in the game are at the end of [plans/unitframes-look.md](plans/unitframes-look.md), [plans/icons.md](plans/icons.md),
 [plans/dock-info.md](plans/dock-info.md), [plans/minimap.md](plans/minimap.md), [plans/tooltip.md](plans/tooltip.md) and [plans/chat.md](plans/chat.md).

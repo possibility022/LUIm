@@ -507,7 +507,7 @@ function Quests:Draw()
 	self:HideCover()
 	local count = ReadSections()
 	local shown = count > 0 and not self.showsGame
-	self.shown = shown
+	self.shown, self.needed = shown, nil
 	list:SetShown(shown)
 	self:UpdateItems()
 	if not shown then return end
@@ -521,6 +521,7 @@ function Quests:Draw()
 	local head = DrawTabs(count, up)
 	contentHeight = DrawEntries(settings.width, count)
 	content:SetHeight(contentHeight)
+	self.needed = contentHeight + head
 	viewHeight = min(contentHeight, max(TAB, floor(self:GetRoom()) - head))
 	list:SetHeight(viewHeight + head)
 	view:ClearAllPoints()
