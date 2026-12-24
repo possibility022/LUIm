@@ -182,6 +182,43 @@ end
 Check(not page.notes[1]:IsShown() and page.notes[2]:IsShown() and page.notes[3]:GetText() == "note", "a note needs some room")
 Check(Near(page.actions[1].label:GetRight(), page.actions[3].label:GetRight()), "the links stay in line")
 
+-- ##### Folding ######################################################################################################
+do
+	local first, second, third = Row("toggle", "First", true), Row("toggle", "Second", true), Row("toggle", "Third", true, {hidden = function() return values.away end})
+	local done, isDone = 0, false
+	local reset = {text = "Reset", style = "Danger", confirm = "Sure?", hidden = function() return isDone end, onClick = function() done, isDone = done + 1, true end}
+	local open, closed, alone = {title = "Open", fold = false, rows = {first}}, {title = "Closed", fold = function() return true end, action = reset, note = "off", rows = {second}},
+		{title = "Alone", fold = true, rows = {third}}
+	page:SetSections({{title = "Plain", rows = {a}}, open, closed, alone})
+	Check(RowOf(first).frame:IsShown() and not RowOf(second) and not RowOf(third), "a folded section shows its heading only")
+	Check(#page.folders == 3 and page.titles[3]:IsShown() and page.notes[3]:GetText() == "off", "with its note")
+	Check(page.folders[1].frame:GetTop() - page.folders[2].frame:GetTop() > page.folders[2].frame:GetTop() - page.folders[3].frame:GetTop(), "and takes less room")
+	Check(page.actions[1].frame:GetFrameLevel() > page.folders[2].frame:GetFrameLevel(), "the link in the heading gets its own clicks")
+	ui.Click(page.folders[2].frame)
+	Check(RowOf(second).frame:IsShown() and done == 0, "a click on the heading opens it")
+	Check(RowOf(second).frame:GetTop() <= page.folders[2].frame:GetBottom() and page.folders[3].frame:GetTop() < RowOf(second).frame:GetBottom(), "in its place")
+	ui.Click(page.folders[1].frame)
+	Check(not RowOf(first), "and folds an open one")
+	page:SetSections({open, closed})
+	Check(not RowOf(first) and RowOf(second), "a page that is opened again is as it was left")
+	page:SetSections({open, closed, alone})
+	Check(page:Reveal(third) and RowOf(third).frame:IsShown(), "a setting that is looked for opens its section")
+	page:SetFolded(alone, true)
+	values.away = true
+	page:Refresh()
+	Check(not page.folders[3].frame:IsShown(), "a section with nothing in it has no heading either")
+	values.away = nil
+	page:Refresh()
+	Check(page.folders[3].frame:IsShown() and not RowOf(third), "it comes back folded")
+	ui.Click(page.actions[1].frame)
+	Check(done == 0 and UI.Dialog:IsShown(), "a link in a heading can ask")
+	ui.Click(UI.Dialog.buttons[2].frame)
+	Check(done == 1 and not page.actions[1].frame:IsShown(), "and hide when there is nothing to do")
+	page:SetSections({{title = "Plain", rows = {a}}})
+	Check(not page.folders[1].frame:IsShown(), "nothing of it stays")
+	Quiet()
+end
+
 -- ##### Refused and confirmed ########################################################################################
 local refused = Row("toggle", "Refused", false, {set = function() return false end})
 local number = Row("input", "Number", 5, {numeric = true, set = function() return false end})

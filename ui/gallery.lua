@@ -102,14 +102,14 @@ Gallery:AddPage("Settings", {
 				{{value = "swap", text = "Swap Bags"}, {value = "menu", text = "Open a Menu"}, {value = "none", text = "Nothing"}}),
 			Toggle("Compare without Shift", "compare", "Always show the equipped item beside the tooltip."),
 		}},
-		{title = "Search", rows = {
+		{title = "Search", fold = false, rows = {
 			Toggle("Search inside the bags", "inBag", "Show the field above the items instead of in its own window."),
 			Toggle("Dim other items", "dim", "Items that were not found are dimmed instead of hidden."),
 			{kind = "dropdown", name = "Search in", desc = "Which texts of an item are searched.", multi = true, wide = true, width = 260,
 				items = {{value = "name", text = "Name"}, {value = "type", text = "Type"}, {value = "set", text = "Equipment set"}, {value = "text", text = "Tooltip"}},
 				get = function(key) return values.scope[key] end, set = function(key, checked) values.scope[key] = checked end},
 		}},
-		{title = "Items", note = "applies to bags and the bank", rows = {
+		{title = "Items", note = "applies to bags and the bank", fold = true, rows = {
 			Toggle("Item level", "level", "Show the item level on equipment."),
 			Toggle("Color by quality", "color", "Color the item level by the quality of the item."),
 			Slider("Slot size", "size", "The size of an item slot.", 24, 60),

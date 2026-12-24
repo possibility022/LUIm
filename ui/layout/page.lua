@@ -9,8 +9,8 @@ local UI = ns.UI
 local Pixel, Rows = UI.Pixel, UI.Rows
 local Call, Resolve = Rows.Call, Rows.Resolve
 
-local ipairs, max, min, pcall, remove, select, tostring, type, unpack =
-	ipairs, math.max, math.min, pcall, table.remove, select, tostring, type, unpack
+local ipairs, max, min, pcall, pi, remove, select, tostring, type, unpack =
+	ipairs, math.max, math.min, pcall, math.pi, table.remove, select, tostring, type, unpack
 
 -- A note with less room than this is left out.
 local LEAST_NOTE = 24
@@ -34,7 +34,8 @@ function UI:CreatePage(parent)
 	local frame = CreateFrame("Frame", nil, parent)
 	local page = setmetatable({
 		frame = frame, blocks = {}, pool = {}, customs = setmetatable({}, {__mode = "k"}),
-		titles = {}, notes = {}, cards = {}, lines = {}, actions = {},
+		titles = {}, notes = {}, cards = {}, lines = {}, actions = {}, folders = {},
+		folds = setmetatable({}, {__mode = "k"}),
 	}, Page)
 	page.scroll = UI:CreateScroll(frame)
 	page.scroll.frame:SetAllPoints(frame)
@@ -72,8 +73,19 @@ end
 -- ##### Content ######################################################################################################
 -- ####################################################################################################################
 
+-- A field of a section. Its error is reported once; the section goes on without it.
+local function Ask(block, value)
+	if type(value) ~= "function" then return value end
+	local ok, result = pcall(value)
+	if ok then return result end
+	if not block.reported then
+		block.reported = true
+		geterrorhandler()(result)
+	end
+end
+
 --- Replace what the page shows and go to its top.
----   section = {title?, note?, hidden?, action = {text, onClick}?, rows = {row...}}
+---   section = {title?, note?, hidden?, fold?, action = {text, onClick, hidden?, confirm?, style?}?, rows = {row...}}
 ---   row     = {kind, name?, desc?, get, set, disabled?, hidden?, wide?, confirm?, ...}
 --- The kinds and their fields are listed in ui/README.md. Titles, names, `disabled` and `hidden` may be functions.
 ---@param sections table[]
@@ -91,6 +103,11 @@ function Page:SetSections(sections)
 	local blocks = {}
 	for i, section in ipairs(sections) do
 		local block = {section = section, entries = {}}
+		if section.fold ~= nil then
+			-- What the player did to it stays as long as its description does.
+			if self.folds[section] == nil then self.folds[section] = Ask(block, section.fold) and true or false end
+			block.folded = self.folds[section]
+		end
 		for _, spec in ipairs(section.rows or {}) do
 			local kind = type(spec) == "table" and spec.kind
 			if kind and Rows.Exists(kind) then
@@ -107,6 +124,20 @@ function Page:SetSections(sections)
 	self:CheckHidden()
 	self.busy = false
 	self:Layout()
+end
+
+--- Fold or unfold a section with `fold` in its description.
+---@param section table
+---@param folded boolean
+function Page:SetFolded(section, folded)
+	for _, block in ipairs(self.blocks) do
+		if block.section == section and block.folded ~= nil and block.folded ~= folded then
+			UI:ClearFocus(self.frame) -- hiding a field would keep what was typed only later
+			self.folds[section], block.folded = folded, folded
+			self:Refresh()
+			return
+		end
+	end
 end
 
 function Page:Acquire(entry)
@@ -191,17 +222,6 @@ function Page:Release(entry)
 	pool[#pool + 1] = row
 end
 
--- A field of a section. Its error is reported once; the section goes on without it.
-local function Ask(block, value)
-	if type(value) ~= "function" then return value end
-	local ok, result = pcall(value)
-	if ok then return result end
-	if not block.reported then
-		block.reported = true
-		geterrorhandler()(result)
-	end
-end
-
 local function IsRowHidden(spec)
 	local hidden = spec.hidden
 	if type(hidden) == "function" then hidden = hidden() end
@@ -215,10 +235,14 @@ function Page:CheckHidden()
 		local section = block.section
 		local blockHidden = Ask(block, section.hidden) and true or false
 		local title, note = tostring(Ask(block, section.title) or ""), tostring(Ask(block, section.note) or "")
-		if title ~= block.title or note ~= block.note then
-			block.title, block.note = title, note
+		local action = section.action
+		local actionHidden = action ~= nil and Ask(block, action.hidden) and true or false
+		if title ~= block.title or note ~= block.note or actionHidden ~= block.actionHidden then
+			block.title, block.note, block.actionHidden = title, note, actionHidden
 			changed = true
 		end
+		local wasEmpty = block.empty
+		block.empty = true
 		for _, entry in ipairs(block.entries) do
 			local hidden = blockHidden
 			if not hidden then
@@ -230,11 +254,14 @@ function Page:CheckHidden()
 					changed = true
 				end
 			end
+			if not hidden and entry.spec.kind ~= Rows.BREAK then block.empty = false end
+			hidden = hidden or block.folded or false
 			if hidden ~= entry.hidden then
 				entry.hidden = hidden
 				changed = true
 			end
 		end
+		if block.empty ~= wasEmpty then changed = true end
 	end
 	return changed
 end
@@ -332,30 +359,35 @@ function Page:Style()
 end
 
 -- The heading of a section: its title, a note after it and a link at the right, which both of them make room for.
-function Page:PlaceHeading(index, block, pad, y, inner, titleHeight)
+-- Its texts stand on the line `bottom`, or in the middle of a line that is `middle` high.
+function Page:PlaceHeading(index, block, pad, y, inner, bottom, middle)
 	local child = self.scroll.child
 	local theme = UI:Token("Page")
 	local gap = Pixel:Snap(child, theme.NoteGap)
-	local bottom = y + titleHeight - Pixel:Snap(child, theme.TitleGap)
 	local room = inner
-	local action, button = block.section.action, nil
+	local action, button = not block.actionHidden and block.section.action or nil, nil
 	-- Its text ends where the card does.
 	local reach = Pixel:Snap(child, UI:Token("Controls", "Button", "Link").Pad or 0)
 	if action then
 		local actions = self.actions
 		actions.count = actions.count + 1
 		button = Part(actions, actions.count, function()
-			return UI:CreateButton(child, {text = "", style = "Link", onClick = function(control) Call(control.action.onClick) end})
+			return UI:CreateButton(child, {text = "", style = "Link", onClick = function(control)
+				self:Press(control.action, {name = control.block.title ~= "" and control.block.title or nil})
+			end})
 		end)
-		button.action = action
+		button.action, button.block = action, block
+		button.frame:SetFrameLevel(child:GetFrameLevel() + 3) -- above the line that folds the section
 		button:SetText(tostring(Ask(block, action.text) or ""))
 		room = max(1, inner + reach - button.frame:GetWidth() - gap)
 	end
 
 	local title = Part(self.titles, index, function() return UI:CreateText(child, "Section") end)
+	UI:SetFont(title, block.folded ~= nil and "Fold" or "Section")
 	title:SetWidth(0)
 	title:SetText(UI:Capitals(block.title))
 	if title:GetStringWidth() > room then title:SetWidth(Pixel:Floor(child, room)) end
+	if middle then bottom = y + Pixel:Center(child, middle, Pixel:Ceil(child, title:GetStringHeight())) + Pixel:Ceil(child, title:GetStringHeight()) end
 	title:ClearAllPoints()
 	title:SetPoint("TOPLEFT", child, "TOPLEFT", pad, -(bottom - Pixel:Ceil(child, title:GetStringHeight())))
 	title:Show()
@@ -380,6 +412,44 @@ function Page:PlaceHeading(index, block, pad, y, inner, titleHeight)
 			-Pixel:Snap(child, middle - button.frame:GetHeight() / 2))
 		button.frame:Show()
 	end
+end
+
+local function PaintFolder(folder)
+	local theme = UI:Token("Page", "Fold")
+	UI:Paint(folder.hover, folder.hovered and UI:Token("Page", "Hover"))
+	UI:Paint(folder.chevron, {Icon = "chevron", Color = folder.hovered and theme.ChevronHover or theme.Chevron})
+end
+
+-- The first line of the card of a section that can be folded. All of it takes the click.
+function Page:PlaceFolder(index, block, pad, y, inner, height)
+	local child = self.scroll.child
+	local theme = UI:Token("Page", "Fold")
+	local folder = Part(self.folders, index, function()
+		local frame = CreateFrame("Button", nil, child)
+		local new = {frame = frame, Paint = PaintFolder}
+		new.hover = frame:CreateTexture(nil, "BACKGROUND")
+		new.hover:SetAllPoints(frame)
+		new.chevron = frame:CreateTexture(nil, "ARTWORK")
+		new.onClick = function(control) self:SetFolded(control.section, not control.folded) end
+		UI:AttachStates(new)
+		return new
+	end)
+	folder.section, folder.folded = block.section, block.folded
+	local frame, chevron = folder.frame, folder.chevron
+	frame:ClearAllPoints()
+	frame:SetPoint("TOPLEFT", child, "TOPLEFT", pad, -y)
+	frame:SetSize(inner, height)
+	frame:SetFrameLevel(child:GetFrameLevel() + 1)
+	Pixel:Size(chevron, theme.ChevronSize)
+	-- It points down, or to the right while the section is folded.
+	chevron:SetRotation(block.folded and pi / 2 or 0)
+	local edge = Pixel:Snap(child, UI:Token("Page", "RowPad"))
+	chevron:ClearAllPoints()
+	chevron:SetPoint("TOPLEFT", frame, "TOPLEFT", edge, -Pixel:Center(child, height, chevron:GetHeight()))
+	frame:Show()
+	folder:Paint()
+	local left = edge + chevron:GetWidth() + Pixel:Snap(child, theme.ChevronGap)
+	return left, inner - left - edge
 end
 
 --- Put everything in its place. Rows that are hidden leave no gap.
@@ -422,7 +492,8 @@ function Page:Arrange(width)
 	local columns = inner >= 2 * Pixel:Length(child, theme.MinColumn) and 2 or 1
 	local left = columns == 2 and Pixel:Floor(child, inner / 2) or inner
 	local titleHeight, thickness = Pixel:Snap(child, theme.TitleHeight), Pixel:Length(child, theme.Divider and theme.Divider.Size or 1)
-	local y, shown, titles, lines = Pixel:Snap(child, theme.Top), 0, 0, 0
+	local y, shown, titles, lines, folders = Pixel:Snap(child, theme.Top), 0, 0, 0, 0
+	local wasFolder = false
 	self.actions.count = 0
 
 	local function Line(x, top, lineWidth, height)
@@ -454,13 +525,24 @@ function Page:Arrange(width)
 				visible[#visible + 1] = entry
 			end
 		end
-		if #visible > 0 then
-			if shown > 0 then y = y + Pixel:Snap(child, theme.SectionGap) end
-			shown = shown + 1
-			if block.title ~= "" then
+		local isFolder = block.folded ~= nil
+		if #visible > 0 or isFolder and not block.empty then
+			-- Sections that can be folded are a list.
+			if shown > 0 then y = y + Pixel:Snap(child, isFolder and wasFolder and theme.Fold.Gap or theme.SectionGap) end
+			shown, wasFolder = shown + 1, isFolder
+			local start = y
+			if isFolder then
+				titles, folders = titles + 1, folders + 1
+				local height = Pixel:Snap(child, theme.Fold.Height)
+				local offset, room = self:PlaceFolder(folders, block, pad, y, inner, height)
+				self:PlaceHeading(titles, block, pad + offset, y, room, nil, height)
+				y = y + height
+				if #visible > 0 then Line(pad, y, inner, thickness) end
+			elseif block.title ~= "" then
 				titles = titles + 1
-				self:PlaceHeading(titles, block, pad, y, inner, titleHeight)
+				self:PlaceHeading(titles, block, pad, y, inner, y + titleHeight - Pixel:Snap(child, theme.TitleGap))
 				y = y + titleHeight
+				start = y
 			end
 			local top = y
 			local i = 1
@@ -482,15 +564,16 @@ function Page:Arrange(width)
 			end
 			local card = Part(self.cards, shown, function() return child:CreateTexture(nil, "BACKGROUND") end)
 			card:ClearAllPoints()
-			card:SetPoint("TOPLEFT", child, "TOPLEFT", pad, -top)
-			card:SetSize(inner, max(Pixel:Unit(child), y - top))
-			UI:Paint(card, y > top and theme.Card)
+			card:SetPoint("TOPLEFT", child, "TOPLEFT", pad, -start)
+			card:SetSize(inner, max(Pixel:Unit(child), y - start))
+			UI:Paint(card, y > start and theme.Card)
 		end
 	end
 	HideFrom(self.titles, titles + 1)
 	HideFrom(self.notes, titles + 1)
 	HideFrom(self.cards, shown + 1)
 	HideFrom(self.lines, lines + 1)
+	HideFrom(self.folders, folders + 1)
 	HideFrom(self.actions, self.actions.count + 1)
 
 	self.empty:SetShown(shown == 0)
@@ -504,10 +587,15 @@ function Page:Arrange(width)
 	scroll:SetContentHeight(y + Pixel:Snap(child, theme.Bottom))
 end
 
---- Scroll to a setting and light it up.
+--- Scroll to a setting and light it up. A section that is folded is opened for it.
 ---@param spec table
 ---@return boolean found
 function Page:Reveal(spec)
+	for _, block in ipairs(self.blocks) do
+		for _, entry in ipairs(block.entries) do
+			if entry.spec == spec then self:SetFolded(block.section, false) end
+		end
+	end
 	for _, block in ipairs(self.blocks) do
 		for _, entry in ipairs(block.entries) do
 			if entry.spec == spec and entry.row and entry.top then

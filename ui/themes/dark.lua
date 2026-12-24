@@ -38,6 +38,7 @@ UI:RegisterTheme("Dark", {
 		PageTitle = {Size = 25, Color = "Text", Shadow = 0.6},
 		PageDescription = {Size = 13, Color = "TextSoft"},
 		Section = {Size = 11, Color = "TextMuted"},
+		Fold = {Size = 11, Color = "TextSoft"},
 		Label = {Size = 13, Color = "Text"},
 		Body = {Size = 13, Color = "TextSoft"},
 		Muted = {Size = 12, Color = "TextMuted"},
@@ -118,6 +119,8 @@ UI:RegisterTheme("Dark", {
 		Pad = 32, Top = 14, Bottom = 28,
 		SectionGap = 22, TitleHeight = 26, TitleGap = 9, NoteGap = 10,
 		RowHeight = 44, RowPad = 14, RowSpace = 9, ButtonGap = 8,
+		-- Sections that can be folded: the line with the heading, and the space between two of them.
+		Fold = {Height = 36, Gap = 8, ChevronSize = 11, ChevronGap = 9, Chevron = "TextMuted", ChevronHover = "Text"},
 		-- Two columns while each gets this much. A control gives way for a name down to MinControl.
 		MinColumn = 300, MinLabel = 110, MinControl = 110,
 		DisabledAlpha = 0.45,
