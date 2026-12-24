@@ -169,6 +169,10 @@ end
 
 local function Login(options)
 	local game = Start(options)
+	-- A section of the page in the settings.
+	function game.Section(title)
+		for _, section in ipairs(game.module:CreateSections()) do if section.title == title then return section end end
+	end
 	local env, ui = game.env, game.ui
 	game.LoadAddon()
 	game.Login()
@@ -486,7 +490,7 @@ for _, forever in ipairs({false, true}) do
 
 	-- ##### Scrolling ##############################################################################################
 	Check(not list.wheel and not list.mark:IsShown(), "what fits is not scrolled")
-	local function Note() return module:CreateSections()[1].rows[6].text() end
+	local function Note() return game.Section("Scrolling").rows[3].text() end
 	local natural = list:GetHeight()
 	Check(Note():find("changes nothing: the list needs " .. math.ceil(natural) .. " and may be 360", 1, true), "and the page says that the setting changes nothing: " .. Note())
 	module.db.profile.height = 80
@@ -710,11 +714,11 @@ end
 -- ##### Without something ############################################################################################
 game = Login({bare = true})
 Check(not game.module.frame, "a client without quests")
-game.module:CreateSections()[1].rows[3].set(false)
+game.Section("Scrolling").rows[1].set(false)
 game = Login({noTracker = true, quests = CreateQuests(), watched = {11}})
 Check(game.Texts():find("Wolves", 1, true), "without a list of the game")
 game = Login({quests = CreateQuests(), watched = {}})
 Check(not game.module.list:IsShown() and not game.HasParts(), "nothing is watched, nothing is shown")
-Check(game.module:CreateSections()[1].rows[6].text():find("shows no list", 1, true), "and the page speaks of none")
+Check(game.Section("Scrolling").rows[3].text():find("shows no list", 1, true), "and the page speaks of none")
 
 print("Quest checks passed: " .. passed)

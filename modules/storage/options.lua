@@ -56,7 +56,7 @@ local function CreateKnownSection(self)
 		section.rows[1] = {kind = "text", text = L["None yet."]}
 	else
 		insert(section.rows, {kind = "buttons", buttons = {{
-			text = L["Forget all"], style = "Danger", onClick = function() self:ForgetAll() end,
+			text = L["Forget All"], style = "Danger", onClick = function() self:ForgetAll() end,
 			confirm = Bank:HasWarbandBank() and L["Forget everything that is saved about all characters and the bank of the warband? This cannot be undone."]
 				or L["Forget everything that is saved about all characters? This cannot be undone."],
 		}}})
@@ -70,7 +70,7 @@ function Storage:CreateSections()
 	return {
 		{rows = {
 			{kind = "text", text = L["The window of the bags shows all of it, and its search looks through it. Beside another addon for bags it opens with /luim items, or here. What the search looks through is set on the page of the bags."]},
-			{kind = "buttons", buttons = {{text = L["Open the window"], onClick = function() Bags:Find() end}}},
+			{kind = "buttons", buttons = {{text = L["Open the Window"], onClick = function() Bags:Find() end}}},
 		}},
 		LUIm.CreateSection(L["Numbers in the tooltip"], {
 			rows.Toggle(L["Bags and bank"], "own", {desc = L["How many of an item you carry, and how many are in the bank."]}),

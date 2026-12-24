@@ -61,20 +61,27 @@ end
 -- ##### Accent #######################################################################################################
 window:OpenPage("general")
 local custom = Row(window, "Custom color")
-Check(Row(window, "Accent color").control:GetValue() == false and not custom.enabled, "the accent is the class color")
-Choose("Accent color", true)
+Check(Row(window, "Color").control:GetValue() == false and not custom.enabled, "the accent is the class color")
+Choose("Color", true)
 Check(LUIm.db.profile.accent.custom and custom.enabled, "a custom one can be chosen")
 ui.Click(custom.control.frame)
 ui.PickColor(1, 0.5, 0)
 ui.AcceptColor()
 ui.Update(1)
 Check(select(2, LUIm:GetAccent()) == 0.5 and LUIm.UI:Color("Accent") == 1, "and is used at once")
+local before = LUIm.Copy(LUIm.db.profile.accent)
+Check(not window.pages.view.blocks[1].section.action.hidden() and window.pages.view.blocks[2].section.action.hidden(), "only this section can be set back")
+window.pages.view.blocks[1].section.action.onClick()
+Check(not LUIm.db.profile.accent.custom and LUIm.db.profile.accent.g == LUIm.defaults.profile.accent.g and window.pages.view.blocks[1].section.action.hidden(), "to the color of the class")
+LUIm.db.profile.accent.g, LUIm.db.profile.accent.r, LUIm.db.profile.accent.b = before.g, before.r, before.b
+LUIm:SetAccentCustom(true)
 
 -- ##### Font #########################################################################################################
 Check(Row(window, "Font").control:GetValue() == "LUIm Noto Sans", "the usual font")
 Choose("Font", "LUIm Prototype")
 Check(LUIm.db.profile.font == "LUIm Prototype" and LUIm.GetFontName() == "LUIm Prototype" and #ui.errors == 0, "another one is used at once: " .. tostring(ui.errors[1]))
-Choose("Font", "LUIm Noto Sans")
+window.pages.view.blocks[2].section.action.onClick()
+Check(LUIm.db.profile.font == "LUIm Noto Sans" and LUIm.GetFontName() == "LUIm Noto Sans", "and the usual one comes back")
 
 -- ##### Resetting a module ###########################################################################################
 do
@@ -121,7 +128,9 @@ Check(select(3, LUIm:GetColor("MAGE")) == 1, "a color is changed")
 window:OpenPage("colors", "resources")
 Check(Row(window, "Mana").control:GetValue()[1] == 0.31, "other groups are on other tabs")
 window:OpenPage("colors", "classes")
-local reset = window.pages.view.blocks[2].entries[1].row.buttons[1].frame
+local reset
+for _, one in ipairs(window.pages.view.actions) do if one.block == window.pages.view.blocks[1] then reset = one.frame end end
+Check(#window.pages.view.blocks == 1 and reset:IsVisible(), "a changed group has a link in its heading")
 ui.Click(reset)
 ui.Update(1)
 Check(select(3, LUIm:GetColor("MAGE")) == 1, "resetting asks first")
@@ -130,6 +139,10 @@ Check(select(3, LUIm:GetColor("MAGE")) == 1, "and can be cancelled")
 ui.Click(reset)
 Press("OK")
 Check(select(3, LUIm:GetColor("MAGE")) == 0.89 and Row(window, "Magier").control:GetValue()[3] == 0.89, "then the colors are the defaults, on the page too")
+Check(window.pages.view.blocks[1].section.action.hidden(), "and there is nothing left to set back")
+window.pages.view.blocks[1].entries[1].row.spec.set(1, 0, 0)
+Check(LUIm.db.profile.colors.DEATHKNIGHT.a == nil and LUIm.db.profile.colors.DEATHKNIGHT.g == 0, "no color gets an opacity it does not have")
+window.pages.view.blocks[1].section.action.onClick()
 do
 	local _, _, small = Open({forever = true})
 	small:OpenPage("colors")
@@ -172,13 +185,13 @@ Check(#LUIm.db:GetProfiles() == 1 and not Row(window, "Delete").enabled, "and on
 -- ##### Changes from elsewhere #######################################################################################
 window:OpenPage("general")
 LUIm.db:SetProfile("Elsewhere")
-Check(Row(window, "Accent color").control:GetValue() == false, "the open page follows a change of the profile")
+Check(Row(window, "Color").control:GetValue() == false, "the open page follows a change of the profile")
 window:Hide()
 ui.Update(1)
 LUIm.db:SetProfile("Default")
 window:Show()
 ui.Update(1)
-Check(Row(window, "Accent color").control:GetValue() == true, "and a closed window when it opens")
+Check(Row(window, "Color").control:GetValue() == true, "and a closed window when it opens")
 Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
 
 -- ##### Modules ######################################################################################################

@@ -112,7 +112,7 @@ local function HasNoContent() return import.content == nil end
 local function CreateExportSection()
 	return {
 		title = L["Export"], hidden = HasNoSharing,
-		note = L["The current profile as a text, for another account or for somebody else. Settings of other addons are not in it."],
+		note = L["The current profile as a text, for another account or for somebody else, without other addons."],
 		rows = {{kind = "buttons", buttons = {{text = L["Show the Text"], onClick = Export}}}},
 	}
 end
@@ -153,7 +153,7 @@ function LUIm.Options.CreateProfilesPage()
 	return {
 		id = "profiles", title = L["Profiles"], desc = L["A profile holds all settings. Every character can use its own, or share one."],
 		sections = {
-			{title = L["Current Profile"], rows = {
+			{title = L["Current profile"], rows = {
 				{
 					kind = "dropdown", name = L["Profile"], desc = L["The profile this character uses."], items = AllProfiles,
 					get = Current,
@@ -167,7 +167,7 @@ function LUIm.Options.CreateProfilesPage()
 					},
 				}},
 			}},
-			{title = L["Other Profiles"], rows = {
+			{title = L["Other profiles"], rows = {
 				{
 					kind = "dropdown", name = L["Copy from"], desc = L["Replace the settings of the current profile with those of another one."],
 					items = OtherProfiles, placeholder = L["Choose"], disabled = HasNoOthers,

@@ -245,7 +245,7 @@ local function CreateSections()
 	sections[#sections + 1] = CreateBagsSection()
 	-- "Install" replaces the settings of LUIm too.
 	sections[#sections + 1] = canSetUp and {rows = {{kind = "buttons", buttons = {{
-		text = L["Set up only these addons"], tooltip = L["Leaves the layout and the modules of LUIm as they are."],
+		text = L["Set Up Only These Addons"], tooltip = L["Leaves the layout and the modules of LUIm as they are."],
 		disabled = IsNothingChosen,
 		onClick = function()
 			SetUpChosen()

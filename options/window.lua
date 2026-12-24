@@ -41,7 +41,8 @@ end
 --- The module whose page is open, if it can show what it draws although there is nothing to draw now.
 local function GetPreviewed(window)
 	local module = owners[window:GetPage()]
-	return module and module.enabled and module.info.preview and module or nil
+	local preview = module and module.enabled and module.info.preview
+	return preview and (not preview.isPossible or preview.isPossible(module)) and module or nil
 end
 
 -- It is there on every page and tab of the module, so that every change can be seen.

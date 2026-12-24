@@ -82,6 +82,9 @@ local EVENTS = {
 	UNIT_PORTRAIT_UPDATE = "UpdatePortrait", PORTRAITS_UPDATED = "UpdatePortrait", PLAYER_INTERACTION_MANAGER_FRAME_SHOW = "OnInteraction",
 }
 
+-- The settings window has a button for the example, which says whether it is there and is hidden during a real talk.
+local function TellPreview() LUIm.callbacks:Fire("OptionsChanged") end
+
 --- Show a page. The window stays as it is when there is one already.
 ---@param visit LUImDialogVisit
 function Dialogs:Begin(visit)
@@ -95,6 +98,7 @@ function Dialogs:Begin(visit)
 	end
 	self.page = self.builders[visit.kind](self, visit)
 	self:OpenWindow(before == nil)
+	if not before or before.kind == "example" then TellPreview() end
 end
 
 -- A quest that the game accepts by itself stays in the list of the objectives until somebody has seen it.
@@ -113,6 +117,7 @@ function Dialogs:Drop()
 	self:Finish(visit)
 	self:CloseWindow()
 	LUIm.PlaySound("IG_QUEST_LIST_CLOSE")
+	TellPreview()
 end
 
 --- The player closes the window, and with it the talk.

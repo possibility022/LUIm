@@ -7,75 +7,56 @@ local GameFrames = LUIm:GetModule("GameFrames") ---@type LUImGameFrames
 
 local ipairs = ipairs
 
-local function Row(kind, name, key, row)
-	row.kind, row.name = kind, name
-	row.get = function() return GameFrames.db.profile[key] end
-	row.set = function(value)
-		GameFrames.db.profile[key] = value
-		GameFrames:Update()
-	end
-	return row
-end
+local function Update() GameFrames:Update() end
 
-local function NoTimers() return not GameFrames.db.profile.timers end
 local function NoBuffTimes() return not GameFrames.HasBuffTimes() end
-local function BuffTimesOff() return NoBuffTimes() or not GameFrames.db.profile.buffTimes end
 
+-- One of the frames of places.lua. The switch, the size and the place are set back together.
 local function CreatePlaceSection(place)
-	local function GetSettings() return GameFrames.db.profile.places[place.id] end
-	local function Set(key)
-		return function(value)
-			GetSettings()[key] = value
-			GameFrames:Update()
-		end
-	end
+	local rows = LUIm.CreateRows({module = GameFrames, update = Update, find = function(profile) return profile.places[place.id] end})
 	local function IsMissing() return not GameFrames.IsPlaceAvailable(place) end
-	local function IsOff() return IsMissing() or not GetSettings().own end
-	return {title = place.title, note = place.note, rows = {
-		{kind = "text", hidden = function() return not IsMissing() end, text = function()
-			local _, other = GameFrames.IsPlaceAvailable(place)
-			return other and L["The addon %s takes care of this. LUIm leaves it alone as long as it does."]:format(other) or L["This client has no such frame, or its Edit Mode moves it."]
-		end},
-		{kind = "toggle", name = L["At a place of your own"], desc = place.desc .. "\n\n" .. L["Turned off, it is where the game puts it. If it is on the screen at that moment, the game arranges it anew the next time something there changes."],
-			disabled = IsMissing,
-			get = function() return GetSettings().own end, set = Set("own")},
-		{kind = "slider", name = L["Scale"], min = 0.5, max = 2, step = 0.05, percent = true, disabled = IsOff,
-			get = function() return GetSettings().scale end, set = Set("scale")},
-		{kind = "slider", name = L["Horizontal"], min = -2500, max = 2500, step = 1, disabled = IsOff, get = function() return GetSettings().x end, set = Set("x")},
-		{kind = "slider", name = L["Vertical"], min = -1500, max = 1500, step = 1, disabled = IsOff, get = function() return GetSettings().y end, set = Set("y")},
-	}}
+	local line, x, y = rows.Offsets()
+	x.keys = {"x", "point"}
+	local section = rows.CreatePart(place.title, {
+		rows.Toggle(L["Enabled"], "own", {desc = place.desc .. "\n\n"
+			.. L["Turned on, it has a place of your own. Turned off, it is where the game puts it. If it is on the screen at that moment, the game arranges it anew the next time something there changes."]}),
+		rows.Scale("scale"), line, x, y,
+	}, {fold = true, isOff = IsMissing, note = place.note})
+	local Describe = section.note
+	section.note = function()
+		if not IsMissing() then return Describe() end
+		local _, other = GameFrames.IsPlaceAvailable(place)
+		return other and L["off, the addon %s takes care of it"]:format(other) or L["off, this client has no such frame, or its Edit Mode moves it"]
+	end
+	return section
 end
 
 function GameFrames:CreateSections()
+	local rows = LUIm.CreateRows({module = self, update = Update})
 	local resized = L["Bars that run while this is changed are arranged anew when the next one begins or ends."]
 	local sections = {
-		{title = L["Timers"], note = L["The Edit Mode of the game moves them. Their colors are on the page \"Colors\"."], rows = {
-			Row("toggle", L["In the look of LUIm"], "timers", {desc = L["The bars for breath, fatigue and feigned death."]}),
-			Row("slider", L["Width"], "width", {min = 100, max = 500, step = 1, disabled = NoTimers, desc = resized}),
-			Row("slider", L["Height"], "height", {min = 10, max = 50, step = 1, disabled = NoTimers, desc = resized}),
-			Row("slider", L["Font size"], "fontSize", {min = 8, max = 24, step = 1, disabled = NoTimers}),
-			Row("dropdown", L["Texture"], "texture", {preview = "texture", items = function() return LUIm:GetMediaItems("statusbar") end, disabled = NoTimers}),
-		}},
-		{title = L["Group finder"], note = L["The eye while you wait for a group. The Edit Mode of the game moves it."], rows = {
-			Row("toggle", L["In the look of LUIm"], "eye", {}),
-		}},
-		{title = L["Your buffs"], note = L["The Edit Mode of the game moves them and has their size."], rows = {
-			Row("toggle", L["Own font for the time"], "buffTimes", {disabled = NoBuffTimes, desc = L["The numbers below your buffs and debuffs. The game gives them their color."]}),
-			Row("dropdown", L["Font"], "buffFont", {items = function() return LUIm:GetMediaItems("font") end, disabled = BuffTimesOff}),
-			Row("slider", L["Font size"], "buffFontSize", {min = 8, max = 20, step = 1, disabled = BuffTimesOff}),
-			Row("dropdown", L["Outline"], "buffOutline", {disabled = BuffTimesOff, desc = L["For a bright background."], items = {
-				{value = "", text = L["None"]}, {value = "OUTLINE", text = L["Thin"]}, {value = "THICKOUTLINE", text = L["Thick"]},
-			}}),
-		}},
-		{title = L["Places"], note = L["What appears during a fight stands where the game puts it, until the fight is over."], rows = {
-			{kind = "toggle", name = L["Lock positions"], desc = L["Unlocked, a colored area for each frame below with a place of its own can be dragged with the mouse, outside of combat."],
+		rows.CreatePart(L["Timers"], {
+			rows.Toggle(L["Enabled"], "timers", {desc = L["The bars for breath, fatigue and feigned death in the look of LUIm."]}),
+			rows.Slider(L["Width"], "width", 100, 500, {desc = resized}), rows.Slider(L["Height"], "height", 10, 50, {desc = resized}),
+			rows.FontSize("fontSize", 8, 24), rows.Texture("texture", {preview = "texture"}),
+		}, {note = L["The Edit Mode of the game moves them. Their colors are on the page \"Colors\"."]}),
+		rows.CreatePart(L["Group finder"], {
+			rows.Toggle(L["Enabled"], "eye", {desc = L["The eye in the look of LUIm."]}),
+		}, {note = L["The eye while you wait for a group. The Edit Mode of the game moves it."]}),
+		rows.CreatePart(L["Time below your buffs"], {
+			rows.Toggle(L["Enabled"], "buffTimes", {desc = L["A font of your own for the numbers below your buffs and debuffs. The game gives them their color."]}),
+			rows.Font("buffFont"), rows.FontSize("buffFontSize", 8, 20), rows.Outline("buffOutline", {desc = L["For a bright background."]}),
+		}, {isOff = NoBuffTimes, note = L["The Edit Mode of the game moves the buffs and has their size."]}),
+		LUIm.CreateSection(L["Places"], {
+			rows.Toggle(L["Lock position"], "unlocked", {
+				desc = L["Unlocked, a colored area for each frame below with a place of its own can be dragged with the mouse, outside of combat."],
 				get = function() return not self.db.profile.unlocked end,
-				set = function(value)
-					self.db.profile.unlocked = not value
+				set = function(locked)
+					self.db.profile.unlocked = not locked
 					self:Update()
-				end},
-			{kind = "buttons", buttons = {{text = L["Reset Positions"], onClick = function() self:ResetPlaces() end}}},
-		}},
+				end,
+			}),
+		}, {note = L["What appears during a fight stands where the game puts it, until the fight is over."]}),
 	}
 	for _, place in ipairs(self.places) do sections[#sections + 1] = CreatePlaceSection(place) end
 	return sections

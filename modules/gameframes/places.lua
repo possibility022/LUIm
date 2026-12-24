@@ -200,17 +200,6 @@ GameFrames:AddPart(function(self)
 	self:UpdateMovers()
 end)
 
---- The places of the layout that was installed last, or else the default ones. Which frames have one stays.
-function GameFrames:ResetPlaces()
-	local defaults = LUIm:GetLayoutSettings(self, LUIm.db.profile.layout or "").places
-	for _, place in ipairs(PLACES) do
-		local settings, default = GetSettings(place), defaults[place.id]
-		settings.point, settings.x, settings.y = default.point, default.x, default.y
-	end
-	self:Update()
-	LUIm.callbacks:Fire("OptionsChanged")
-end
-
 --- See core/layouts.lua. What the game places is not told: it makes room by itself.
 function GameFrames:AddPlaceAreas(add, settings)
 	for _, place in ipairs(PLACES) do

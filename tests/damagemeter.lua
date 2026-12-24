@@ -206,7 +206,8 @@ for _, forever in ipairs({true, false}) do
 	before:SetStatusBarColor(MAGE)
 	LUIm:SetColor("MAGE", 1, 0, 1)
 	Check(name.textColor[2] == 0 and line.color[2] == 0, "another color for the class shows at once")
-	LUIm:ResetColors(LUIm.ColorGroups[1])
+	LUIm.db.profile.colors.MAGE = LUIm.Copy(LUIm.defaults.profile.colors.MAGE)
+	LUIm.callbacks:Fire("ColorsChanged")
 	Check(name.textColor[1] == mage, "and back")
 	before.showBarIcons = true
 	before:UpdateStyle()

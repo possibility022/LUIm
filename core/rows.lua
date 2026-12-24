@@ -146,9 +146,10 @@ function LUIm.CreateRows(info)
 	function rows.Input(name, key, row) return Row("input", name, key, row) end
 	function rows.Color(name, key, row)
 		row = row or {}
-		row.set = function(r, g, b, a)
+		row.set = row.set or function(r, g, b, a)
 			local color = Find()[key]
-			color.r, color.g, color.b, color.a = r, g, b, a or 1
+			color.r, color.g, color.b = r, g, b
+			if row.hasAlpha or color.a then color.a = a or 1 end -- or one without it would differ from the installed one for ever
 			info.update()
 		end
 		return Row("color", name, key, row)

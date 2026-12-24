@@ -248,7 +248,7 @@ To check in the game, in Forever first, with the tooltip module of the old LUI t
 - Items with comparison, links in the chat, spells, quests with rewards, the world map, the friends list: the look, and no errors about secret values
   or sizes. Do items keep the color of their quality?
 - The place: units, dragging it, a tall tooltip near the bottom of the screen, and whether the ones of action buttons may be there too.
-- "Hide units in combat", with a tooltip that is open when the fight begins. The scale. Turned off: the look and the place of the game are back.
+- "Hide units in fights", with a tooltip that is open when the fight begins. The scale. Turned off: the look and the place of the game are back.
 - With TellMeWhen, Auctionator and others that add lines.
 
 The chat (2026-12-23): `modules/chat/`, one see-through panel (`LUIm:CreatePanel`) behind each window and its tabs, see [plans/chat.md](plans/chat.md).
@@ -302,9 +302,9 @@ Checked offline with stand-ins for secret values, and in the simulator for both 
 
 To check in the game, in Forever first:
 
-- "Set up the Edit Mode" on the page of the meter, out of combat: the interface reloads, a line in the chat says that the layout "LUIm" is in use, the entries are 23
+- "Set Up the Edit Mode" on the page of the meter, out of combat: the interface reloads, a line in the chat says that the layout "LUIm" is in use, the entries are 23
   high and 6 apart, and in the Edit Mode the old layouts are all there, unchanged. Then a fight: no Lua errors, nothing blocked. After logging out and in it is still
-  so. Then "Back to your layout". By hand it goes back in the Edit Mode by choosing the old layout.
+  so. Then "Back to Your Layout". By hand it goes back in the Edit Mode by choosing the old layout.
 - A fight alone and in a group: names, numbers and lines follow, no Lua errors, no taint (`/console taintLog 1`). The glow ends where the line ends.
 - All kinds of lists: healing, interrupts, deaths (a click opens the recap), damage taken by enemies. The own entry at the lower or upper edge of a long
   list can be read. Scrolling, also in a fight. With a scroll bar the numbers are not cut off at the right (the simulator draws them so).
@@ -532,9 +532,10 @@ is missing, what is left for the next round and what to check in the game are at
 Checked offline and with the simulators only.
 
 Settings, round 2 (2026-12-24): the rules of order and naming, the helpers in `core/rows.lua`, sections that fold, "Reset" for one section, "Show Preview" at the lower edge of the settings window, and with
-them the pages of the unit frames and the icons; then dock, minimap, tooltip and chat; then damage meter, bags, bank, "All Items" and vendor. The other modules follow in one more batch, see [plans/settings-rounds.md](plans/settings-rounds.md#round-2-rules-of-order-and-naming). Not tried in the game; what to check is at the end
+them the pages of the unit frames and the icons; then dock, minimap, tooltip and chat; then damage meter, bags, bank, "All Items" and vendor; then extras, game frames, group menu, quests, conversations, the core pages and the installer. With that it is through all modules, see [plans/settings-rounds.md](plans/settings-rounds.md#round-2-rules-of-order-and-naming). Not tried in the game; what to check is at the end
 of [plans/unitframes-look.md](plans/unitframes-look.md), [plans/dock-info.md](plans/dock-info.md), [plans/minimap.md](plans/minimap.md), [plans/tooltip.md](plans/tooltip.md), [plans/chat.md](plans/chat.md),
-[plans/damage-meter.md](plans/damage-meter.md), [plans/bags.md](plans/bags.md) and [plans/bank-window.md](plans/bank-window.md).
+[plans/damage-meter.md](plans/damage-meter.md), [plans/bags.md](plans/bags.md), [plans/bank-window.md](plans/bank-window.md), [plans/extras.md](plans/extras.md), [plans/game-frames.md](plans/game-frames.md), [plans/raid-menu.md](plans/raid-menu.md),
+[plans/quests.md](plans/quests.md), [plans/dialogs.md](plans/dialogs.md) and [plans/installer-paths.md](plans/installer-paths.md).
 
 ## The look of LUI's bars
 

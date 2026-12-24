@@ -61,3 +61,18 @@ How it works:
 
 To check in the game: another font with bags, dock, tooltip, quests and conversations, also with letters it does not have; resetting a module whose place was changed; the new page of the installer. In the
 simulator all texts have the same font, so nobody has seen this yet.
+
+## Settings, round 2, core pages and installer (2026-12-24)
+
+By the [rules of order and naming](settings-rounds.md#round-2-rules-of-order-and-naming). No saved key and no default has changed. Not tried in the game.
+
+- **General:** the section "Accent" with "Accent color" is "Accent color" with "Color"; "Class Color" is "Class", as on the unit frames. Accent and font can be set back.
+- **Colors:** "Reset These Colors" is now "Reset" in the heading, there only while a color of the group was changed.
+- **Profiles:** "Current profile", "Other profiles".
+- **Installer:** "Use this module" is "Enabled". The scale of the menu for groups starts at 50 %.
+
+The names of all four batches were compared, and `tests/rows.lua` does so from now on ("The same thing everywhere"). Changed in earlier batches: "Hide units in fights" and "Hide spells in fights"
+(tooltip, before: "in combat"); the tab "Contents" (dock, before: "Content"); and Every Word of a button is large: "Set Up the Edit Mode", "Back to Your Layout", "Use the Bags of LUIm", "Open the
+Window", "Forget All", "Set Up Only These Addons".
+
+To check in the game: "Reset" of the accent, the font and a group of colors, with the unit frames on the screen.

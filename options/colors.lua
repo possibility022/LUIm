@@ -11,26 +11,15 @@ local function IsMissingClass(group, key)
 	return group.id == "classes" and not tContains(_G.CLASS_SORT_ORDER, key)
 end
 
+local colors = LUIm.CreateRows({update = function() LUIm.callbacks:Fire("ColorsChanged") end, find = function(profile) return profile.colors end})
+
 local function CreateSections(group)
 	local rows = {}
 	for _, color in ipairs(group.colors) do
 		local key, name = color[1], color[2]
-		if not IsMissingClass(group, key) then
-			rows[#rows + 1] = {
-				kind = "color", name = group.id == "classes" and _G.LOCALIZED_CLASS_NAMES_MALE[key] or name,
-				get = function() return LUIm:GetColor(key) end,
-				set = function(r, g, b) LUIm:SetColor(key, r, g, b) end,
-			}
-		end
+		if not IsMissingClass(group, key) then rows[#rows + 1] = colors.Color(group.id == "classes" and _G.LOCALIZED_CLASS_NAMES_MALE[key] or name, key) end
 	end
-	return {
-		{title = group.title, rows = rows},
-		{rows = {{kind = "buttons", buttons = {{
-			text = L["Reset These Colors"], style = "Danger",
-			confirm = L["Reset all colors on this tab to their default values?"],
-			onClick = function() LUIm:ResetColors(group) end,
-		}}}}},
-	}
+	return {LUIm.CreateSection(group.title, rows)}
 end
 
 function LUIm.Options.CreateColorsPage()

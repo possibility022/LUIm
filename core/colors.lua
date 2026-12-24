@@ -138,16 +138,6 @@ function LUIm:SetColor(key, r, g, b)
 	Write(self.db.profile.colors[key], r, g, b)
 end
 
---- Give the colors of one group their default values.
----@param group table @ an entry of LUIm.ColorGroups
-function LUIm:ResetColors(group)
-	for _, color in ipairs(group.colors) do
-		local saved = self.db.profile.colors[color[1]]
-		saved.r, saved.g, saved.b = color[3], color[4], color[5]
-	end
-	self.callbacks:Fire("ColorsChanged")
-end
-
 --- The color that marks what is active, in the settings window and in the modules.
 ---@return number r, number g, number b
 function LUIm:GetAccent()

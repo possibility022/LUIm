@@ -528,7 +528,7 @@ local function DescribeFit()
 	local after = DescribeProblems(FindProblems(chosen.id, layout, chosen.spaced, true))
 	local now = DescribeProblems(FindProblems(chosen.id, installed, chosen.spaced, false))
 	local text = L["On your screen with the layout \"%s\": %s"]:format(LUIm:GetLayout(layout).title, after)
-	if now ~= after or layout ~= installed then text = text .. "\n" .. L["With \"Set up only these addons\", which keeps LUIm as it is: %s"]:format(now) end
+	if now ~= after or layout ~= installed then text = text .. "\n" .. L["With \"Set Up Only These Addons\", which keeps LUIm as it is: %s"]:format(now) end
 	return text
 end
 

@@ -111,5 +111,7 @@
 - Texture of the bars for breath and fatigue, outline of the time below the buffs, and a scale for objectives, bars for capturing and rolls for loot. Error messages can be hidden only in
   fights.
 - Settings are easier to find: on the pages of the unit frames rare settings are folded, a section that was changed can be set back by itself, and all frames can be shown from every page.
-- The pages of dock, minimap, tooltip and chat are in the same order and use the same names. What the entries of the dock show is on the page "Information", tab "Content".
+- The pages of dock, minimap, tooltip and chat are in the same order and use the same names. What the entries of the dock show is on the page "Information", tab "Contents".
 - So are those of the damage meter, the bags, the bank and the vendor. While the vendor has the window of the game, its page only shows what still counts.
+- The same for extras, small frames of the game, the menu for groups, quests, conversations and the general pages. Accent, font and each group of colors can be set back by themselves, and
+  conversations and the menu for groups are shown with "Show Preview" at the lower edge of the settings window.

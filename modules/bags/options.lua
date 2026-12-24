@@ -29,7 +29,7 @@ function Bags.CreateObstacleSection(module, isHidden)
 	return {hidden = function() return isHidden ~= nil and isHidden() or module:GetObstacle() == nil end, rows = {
 		{kind = "text", text = function() return module:GetObstacle() or "" end},
 		{kind = "buttons", hidden = IsNoHelp, buttons = {{
-			text = L["Use the bags of LUIm"], style = "Primary",
+			text = L["Use the Bags of LUIm"], style = "Primary",
 			confirm = function() return Bags:DescribeReplacing() end, onClick = function() Bags:ReplaceOthers() end,
 		}}},
 	}}

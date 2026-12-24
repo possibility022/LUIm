@@ -948,7 +948,7 @@ for _, forever in ipairs({true, false}) do
 					row.set(not row.get()) row.set(not row.get())
 				elseif row.kind == "dropdown" then
 					for _, item in ipairs(type(row.items) == "function" and row.items() or row.items) do row.set(item.value) end
-				elseif row.kind == "buttons" and row.buttons[1].text == "Forget all" then
+				elseif row.kind == "buttons" and row.buttons[1].text == "Forget All" then
 					all = row.buttons[1]
 				end
 			end

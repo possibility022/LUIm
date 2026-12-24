@@ -119,14 +119,15 @@ game.env.C_Item = game.env.C_Item or {}
 game.env.C_Item.GetItemInfoInstant = game.env.C_Item.GetItemInfoInstant or function() end
 local WITHOUT_RESET = {
 	Entries = true, -- of the dock
-	["Edit Mode"] = true, ["Known characters"] = true, -- no settings
+	["Edit Mode"] = true, ["Known characters"] = true, ["Things to use"] = true, -- no settings of LUIm
 	Favorites = true, ["Never sell"] = true, ["Sell as well"] = true, ["Always in the bags"] = true, -- lists the player has made
 }
-local HAS_BUTTONS = {Dock = true, DamageMeter = true, Storage = true, Bags = true, Bank = true, Vendor = true} -- for something else than a place
+local HAS_BUTTONS = {Dock = true, DamageMeter = true, Storage = true, Bags = true, Bank = true, Vendor = true, Extras = true} -- for something else than a place
 for name, without in pairs({
 	Dock = {arrangement = true}, -- the tab "Places" changes it with the entries and bars
 	Minimap = {point = true}, Tooltip = {point = true}, Chat = {}, -- a drag may change it, and the row "Horizontal" brings it back
 	DamageMeter = {}, Storage = {},
+	Dialogs = {point = true}, GameFrames = {}, RaidMenu = {point = true}, Quests = {point = true}, Extras = {},
 	-- What is folded in the window, and the lists of items.
 	Bags = {point = true, folded = true, favorites = true}, Bank = {point = true, folded = true}, Vendor = {point = true, folded = true, keep = true, also = true, stock = true},
 }) do
@@ -147,6 +148,9 @@ for name, without in pairs({
 				-- A setting that is a table can have a row for each part of it.
 				for group, value in pairs(owner.db.profile) do
 					if key and type(value) == "table" and row.source.find() == value then seen[group] = true end
+					for _, part in pairs(type(value) == "table" and value or {}) do
+						if key and type(part) == "table" and row.source.find() == part then seen[group] = true end
+					end
 				end
 				if key and row.source.find() == owner.db.profile then
 					Check(not seen[key], "there is one row only for " .. key)
@@ -160,6 +164,59 @@ for name, without in pairs({
 		for _, tab in ipairs(page.tabs or page.pages) do Look(tab.sections) end
 	end
 	for key in pairs(owner.info.defaults.profile) do Check(seen[key] or without[key], name .. " has a row for " .. key) end
+end
+
+-- ##### The same thing everywhere ####################################################################################
+do
+	-- Names that are written large in the middle: those of addons and units, and of what the game calls so.
+	local LARGE = {["Edit Mode"] = true, ["Buttons of Spoken"] = true, ["Arena Enemies"] = true}
+	local RANGES = {Scale = {0.5, 2, 0.05}, Background = {0, 1, 0.05}, ["Neon line"] = {}}
+	local count = 0
+	local function CheckName(name)
+		if type(name) == "function" then name = name() end
+		if not name or LARGE[name] then return end
+		for word in name:gmatch(" (%a+)") do Check(not word:find("^%u%l"), "only the first letter is large: " .. name) end
+	end
+	local function CheckRows(list, where)
+		for _, row in ipairs(list) do
+			count = count + 1
+			CheckName(row.name)
+			local range = RANGES[row.name]
+			-- The numbers above enemies have the range of the game.
+			if range and row.kind == "slider" and not (row.keys and row.keys[1] == "numbersScale") then
+				Check(row.percent and row.min == range[1] and row.max == range[2] and row.step == range[3], where .. " has the usual range: " .. row.name)
+			end
+			if row.name == "Neon line" and row.kind == "dropdown" then Check(#row.items == #LUIm.GetNeonItems(), where .. " has all neon lines") end
+			for _, button in ipairs(row.buttons or {}) do
+				if type(button.text) == "string" then
+					for word in button.text:gmatch(" (%a%a%a%a+)") do Check(word:find("^%u"), "Every Word of a button is large: " .. button.text) end
+				end
+			end
+		end
+	end
+	local function CheckSections(sections, owner)
+		if type(sections) == "function" then sections = sections(owner) end
+		for _, section in ipairs(sections or {}) do
+			CheckName(section.title)
+			CheckRows(section.rows, section.title or "")
+		end
+	end
+	local function CheckPages(pages, owner)
+		for _, page in ipairs(pages or {}) do
+			CheckSections(page.sections, owner)
+			for _, tab in ipairs(page.tabs or {}) do CheckSections(tab.sections, owner) end
+			CheckPages(page.pages or page.children, owner)
+		end
+	end
+	CheckPages({LUIm.Options.CreateGeneralPage(), LUIm.Options.CreateProfilesPage()})
+	for _, owner in ipairs(LUIm.modules) do
+		if owner ~= module then
+			CheckSections(owner.info.options, owner)
+			CheckPages(owner.info.pages and owner.info.pages(owner), owner)
+			CheckRows(owner.info.choices or {}, owner.name)
+		end
+	end
+	Check(count > 1000, "all pages were read")
 end
 
 print("Row checks passed: " .. passed)

@@ -72,7 +72,7 @@ local function Start(options)
 	function game.Button()
 		for _, block in ipairs(view.blocks) do
 			local spec = block.entries[1].row.spec
-			if spec.kind == "buttons" and spec.buttons[1].text == "Set up only these addons" then return spec.buttons[1] end
+			if spec.kind == "buttons" and spec.buttons[1].text == "Set Up Only These Addons" then return spec.buttons[1] end
 		end
 	end
 	function game.Cards()
