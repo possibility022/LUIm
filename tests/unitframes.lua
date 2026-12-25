@@ -496,6 +496,23 @@ ui.cursor = {0, 0}
 ui.Update(0.1)
 Check(units.boss.x == x - 30, "until the button is released")
 Check(Mover("Player: cast bar") and Mover("Raid") and not Mover("Party Targets"), "cast bars and groups too, but not what is off")
+-- The distance to the frame of a member counts in units of the pet, which have the scale of the group.
+units.party.scale = 2
+Update("party")
+do
+	local pet, pets = module.frames.partypet[1], Mover("Party Pets")
+	local before, scale = units.partypet.x, pet:GetEffectiveScale() / env.UIParent:GetEffectiveScale()
+	Check(scale == 2, "pets are scaled with their group")
+	ui.cursor = {500, 500}
+	ui.Run(pets, "OnDragStart")
+	ui.cursor = {540, 500}
+	ui.Update(0.1)
+	ui.Run(pets, "OnDragStop")
+	Check(units.partypet.x == before + 20, "what is tied to a frame of a group stays under the mouse in every scale")
+	units.partypet.x = before
+end
+units.party.scale = 1
+Update("party")
 ui.Run(mover, "OnDragStart")
 module:StopPreview()
 Check(not Mover("Bosses") and not mover.scripts.OnUpdate, "the end of the preview ends it")
