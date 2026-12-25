@@ -99,7 +99,7 @@ end
 UnitFrames.vehicleEvents = {"UPDATE_OVERRIDE_ACTIONBAR", "UPDATE_VEHICLE_ACTIONBAR", "UPDATE_POSSESS_BAR"}
 
 function UnitFrames.HasSpecialActionBar()
-	for _, name in ipairs({"HasOverrideActionBar", "HasVehicleActionBar", "HasPossessBar"}) do
+	for _, name in ipairs({"HasOverrideActionBar", "HasVehicleActionBar", "IsPossessBarVisible"}) do
 		local func = C_ActionBar[name] or _G[name]
 		if func and func() then return true end
 	end

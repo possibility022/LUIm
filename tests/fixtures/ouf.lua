@@ -230,7 +230,7 @@ return function(game)
 			return {SetDefaultAbbreviation = function() end, SetMinInterval = function() end, SetMillisecondsThreshold = function() end}
 		end,
 	}
-	env.C_ActionBar = {HasVehicleActionBar = function() return game.vehicle == true end}
+	env.C_ActionBar = {HasVehicleActionBar = function() return game.vehicle == true end, IsPossessBarVisible = function() return game.possessing == true end}
 	env.STANDARD_TOTEM_PRIORITIES, env.SHAMAN_TOTEM_PRIORITIES = {1, 2, 3, 4}, {2, 1, 3, 4}
 	return oUF
 end

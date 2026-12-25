@@ -321,6 +321,12 @@ game.vehicle = false
 ui.Fire("UPDATE_VEHICLE_ACTIONBAR")
 Check(player.elements.Castbar == "player" and game.hasOwnCastbar == false, "and loses it again, also while the frame still has the vehicle")
 player.__unit = "player"
+game.possessing = true
+ui.Fire("UPDATE_POSSESS_BAR")
+Check(not player.elements.Castbar, "the bar for somebody who is possessed counts too")
+game.possessing = false
+ui.Fire("UPDATE_POSSESS_BAR")
+Check(player.elements.Castbar, "until that is over")
 units.player.castbar.vehicle = false
 
 -- ##### The Cast Bar of the Game #####################################################################################
