@@ -1,7 +1,8 @@
 -- A small stand-in for oUF and the parts of the client that only unit frames use, for tests/fixtures/addon.lua. The real oUF needs
 -- too much of the game to run here; tools/preview.ps1 loads it. This one keeps what the addon asked for:
---   frame.elements[name]   an element is on        frame.tags[fontString]   the tag string
+--   frame.elements[name]   an element is on, and for which unit   frame.tags[fontString]   the tag string
 --   header.attributes, header.visibility           oUF.objects, oUF.headers
+--   game.hasOwnCastbar     the cast bar of the game is there; nil until something was changed about it
 return function(game)
 	local env = game.env
 	local oUF = {objects = {}, headers = {}, colors = {class = {}, power = {}, reaction = {}, dispel = {}, threat = {}}, Tags = {Methods = {}, Events = {}}}
@@ -53,18 +54,28 @@ return function(game)
 		return frame
 	end
 
+	-- As in the real one, the game loses its cast bar to a frame of the player that has no others in it, and gets it back from that.
+	local function GiveCastbar(frame, name, unit, given)
+		if name == "Castbar" and (unit or frame.__unit) == "player" and not frame.hasChildren and not frame.isChild then game.hasOwnCastbar = given end
+	end
+
 	local Methods = {}
-	function Methods:EnableElement(name)
+	function Methods:EnableElement(name, unit)
 		if self.elements[name] then return end
 		assert(self[name] or name == "Auras", "there is nothing for the element " .. name)
-		self.elements[name] = true
+		self.elements[name] = unit or self.__unit
+		GiveCastbar(self, name, unit, false)
 		-- As in the real one, which makes the text of the time when a cast bar is turned on.
 		if name == "Castbar" and not self.Castbar.Time.binding then
 			self.Castbar.Time.binding = {SetTextFormat = function(binding, text, parts) binding.text, binding.parts = text, parts end}
 		end
 		if type(self[name]) == "table" then self[name].__owner = self end
 	end
-	function Methods:DisableElement(name) self.elements[name] = nil end
+	function Methods:DisableElement(name, unit)
+		if not self.elements[name] then return end
+		self.elements[name] = nil
+		GiveCastbar(self, name, unit, true)
+	end
 	function Methods:IsElementEnabled(name) return self.elements[name] end
 	function Methods:Tag(text, tag) self.tags[text] = tag end
 	function Methods:Untag(text) self.tags[text] = nil end
@@ -93,6 +104,11 @@ return function(game)
 		frame.elements, frame.tags, frame.__unit = {}, {}, unit
 		for name, method in pairs(Methods) do frame[name] = method end
 		oUF.objects[#oUF.objects + 1] = frame
+		-- A frame keeps the last unit it had while there is nobody for the new one.
+		function frame:OnAttribute(name)
+			local new = name == "unit" and self.attributes.unit
+			if new and game.units[new] then self.__unit = new end
+		end
 		style(frame, unit)
 		for _, name in ipairs({"Health", "Power", "Castbar", "ClassPower", "Runes", "AdditionalPower", "Range", "Totems", "AlternativePower", "ThreatIndicator"}) do
 			if frame[name] then frame:EnableElement(name) end
@@ -139,7 +155,10 @@ return function(game)
 			child = env[child]
 			local family = {child}
 			for _, grandchild in ipairs(child.children) do if grandchild.attributes then family[#family + 1] = grandchild end end
-			for _, frame in ipairs(family) do Init(frame, frame.attributes["oUF-guessUnit"]) end
+			for i, frame in ipairs(family) do
+				if #family > 1 then frame.hasChildren, frame.isChild = i == 1, i > 1 end
+				Init(frame, frame.attributes["oUF-guessUnit"])
+			end
 		end
 		oUF.headers[#oUF.headers + 1] = header
 		return header

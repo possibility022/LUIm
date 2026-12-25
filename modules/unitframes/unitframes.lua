@@ -115,7 +115,7 @@ end
 
 -- Called by oUF for every new frame, before and after it has turned on the elements.
 local function Style(frame, unit)
-	frame.key = unit:gsub("%d", "")
+	frame.key, frame.ownUnit = unit:gsub("%d", ""), unit
 	frame.settings = UnitFrames.db.profile.units[frame.key]
 	-- oUF looks after the targets of a group by itself, but not after their targets.
 	if UnitFrames.unitInfo[frame.key].suffix == "targettarget" then oUF:HandleEventlessUnit(frame) end

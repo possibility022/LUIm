@@ -312,6 +312,31 @@ Check(not player.elements.Castbar and not player.Castbar:IsShown(), "also after 
 game.vehicle = false
 ui.Fire("UPDATE_VEHICLE_ACTIONBAR")
 Check(player.elements.Castbar, "until the player leaves it")
+-- With an interface of its own the vehicle takes the place of the player in the frame.
+game.vehicle, player.__unit = true, "vehicle"
+ui.Fire("UPDATE_VEHICLE_ACTIONBAR")
+Check(not player.elements.Castbar and game.hasOwnCastbar == true, "the game really has its cast bar there")
+ui.Fire("UPDATE_VEHICLE_ACTIONBAR")
+game.vehicle = false
+ui.Fire("UPDATE_VEHICLE_ACTIONBAR")
+Check(player.elements.Castbar == "player" and game.hasOwnCastbar == false, "and loses it again, also while the frame still has the vehicle")
+player.__unit = "player"
+units.player.castbar.vehicle = false
+
+-- ##### The Cast Bar of the Game #####################################################################################
+units.player.castbar.enabled = false
+Update("player")
+Check(game.hasOwnCastbar == true, "without the one of LUIm the game has its cast bar")
+module:StartPreview()
+ui.Update(0)
+Check(module.frames.focus[1].__unit == "player", "in the preview all frames have the player")
+module:StopPreview()
+ui.Update(0)
+Check(game.hasOwnCastbar == true and module.frames.focus[1].elements.Castbar == "focus", "the preview does not take it away: the other frames get back what is theirs")
+Check(module.frames.party[1].elements.Health == "party", "those of a group listen to what a group needs")
+units.player.castbar.enabled = true
+Update("player")
+Check(game.hasOwnCastbar == false, "with the one of LUIm there is only that")
 
 -- ##### Fading #######################################################################################################
 units.player.fading.enabled, units.party.fading.enabled = true, true

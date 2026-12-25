@@ -221,9 +221,9 @@ function UnitFrames:ApplyCastbar(frame, style)
 	-- While it is off, the game's own cast bar of the player comes back.
 	if settings.enabled and not self.previewing and not (settings.vehicle and self.HasSpecialActionBar()) then
 		if not frame:IsElementEnabled("Castbar") then castbar:Hide() end
-		frame:EnableElement("Castbar")
+		self.SetElementEnabled(frame, "Castbar", true)
 	else
-		frame:DisableElement("Castbar")
+		self.SetElementEnabled(frame, "Castbar", false)
 		castbar:Hide()
 		if settings.enabled and self.previewing then ShowExample(castbar) end
 	end

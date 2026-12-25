@@ -29,7 +29,7 @@ end
 
 local function ApplyPortrait(frame)
 	local settings = frame.settings.portrait
-	frame:DisableElement("Portrait")
+	UnitFrames.SetElementEnabled(frame, "Portrait", false)
 	if not settings.enabled then return end
 	local portrait = GetPortrait(frame, settings.kind)
 	local height = UnitFrames.GetHeight(frame.settings)
@@ -41,7 +41,7 @@ local function ApplyPortrait(frame)
 	portrait.showClass = settings.kind == "class"
 	if settings.kind == "picture" then portrait:SetTexCoord(0.15, 0.85, 0.15, 0.85) elseif settings.kind == "class" then portrait:SetTexCoord(0, 1, 0, 1) end
 	frame.Portrait = portrait
-	frame:EnableElement("Portrait")
+	UnitFrames.SetElementEnabled(frame, "Portrait", true)
 end
 
 -- ####################################################################################################################

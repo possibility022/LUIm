@@ -14,8 +14,10 @@ local pcall, select, setmetatable, UnitHealthPercent, UnitIsConnected, UnitPower
 
 local GAP = 2 -- between health and power
 
+-- Some elements ask whose frame it is: the game loses its cast bar to the player, and gets it back from there. Left alone oUF would take the unit the frame has
+-- at the moment, which is the vehicle inside of one, and after a preview still the player.
 local function SetElementEnabled(frame, name, enabled)
-	if enabled then frame:EnableElement(name) else frame:DisableElement(name) end
+	if enabled then frame:EnableElement(name, frame.ownUnit) else frame:DisableElement(name, frame.ownUnit) end
 end
 
 -- ####################################################################################################################
@@ -146,7 +148,7 @@ local function ApplyPrediction(frame, style)
 	if not wanted and not health.prediction then return end
 	health.prediction = health.prediction or CreatePrediction(health)
 	-- oUF looks for the parts when the element is turned on.
-	frame:DisableElement("Health")
+	SetElementEnabled(frame, "Health", false)
 	for _, part in ipairs(PREDICTION) do
 		local bar, group = health.prediction[part[1]], settings[part[2]]
 		local color = group[part[3]]
@@ -155,7 +157,7 @@ local function ApplyPrediction(frame, style)
 		if not group.enabled then bar:SetValue(0) end
 		health[part[1]] = group.enabled and bar or nil
 	end
-	frame:EnableElement("Health")
+	SetElementEnabled(frame, "Health", true)
 end
 
 -- Set up one of the two bars: `settings` is its part of the unit's settings.
