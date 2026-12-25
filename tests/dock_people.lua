@@ -590,6 +590,22 @@ do
 	Check(#ui.errors == 0, ui.errors[1])
 end
 
+-- ##### A Bar That Is Off #############################################################################################
+do
+	local game, dock = Start()
+	dock:MoveEntry("guild", 2)
+	dock:MoveEntry("friends", 2)
+	dock:SetBarTo(2, "off")
+	Check(not dock.entriesById.guild.running and not dock.entriesById.friends.running, "entries on it read nothing")
+	local updates, update = 0, dock.Update
+	dock.Update = function(...) updates = updates + 1 return update(...) end
+	game.ui.Fire("PLAYER_GUILD_UPDATE", "player")
+	Check(updates == 0, "and are not missed with every event: " .. updates)
+	dock:SetBarTo(2, "dock")
+	Check(dock.entriesById.guild.running and dock.entriesById.friends.running, "they start with the bar")
+	Check(#game.ui.errors == 0, game.ui.errors[1])
+end
+
 -- ##### Rows and Order ###############################################################################################
 do
 	local game, dock, client = Start()

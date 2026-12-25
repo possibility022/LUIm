@@ -544,6 +544,9 @@ corrected, what is left and what to check are at the end of [plans/unitframes-lo
 [plans/quests.md](plans/quests.md), [plans/dialogs.md](plans/dialogs.md) and [plans/installer-paths.md](plans/installer-paths.md) (core pages and installer). The batches are in [plans/settings-rounds.md](plans/settings-rounds.md#round-3-in-use).
 A question for the owner is in [plans/quests.md](plans/quests.md): a large "Height" can turn the automatic direction of the list of quests around.
 
+Review of the whole code (2026-12-25), checked offline and with the simulators only: the cast bar in vehicles and after the preview, dragging pets and targets of groups, fading, the class resource of the
+Devourer, and the button for the bags. What was wrong and what to check in the game is at the end of [plans/unitframes-look.md](plans/unitframes-look.md) and [plans/dock-info.md](plans/dock-info.md).
+
 ## The look of LUI's bars
 
 Values of the player frame in LUI Exte, which `core/style.lua` has as defaults (sources there:

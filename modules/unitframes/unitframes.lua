@@ -19,7 +19,7 @@ local L = LUIm.L
 local oUF = LUIm.oUF
 local OneOf, Range = LUIm.Sharing.OneOf, LUIm.Sharing.Range
 
-local CreateFrame, ipairs, pairs = CreateFrame, ipairs, pairs
+local CreateFrame, InCombatLockdown, ipairs, pairs = CreateFrame, InCombatLockdown, ipairs, pairs
 
 ---@class LUImUnitFrames : LUImModule
 ---@field unitInfo table<string, table> @ entries of UNITS by key
@@ -115,7 +115,7 @@ end
 
 -- Called by oUF for every new frame, before and after it has turned on the elements.
 local function Style(frame, unit)
-	frame.key = unit:gsub("%d", "")
+	frame.key, frame.ownUnit = unit:gsub("%d", ""), unit
 	frame.settings = UnitFrames.db.profile.units[frame.key]
 	-- oUF looks after the targets of a group by itself, but not after their targets.
 	if UnitFrames.unitInfo[frame.key].suffix == "targettarget" then oUF:HandleEventlessUnit(frame) end
@@ -295,6 +295,7 @@ function UnitFrames:OnEnable()
 		self:UpdateFading("fight")
 	end)
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", function() self:UpdateFading("peace") end)
+	self:UpdateFading(InCombatLockdown() and "fight" or "peace") -- nobody has listened while the module was off
 	self:RegisterEvent("PLAYER_TARGET_CHANGED", function() self:UpdateFading() end)
 	self:RegisterEvent("GROUP_ROSTER_UPDATE", "OnRosterChanged")
 	for _, event in ipairs(self.vehicleEvents) do self:RegisterEvent(event, "UpdateVehicleCastbar") end

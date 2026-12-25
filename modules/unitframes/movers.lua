@@ -62,8 +62,8 @@ end
 local function OnDragStart(mover)
 	local settings = GetSettings(mover)
 	mover.startX, mover.startY = settings.x, settings.y
-	-- The place of a cast bar is scaled with its frame, that of a frame is not.
-	mover.space = mover.castbar and UnitFrames.frames[mover.info.key][1] or UIParent
+	-- The place of a cast bar is scaled with its frame, and so is that of a frame tied to the one of its parent. That of all others is not.
+	mover.space = (mover.castbar or mover.info.parent) and UnitFrames.frames[mover.info.key][1] or UIParent
 	mover.cursorX, mover.cursorY = GetCursor(mover.space)
 	mover:SetScript("OnUpdate", OnUpdate)
 end

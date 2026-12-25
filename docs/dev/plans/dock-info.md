@@ -170,3 +170,14 @@ Looked at and left:
 - The picture in the installer does not count the strip with the progress bars as part of the dock, as before.
 
 To check in the game: the dock at 200%, and a click on an icon of its menu then; the bar at the minimap with a map of 120 and "Scale" of 200%; a list on a bar with "Only under the mouse".
+
+## Review of 2026-12-25
+
+Each correction has a check in `tests/dock_info.lua` or `tests/dock_people.lua` that fails with the old code. **Not tried in the game.**
+
+| Where | What was wrong | Now |
+|---|---|---|
+| "Free bag slots" on a bar whose place is "Off" | the button for the bags was missing in the menu too, so the dock had none | it is in the menu while the entry cannot be seen |
+| Friends or guild on such a bar | every event about the guild or the friends lists drew the whole dock again | nothing happens |
+
+To check in the game: turn the bar with "Free bag slots" off and on again; the button for the bags goes to the menu and back.

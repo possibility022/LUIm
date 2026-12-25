@@ -99,7 +99,7 @@ end
 UnitFrames.vehicleEvents = {"UPDATE_OVERRIDE_ACTIONBAR", "UPDATE_VEHICLE_ACTIONBAR", "UPDATE_POSSESS_BAR"}
 
 function UnitFrames.HasSpecialActionBar()
-	for _, name in ipairs({"HasOverrideActionBar", "HasVehicleActionBar", "HasPossessBar"}) do
+	for _, name in ipairs({"HasOverrideActionBar", "HasVehicleActionBar", "IsPossessBarVisible"}) do
 		local func = C_ActionBar[name] or _G[name]
 		if func and func() then return true end
 	end
@@ -221,9 +221,9 @@ function UnitFrames:ApplyCastbar(frame, style)
 	-- While it is off, the game's own cast bar of the player comes back.
 	if settings.enabled and not self.previewing and not (settings.vehicle and self.HasSpecialActionBar()) then
 		if not frame:IsElementEnabled("Castbar") then castbar:Hide() end
-		frame:EnableElement("Castbar")
+		self.SetElementEnabled(frame, "Castbar", true)
 	else
-		frame:DisableElement("Castbar")
+		self.SetElementEnabled(frame, "Castbar", false)
 		castbar:Hide()
 		if settings.enabled and self.previewing then ShowExample(castbar) end
 	end

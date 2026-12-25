@@ -275,7 +275,10 @@ player.ClassPower:PostUpdate(3, 5, true, true)
 Check(player.texts.points:GetText() == "3", "the class resource as a number")
 player.ClassPower:PostUpdate(3, 6, false, true)
 Check(player.classPoints.count == 6, "another maximum arranges the points again")
+player.ClassPower:PostUpdate(29 / 50, 1, false, true)
+Check(player.texts.points:GetText() == "58%", "one bar that fills is a share: " .. tostring(player.texts.points:GetText()))
 player.ClassPower:PostUpdate(3, 5, false, true)
+Check(player.texts.points:GetText() == "3", "points are counted again")
 units.player.texts.mana.whenFull = false
 player.AdditionalPower:PostUpdate(game.SECRET, game.SECRET)
 Check(player.texts.mana.alpha == 50, "the text of the mana asks for the player, also when the mana is secret")
@@ -312,6 +315,37 @@ Check(not player.elements.Castbar and not player.Castbar:IsShown(), "also after 
 game.vehicle = false
 ui.Fire("UPDATE_VEHICLE_ACTIONBAR")
 Check(player.elements.Castbar, "until the player leaves it")
+-- With an interface of its own the vehicle takes the place of the player in the frame.
+game.vehicle, player.__unit = true, "vehicle"
+ui.Fire("UPDATE_VEHICLE_ACTIONBAR")
+Check(not player.elements.Castbar and game.hasOwnCastbar == true, "the game really has its cast bar there")
+ui.Fire("UPDATE_VEHICLE_ACTIONBAR")
+game.vehicle = false
+ui.Fire("UPDATE_VEHICLE_ACTIONBAR")
+Check(player.elements.Castbar == "player" and game.hasOwnCastbar == false, "and loses it again, also while the frame still has the vehicle")
+player.__unit = "player"
+game.possessing = true
+ui.Fire("UPDATE_POSSESS_BAR")
+Check(not player.elements.Castbar, "the bar for somebody who is possessed counts too")
+game.possessing = false
+ui.Fire("UPDATE_POSSESS_BAR")
+Check(player.elements.Castbar, "until that is over")
+units.player.castbar.vehicle = false
+
+-- ##### The Cast Bar of the Game #####################################################################################
+units.player.castbar.enabled = false
+Update("player")
+Check(game.hasOwnCastbar == true, "without the one of LUIm the game has its cast bar")
+module:StartPreview()
+ui.Update(0)
+Check(module.frames.focus[1].__unit == "player", "in the preview all frames have the player")
+module:StopPreview()
+ui.Update(0)
+Check(game.hasOwnCastbar == true and module.frames.focus[1].elements.Castbar == "focus", "the preview does not take it away: the other frames get back what is theirs")
+Check(module.frames.party[1].elements.Health == "party", "those of a group listen to what a group needs")
+units.player.castbar.enabled = true
+Update("player")
+Check(game.hasOwnCastbar == false, "with the one of LUIm there is only that")
 
 -- ##### Fading #######################################################################################################
 units.player.fading.enabled, units.party.fading.enabled = true, true
@@ -341,6 +375,21 @@ Check(player.alpha == 1, "a target can keep a frame visible")
 units.player.fading.enabled, units.party.fading.enabled = false, false
 Update()
 Check(player.alpha == 1 and member.alpha == 0.5, "turned off")
+do
+	local fresh, _, freshUi, frames = Start()
+	frames.db.profile.units.player.fading.enabled = true
+	frames:Update()
+	freshUi.Update(0)
+	local own = frames.frames.player[1]
+	freshUi.Fire("PLAYER_REGEN_DISABLED")
+	freshUi.combat = true
+	Check(own.alpha == 1, "a fight brings a faded frame back")
+	frames:SetEnabled(false)
+	fresh.EndCombat()
+	frames:SetEnabled(true)
+	freshUi.Update(0)
+	Check(own.alpha == 0.35, "a fight that ended while the module was off is over")
+end
 
 -- ##### Places #######################################################################################################
 units.target.enabled, units.target.anchor, units.target.point, units.target.relativePoint = true, "player", "LEFT", "RIGHT"
@@ -465,6 +514,23 @@ ui.cursor = {0, 0}
 ui.Update(0.1)
 Check(units.boss.x == x - 30, "until the button is released")
 Check(Mover("Player: cast bar") and Mover("Raid") and not Mover("Party Targets"), "cast bars and groups too, but not what is off")
+-- The distance to the frame of a member counts in units of the pet, which have the scale of the group.
+units.party.scale = 2
+Update("party")
+do
+	local pet, pets = module.frames.partypet[1], Mover("Party Pets")
+	local before, scale = units.partypet.x, pet:GetEffectiveScale() / env.UIParent:GetEffectiveScale()
+	Check(scale == 2, "pets are scaled with their group")
+	ui.cursor = {500, 500}
+	ui.Run(pets, "OnDragStart")
+	ui.cursor = {540, 500}
+	ui.Update(0.1)
+	ui.Run(pets, "OnDragStop")
+	Check(units.partypet.x == before + 20, "what is tied to a frame of a group stays under the mouse in every scale")
+	units.partypet.x = before
+end
+units.party.scale = 1
+Update("party")
 ui.Run(mover, "OnDragStart")
 module:StopPreview()
 Check(not Mover("Bosses") and not mover.scripts.OnUpdate, "the end of the preview ends it")

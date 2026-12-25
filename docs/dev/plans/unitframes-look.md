@@ -240,3 +240,27 @@ To check in the game:
 - Cast bar with a border of 20, in front of a cast that cannot be interrupted.
 - A wide and a narrow font of the game, such as Morpheus and Arial Narrow, on the frames and the cast bar.
 - Change the profile, then get a new buff or debuff: its numbers have the size of this profile.
+
+## Review of 2026-12-25
+
+The code was read again, and compared with oUF and with Blizzard's own files for both clients. Every correction has a check in `tests/unitframes.lua` that fails with the old code.
+**Not tried in the game.**
+
+| Where | What was wrong | Now |
+|---|---|---|
+| "Game's cast bar in vehicles" | in a vehicle neither the cast bar of LUIm nor the one of the game was there: oUF turned the element off for the unit "vehicle", and gives the game its cast bar back for "player" only | every frame turns its elements on and off for its own unit |
+| Cast bar of the player turned off, then the preview | the game lost its cast bar too, so there was none | it stays |
+| The same setting while a creature is possessed | did nothing: `HasPossessBar`, which was asked, does not exist in either client | asks `IsPossessBarVisible` |
+| Dragging pets and targets of party, main tanks, bosses and arena, with another scale than 100% | they moved faster or slower than the mouse | they stay under it |
+| "Fade outside of fights", module turned off in a fight and on again after it | nothing faded until the end of the next fight | it fades at once |
+| Number of the class resource, Demon Hunter with the specialization Devourer | "0" until the bar was full: oUF gives a share of one | a percentage |
+
+Looked at and left: in Retail the action bar of a vehicle has a cast bar of its own in Blizzard's files (`OverlayPlayerCastingBarFrame`), so the game may show one beside that of LUIm while the setting is off.
+Only the game can tell.
+
+To check in the game:
+
+- A vehicle or a quest with an action bar of its own, with "Game's cast bar in vehicles" on and off: one cast bar during it, and the one of LUIm after it. The same with mind control.
+- Cast bar of the player off, "Show Preview" on and off, then a cast: the game shows it.
+- Party at 150%: drag the pets of the party in the preview.
+- A Devourer in Retail: the number of the class resource.

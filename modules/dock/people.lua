@@ -591,7 +591,7 @@ local EVENTS = {"PLAYER_GUILD_UPDATE", "LEGACY_FRIEND_SYSTEM_STATUS_UPDATED", "S
 function Dock:OnPeopleChanged()
 	for _, id in ipairs({"friends", "guild"}) do
 		local entry = self.entriesById[id]
-		local wanted = self:FindEntry(id) ~= "off" and self:IsEntryAvailable(entry)
+		local wanted = not self:IsEntryOff(id) and self:IsEntryAvailable(entry)
 		if wanted ~= (entry.running == true) then return self:Update() end
 	end
 end
