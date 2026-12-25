@@ -757,6 +757,13 @@ for _, forever in ipairs({false, true}) do
 	dock:Update()
 	Check(not gold.button:IsVisible(), "and goes with it")
 
+	-- On a bar that is off.
+	dock:SetBarTo(3, "off")
+	Check(not cell:IsVisible() and InMenu(), "with a bar that is off the bags are in the menu too")
+	dock:SetBarTo(3, "dock")
+	Check(not InMenu(), "and no longer when it is back")
+	CheckButton("on the bar that is back")
+
 	-- Off, and without bags.
 	dock:MoveEntry("bags", "off")
 	Check(not cell.button:IsVisible() and not cell:IsVisible(), "an entry that is off leaves no button")

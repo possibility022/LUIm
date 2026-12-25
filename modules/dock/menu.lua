@@ -84,8 +84,8 @@ function Dock.GetBagButton()
 	return _G.MainMenuBarBackpackButton
 end
 
--- Whether "Free bag slots" is on a bar: it shows more and does the same.
-local function HasBagEntry() return Dock:FindEntry("bags") ~= "off" and Dock:IsEntryAvailable(Dock.entriesById.bags) end
+-- Whether "Free bag slots" is on a bar that is there: it shows more and does the same.
+local function HasBagEntry() return not Dock:IsEntryOff("bags") and Dock:IsEntryAvailable(Dock.entriesById.bags) end
 
 local function ByIndex(a, b) return a.native.layoutIndex < b.native.layoutIndex end
 
