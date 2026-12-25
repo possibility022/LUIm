@@ -360,7 +360,9 @@ local function CreateClassPower(frame)
 		function points:PostVisibility(visible) self.holder:SetShown(visible) end
 		function points:PostUpdate(current, maximum, _, changed)
 			if changed and maximum then ArrangePoints(self, maximum) end
-			self.frame.texts.points:SetText(current and format("%d", current) or "")
+			-- The soul fragments of a Devourer are a single bar, and oUF says how much of it is full.
+			local isShare = current and maximum == 1
+			self.frame.texts.points:SetText(isShare and format("%.0f%%", current * 100) or current and format("%d", current) or "")
 		end
 		if LUIm.playerClass == "ROGUE" or LUIm.playerClass == "DRUID" then points.Override = UpdateComboPoints end
 		frame.ClassPower = points
