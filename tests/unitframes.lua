@@ -372,6 +372,21 @@ Check(player.alpha == 1, "a target can keep a frame visible")
 units.player.fading.enabled, units.party.fading.enabled = false, false
 Update()
 Check(player.alpha == 1 and member.alpha == 0.5, "turned off")
+do
+	local fresh, _, freshUi, frames = Start()
+	frames.db.profile.units.player.fading.enabled = true
+	frames:Update()
+	freshUi.Update(0)
+	local own = frames.frames.player[1]
+	freshUi.Fire("PLAYER_REGEN_DISABLED")
+	freshUi.combat = true
+	Check(own.alpha == 1, "a fight brings a faded frame back")
+	frames:SetEnabled(false)
+	fresh.EndCombat()
+	frames:SetEnabled(true)
+	freshUi.Update(0)
+	Check(own.alpha == 0.35, "a fight that ended while the module was off is over")
+end
 
 -- ##### Places #######################################################################################################
 units.target.enabled, units.target.anchor, units.target.point, units.target.relativePoint = true, "player", "LEFT", "RIGHT"
