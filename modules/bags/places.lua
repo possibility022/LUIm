@@ -155,7 +155,7 @@ local function CreateLine(window)
 	window.needed = window.places:GetNaturalWidth()
 end
 
---- The line with the character and the places. It only changes with these and with the settings, never while things are looted or used.
+--- The line with the character and the places, and below it the bags that are worn. It only changes with these and with the settings, never while things are looted or used.
 function Bags:DrawLine()
 	local window, frame = self.window, self.window.frame
 	local wanted = self:HasPlaces()
@@ -164,7 +164,7 @@ function Bags:DrawLine()
 		window.choice.frame:SetShown(wanted)
 		window.places.frame:SetShown(wanted)
 	end
-	if not wanted then return window:SetStrip(0) end
+	if not wanted then return window:SetStrip(self:DrawEquipped(0)) end
 
 	local width = window:GetWantedWidth()
 	local left = UI.Pixel:Floor(frame, width - window.needed - BESIDE) -- for the character, with both beside each other
@@ -183,7 +183,7 @@ function Bags:DrawLine()
 		places.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", LEFT, -TOP - MENU - 2)
 	end
 	places.frame:SetPoint("RIGHT", frame, "RIGHT", -LEFT, 0)
-	window:SetStrip(single and STRIP_ONE or STRIP_TWO)
+	window:SetStrip(self:DrawEquipped(single and STRIP_ONE or STRIP_TWO))
 end
 
 -- ####################################################################################################################
@@ -297,7 +297,7 @@ function Bags:DrawPlace()
 	local main, settings = window.main, self.db.profile
 	local own = self.taken and main.height
 	local same = own and main.wanted == settings.columns and main.step == settings.size + settings.space
-	area.size = {columns = same and main.columns or settings.columns, height = (own and max(own, HEIGHT) or ALONE) - area.edge, scale = same and main.scale or 1}
+	area.size = {columns = same and main.columns or settings.columns, height = (own and max(own + self:GetEquippedHeight(), HEIGHT) or ALONE) - area.edge, scale = same and main.scale or 1}
 	window:UseArea(area)
 
 	local contents, time = Storage:GetContents(owner, place)

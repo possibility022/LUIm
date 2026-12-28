@@ -138,6 +138,9 @@ A change shows at once while the window is open. Changes that need new places fo
 - **Groups of one row stand beside each other**, as in AdiBags. Too high for the screen, the rows get longer. There is no scroll bar.
 - **Under the mouse nothing moves:** what is gone leaves an empty place, what is new comes to the end of the last line, and everything is arranged when the
   mouse has left the items. Otherwise the second of two quick clicks at a vendor would sell another item.
+- **The bags that are worn** (2026-12-28, wish of the owner) are in a line above the items, hidden until a button at the top shows them, and hidden again the next time the window
+  opens. They are changed as on the bar of the game, with `PutItemInBag` and `PickupBagFromSlot`, not in a fight. To check in the game, in both clients: a larger bag laid on a
+  smaller one, empty and with items in it; a bag into an empty place; dragging one out; the place for the reagent bag; no "action blocked".
 - Free places are one button with the number, and one more for each bag for one kind of things. Items can be laid down there.
 - What was new stays in "New" until the bags are closed. Keys have a group of their own in Forever.
 - Not there: the magnifying glass over things that can be read, and the size of the stack in the question before giving one back to a vendor. Both need fields that

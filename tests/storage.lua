@@ -463,7 +463,7 @@ for _, forever in ipairs({true, false}) do
 		Bags.CheckWindow(Check, game, window, bags.db.profile)
 		local height, left, top = window.frame:GetHeight(), window.places.frame:GetLeft(), window.places.frame:GetTop()
 		local tools = #window.tools
-		Check(tools == 4 and window.tools[3]:IsVisible(), "the buttons at the top")
+		Check(tools == 5 and window.tools[3]:IsVisible(), "the buttons at the top")
 
 		window.places.onSelect("bank")
 		Check(window.remembered.empty:GetText():find("Nothing is known yet", 1, true) and window.status:GetText() == "" and Real() == 0, "a bank that was never opened, and no button of the game")

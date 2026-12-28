@@ -1,6 +1,6 @@
 --- The bags: everything the player carries in one window, sorted into groups. This file has the settings, the events and opening and closing.
 --- items.lua reads what is in a place, prices.lua what it is worth, groups.lua sorts, buttons.lua has the buttons, window.lua the window,
---- favorites.lua has the items the player has marked, game.lua follows the bags of the game, lists.lua and options.lua are for the settings.
+--- favorites.lua has the items the player has marked, equipped.lua the bags that are worn, game.lua follows the bags of the game, lists.lua and options.lua are for the settings.
 ---
 --- The same window also shows what is only remembered about the bank and the other characters, see places.lua, and searches all of it, see elsewhere.lua.
 ---
@@ -30,6 +30,7 @@ local C_Timer, CreateFrame, InCombatLockdown, ipairs, issecretvalue, pairs, type
 ---@field lit (number|string)? @ an item that was chosen in the list of what was found
 ---@field reveal boolean? @ it has to be brought into sight
 ---@field unfolded boolean? @ the player has unfolded that list, or folded it; without a choice the settings count
+---@field equipped boolean? @ the bags the player wears are shown, see equipped.lua
 ---@field items LUImItem[] @ every place of the bags, also the empty ones
 local Bags = LUIm:NewModule("Bags", {
 	title = L["Bags"], desc = L["All bags in one window, sorted into groups, with a search and the prices of the auction house."],
@@ -135,6 +136,7 @@ function Bags:Refresh(anew)
 	if anew or not window:IsHeld() then window:Draw(sections) else window:Keep(sections) end
 	self:LightUp(sections)
 	window:SetStatus(L["%d of %d free"]:format(free, total))
+	self:PaintEquipped()
 	window:FitTitle()
 	self:UpdateMoney()
 end
@@ -184,10 +186,11 @@ local EVENTS = {
 		dirty[bag] = true
 		Queue()
 	end,
+	BAG_UPDATE_DELAYED = function(self) self:PaintEquipped() end,
 	BAG_NEW_ITEMS_UPDATED = Bags.QueueAll, QUEST_ACCEPTED = Bags.QueueAll, QUEST_REMOVED = Bags.QueueAll,
 	BAG_UPDATE_COOLDOWN = function(self) self:UpdateCooldowns() end,
 	ITEM_LOCK_CHANGED = function(self, bag, slot)
-		if slot then self:UpdateLock(bag, slot) end -- without it the place is one on the body
+		if slot then self:UpdateLock(bag, slot) else self:PaintEquipped() end -- without it the place is one on the body, as those for bags are
 	end,
 	PLAYER_MONEY = Bags.UpdateMoney,
 }
@@ -257,6 +260,7 @@ function Bags:SetOpen(open)
 		self.open = nil
 		listener:UnregisterAllEvents()
 		self:FollowPlaces(false)
+		self:ForgetEquipped()
 		self:ForgetNew()
 		LUIm.PlaySound("IG_BACKPACK_CLOSE")
 	end
@@ -324,6 +328,7 @@ local function CreateWindow()
 		})
 	end
 	Bags.AddMarkTool(window)
+	Bags.AddEquippedTool(window)
 	return window
 end
 

@@ -174,6 +174,83 @@ for _, forever in ipairs({true, false}) do
 	end
 
 	-- ################################################################################################################
+	-- ##### Equipped Bags ############################################################################################
+	-- ################################################################################################################
+	do
+		local game, client, bags = Start({forever = forever, combined = true, prepare = function(client)
+			client.bags[1] = {size = 4, family = 0, [1] = {id = 6}}
+			client.equipped[1] = {name = "Small Pouch", icon = 77}
+		end})
+		local env, ui, window = game.env, game.ui, bags.window
+		local function Next() ui.Update(0) end
+		local function Line()
+			local list = {}
+			for _, child in ipairs({window.frame:GetChildren()}) do
+				if child.bag and child:IsVisible() then list[#list + 1] = child end
+			end
+			return list
+		end
+		env.ToggleAllBags() Next()
+		local tool, height = window.tools[5], window.frame:GetHeight()
+		Check(tool:IsVisible() and #Line() == 0, "the bags that are worn are hidden at first, and there is a button for them")
+		ui.Click(tool)
+		local line = Line()
+		Check(#line == 5 and window.frame:GetHeight() > height, "a click shows the four places and the one for reagents: " .. #line)
+		for i, button in ipairs(line) do
+			Check(button.slot == 30 + i and button:GetBottom() >= window.view:GetTop() and button:GetRight() <= window.frame:GetRight(), "in their order, above the items")
+			Check(ui.GetTarget(window.frame, button:GetLeft() + 5, button:GetBottom() + 5) == button, "and each gets its clicks")
+			if window.places then Check(button:GetTop() <= window.places.frame:GetBottom(), "below the choice of the place") end
+		end
+		CheckGeometry(client, bags)
+		Fixture.CheckLayout(Check, game, window, "with the equipped bags")
+		Check(line[1].title == "Small Pouch" and line[1].icon.texture == 77 and line[1].text:find("3 of 4 free", 1, true) and not line[1].edge:IsShown(), "a bag with its room: " .. line[1].text)
+		Check(line[2].title == "Place for a bag" and not line[2].icon.texture and line[2].edge:IsShown(), "an empty place")
+		Check(line[5].title == "Place for a reagent bag", "and the one for reagents")
+
+		-- Changing the small one for a larger one.
+		ui.Click(line[1])
+		Check(#client.moved == 0, "a click alone does nothing")
+		client.hand = "a larger bag"
+		ui.Run(line[1], "OnReceiveDrag")
+		ui.Click(line[2])
+		client.hand = nil
+		ui.Run(line[1], "OnDragStart")
+		Check(table.concat(client.moved, ", ") == "PutItemInBag 31, PutItemInBag 32, PickupBagFromSlot 31", "laid down and dragged out: " .. table.concat(client.moved, ", "))
+		client.equipped[1].locked = true
+		ui.Fire("ITEM_LOCK_CHANGED", 31)
+		Check(line[1].icon.gray and not line[2].icon.gray, "a bag that is being moved is gray")
+		client.equipped[1], client.bags[1].size = {name = "Large Pack", icon = 78}, 16
+		ui.Fire("BAG_CONTAINER_UPDATE") ui.Fire("BAG_UPDATE", 1) Next()
+		Check(line[1].title == "Large Pack" and line[1].icon.texture == 78 and not line[1].icon.gray and line[1].text:find("15 of 16 free", 1, true), "the larger one is there: " .. line[1].text)
+
+		-- In a fight.
+		ui.combat = true
+		client.hand = "a bag"
+		ui.Run(line[1], "OnDragStart") ui.Run(line[1], "OnReceiveDrag")
+		client.hand = nil
+		Check(#client.moved == 3 and game.printed[#game.printed]:find("Not in a fight", 1, true), "not in a fight")
+		game.EndCombat() Next()
+
+		-- Only with the own bags, and the choice above the items stays under the mouse.
+		local top = window.places.frame:GetTop()
+		window.places.onSelect("bank")
+		Check(#Line() == 0 and not tool:IsVisible() and window.places.frame:GetTop() >= top - 0.01, "a remembered place has none")
+		window.places.onSelect("bags")
+		Check(#Line() == 5 and tool:IsVisible() and math.abs(window.places.frame:GetTop() - top) < 0.01, "and back")
+
+		ui.Click(tool)
+		Check(#Line() == 0, "another click hides them")
+		ui.Click(tool)
+		env.ToggleAllBags() Next()
+		env.ToggleAllBags() Next()
+		Check(window.frame:IsVisible() and #Line() == 0, "and so does closing the window")
+		Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+
+		local _, _, other = Start({forever = forever, combined = true, prepare = function(_, without) without.env.PutItemInBag = nil end})
+		Check(#other.window.tools == 4, "no button where the client cannot do it")
+	end
+
+	-- ################################################################################################################
 	-- ##### Keys #####################################################################################################
 	-- ################################################################################################################
 	-- What the bindings of the game call: TOGGLEBACKPACK, OPENALLBAGS, TOGGLEBAG1 to 4 and TOGGLEREAGENTBAG1.
