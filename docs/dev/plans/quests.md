@@ -207,7 +207,7 @@ doing it. **Not tried in the game.** No key, default or range has changed.
 | Many large buttons for items | the last ones were off the screen | the strip moves up or down as far as it needs, and what is still too much begins a second column |
 | A profile from a text | sizes far beyond the page got through | the limits are those of the page |
 
-Looked at and left, a question for the owner: the height is the room the list keeps. With a much larger one its place moves up, and "Automatic" can change from down to up, because the lower edge is near the
+Looked at and left, decided by the owner (2026-12-28) to stay so: the height is the room the list keeps. With a much larger one its place moves up, and "Automatic" can change from down to up, because the lower edge is near the
 one of the screen then. A short list jumps to the bottom with that. "Direction" set to "Down" keeps it at the top.
 
 To check in the game: letters of 24 in a list 160 wide, with quests and achievements; buttons of 60 for several quests with items, and a click on each; the height at 1200.
