@@ -314,72 +314,65 @@ do
 	WriteHead("headline", 256, function(distance, density) return Cover(math.abs(distance) - HALF_LINE, density) end)
 	WriteHead("headglow", 128, function(distance) return Light(distance) end)
 
-	-- The flame in it: 64 pictures in eight rows, which follow each other without a seam. Each is 72 wide and 112 high and begins 2 below the
-	-- edge of the screen. Its streams rise from the tip and follow the sides; brightness only, as it is added to what is there.
-	local FRAMES, ROW, PIXELS, FLAME_WIDTH, FLAME_HEIGHT, FLAME_TOP, TIP = 64, 8, 64, 72, 112, 2, 112
-	local seed = 7
-	local function Random() -- the same numbers on every computer
-		seed = (seed * 16807) % 2147483647
-		return seed / 2147483647
+	-- What the fire in it is made of: a spark with a bright middle and a soft wisp. Brightness only, as they are added to what is there.
+	local function WriteGlow(name, pixels, shade)
+		Write("media/dock/" .. name .. ".tga", pixels, pixels, function(column, row)
+			local x, y = (column + 0.5) / pixels * 2 - 1, (row + 0.5) / pixels * 2 - 1
+			local distance = sqrt(x * x + y * y)
+			return shade(distance) * Smooth(1, 0.7, distance), 1
+		end)
 	end
-	-- Soft noise that repeats after `period` in the second direction.
-	local function CreateNoise()
-		local slopes = {}
-		for i = 0, 64 * 64 - 1 do
-			local angle = Random() * 2 * math.pi
-			slopes[i] = {math.cos(angle), math.sin(angle)}
-		end
-		local function Ease(t) return t * t * t * (t * (t * 6 - 15) + 10) end
-		return function(x, y, period)
-			local left, top = floor(x), floor(y)
-			local u, v = x - left, y - top
-			local function Corner(i, j)
-				local slope = slopes[(left + i) % 64 * 64 + (top + j) % period]
-				return slope[1] * (u - i) + slope[2] * (v - j)
-			end
-			local across = Ease(u)
-			return 1.5 * Lerp(Lerp(Corner(0, 0), Corner(1, 0), across), Lerp(Corner(0, 1), Corner(1, 1), across), Ease(v))
-		end
-	end
-	local bend, large, middle, small = CreateNoise(), CreateNoise(), CreateNoise(), CreateNoise()
-	local flameSide = Trace({0, 4, 8, 16, 20, 30, 33, 42, 22, 60, 8, 88, 0, 112}, 80)
-	local near, far = Along(flameSide, 2, TIP - 14), Along(flameSide, 2, TIP - 46)
-	local power = math.log(far / near) / math.log(46 / 14)
-	Write("media/dock/flame.tga", ROW * PIXELS, ROW * PIXELS, function(column, row)
-		local phase = (floor(row / PIXELS) * ROW + floor(column / PIXELS)) / FRAMES
-		local x = ((column % PIXELS + 0.5) / PIXELS - 0.5) * FLAME_WIDTH
-		local y = FLAME_TOP + (row % PIXELS + 0.5) / PIXELS * FLAME_HEIGHT
-		local wide = Along(flameSide, 2, y)
-		if not wide or y >= TIP or math.abs(x) >= wide * 1.02 then return 0, 1 end
-		local height = TIP - y
-		local radius = sqrt((x * 0.8) ^ 2 + height ^ 2)
-		local inside = Smooth(1.02, 0.8, math.abs(x) / max(wide, 0.8))
-		local stream = max(-1.6, min(1.6, x / (far * (height / 46) ^ power / (1 + (height / 105) ^ 2) + 2.5))) * 2.1
-		local up = radius / 44
-		local sway = bend(stream * 0.9 + 3, up * 1.1 - 4 * phase, 4) * 0.55 * min(1.4, radius / 40)
-		local noise = large(stream * 1.5 + sway + 9, up * 0.9 - 4 * phase, 4) + 0.6 * middle(stream * 3.1 + sway * 2.2 + 30, up * 1.5 - 8 * phase, 8)
-			+ 0.28 * small(stream * 6 + sway * 4 + 40, up * 2.6 - 16 * phase, 16)
-		local reach = radius / 112 + 0.16 * (x / 110) ^ 2
-		local tongue = Smooth(-0.05, 0.75, noise * 1.05 + 1.02 - reach * 0.98)
-		local bright = tongue ^ 1.25 * (1.12 - 0.62 * min(1.2, reach)) * (0.72 + 0.5 * max(-0.5, min(0.8, noise))) * inside * Smooth(4, 46, y)
-		return max(0, min(1, bright * 0.86 + 0.45 * math.exp(-(radius / 13) ^ 2) * inside)) ^ 1.1, 1
-	end)
+	WriteGlow("spark", 32, function(distance) return max(Smooth(0.36, 0.08, distance), 0.42 * math.exp(-(distance / 0.42) ^ 2)) end)
+	WriteGlow("wisp", 64, function(distance) return math.exp(-(distance / 0.5) ^ 2) end)
+
 	-- The white heat at the tip, in the measures of the head.
+	local inside = Trace({0, 4, 8, 16, 20, 30, 33, 42, 22, 60, 8, 88, 0, 112}, 80)
 	Write("media/dock/headheat.tga", 64, 128, function(column, row)
 		local x, y = ((column + 0.5) / 64 - 0.5) * WIDTH, (row + 0.5) / 128 * HEIGHT
-		local wide = Along(flameSide, 2, y)
+		local wide = Along(inside, 2, y)
 		if not wide then return 0, 1 end
 		return max(0, 1 - sqrt((x / 15) ^ 2 + ((y - 110) / 30) ^ 2)) ^ 1.5 * Smooth(1.02, 0.7, math.abs(x) / max(wide, 0.8)), 1
 	end)
 
-	-- The lines in the lower corners of the screen, 128 wide and high, in three parts: the hook they begin with, the bend in the corner and the step
-	-- on the way to the middle. What is between them is stretched from the edges of these.
-	local hook = Trace({0, 8, 14, 16, 18, 28, 18, 48, 18, 60, 18, 70, 18, 90}, 40)
-	local corner = Trace({72, -20, 72, -10, 72, 0, 72, 10, 72, 36, 84, 48, 110, 48, 120, 48, 130, 48, 150, 48}, 40)
-	local step = Trace({-20, 73, -10, 73, 0, 73, 8, 73, 48, 73, 48, 87, 88, 87, 96, 87, 104, 87, 116, 87}, 40)
-	WritePiece("corner", 256, 128, function(x, y)
-		local line = y > 64 and step or x < 48 and hook or corner
-		if y > 64 and x > 96 or y < 64 and x > 32 and x < 64 or y > 96 then return 1, 0 end
-		return 1, Neon(Distance(line, x, y), 2)
+	-- The bands in the lower corners of the screen, 192 wide and high, in three parts: the hook they begin with, the bend in the corner and the step
+	-- on the way to the middle. What is between them is stretched from the edges of these. The line is the inner edge, the band lies at its left.
+	local BAND = 9
+	local hook = Trace({-14, -4, -8, 1, -6, 3, 0, 8, 14, 16, 18, 28, 18, 48, 18, 60, 18, 70, 18, 90}, 60)
+	local corner = Trace({84, -20, 84, -10, 84, 0, 84, 10, 84, 38, 100, 54, 128, 54, 136, 54, 142, 54, 162, 54}, 60)
+	local step = Trace({-20, 111, -10, 111, 0, 111, 8, 111, 48, 111, 48, 125, 88, 125, 96, 125, 104, 125, 116, 125}, 60)
+	-- The distance to the line, negative on the side of the band.
+	local function GetDepth(line, x, y)
+		local nearest, sign = math.huge, 1
+		for i = 1, #line - 1 do
+			local from, to = line[i], line[i + 1]
+			local dx, dy = to[1] - from[1], to[2] - from[2]
+			local length = dx * dx + dy * dy
+			local along = length > 0 and max(0, min(1, ((x - from[1]) * dx + (y - from[2]) * dy) / length)) or 0
+			local offX, offY = x - from[1] - along * dx, y - from[2] - along * dy
+			local distance = offX * offX + offY * offY
+			if distance < nearest then nearest, sign = distance, dx * offY - dy * offX > 0 and -1 or 1 end
+		end
+		return sqrt(nearest) * sign
+	end
+	local function WriteCorner(name, shade)
+		WritePiece("corner" .. name, 512, 192, function(x, y)
+			if y > 84 then
+				if y < 94 or y > 142 or x > 98 then return 1, 0 end
+				return shade(GetDepth(step, x, y))
+			end
+			if x < 48 then return shade(GetDepth(hook, x, y)) end
+			return shade(GetDepth(corner, x, y))
+		end)
+	end
+	local density = 512 / 192
+	WriteCorner("fill", function(depth)
+		local inside = Cover(max(depth, -BAND - depth), density)
+		local shadow = 0.5 * max(0, 1 - max(0, depth, -BAND - depth) / 4) ^ 1.5
+		local alpha = inside + (1 - inside) * shadow
+		return alpha > 0 and Lerp(0.45, 1, max(0, min(1, 1 + depth / BAND))) * inside / alpha or 0, alpha
+	end)
+	WriteCorner("line", function(depth)
+		local glow = 0.3 * math.exp(-(depth / 3) ^ 2) + 0.12 * math.exp(-(depth / 7) ^ 2) * Smooth(-9, -3, depth)
+		return 1, max(Cover(math.abs(depth) - HALF_LINE, density), min(1, glow), 0.4 * Cover(math.abs(depth + BAND) - 0.5, density))
 	end)
 end

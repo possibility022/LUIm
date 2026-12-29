@@ -248,9 +248,9 @@ return function(options)
 		function group:SetLooping(kind) self.looping = kind end
 		function group:CreateAnimation(kind)
 			local animation = {kind = kind}
-			local names = {"Target", "FromAlpha", "ToAlpha", "Smoothing", "Duration"}
-			if kind == "FlipBook" then
-				for _, name in ipairs({"FlipBookRows", "FlipBookColumns", "FlipBookFrames", "FlipBookFrameWidth", "FlipBookFrameHeight"}) do names[#names + 1] = name end
+			local names = {"Target", "FromAlpha", "ToAlpha", "Smoothing", "Duration", "Order"}
+			if kind == "Translation" then
+				function animation:SetOffset(x, y) self.x, self.y = x, y end
 			end
 			for _, name in ipairs(names) do
 				animation["Set" .. name] = function(_, value) animation[name:sub(1, 1):lower() .. name:sub(2)] = value end
@@ -258,9 +258,9 @@ return function(options)
 			self.list[#self.list + 1] = animation
 			return animation
 		end
-		function group:Play()
+		function group:Play(_, offset)
 			assert(self.owner:IsVisible(), "nobody sees this animation")
-			self.playing = true
+			self.playing, self.offset = true, offset or 0
 		end
 		function group:Stop() self.playing = false end
 		function group:IsPlaying() return self.playing == true end
@@ -289,6 +289,8 @@ return function(options)
 	function Region:SetVertexColor(r, g, b, a) self.color, self.gradient = {r, g, b, a or 1}, nil end
 	function Region:SetGradient(orientation, from, to) self.gradient = {orientation, from, to} end
 	function Region:SetTexCoord(...) self.coord = {...} end
+	function Region:SetSnapToPixelGrid(snap) self.snap = snap end
+	function Region:SetTexelSnappingBias(bias) self.snapBias = bias end
 	function Region:SetBlendMode(mode) self.blend = mode end
 	function Region:SetRotation(angle) self.rotation = angle end
 	function Region:SetDrawLayer(layer, sub) self.layer, self.subLevel = layer, sub end

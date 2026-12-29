@@ -727,7 +727,7 @@ function Dock:CreateSections()
 			rows.Dropdown(L["Shape"], "shape", self.SHAPES, {
 				desc = L["The arrow hangs from a strip along the top of the screen. Its head has the place of the clock and does the same on a click; the time is at the right end of the strip."],
 			}),
-			rows.Toggle(L["Lines in the lower corners"], "corners", {desc = L["Thin lines in both lower corners of the screen, which belong to the arrow."], disabled = IsBar}),
+			rows.Toggle(L["Lines in the lower corners"], "corners", {desc = L["Bands in both lower corners of the screen, which belong to the arrow."], disabled = IsBar}),
 			rows.Scale("scale"), rows.Background("opacity", {desc = L["For the dock and for the other bars that have one."]}),
 		}),
 		LUIm.CreateSection(L["Menu, clock and switches"], {

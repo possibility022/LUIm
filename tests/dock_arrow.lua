@@ -117,10 +117,40 @@ for _, forever in ipairs({false, true}) do
 
 	-- ##### The head #################################################################################################
 	Check(clock.hitRect[1] == clock.hitRect[2] and clock.hitRect[3] == -17 and 17 + 26 - clock.hitRect[4] == 116, "the mouse finds the whole head")
-	local group = head.flame.animations
-	local book = group.list[1]
-	Check(group.playing and group.looping == "REPEAT" and head.flame.blend == "ADD", "the flame burns")
-	Check(book.flipBookRows * book.flipBookColumns == book.flipBookFrames and book.flipBookFrameWidth == 0, "with all of its pictures")
+	-- Half of the width of the head by the height above its tip, as tools/textures.lua draws it.
+	local SIDE = {{0, 0}, {24, 8}, {52, 22}, {70, 33}, {82, 30}, {96, 20}, {108, 8}, {114, 0}}
+	local function GetHalf(above)
+		for i = 2, #SIDE do
+			local from, to = SIDE[i - 1], SIDE[i]
+			if above <= to[1] then return from[2] + (to[2] - from[2]) * (above - from[1]) / (to[1] - from[1]) end
+		end
+		return 0
+	end
+	local group = head.flame[1].group
+	local offsets, small = {}, 0
+	for i, ember in ipairs(head.flame) do
+		local list, x, y = ember.group.list, ember.points[1][4], ember.points[1][5]
+		Check(ember.group.playing and ember.group.looping == "REPEAT" and ember.blend == "ADD", "the fire burns: " .. i)
+		local time, orders, fades, length = 0, 0, {}, 0
+		for _, animation in ipairs(list) do
+			if animation.kind == "Translation" then
+				orders, time, length = orders + 1, time + animation.duration, length + math.sqrt(animation.x ^ 2 + animation.y ^ 2)
+				Check(animation.order == orders and animation.y > 0, "one piece of the way after the other, upwards")
+				x, y = x + animation.x, y + animation.y
+				Check(math.abs(x) <= GetHalf(y + 114) + 0.5 and y < -4, "no part of the fire leaves the head: " .. i .. " " .. x .. " " .. y)
+			else
+				fades[#fades + 1] = animation
+			end
+		end
+		Check(time >= 11 and length / time < 9, "it moves slowly: " .. length / time)
+		Check(#fades == 2 and fades[1].order == 1 and fades[1].fromAlpha == 0 and fades[2].order == orders and fades[2].toAlpha == 0, "it is dark where it begins again")
+		Check(ember.group.offset < time, "it begins somewhere on its way")
+		offsets[ember.group.offset] = true
+		if ember:GetWidth() <= 9 then small = small + 1 end
+	end
+	local different = 0
+	for _ in pairs(offsets) do different = different + 1 end
+	Check(small >= 50 and different == #head.flame, "it is made of many small parts, each at another place")
 	local r, g, b = LUIm:GetAccent()
 	Check(head.line.color[1] == r and head.line.color[2] == g and head.line.color[3] == b, "in the accent")
 	local on = {}
@@ -133,7 +163,7 @@ for _, forever in ipairs({false, true}) do
 	if #dock.shown > 0 then
 		ui.Click(clock)
 		for _, switch in ipairs(dock.shown) do Check(not switch.on, "a click hides everything") end
-		Check(head.line.color[4] < 1 and head.flame.color[4] < 0.5, "the head is dark then")
+		Check(head.line.color[4] < 1 and head.flame[1].color[4] < 0.2, "the head is dark then")
 		ui.Click(clock)
 		Check(head.line.color[4] == 1, "and lit again")
 	end
@@ -200,20 +230,25 @@ for _, forever in ipairs({false, true}) do
 
 	-- ##### Corners ##################################################################################################
 	local corners = arrow.corners
-	Check(corners and corners:IsShown() and #corners.sides == 2, "lines in the corners")
+	Check(corners and corners:IsShown() and #corners.sides == 4, "lines in the corners")
 	for _, scale in ipairs({1, 0.5, 2, 1.2}) do
 		settings.scale = scale
 		dock:Update()
 		CheckArrow("scale " .. scale)
 		local _, _, right = Area(arrow.sides[1].fill.rise)
 		Check(right <= screen + 0.01, "it fits on the screen")
+		-- The line begins with a whole pixel, so everything can be moved by half of one.
+		local pixel = env.UIParent:GetHeight() / select(2, env.GetPhysicalScreenSize())
 		local hookLeft, hookBottom = Area(corners.sides[1].hook)
 		local uprightLeft, uprightBottom, _, uprightTop = Area(corners.sides[1].upright)
 		local _, _, _, bendTop = Area(corners.sides[1].bend)
-		Check(Near(hookLeft, 0) and Near(uprightLeft, 0) and Near(hookBottom, uprightTop) and Near(uprightBottom, bendTop) and Near(hookBottom, 192),
+		Check(math.abs(hookLeft) <= pixel / 2 + 0.01 and Near(uprightLeft, hookLeft) and Near(hookBottom, uprightTop) and Near(uprightBottom, bendTop) and math.abs(hookBottom - 192) <= pixel / 2 + 0.01,
 			"the lines have one size and no gaps")
+		local start = (hookLeft + 17.25) / pixel
+		Check(Near(start, math.floor(start + 0.5)), "and are sharp: " .. start)
+		Check(corners.sides[1].hook.snap == false and arrow.sides[1].line.tip.snap == false, "the client does not move the pieces one by one")
 		local _, _, tail = Area(corners.sides[1].tail)
-		local other = Area(corners.sides[2].tail)
+		local other = Area(corners.sides[3].tail)
 		Check(tail <= other + 0.01, "and do not meet")
 	end
 	settings.scale = 1
@@ -275,26 +310,8 @@ do
 	Check(#game.ui.errors == 0, "and after the fight: " .. tostring(game.ui.errors[1]))
 end
 
--- ##### A client without flipbooks ###################################################################################
-do
-	local game = Load({forever = true})
-	game.Login()
-	game.ui.Update(0)
-	local dock = game.LUIm:GetModule("Dock")
-	local create = game.env.UIParent.CreateAnimationGroup
-	local meta = getmetatable(game.env.UIParent).__index
-	local region = type(meta) == "table" and meta or nil
-	if region then
-		region.CreateAnimationGroup = function() return {CreateAnimation = function() end} end
-		SetShape(game, dock, "arrow")
-		region.CreateAnimationGroup = create
-		Check(dock.head.flame.coord[2] == 1 / 8 and not dock.head:GetScript("OnShow"), "it gets one picture")
-		Check(#game.ui.errors == 0, "without an error: " .. tostring(game.ui.errors[1]))
-	end
-end
-
 -- ##### Textures #####################################################################################################
-for name, size in pairs({tipfill = 128, tipline = 256, endfill = 64, endline = 128, headfill = 128, headline = 256, headglow = 128, flame = 512, corner = 256}) do
+for name, size in pairs({tipfill = 128, tipline = 256, endfill = 64, endline = 128, headfill = 128, headline = 256, headglow = 128, spark = 32, wisp = 64, cornerfill = 512, cornerline = 512}) do
 	local file = assert(io.open("media/dock/" .. name .. ".tga", "rb"), name)
 	local data = file:read("*a")
 	file:close()
