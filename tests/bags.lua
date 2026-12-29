@@ -204,6 +204,7 @@ for _, forever in ipairs({true, false}) do
 		CheckGeometry(client, bags)
 		Fixture.CheckLayout(Check, game, window, "with the equipped bags")
 		Check(line[1].title == "Small Pouch" and line[1].icon.texture == 77 and line[1].text:find("3 of 4 free", 1, true) and not line[1].edge:IsShown(), "a bag with its room: " .. line[1].text)
+		Check(line[1].number:GetText() == "1/4" and line[1].number:IsVisible() and line[2].number:GetText() == "", "how much of it is used is seen without the mouse: " .. line[1].number:GetText())
 		Check(line[2].title == "Place for a bag" and not line[2].icon.texture and line[2].edge:IsShown(), "an empty place")
 		Check(line[5].title == "Place for a reagent bag", "and the one for reagents")
 
@@ -222,6 +223,22 @@ for _, forever in ipairs({true, false}) do
 		client.equipped[1], client.bags[1].size = {name = "Large Pack", icon = 78}, 16
 		ui.Fire("BAG_CONTAINER_UPDATE") ui.Fire("BAG_UPDATE", 1) Next()
 		Check(line[1].title == "Large Pack" and line[1].icon.texture == 78 and not line[1].icon.gray and line[1].text:find("15 of 16 free", 1, true), "the larger one is there: " .. line[1].text)
+
+		Check(line[1].number:GetText() == "1/16", "with its numbers: " .. line[1].number:GetText())
+		client.bags[1][2] = {id = 4}
+		ui.Fire("BAG_UPDATE", 1) Next()
+		Check(line[1].number:GetText() == "2/16", "which follow what is put into it")
+		-- The numbers of two full bags have room beside each other, also in the narrowest window, and stay above the items.
+		client.bags[1].size, client.equipped[2], client.bags[2].size = 36, {name = "Other Pack", icon = 79}, 36
+		for bag = 1, 2 do for slot = 1, 36 do client.bags[bag][slot] = {id = 4} end end
+		for _, columns in ipairs({6, 8, 24}) do
+			bags.db.profile.columns, bags.db.profile.size, bags.db.profile.space = columns, 24, 2
+			bags:Update() ui.Fire("BAG_CONTAINER_UPDATE") Next()
+			local first, second = line[1].number, line[2].number
+			Check(first:GetText() == "36/36" and second:GetText() == "36/36", "full bags: " .. first:GetText())
+			Check(first:GetRight() < second:GetLeft() and first:GetLeft() >= window.frame:GetLeft(), columns .. " icons in a row: the numbers are apart")
+			Check(first:GetBottom() >= window.view:GetTop() and line[5]:GetRight() <= window.frame:GetRight(), "and nothing runs into the items or out of the window")
+		end
 
 		-- In a fight.
 		ui.combat = true
