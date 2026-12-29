@@ -1,5 +1,6 @@
 --- The bars for experience, reputation and honor of the dock: a strip below it, or a thin line at its bottom. At most two things
---- are shown, split under the clock. The frames are ordinary children of the bar, so they follow it and change in combat.
+--- are shown, split under the clock. The thin line grows into a strip while the mouse is on it. A strip has marks that divide each
+--- bar into parts, as the experience bar of the game has them. The frames are ordinary children of the bar, so they follow it and change in combat.
 
 -- ####################################################################################################################
 -- ##### Setup and Locals #############################################################################################
@@ -10,12 +11,15 @@ local LUIm = select(2, ...)
 local L = LUIm.L
 local Dock = LUIm:GetModule("Dock") ---@type LUImDock
 
+local Pixel = LUIm.UI.Pixel
+
 local CreateFrame, floor, format, ipairs, issecretvalue, max, min, type =
 	CreateFrame, math.floor, string.format, ipairs, issecretvalue, math.max, math.min, type
 
 local STRIP_GAP = 4 -- "below": the space to the dock
 local BASE_HEIGHT, LINE_HEIGHT = 4, 3 -- "inside": the dark base and the line on it
 local REACH = 4 -- "inside": how far below the line the mouse finds it; above it are the buttons of the dock
+local PARTS = 20 -- a bar is divided into, as in the game: each is 5 percent
 local SPLIT = 1 -- half of the gap between two bars
 local LEAST_TEXT = 6 -- a lower strip has no text
 local TEXTURE = "Interface\\Buttons\\WHITE8X8"
@@ -199,12 +203,40 @@ local function WriteTooltip(segment)
 	GameTooltip:Show()
 end
 
+-- ####################################################################################################################
+-- ##### Mouse ########################################################################################################
+-- ####################################################################################################################
+
+-- Bring the strip in line with the mouse: "inside" the line is open, which means as high as a strip, while the mouse is on it.
+local function UpdateOpen()
+	local strip = Dock.progress
+	if strip.on and strip.inside and strip.open ~= (strip.over ~= nil) then
+		Dock:ArrangeProgress()
+		Dock:RefreshProgress()
+	end
+end
+
+-- `region`: one of the bars, or the strip itself, which is what the mouse finds between two of them.
+local function Hover(strip, region)
+	strip.over = region
+	UpdateOpen()
+end
+
+-- On the way from one bar to the other the mouse leaves before it enters, so the line closes only a moment later.
+local function Unhover(strip, region)
+	if strip.over ~= region then return end
+	strip.over = nil
+	if strip.open then C_Timer.After(0, UpdateOpen) end
+end
+
 local function Enter(segment)
+	Hover(segment:GetParent(), segment)
 	GameTooltip:SetOwner(segment, Dock.GetTooltipAnchor(Dock.frame))
 	WriteTooltip(segment)
 end
 
 local function Leave(segment)
+	Unhover(segment:GetParent(), segment)
 	if GameTooltip:IsOwned(segment) then GameTooltip:Hide() end
 end
 
@@ -219,6 +251,37 @@ local function CreateFill(segment, level)
 	return bar
 end
 
+-- The marks between the parts of a bar: a dark line, seen on the fill, and a faint light one beside it, seen where the bar is empty.
+local function CreateMarks(segment)
+	local marks = CreateFrame("Frame", nil, segment)
+	marks:SetAllPoints(segment.track)
+	marks:SetFrameLevel(segment:GetFrameLevel() + 3)
+	for i = 1, PARTS - 1 do
+		local dark, light = marks:CreateTexture(nil, "ARTWORK"), marks:CreateTexture(nil, "ARTWORK")
+		dark:SetColorTexture(0, 0, 0, 0.85)
+		light:SetColorTexture(1, 1, 1, 0.16)
+		light:SetPoint("TOPLEFT", dark, "TOPRIGHT", 0, 0)
+		light:SetPoint("BOTTOMLEFT", dark, "BOTTOMRIGHT", 0, 0)
+		marks[i] = {dark = dark, light = light}
+	end
+	return marks
+end
+
+-- Runs with every change of the experience, so it does nothing while the size is the same.
+local function ArrangeMarks(segment)
+	local marks, width, unit = segment.marks, segment:GetWidth(), Pixel:Unit(segment)
+	if marks.width == width and marks.unit == unit then return end
+	marks.width, marks.unit = width, unit
+	for i, mark in ipairs(marks) do
+		local x = Pixel:Snap(segment, width * i / PARTS)
+		mark.dark:ClearAllPoints()
+		mark.dark:SetPoint("TOPLEFT", marks, "TOPLEFT", x, 0)
+		mark.dark:SetPoint("BOTTOMLEFT", marks, "BOTTOMLEFT", x, 0)
+		mark.dark:SetWidth(unit)
+		mark.light:SetWidth(unit)
+	end
+end
+
 -- One bar. The frame itself is where the mouse finds it.
 local function CreateSegment(strip)
 	local segment = CreateFrame("Frame", nil, strip)
@@ -227,15 +290,17 @@ local function CreateSegment(strip)
 	segment.track:SetColorTexture(0, 0, 0, 0.62)
 	segment.rested = CreateFill(segment, 1) -- behind the fill, so only what reaches beyond it is seen
 	segment.fill = CreateFill(segment, 2)
+	segment.marks = CreateMarks(segment)
 	local over = CreateFrame("Frame", nil, segment)
 	over:SetAllPoints(segment)
-	over:SetFrameLevel(segment:GetFrameLevel() + 3)
+	over:SetFrameLevel(segment:GetFrameLevel() + 4)
 	segment.text = over:CreateFontString(nil, "OVERLAY")
 	segment.text:SetWordWrap(false)
 	segment.text:SetJustifyH("CENTER")
 	segment.text:SetTextColor(1, 1, 1)
 	segment:SetScript("OnEnter", Enter)
 	segment:SetScript("OnLeave", Leave)
+	segment:SetScript("OnSizeChanged", ArrangeMarks) -- the dock may get another width after a fight
 	return segment
 end
 
@@ -246,6 +311,8 @@ local function CreateStrip()
 	strip.backdrop:SetFrameLevel(Dock.frame:GetFrameLevel()) -- its shadow reaches up and must not darken the switches
 	strip.light:Hide()
 	strip.segments = {CreateSegment(strip), CreateSegment(strip)}
+	strip:SetScript("OnEnter", function(self) Hover(self, self) end)
+	strip:SetScript("OnLeave", function(self) Unhover(self, self) end)
 	strip:SetScript("OnEvent", function(_, event, name)
 		-- Watching honor is a setting of the game.
 		if event == "CVAR_UPDATE" and name ~= "showHonorAsExperience" then return end
@@ -254,17 +321,36 @@ local function CreateStrip()
 	return strip
 end
 
--- Where the strip is, as the style says.
-local function ArrangeStrip(strip, inside)
-	local gap = inside and 0 or STRIP_GAP
+-- The height of the bars themselves. An open line is at least as high as what the mouse finds of a closed one: otherwise it would close
+-- under the mouse.
+local function GetBarHeight(strip)
+	local height = Dock.db.profile.progressHeight
+	if not strip.inside then return height end
+	return strip.open and max(height, LINE_HEIGHT + REACH) or LINE_HEIGHT
+end
+
+-- How far an open line has to reach over the dock, because there is no room below it: the dock only keeps room for the closed one.
+local function GetRise(height)
+	local _, y = Dock:GetPlace()
+	local frame = Dock.frame
+	local room = (UIParent:GetHeight() + y) / frame:GetScale() - frame:GetHeight()
+	return max(0, height - room)
+end
+
+--- Put the strip where the style and the mouse say. The bars on it follow with Dock:RefreshProgress.
+function Dock:ArrangeProgress()
+	local strip = self.progress
+	local inside = self.db.profile.progressStyle == "inside"
+	strip.inside, strip.open = inside, inside and strip.over ~= nil
+	local height = GetBarHeight(strip) + (inside and BASE_HEIGHT - LINE_HEIGHT or 0)
+	local offset = not inside and -STRIP_GAP or strip.open and GetRise(height) or 0
 	strip:ClearAllPoints()
-	strip:SetPoint("TOPLEFT", Dock.frame, "BOTTOMLEFT", 0, -gap)
-	strip:SetPoint("TOPRIGHT", Dock.frame, "BOTTOMRIGHT", 0, -gap)
-	strip:SetHeight(inside and BASE_HEIGHT or Dock.db.profile.progressHeight)
+	strip:SetPoint("TOPLEFT", self.frame, "BOTTOMLEFT", 0, offset)
+	strip:SetPoint("TOPRIGHT", self.frame, "BOTTOMRIGHT", 0, offset)
+	strip:SetHeight(height)
 	strip.backdrop:SetFillColor(0.051, 0.067, 0.086, inside and 1 or 0)
-	Dock.ArrangeSurface(strip)
+	self.ArrangeSurface(strip)
 	strip.outline[1]:SetShown(not inside) -- attached to the dock, it would cover the state lines of the switches
-	strip.inside = inside
 end
 
 local function PlaceTop(region, to, height)
@@ -277,15 +363,17 @@ end
 -- `side`: -1 the left half, 1 the right one, 0 the whole width.
 local function ArrangeSegment(strip, segment, side)
 	local inside, settings = strip.inside, Dock.db.profile
-	local height = inside and LINE_HEIGHT or settings.progressHeight
+	local height, thin = GetBarHeight(strip), inside and not strip.open
 	local top = inside and LINE_HEIGHT - BASE_HEIGHT or 0
 	segment:ClearAllPoints()
 	segment:SetPoint("TOPLEFT", strip, side > 0 and "TOP" or "TOPLEFT", side > 0 and SPLIT or 0, top)
 	segment:SetPoint("TOPRIGHT", strip, side < 0 and "TOP" or "TOPRIGHT", side < 0 and -SPLIT or 0, top)
-	segment:SetHeight(inside and LINE_HEIGHT + REACH or height)
+	segment:SetHeight(thin and LINE_HEIGHT + REACH or height)
 	PlaceTop(segment.track, segment, height)
 	PlaceTop(segment.rested, segment, height)
 	PlaceTop(segment.fill, segment, height)
+	ArrangeMarks(segment)
+	segment.marks:SetShown(not thin)
 	-- The left one of two grows from the middle to the left.
 	segment.rested:SetReverseFill(side < 0)
 	segment.fill:SetReverseFill(side < 0)
@@ -293,7 +381,7 @@ local function ArrangeSegment(strip, segment, side)
 	segment.text:SetPoint("LEFT", segment, "LEFT", 3, 0)
 	segment.text:SetPoint("RIGHT", segment, "RIGHT", -3, 0)
 	LUIm.SetFont(segment.text, max(LEAST_TEXT, min(settings.progressFontSize, height)), "OUTLINE") -- readable on every color
-	segment.text:SetShown(not inside and settings.progressText ~= "none" and height >= LEAST_TEXT)
+	segment.text:SetShown(not thin and settings.progressText ~= "none" and height >= LEAST_TEXT)
 end
 
 local function PaintSegment(segment)
@@ -377,7 +465,7 @@ function Dock:UpdateProgress()
 	local strip = self.progress
 	if not on then
 		if strip then
-			strip.on = false
+			strip.on, strip.over = false, nil
 			strip:UnregisterAllEvents()
 			strip:Hide()
 		end
@@ -390,7 +478,7 @@ function Dock:UpdateProgress()
 	end
 	strip.on = true
 	Register(strip)
-	ArrangeStrip(strip, style == "inside")
+	self:ArrangeProgress()
 	self:RefreshProgress()
 	self:PlaceBars() -- the one that follows the dock is below the strip
 end
@@ -450,10 +538,10 @@ function Dock:CreateProgressSection(rows)
 		end
 		return true
 	end
-	local function HasNoStrip() return self.db.profile.progressStyle ~= "below" or HasNothing() end
-	local function HasNoText() return HasNoStrip() or self.db.profile.progressText == "none" or self.db.profile.progressHeight < LEAST_TEXT end
+	local function HasNoStrip() return IsOff() or HasNothing() end
+	local function HasNoText() return HasNoStrip() or self.db.profile.progressText == "none" or self.db.profile.progressStyle == "below" and self.db.profile.progressHeight < LEAST_TEXT end
 	return LUIm.CreateSection(L["Progress bars"], {
-		rows.Dropdown(L["Place"], "progressStyle", self.PROGRESS_STYLES, {desc = L["Bars for experience, reputation and honor: a strip with text below the dock, or a thin line at its bottom."]}),
+		rows.Dropdown(L["Place"], "progressStyle", self.PROGRESS_STYLES, {desc = L["Bars for experience, reputation and honor: a strip with text below the dock, or a thin line at its bottom, which grows into a strip under the mouse."]}),
 		rows.Toggle(L["Experience"], "progressExperience", {disabled = IsOff}),
 		rows.Dropdown(L["Color of experience"], "experienceColor", {{value = "own", text = L["Its own"]}, {value = "accent", text = L["Accent"]}}, {
 			desc = L["A color of its own, which can be changed under Colors, tab \"Other\", or the accent of the whole interface."],
@@ -463,7 +551,7 @@ function Dock:CreateProgressSection(rows)
 		rows.Toggle(L["Honor"], "progressHonor", {
 			desc = L["On battlegrounds, in open PvP, or while you watch it in the game. There is room for two bars, and honor goes before reputation."], disabled = IsOff,
 		}),
-		rows.Slider(L["Height"], "progressHeight", 4, 24, {desc = L["Of the strip below the dock. Below 6 there is no room for a text."], disabled = HasNoStrip}),
+		rows.Slider(L["Height"], "progressHeight", 4, 24, {desc = L["Of the strip below the dock, or of the line in the dock while the mouse is on it; that one is never lower than 7. Below 6 there is no room for a text."], disabled = HasNoStrip}),
 		rows.Dropdown(L["Text"], "progressText", {{value = "percent", text = L["Percent"]}, {value = "numbers", text = L["Numbers"]}, {value = "none", text = L["None"]}}, {disabled = HasNoStrip}),
 		rows.FontSize("progressFontSize", 6, 16, {desc = L["Never larger than the height of the strip."], disabled = HasNoText}),
 		rows.Toggle(L["Hide the game's bars"], "hideGameBars", {

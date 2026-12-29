@@ -45,7 +45,7 @@ local Dock = LUIm:NewModule("Dock", {
 		clockFormat = "game", clockSource = "game",
 		progressStyle = "below", hideGameBars = true,
 		progressExperience = true, progressHonor = true, progressReputation = true, experienceColor = "own",
-		progressHeight = 9, progressText = "percent", progressFontSize = 8, -- the last three: only below the dock
+		progressHeight = 9, progressText = "percent", progressFontSize = 8, -- the last three: below the dock, and in it under the mouse
 		valueColor = "accent", goldWhole = false, performanceShows = "both",
 		durabilityPulse = true, durabilityLimit = 30, -- percent
 		peopleByClick = false, peopleNotes = true, peopleRanks = true, peopleOthers = true, peopleRows = 25, guildOrder = "rank",

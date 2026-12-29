@@ -171,6 +171,8 @@ chosen in the settings: "Below the dock" (the default), a strip with short text,
 or while the player watches it, then the watched reputation. The game's bars are hidden with a plain `Hide` of
 `StatusTrackingBarManager` outside of combat. The game only shows and hides what is inside that frame.
 The owner tried them in Forever and is content; which of the points below were checked is not known.
+Since 2026-12-29, as the owner wanted: the line in the dock grows into a strip with text while the mouse is on it, and a strip is
+divided into 20 parts, as the experience bar of the game. Written, not tried in the game.
 
 Left out: the option to follow the reputation gained last. `FACTION_STANDING_CHANGED` gives a faction and its new standing, not
 whether it went up, and reading chat messages is not wanted. Proposed, for the owner to decide: follow the reputation that changed
@@ -179,6 +181,8 @@ last, losses included.
 To check in the game:
 
 - Both styles at the UI scale in use: the text, the line below the switches, tooltips, the dock at the bottom of the screen.
+- The line in the dock under the mouse: it opens and closes without flickering, also from one bar to the other, with the dock at the
+  bottom of the screen and with another bar right below. The marks between the parts are seen on the fill and beside it.
 - Experience and rested experience while leveling, the last level, experience turned off.
 - Reputation after choosing and unchoosing a faction to watch; friendships, renown and paragon in Retail.
 - Honor: entering and leaving a battleground, open PvP, "show as experience bar" in the honor window.
