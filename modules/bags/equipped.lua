@@ -1,5 +1,5 @@
 --- The bags the player wears, in a line above the items: to put one on, take it off, or change it for a larger one. A button at the top of the window shows
---- the line, and it is gone again the next time the window opens.
+--- the line, and it is gone again the next time the window opens. Below each bag stands how many of its places are used.
 ---
 --- It works as on the bar of the game: `PutItemInBag` and `PickupBagFromSlot` are what its buttons call, always at a click or a drag of the player. The
 --- game decides what happens then, also to the items in a bag that is changed. The backpack is not in the line, because it cannot be changed.
@@ -14,11 +14,12 @@ local L = LUIm.L
 local Bags = LUIm:GetModule("Bags") ---@type LUImBags
 local UI = LUIm.UI
 
-local CreateFrame, InCombatLockdown, ipairs, issecretvalue, type = CreateFrame, InCombatLockdown, ipairs, issecretvalue, type
+local CreateFrame, floor, InCombatLockdown, ipairs, issecretvalue, min, type = CreateFrame, math.floor, InCombatLockdown, ipairs, issecretvalue, math.min, type
 
 local LEFT, TOP = 10, 36 -- of what is below the title, see PAD and TITLE in window.lua
-local SIZE, GAP = 24, 6 -- as the places for bags in the bank
-local HEIGHT = SIZE + 8 -- of the line, with the space below it
+local SIZE, GAP = 24, 14 -- as the places for bags in the bank, but with room for the numbers. In a narrow window they stand closer
+local NUMBER = 10 -- the font of the numbers
+local HEIGHT = SIZE + 2 + NUMBER + 8 -- of the line, with the numbers and the space below them
 
 local NEEDED = {"PutItemInBag", "PickupBagFromSlot", "GetInventoryItemTexture", "IsInventoryItemLocked"}
 
@@ -65,6 +66,10 @@ local function CreateButton(window, bag, slot)
 	button.icon = LUIm:CreateIcon(button)
 	button.edge = LUIm:CreateIconEdge(button)
 	button.edge:SetVertexColor(0.2, 0.2, 0.2) -- as an empty place for an item
+	button.number = button:CreateFontString(nil, "OVERLAY")
+	button.number:SetPoint("TOP", button, "BOTTOM", 0, -2)
+	button.number:SetTextColor(0.9, 0.9, 0.9)
+	LUIm.SetFont(button.number, NUMBER)
 	button.light = button:CreateTexture(nil, "OVERLAY")
 	button.light:SetAllPoints(button)
 	button.light:SetColorTexture(1, 1, 1, 0.2)
@@ -99,9 +104,10 @@ end
 function Bags:DrawEquipped(top)
 	local window, shown = self.window, self.equipped == true and self:IsOwn()
 	if shown and #buttons == 0 then CreateButtons(window) end
+	local step = SIZE + min(GAP, floor((window:GetWantedWidth() - #buttons * SIZE) / (#buttons - 1)))
 	for i, button in ipairs(buttons) do
 		button:ClearAllPoints()
-		button:SetPoint("TOPLEFT", window.frame, "TOPLEFT", LEFT + (i - 1) * (SIZE + GAP), -TOP - top)
+		button:SetPoint("TOPLEFT", window.frame, "TOPLEFT", LEFT + (i - 1) * step, -TOP - top)
 		button:SetShown(shown)
 	end
 	return shown and top + HEIGHT or top
@@ -129,10 +135,12 @@ function Bags:PaintEquipped()
 			end
 			local name = Readable(_G.C_Container.GetBagName(button.bag))
 			button.title = name and name ~= "" and name or L["Bag %d"]:format(button.bag)
+			button.number:SetText(total - free .. "/" .. total)
 			button.text = L["%d of %d free"]:format(free, total) .. "\n" .. L["Drag the bag out to take it, or lay another one on it to change them."]
 		else
 			button.title = button.bag == self.REAGENTS and L["Place for a reagent bag"] or L["Place for a bag"]
 			button.text = L["Lay a bag on it."]
+			button.number:SetText("")
 		end
 		if button.light:IsShown() then UI:ShowTooltip(button, button.title, button.text) end -- the mouse is still there
 	end
