@@ -1141,7 +1141,7 @@ do
 		for _, row in ipairs(Rows(title)) do if row.name == "Place" then return row end end
 	end
 	for _, layout in ipairs({"", "compact"}) do
-		if layout ~= "" then LUIm:SetLayout(layout) ui.Update(0) end
+		if layout ~= "" then LUIm:SetLayout(layout) LUIm:ApplyProfile() ui.Update(0) end
 		local units = module.db.profile.units
 		local target = units.target
 		Check(module.GetAuraSide(target, "debuffs") == (layout == "" and "above" or "below"), "the side of the debuffs is known in the layout '" .. layout .. "'")
