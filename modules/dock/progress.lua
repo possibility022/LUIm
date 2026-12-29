@@ -256,13 +256,14 @@ local function CreateMarks(segment)
 	local marks = CreateFrame("Frame", nil, segment)
 	marks:SetAllPoints(segment.track)
 	marks:SetFrameLevel(segment:GetFrameLevel() + 3)
+	marks.list = {} -- not in the frame itself: under a number the simulator finds the textures of a frame there
 	for i = 1, PARTS - 1 do
 		local dark, light = marks:CreateTexture(nil, "ARTWORK"), marks:CreateTexture(nil, "ARTWORK")
 		dark:SetColorTexture(0, 0, 0, 0.85)
 		light:SetColorTexture(1, 1, 1, 0.16)
 		light:SetPoint("TOPLEFT", dark, "TOPRIGHT", 0, 0)
 		light:SetPoint("BOTTOMLEFT", dark, "BOTTOMRIGHT", 0, 0)
-		marks[i] = {dark = dark, light = light}
+		marks.list[i] = {dark = dark, light = light}
 	end
 	return marks
 end
@@ -272,7 +273,7 @@ local function ArrangeMarks(segment)
 	local marks, width, unit = segment.marks, segment:GetWidth(), Pixel:Unit(segment)
 	if marks.width == width and marks.unit == unit then return end
 	marks.width, marks.unit = width, unit
-	for i, mark in ipairs(marks) do
+	for i, mark in ipairs(marks.list) do
 		local x = Pixel:Snap(segment, width * i / PARTS)
 		mark.dark:ClearAllPoints()
 		mark.dark:SetPoint("TOPLEFT", marks, "TOPLEFT", x, 0)
