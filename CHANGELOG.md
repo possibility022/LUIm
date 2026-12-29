@@ -24,6 +24,7 @@
   and formats, and settings for every part of the cast bar.
 - More settings for unit frames: party and raid in the order of the roles or names, a border that marks your target, aggro and your own buffs in the raid, the order of auras,
   debuffs that you can take away, the whole time of a cast, the side of its icon, the color of failed casts, and places for totems and second bars.
+- Buffs and debuffs of a unit frame each have a choice "Place": above, below, left or right of the frame, clear of its texts and of each other's first line.
 - The edge of all icons, what is cut off their picture and their shadow can be changed.
 - Unit frames hold with extreme settings: thick borders stay off the bars, points, names and icons keep a size that can be seen, large raids keep to their space, and a frame that is tied to
   another one or gets another corner stays on the screen.
