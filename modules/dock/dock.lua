@@ -1,5 +1,5 @@
 --- The dock: one slim bar with the menu of the game, a clock in the exact middle, and switches that show and hide parts of the
---- interface, and entries with information at its right end. What the switches do is in features.lua, the menu in menu.lua. The entries are in
+--- interface, and entries with information at its right end. arrow.lua draws it in the shape of an arrow, if the player wants that. What the switches do is in features.lua, the menu in menu.lua. The entries are in
 --- info.lua; bars.lua puts them on the dock and on bars of their own, arrange.lua moves them with the mouse.
 ---
 --- The bar and all that is drawn on it are ordinary frames, so colors, the clock and the switches work in combat. Only the buttons
@@ -29,6 +29,7 @@ local SPACE = 5 -- between the icon and the label of a switch
 local PADDING = 4 -- at both ends of what is written on a cell
 local SMALLEST = 8 -- font size a long text is shrunk to, at most
 local STATE = 2 -- height of the line that shows whether something is on
+local MARK, MENU_MARK = 44, 14 -- its width on the arrow, and the one of the line under an icon the mouse is on
 local OPACITY = 0.92 -- by default; from here on down the edge and the shadow of a bar get fainter with it
 
 local WHITE = {1, 1, 1}
@@ -40,6 +41,7 @@ local SWITCH_OFF = {0.576, 0.627, 0.675}
 local Dock = LUIm:NewModule("Dock", {
 	title = L["Dock"], desc = L["A slim bar with the menu of the game, a clock, and switches for the chat, the damage meter and the group frames."],
 	defaults = {profile = {scale = 1, x = 0, y = -6, unlocked = false, hideGameMenu = true,
+		shape = "bar", corners = true, -- the last one: the lines in the lower corners of the screen, with the arrow only
 		opacity = OPACITY, -- of all bars that have a background
 		switchNames = true, switchesOff = {}, -- the last one: ids of the switches that are not wanted
 		clockFormat = "game", clockSource = "game",
@@ -52,7 +54,7 @@ local Dock = LUIm:NewModule("Dock", {
 		buttonsByClick = false, buttonsHidden = true, buttonsSize = 28, buttonsRows = 2, buttonsOut = {}, -- the last one: buttons of addons that are not in the panel, see buttons.lua
 		threatMeter = "omen", -- whose window the switch "Threat" shows and hides, see features.lua
 		arrangement = false}}, -- the entries and their bars once the player changed something, see bars.lua
-	sharing = {buttonsOut = LUIm.Sharing.Map(LUIm.Sharing.Word, LUIm.Sharing.Yes), durabilityLimit = LUIm.Sharing.Range(1, 100),
+	sharing = {shape = LUIm.Sharing.OneOf("bar", "arrow"), buttonsOut = LUIm.Sharing.Map(LUIm.Sharing.Word, LUIm.Sharing.Yes), durabilityLimit = LUIm.Sharing.Range(1, 100),
 		threatMeter = LUIm.Sharing.OneOf("omen", "forevermeter"), switchesOff = LUIm.Sharing.Map(LUIm.Sharing.Word, LUIm.Sharing.Yes),
 		clockFormat = LUIm.Sharing.OneOf("game", "24", "12"), clockSource = LUIm.Sharing.OneOf("game", "local", "realm"),
 		progressStyle = LUIm.Sharing.OneOf("below", "inside", "off"), experienceColor = LUIm.Sharing.OneOf("own", "accent"),
@@ -67,6 +69,9 @@ local Dock = LUIm:NewModule("Dock", {
 --- The switches in their order; filled by features.lua.
 --- {id, title, desc, icon, available(), isOn(), set(on), restore()?}
 Dock.features = {}
+
+--- What the dock and the installer let the player choose.
+Dock.SHAPES = {{value = "bar", text = L["Slim bar"]}, {value = "arrow", text = L["Arrow"]}}
 
 --- What can be shown on the dock and the other bars, in the order it has there at first; and the same by id. See Dock:AddEntry.
 Dock.entries, Dock.entriesById = {}, {}
@@ -131,6 +136,13 @@ local function PaintSurface(bar)
 	bar.light:SetColorTexture(1, 1, 1, 0.07 * share)
 end
 
+-- Show a bar with its surface, or only what is on it.
+local function ShowSurface(bar, shown)
+	bar.backdrop:SetShown(shown)
+	bar.light:SetShown(shown)
+	for _, line in ipairs(bar.outline) do line:SetShown(shown) end
+end
+
 local function ArrangeSurface(bar)
 	local unit = Pixel:Length(bar, 1)
 	local top, bottom, left, right = bar.outline[1], bar.outline[2], bar.outline[3], bar.outline[4]
@@ -150,7 +162,7 @@ end
 
 -- For progress.lua and bars.lua, which draw their bars the same way.
 Dock.CreateSurface, Dock.ArrangeSurface, Dock.CreateText = CreateSurface, ArrangeSurface, CreateText
-Dock.CreateIcon, Dock.SetIcon = CreateIcon, SetIcon
+Dock.CreateIcon, Dock.SetIcon, Dock.ShowSurface = CreateIcon, SetIcon, ShowSurface
 
 --- Where a tooltip has room beside something on a bar.
 ---@param bar Frame @ with `column` for one that stands upright
@@ -165,20 +177,25 @@ end
 -- ##### Cells ########################################################################################################
 -- ####################################################################################################################
 
+-- The head of the arrow reaches below its cell, and the tooltip must not cover it.
+local function GetTooltipOwner(cell) return cell == Dock.clock and Dock:IsArrow() and Dock.head or cell end
+
 -- Light the cell and show what its `tooltip` writes, on the side where there is room.
 local function Enter(cell)
 	if not Dock.enabled then return end -- a button of the menu may outlive the bar until the end of a fight
 	cell.hover:Show()
-	if cell.entry then Dock:PaintMenu() end
-	GameTooltip:SetOwner(cell, Dock.GetTooltipAnchor(Dock.frame))
+	cell.hovered = true
+	if cell.entry then Dock:PaintMenu() elseif cell == Dock.clock then Dock:PaintHead() end
+	GameTooltip:SetOwner(GetTooltipOwner(cell), Dock.GetTooltipAnchor(Dock.frame))
 	cell:tooltip()
 	GameTooltip:Show()
 end
 
 local function Leave(cell)
 	cell.hover:Hide()
-	if cell.entry then Dock:PaintMenu() end
-	if GameTooltip:IsOwned(cell) then GameTooltip:Hide() end
+	cell.hovered = false
+	if cell.entry then Dock:PaintMenu() elseif cell == Dock.clock then Dock:PaintHead() end
+	if GameTooltip:IsOwned(GetTooltipOwner(cell)) then GameTooltip:Hide() end
 end
 
 local function CreateCell(tooltip)
@@ -194,6 +211,22 @@ local function CreateCell(tooltip)
 end
 Dock.CreateCell = CreateCell
 
+--- What shows that the mouse is on a cell: a light on all of it, or on the arrow, which has no cells to be seen, a short line below it.
+---@param cell Button
+---@param onArrow boolean
+function Dock.ArrangeHover(cell, onArrow)
+	local hover = cell.hover
+	hover:ClearAllPoints()
+	if onArrow then
+		hover:SetPoint("BOTTOM", cell, "BOTTOM", 0, 0)
+		hover:SetSize(MENU_MARK, Pixel:Length(cell, STATE))
+		hover:SetColorTexture(1, 1, 1, cell == Dock.clock and 0 or 0.5)
+	else
+		hover:SetAllPoints(cell)
+		hover:SetColorTexture(1, 1, 1, 0.1)
+	end
+end
+
 -- Spread cells evenly over a stretch of the bar, on whole units.
 local function Spread(cells, start, length)
 	for i, cell in ipairs(cells) do
@@ -202,6 +235,7 @@ local function Spread(cells, start, length)
 		cell:SetPoint("TOPLEFT", Dock.frame, "TOPLEFT", start + from, 0)
 		cell:SetSize(to - from, HEIGHT)
 		cell.x = start + from
+		Dock.ArrangeHover(cell, Dock:IsArrow())
 	end
 end
 
@@ -280,10 +314,15 @@ local function ArrangeSwitch(switch, first)
 	switch.separator:ClearAllPoints()
 	switch.separator:SetPoint("LEFT", switch, "LEFT", 0, 0)
 	switch.separator:SetSize(unit, 14)
-	switch.separator:SetShown(not first)
+	switch.separator:SetShown(not first and not Dock:IsArrow())
 	switch.state:ClearAllPoints()
-	switch.state:SetPoint("BOTTOMLEFT", switch, "BOTTOMLEFT", unit, 0)
-	switch.state:SetPoint("TOPRIGHT", switch, "BOTTOMRIGHT", 0, Pixel:Length(switch, STATE))
+	if Dock:IsArrow() then
+		switch.state:SetPoint("BOTTOM", switch, "BOTTOM", 0, 0)
+		switch.state:SetSize(min(MARK, width - 2 * PADDING), Pixel:Length(switch, STATE))
+	else
+		switch.state:SetPoint("BOTTOMLEFT", switch, "BOTTOMLEFT", unit, 0)
+		switch.state:SetPoint("TOPRIGHT", switch, "BOTTOMRIGHT", 0, Pixel:Length(switch, STATE))
+	end
 end
 
 local function PaintSwitch(switch)
@@ -296,7 +335,7 @@ local function PaintSwitch(switch)
 		switch.line:SetColorTexture(r, g, b, 1)
 		switch.glow:SetBorderColor(r, g, b, 0.6)
 	else
-		switch.line:SetColorTexture(1, 1, 1, 0.1)
+		switch.line:SetColorTexture(1, 1, 1, Dock:IsArrow() and 0 or 0.1)
 	end
 	switch.glow:SetShown(on)
 	switch.on = on
@@ -333,7 +372,7 @@ end
 function Dock:UpdateClock()
 	self:StopClock()
 	local text, wait = ReadClock()
-	Fit(self.clock.time, text, CLOCK_FONT, CLOCK_WIDTH - 2 * PADDING)
+	Fit(self.clock.time, text, self:IsArrow() and self.ARROW_FONT or CLOCK_FONT, CLOCK_WIDTH - 2 * PADDING)
 	self.timer = C_Timer.NewTimer(wait, function()
 		self.timer = nil
 		if self.enabled then self:UpdateClock() end
@@ -369,6 +408,7 @@ end
 
 local function GetPlace()
 	local settings = Dock.db.profile
+	if Dock:IsArrow() then return 0, -Dock.ARROW_TOP * Dock.frame:GetScale() end
 	return Clamp(settings.x, settings.y)
 end
 
@@ -383,7 +423,7 @@ end
 
 --- Show the overlay while the bar can be moved: unlocked, and not in combat.
 function Dock:UpdateOverlay(event)
-	local unlocked = self.db.profile.unlocked
+	local unlocked = self.db.profile.unlocked and not self:IsArrow() -- that one belongs to the edge of the screen
 	if unlocked and not self.overlay then self.overlay = LUIm:CreateMover(self.frame, GetPlace, Move) end
 	if self.overlay then
 		self:PlaceOverlay()
@@ -413,6 +453,14 @@ function Dock.FitScale(wanted, width, height)
 	return min(wanted, UIParent:GetWidth() / max(1, width), UIParent:GetHeight() / max(1, height))
 end
 
+--- The scale of the dock: the one of the settings, or a smaller one where it would not fit on the screen.
+---@param settings table
+---@return number
+function Dock.GetFittingScale(settings)
+	local width, height = Dock.frame:GetSize()
+	return Dock.FitScale(settings.scale, width + (settings.shape == "arrow" and Dock.ARROW_ENDS or 0), height)
+end
+
 local function PlaceFrame(frame, scale, x, y)
 	frame:SetScale(scale)
 	frame:ClearAllPoints()
@@ -421,10 +469,9 @@ end
 
 --- Put the bar where the settings say, but never off the screen. What is saved stays. In combat only while there is no menu.
 function Dock:Place()
-	local settings = self.db.profile
-	local scale = self.FitScale(settings.scale, self.frame:GetSize())
+	local scale = self.GetFittingScale(self.db.profile)
 	self.frame:SetScale(scale)
-	local x, y = Clamp(settings.x, settings.y)
+	local x, y = GetPlace()
 	PlaceFrame(self.frame, scale, x, y)
 	if self.holder then PlaceFrame(self.holder, scale, x, y) end
 	self:PlaceBars()
@@ -449,6 +496,9 @@ end
 -- right end; the switches share the rest.
 local function ArrangeBar(self)
 	local available, settings = {}, self.db.profile
+	local before = self.shape
+	self.shape = settings.shape
+	local arrow = self:IsArrow()
 	for _, feature in ipairs(self.features) do
 		if settings.switchesOff[feature.id] then
 			if feature.restore then LUIm.Call(feature.restore) end -- nothing else could show it
@@ -461,17 +511,25 @@ local function ArrangeBar(self)
 	local entries = self:CollectEntries()
 
 	local side = max(#self.menu * MENU_WIDTH, #self.shown * (settings.switchNames and SWITCH_WIDTH or BARE_WIDTH) + entries)
+	if arrow then side = max(side, self.ARROW_SIDE) end
+	local middle = arrow and self.ARROW_MIDDLE or CLOCK_WIDTH
 	local switches = #self.shown > 0 and side - entries or 0
-	self.frame:SetSize(2 * side + CLOCK_WIDTH, HEIGHT)
+	self.frame:SetSize(2 * side + middle, HEIGHT)
 	self:Place()
 	ArrangeSurface(self.frame)
+	ShowSurface(self.frame, not arrow)
 	Spread(self.menu, 0, side)
-	Spread({self.clock}, side, CLOCK_WIDTH)
-	Spread(self.shown, side + CLOCK_WIDTH, switches)
+	Spread({self.clock}, side, middle)
+	self.clock.tint:SetShown(not arrow)
+	self:ArrangeArrow()
+	Spread(self.shown, side + middle, switches)
 	for i, switch in ipairs(self.shown) do ArrangeSwitch(switch, i == 1) end
-	self:ArrangeDockEntries(side + CLOCK_WIDTH + switches, side - switches)
+	self:ArrangeDockEntries(side + middle + switches, side - switches)
+	if before ~= self.shape then self:UpdateClock() end
+	self:FollowShape() -- the progress bars
 	self:ArrangeBars()
 	self.arranged = true
+	LUIm.callbacks:Fire("DockChanged")
 end
 
 -- The protected buttons above the icons.
@@ -540,6 +598,7 @@ function Dock:Paint()
 	for _, bar in ipairs(self.bars) do PaintSurface(bar) end
 	for _, switch in ipairs(self.shown) do PaintSwitch(switch) end
 	self:PaintEntries()
+	self:PaintArrow()
 end
 
 -- ####################################################################################################################
@@ -624,6 +683,7 @@ function Dock:OnDisable()
 	ArrangeOutOfCombat(self)
 	self:UpdateGameMenu()
 	self:UpdateProgress()
+	LUIm.callbacks:Fire("DockChanged")
 end
 
 function Dock:OnProfileChanged()
@@ -661,8 +721,13 @@ function Dock:CreateSections()
 		end
 		return true
 	end
+	local function IsBar() return self.db.profile.shape ~= "arrow" end
 	return {
 		LUIm.CreateSection(L["Look"], {
+			rows.Dropdown(L["Shape"], "shape", self.SHAPES, {
+				desc = L["The arrow hangs from a strip along the top of the screen. Its head has the place of the clock and does the same on a click; the time is at the right end of the strip."],
+			}),
+			rows.Toggle(L["Lines in the lower corners"], "corners", {desc = L["Thin lines in both lower corners of the screen, which belong to the arrow."], disabled = IsBar}),
 			rows.Scale("scale"), rows.Background("opacity", {desc = L["For the dock and for the other bars that have one."]}),
 		}),
 		LUIm.CreateSection(L["Menu, clock and switches"], {
@@ -682,6 +747,8 @@ function Dock:CreateSections()
 			self:CreateThreatRow(rows),
 		}),
 		self:CreateProgressSection(rows),
-		rows.CreatePositionSection({unlock = "unlocked", desc = L["Unlocked, the bar can be dragged anywhere with the mouse, outside of combat. Its buttons do not react then."]}),
+		rows.CreatePositionSection({unlock = "unlocked", isOff = function() return not IsBar() end,
+			note = function() return not IsBar() and L["the arrow is always at the top"] or nil end,
+			desc = L["Unlocked, the bar can be dragged anywhere with the mouse, outside of combat. Its buttons do not react then."]}),
 	}
 end

@@ -1,6 +1,6 @@
 --- The bars for experience, reputation and honor of the dock: a strip below it, or a thin line at its bottom. At most two things
 --- are shown, split under the clock. The thin line grows into a strip while the mouse is on it. A strip has marks that divide each
---- bar into parts, as the experience bar of the game has them. The frames are ordinary children of the bar, so they follow it and change in combat.
+--- bar into parts, as the experience bar of the game has them. With the arrow both stand on its strip, above the buttons. The frames are ordinary children of the bar, so they follow it and change in combat.
 
 -- ####################################################################################################################
 -- ##### Setup and Locals #############################################################################################
@@ -19,6 +19,8 @@ local CreateFrame, floor, format, ipairs, issecretvalue, max, min, type =
 local STRIP_GAP = 4 -- "below": the space to the dock
 local BASE_HEIGHT, LINE_HEIGHT = 4, 3 -- "inside": the dark base and the line on it
 local REACH = 4 -- "inside": how far below the line the mouse finds it; above it are the buttons of the dock
+local ARROW_TOP, ARROW_HEIGHT = 3, 11 -- with the arrow: the space above the strip, and the most there is room for
+local ARROW_HEAD = 12 -- half of what the head covers there; a text has to stay beside it
 local PARTS = 20 -- a bar is divided into, as in the game: each is 5 percent
 local SPLIT = 1 -- half of the gap between two bars
 local LEAST_TEXT = 6 -- a lower strip has no text
@@ -326,6 +328,7 @@ end
 -- under the mouse.
 local function GetBarHeight(strip)
 	local height = Dock.db.profile.progressHeight
+	if Dock:IsArrow() then height = min(height, ARROW_HEIGHT) end
 	if not strip.inside then return height end
 	return strip.open and max(height, LINE_HEIGHT + REACH) or LINE_HEIGHT
 end
@@ -344,10 +347,15 @@ function Dock:ArrangeProgress()
 	local inside = self.db.profile.progressStyle == "inside"
 	strip.inside, strip.open = inside, inside and strip.over ~= nil
 	local height = GetBarHeight(strip) + (inside and BASE_HEIGHT - LINE_HEIGHT or 0)
-	local offset = not inside and -STRIP_GAP or strip.open and GetRise(height) or 0
 	strip:ClearAllPoints()
-	strip:SetPoint("TOPLEFT", self.frame, "BOTTOMLEFT", 0, offset)
-	strip:SetPoint("TOPRIGHT", self.frame, "BOTTOMRIGHT", 0, offset)
+	if self:IsArrow() then
+		strip:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 0, self.ARROW_TOP - ARROW_TOP)
+		strip:SetPoint("TOPRIGHT", self.frame, "TOPRIGHT", 0, self.ARROW_TOP - ARROW_TOP)
+	else
+		local offset = not inside and -STRIP_GAP or strip.open and GetRise(height) or 0
+		strip:SetPoint("TOPLEFT", self.frame, "BOTTOMLEFT", 0, offset)
+		strip:SetPoint("TOPRIGHT", self.frame, "BOTTOMRIGHT", 0, offset)
+	end
 	strip:SetHeight(height)
 	strip.backdrop:SetFillColor(0.051, 0.067, 0.086, inside and 1 or 0)
 	self.ArrangeSurface(strip)
@@ -380,7 +388,11 @@ local function ArrangeSegment(strip, segment, side)
 	segment.fill:SetReverseFill(side < 0)
 	segment.text:ClearAllPoints()
 	segment.text:SetPoint("LEFT", segment, "LEFT", 3, 0)
-	segment.text:SetPoint("RIGHT", segment, "RIGHT", -3, 0)
+	if side == 0 and Dock:IsArrow() then
+		segment.text:SetPoint("RIGHT", segment, "CENTER", -ARROW_HEAD, 0)
+	else
+		segment.text:SetPoint("RIGHT", segment, "RIGHT", -3, 0)
+	end
 	LUIm.SetFont(segment.text, max(LEAST_TEXT, min(settings.progressFontSize, height)), "OUTLINE") -- readable on every color
 	segment.text:SetShown(not thin and settings.progressText ~= "none" and height >= LEAST_TEXT)
 end
@@ -445,9 +457,17 @@ end
 --- The height the bars take below the dock, shown or not: the dock is kept that far above the bottom of the screen.
 function Dock:GetProgressDepth()
 	local style = self.db.profile.progressStyle
+	if self:IsArrow() then return 0 end
 	if style == "below" then return STRIP_GAP + self.db.profile.progressHeight end
 	if style == "inside" then return BASE_HEIGHT end
 	return 0
+end
+
+--- The dock has got its shape, which says where the bars are.
+function Dock:FollowShape()
+	if not self.progress or not self.progress.on then return end
+	self:ArrangeProgress()
+	self:RefreshProgress()
 end
 
 -- An event the client does not know would be an error to register.
@@ -542,7 +562,7 @@ function Dock:CreateProgressSection(rows)
 	local function HasNoStrip() return IsOff() or HasNothing() end
 	local function HasNoText() return HasNoStrip() or self.db.profile.progressText == "none" or self.db.profile.progressStyle == "below" and self.db.profile.progressHeight < LEAST_TEXT end
 	return LUIm.CreateSection(L["Progress bars"], {
-		rows.Dropdown(L["Place"], "progressStyle", self.PROGRESS_STYLES, {desc = L["Bars for experience, reputation and honor: a strip with text below the dock, or a thin line at its bottom, which grows into a strip under the mouse."]}),
+		rows.Dropdown(L["Place"], "progressStyle", self.PROGRESS_STYLES, {desc = L["Bars for experience, reputation and honor: a strip with text below the dock, or a thin line at its bottom, which grows into a strip under the mouse. With the arrow both are above its buttons."]}),
 		rows.Toggle(L["Experience"], "progressExperience", {disabled = IsOff}),
 		rows.Dropdown(L["Color of experience"], "experienceColor", {{value = "own", text = L["Its own"]}, {value = "accent", text = L["Accent"]}}, {
 			desc = L["A color of its own, which can be changed under Colors, tab \"Other\", or the accent of the whole interface."],
@@ -552,7 +572,7 @@ function Dock:CreateProgressSection(rows)
 		rows.Toggle(L["Honor"], "progressHonor", {
 			desc = L["On battlegrounds, in open PvP, or while you watch it in the game. There is room for two bars, and honor goes before reputation."], disabled = IsOff,
 		}),
-		rows.Slider(L["Height"], "progressHeight", 4, 24, {desc = L["Of the strip below the dock, or of the line in the dock while the mouse is on it; that one is never lower than 7. Below 6 there is no room for a text."], disabled = HasNoStrip}),
+		rows.Slider(L["Height"], "progressHeight", 4, 24, {desc = L["Of the strip below the dock, or of the line in the dock while the mouse is on it; that one is never lower than 7. Below 6 there is no room for a text. On the arrow there is only room for 11."], disabled = HasNoStrip}),
 		rows.Dropdown(L["Text"], "progressText", {{value = "percent", text = L["Percent"]}, {value = "numbers", text = L["Numbers"]}, {value = "none", text = L["None"]}}, {disabled = HasNoStrip}),
 		rows.FontSize("progressFontSize", 6, 16, {desc = L["Never larger than the height of the strip."], disabled = HasNoText}),
 		rows.Toggle(L["Hide the game's bars"], "hideGameBars", {

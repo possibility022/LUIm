@@ -21,7 +21,7 @@ local L = LUIm.L
 local GameFrames = LUIm:GetModule("GameFrames") ---@type LUImGameFrames
 
 local CreateFrame, floor, hooksecurefunc, InCombatLockdown, ipairs = CreateFrame, math.floor, hooksecurefunc, InCombatLockdown, ipairs
-local KeepOnScreen, type = LUIm.KeepOnScreen, type
+local KeepOnScreen, min, type = LUIm.KeepOnScreen, math.min, type
 
 ---@class LUImGamePlace
 ---@field id string @ key in the settings
@@ -151,7 +151,14 @@ end
 local function GetSize(place, settings) return place.width * settings.scale, place.height * settings.scale end
 
 local function GetPlace(place, settings)
-	return KeepOnScreen(settings.point, settings.x, settings.y, GetSize(place, settings))
+	local width, height = GetSize(place, settings)
+	local x, y = settings.x, settings.y
+	-- The dock can reach further down here than where this frame stands by default. What is saved stays.
+	if place.id == "objectives" and settings.point == "TOP" then
+		local least = LUIm:GetModule("Dock"):GetClearance(x, width)
+		if least then y = min(y, -least) end
+	end
+	return KeepOnScreen(settings.point, x, y, width, height)
 end
 
 local function PlaceHolder(place)

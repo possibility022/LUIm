@@ -1,0 +1,304 @@
+-- Run from the repository root with Lua 5.1: the dock in the shape of an arrow.
+local passed = 0
+local function Check(value, why) assert(value, why); passed = passed + 1 end
+local Load = dofile("tests/fixtures/addon.lua")
+
+local function Near(a, b) return math.abs(a - b) < 0.01 end
+
+local function Start(options)
+	options = options or {}
+	local game = Load(options)
+	local env = game.env
+	env.UnitXP, env.UnitXPMax, env.GetXPExhaustion = function() return 30 end, function() return 100 end, function() end
+	env.UnitLevel, env.GetMaxLevelForPlayerExpansion = function() return 10 end, function() return 60 end
+	-- What the entries of the second bar show.
+	env.GetMoney, env.GetFramerate, env.GetNetStats = function() return 1234567 end, function() return 60 end, function() return 1, 1, 20, 40 end
+	env.RequestRaidInfo, env.GetNumSavedInstances, env.GetTime = function() end, function() return 0 end, function() return 0 end
+	-- A menu of the game with a few buttons, and what is needed to click them.
+	local container = env.CreateFrame("Frame", "MicroMenuContainer", env.UIParent)
+	for i, name in ipairs({"Character", "Profession", "QuestLog", "Guild", "LFD"}) do
+		local button = env.CreateFrame("Button", name .. "MicroButton", container)
+		button.layoutIndex, button.tooltipText = i, name
+	end
+	-- The addon takes the objectives of the game.
+	local objectives = env.CreateFrame("Frame", "UIWidgetTopCenterContainerFrame", env.UIParent)
+	objectives:SetSize(10, 10)
+	objectives:SetPoint("TOP", env.UIParent, "TOP", 0, -15)
+	objectives.IsForbidden = function() return false end
+	game.objectives = objectives
+	game.Login()
+	game.ui.Update(0)
+	return game, game.LUIm:GetModule("Dock")
+end
+local function StartCombat(game)
+	game.ui.Fire("PLAYER_REGEN_DISABLED")
+	game.ui.combat = true
+end
+local function EndCombat(game)
+	game.EndCombat()
+	game.ui.Update(0)
+end
+local function SetShape(game, dock, shape)
+	dock.db.profile.shape = shape
+	dock:Update()
+	game.ui.Update(0)
+end
+-- In units of UIParent.
+local function Edges(region)
+	local scale = region:GetEffectiveScale() / region.env_scale
+	return region:GetLeft() * scale, region:GetBottom() * scale, region:GetRight() * scale, region:GetTop() * scale
+end
+
+for _, forever in ipairs({false, true}) do
+	local game, dock = Start({forever = forever})
+	local LUIm, ui, env = game.LUIm, game.ui, game.env
+	local screen, height = env.UIParent:GetWidth(), env.UIParent:GetHeight()
+	local function Area(region)
+		region.env_scale = env.UIParent:GetEffectiveScale()
+		return Edges(region)
+	end
+	local settings, frame, clock = dock.db.profile, dock.frame, dock.clock
+
+	-- ##### Off by default ###########################################################################################
+	Check(settings.shape == "bar" and not dock:IsArrow() and not dock.arrow and not dock.head, "by default the dock is a bar, and nothing of the arrow is made")
+	Check(dock:GetClearance(0, 100) == nil, "and nobody has to give way")
+	local barWidth, objectivesTop = frame:GetWidth(), game.objectives:GetTop()
+
+	-- ##### Geometry #################################################################################################
+	settings.x, settings.y, settings.unlocked = 120, -200, true
+	SetShape(game, dock, "arrow")
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+	local arrow, head = dock.arrow, dock.head
+	local function CheckArrow(why)
+		local scale = frame:GetScale()
+		local left, bottom, right, top = Area(frame)
+		Check(Near((left + right) / 2, screen / 2) and Near(top, height - 17 * scale), why .. ": the row is in the middle, right below the strip")
+		Check(Near(frame:GetHeight(), 26) and bottom > 0, why .. ": as high as with the other shape")
+		left, _, right, top = Area(arrow)
+		Check(Near(left, 0) and Near(right, screen) and Near(top, height), why .. ": the strip is as wide as the screen")
+		local _, _, _, headTop = Area(head)
+		local headLeft, _, headRight = Area(head)
+		Check(Near(headTop, height) and Near((headLeft + headRight) / 2, screen / 2), why .. ": the head begins at the edge of the screen")
+		-- The four pieces of each side meet, and the last one ends at the edge of the screen.
+		for _, side in ipairs(arrow.sides) do
+			for _, name in ipairs({"fill", "line"}) do
+				local x = screen / 2
+				for _, piece in ipairs({"tip", "middle", "rise", "strip"}) do
+					local from, _, to, upper = Area(side[name][piece])
+					if side.side < 0 then from, to = screen - to, screen - from end
+					Check(Near(from, x) and to > from and Near(upper, height), why .. ": no gap before " .. piece .. ": " .. from .. " " .. x)
+					x = to
+				end
+				Check(Near(x, screen), why .. ": up to the edge")
+			end
+			local start, _, stop = Area(side.fill.rise)
+			local _, _, rowRight = Area(frame)
+			if side.side < 0 then start = screen - stop end
+			Check(start <= rowRight and start + 7 * scale >= rowRight, why .. ": the bar ends where the buttons do")
+		end
+		-- The buttons that are protected lie on their icons.
+		for _, cell in ipairs(dock.menu) do
+			if cell.entry.native then
+				local a, b, c, d = Area(cell)
+				local e, f, g, h = Area(dock.menuButtons[cell.entry.id])
+				Check(Near(a, e) and Near(b, f) and Near(c, g) and Near(d, h), why .. ": a button above its icon")
+			end
+		end
+	end
+	CheckArrow("arrow")
+	Check(Near(clock:GetWidth(), 104) and Near(frame:GetWidth(), barWidth + 38), "there is room for the head")
+	Check(not frame.backdrop:IsShown() and not frame.light:IsShown() and not frame.outline[1]:IsShown() and not clock.tint:IsShown(), "no surface behind the buttons")
+	Check(settings.x == 120 and settings.y == -200 and not (dock.overlay and dock.overlay:IsShown()), "the saved place stays, and the arrow cannot be dragged")
+	for i, switch in ipairs(dock.shown) do
+		Check(not switch.separator:IsShown() and switch.state:GetWidth() <= 44, "no lines between the switches, and short marks: " .. i)
+	end
+	for _, cell in ipairs(frame.cells) do Check(not cell.separator:IsShown(), "nor between the entries") end
+	Check(not frame.protected and not arrow.protected and not head.protected, "nothing of it is protected")
+
+	-- ##### The head #################################################################################################
+	Check(clock.hitRect[1] == clock.hitRect[2] and clock.hitRect[3] == -17 and 17 + 26 - clock.hitRect[4] == 116, "the mouse finds the whole head")
+	local group = head.flame.animations
+	local book = group.list[1]
+	Check(group.playing and group.looping == "REPEAT" and head.flame.blend == "ADD", "the flame burns")
+	Check(book.flipBookRows * book.flipBookColumns == book.flipBookFrames and book.flipBookFrameWidth == 0, "with all of its pictures")
+	local r, g, b = LUIm:GetAccent()
+	Check(head.line.color[1] == r and head.line.color[2] == g and head.line.color[3] == b, "in the accent")
+	local on = {}
+	for _, switch in ipairs(dock.shown) do on[switch.feature.id] = switch.feature.isOn() end
+	local calm = head.glow.color[4]
+	ui.Enter(clock)
+	Check(head.glow.color[4] > calm and env.GameTooltip:IsOwned(head), "it lights up under the mouse, and the tooltip is below it")
+	ui.Leave(clock)
+	Check(head.glow.color[4] == calm and not env.GameTooltip:IsShown(), "and calms down")
+	if #dock.shown > 0 then
+		ui.Click(clock)
+		for _, switch in ipairs(dock.shown) do Check(not switch.on, "a click hides everything") end
+		Check(head.line.color[4] < 1 and head.flame.color[4] < 0.5, "the head is dark then")
+		ui.Click(clock)
+		Check(head.line.color[4] == 1, "and lit again")
+	end
+
+	-- ##### The time #################################################################################################
+	local _, _, timeRight, timeTop = Area(clock.time)
+	Check(timeTop <= height and timeTop > height - 17, "the time is on the strip")
+	Check(Near(timeRight, screen - 12), "at its right end: " .. timeRight)
+	local Map, map = LUIm:GetModule("Minimap"), nil
+	local getArea = Map.GetArea
+	function Map.GetArea() if map then return unpack(map) end end
+	for _, case in ipairs({
+		{"in the upper right corner", {screen - 258, height - 258, screen - 8, height - 8}, screen - 258},
+		{"below the strip", {screen - 258, height - 280, screen - 8, height - 30}, screen},
+		{"in another corner", {8, height - 258, 258, height - 8}, screen},
+		{"away", nil, screen},
+	}) do
+		map = case[2]
+		LUIm.callbacks:Fire("MinimapChanged")
+		_, _, timeRight = Area(clock.time)
+		Check(Near(timeRight, case[3] - 12), "the time gives way to the map " .. case[1] .. " only where it has to")
+	end
+	Map.GetArea = getArea
+	Check(select(2, clock.time:GetFont()) == 11, "in small letters")
+
+	-- ##### Around it ################################################################################################
+	local progress = dock.progress
+	local _, stripBottom, _, stripTop = Area(progress)
+	local _, _, _, rowTop = Area(frame)
+	Check(progress:IsShown() and stripBottom >= rowTop and stripTop <= height, "the experience is on the strip, above the buttons")
+	Check(progress:GetFrameLevel() < head:GetFrameLevel(), "and behind the head")
+	local text = progress.segments[1].text
+	Check(text:GetRight() < clock:GetLeft() + 52, "its text beside the head")
+	settings.progressHeight = 24
+	dock:UpdateProgress()
+	_, stripBottom = Area(progress)
+	Check(stripBottom >= rowTop - 0.01, "however high it is wanted")
+	settings.progressHeight = 9
+	settings.progressStyle = "inside"
+	dock:UpdateProgress()
+	_, stripBottom, _, stripTop = Area(progress)
+	Check(stripBottom >= rowTop and stripTop <= height, "the thin line is there too")
+	settings.progressStyle = "below"
+	dock:UpdateProgress()
+
+	dock:SetBarTo(2, "dock")
+	local bar = dock.bars[2]
+	local _, _, _, barTop = Area(bar)
+	Check(bar:IsShown() and barTop <= height - 116, "a bar that follows the dock is below the head")
+	local _, _, _, top = Area(game.objectives)
+	local _, barBottom = Area(bar)
+	Check(top <= barBottom, "and the objectives of the game below that: " .. top .. " " .. barBottom)
+	dock:SetBarTo(2, "top")
+	Check(not bar.backdrop:IsShown(), "a line at the top is the strip itself")
+	local rowLeft, _, rowRight = Area(frame)
+	for _, cell in ipairs(bar.cells) do
+		local from, _, to = Area(cell)
+		Check(to <= rowLeft or from >= rowRight, "its entries are beside the bar")
+		Check(to <= rowLeft or to <= clock.time:GetLeft(), "and beside the time")
+	end
+	dock:SetBarTo(2, "below")
+	_, _, _, top = Area(game.objectives)
+	Check(top <= height - 116 and top < objectivesTop, "the objectives of the game are below the head")
+
+	-- ##### Corners ##################################################################################################
+	local corners = arrow.corners
+	Check(corners and corners:IsShown() and #corners.sides == 2, "lines in the corners")
+	for _, scale in ipairs({1, 0.5, 2, 1.2}) do
+		settings.scale = scale
+		dock:Update()
+		CheckArrow("scale " .. scale)
+		local _, _, right = Area(arrow.sides[1].fill.rise)
+		Check(right <= screen + 0.01, "it fits on the screen")
+		local hookLeft, hookBottom = Area(corners.sides[1].hook)
+		local uprightLeft, uprightBottom, _, uprightTop = Area(corners.sides[1].upright)
+		local _, _, _, bendTop = Area(corners.sides[1].bend)
+		Check(Near(hookLeft, 0) and Near(uprightLeft, 0) and Near(hookBottom, uprightTop) and Near(uprightBottom, bendTop) and Near(hookBottom, 192),
+			"the lines have one size and no gaps")
+		local _, _, tail = Area(corners.sides[1].tail)
+		local other = Area(corners.sides[2].tail)
+		Check(tail <= other + 0.01, "and do not meet")
+	end
+	settings.scale = 1
+	settings.corners = false
+	dock:Update()
+	Check(not corners:IsShown() and arrow:IsShown(), "without them")
+	settings.corners = true
+	dock:Update()
+
+	-- ##### Settings #################################################################################################
+	settings.opacity = 0
+	dock:Update()
+	Check(arrow.sides[1].fill.tip.color[4] == 0 and arrow.sides[1].line.tip.color[4] == 1, "without a background only the line is left")
+	settings.opacity = 0.92
+	local areas = 0
+	dock.info.getAreas(function(_, left, bottom, right, areaTop)
+		areas = areas + 1
+		Check(left < right and bottom < areaTop and left >= -0.01 and right <= screen + 0.01, "what it needs on the screen")
+	end, settings)
+	Check(areas >= 2, "the bar and the head")
+
+	-- ##### Changing the shape #######################################################################################
+	StartCombat(game)
+	SetShape(game, dock, "bar")
+	Check(dock:IsArrow() and arrow:IsShown(), "in a fight it keeps its shape")
+	EndCombat(game)
+	Check(not dock:IsArrow() and not arrow:IsShown() and not head:IsShown() and not group.playing, "until the end of it; the flame is out")
+	Check(frame.backdrop:IsShown() and clock.tint:IsShown() and Near(frame:GetWidth(), barWidth) and Near(clock:GetWidth(), 66), "it is a bar again")
+	Check(Near((clock.time:GetLeft() + clock.time:GetRight()) / 2, clock:GetLeft() + 33) and select(2, clock.time:GetFont()) > 11, "with its clock")
+	Check(clock.hitRect[3] == 0 and clock.hitRect[4] == 0, "that is as large as it looks")
+	_, _, _, stripTop = Area(progress)
+	local _, rowBottom = Area(frame)
+	Check(stripTop < rowBottom, "and the experience below it")
+	Check(Near(game.objectives:GetTop(), objectivesTop), "the objectives are where they were")
+	Check(Near(select(4, Area(frame)), height - 200) and dock.overlay:IsShown(), "at its saved place, and it can be dragged")
+
+	SetShape(game, dock, "arrow")
+	Check(group.playing and arrow == dock.arrow, "and back, with the same frames")
+	dock:SetEnabled(false)
+	ui.Update(0)
+	Check(not arrow:IsVisible() and not corners:IsVisible() and not group.playing, "the module off: nothing is left")
+	Check(Near(game.objectives:GetTop(), objectivesTop), "and nobody has to give way")
+	dock:SetEnabled(true)
+	ui.Update(0)
+	Check(arrow:IsVisible() and corners:IsVisible() and group.playing, "and on again")
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+end
+
+-- ##### A login in a fight ###########################################################################################
+do
+	local saved = {profileKeys = {}, profiles = {Default = {}}, namespaces = {Dock = {profiles = {Default = {shape = "arrow"}}}}}
+	local game = Load({forever = true, savedVariables = saved})
+	game.ui.combat = true
+	game.Login()
+	game.ui.Update(0)
+	local dock = game.LUIm:GetModule("Dock")
+	Check(dock:IsArrow() and dock.arrow:IsVisible() and dock.clock.time:GetText(), "the arrow is there at once")
+	EndCombat(game)
+	Check(#game.ui.errors == 0, "and after the fight: " .. tostring(game.ui.errors[1]))
+end
+
+-- ##### A client without flipbooks ###################################################################################
+do
+	local game = Load({forever = true})
+	game.Login()
+	game.ui.Update(0)
+	local dock = game.LUIm:GetModule("Dock")
+	local create = game.env.UIParent.CreateAnimationGroup
+	local meta = getmetatable(game.env.UIParent).__index
+	local region = type(meta) == "table" and meta or nil
+	if region then
+		region.CreateAnimationGroup = function() return {CreateAnimation = function() end} end
+		SetShape(game, dock, "arrow")
+		region.CreateAnimationGroup = create
+		Check(dock.head.flame.coord[2] == 1 / 8 and not dock.head:GetScript("OnShow"), "it gets one picture")
+		Check(#game.ui.errors == 0, "without an error: " .. tostring(game.ui.errors[1]))
+	end
+end
+
+-- ##### Textures #####################################################################################################
+for name, size in pairs({tipfill = 128, tipline = 256, endfill = 64, endline = 128, headfill = 128, headline = 256, headglow = 128, flame = 512, corner = 256}) do
+	local file = assert(io.open("media/dock/" .. name .. ".tga", "rb"), name)
+	local data = file:read("*a")
+	file:close()
+	Check(data:byte(3) == 2 and data:byte(17) == 32 and #data == 18 + size * size * 4, name .. " is an uncompressed TGA with alpha and has its size")
+end
+
+print("Dock arrow checks passed: " .. passed)

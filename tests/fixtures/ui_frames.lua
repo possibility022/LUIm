@@ -236,9 +236,11 @@ return function(options)
 	function Region:EnableMouse(enabled) self.mouse = enabled end
 	function Region:RegisterForDrag(...) self.dragButtons = select("#", ...) > 0 end
 	for _, name in ipairs({"SetMovable", "SetClampedToScreen", "SetToplevel", "Raise",
-		"RegisterForClicks", "SetMotionScriptsWhileDisabled", "SetUserPlaced", "SetHitRectInsets", "SetClipsChildren", "SetPropagateMouseClicks"}) do
+		"RegisterForClicks", "SetMotionScriptsWhileDisabled", "SetUserPlaced", "SetClipsChildren", "SetPropagateMouseClicks"}) do
 		Region[name] = function() end
 	end
+
+	function Region:SetHitRectInsets(left, right, top, bottom) self.hitRect = {left, right, top, bottom} end
 
 	-- Animations: only what they were told, and whether they run. A hidden frame has none that run.
 	function Region:CreateAnimationGroup()
@@ -246,7 +248,11 @@ return function(options)
 		function group:SetLooping(kind) self.looping = kind end
 		function group:CreateAnimation(kind)
 			local animation = {kind = kind}
-			for _, name in ipairs({"Target", "FromAlpha", "ToAlpha", "Smoothing", "Duration"}) do
+			local names = {"Target", "FromAlpha", "ToAlpha", "Smoothing", "Duration"}
+			if kind == "FlipBook" then
+				for _, name in ipairs({"FlipBookRows", "FlipBookColumns", "FlipBookFrames", "FlipBookFrameWidth", "FlipBookFrameHeight"}) do names[#names + 1] = name end
+			end
+			for _, name in ipairs(names) do
 				animation["Set" .. name] = function(_, value) animation[name:sub(1, 1):lower() .. name:sub(2)] = value end
 			end
 			self.list[#self.list + 1] = animation

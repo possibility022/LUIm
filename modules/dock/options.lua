@@ -82,6 +82,9 @@ local function GetNote()
 	if frame and frame:GetScale() < Dock.db.profile.scale - 0.001 then -- the client does not keep a scale exactly
 		return L["The dock would be wider than the screen, so it is smaller than its scale says. Move some of its entries to another bar."]
 	end
+	if Dock.enabled and Dock:IsArrow() then
+		return L["The head of the arrow stays in the middle and both sides of the dock are equally wide, so each entry on the dock makes it wider by up to twice its own width."]
+	end
 	return L["The clock stays in the middle and both sides of the dock are equally wide, so each entry on the dock makes it wider by up to twice its own width."]
 end
 
@@ -252,6 +255,8 @@ end
 
 -- What the installer asks for, and its picture, see installer/steps.lua.
 Dock.info.choices = {
+	{kind = "dropdown", key = "shape", name = L["Shape"],
+		desc = L["A slim bar with the clock in the middle, or an arrow that hangs from a strip along the top of the screen, with a flame in its head."], items = Dock.SHAPES},
 	{kind = "slider", key = "scale", name = L["Scale"], min = 0.5, max = 2, step = 0.05, percent = true},
 	{kind = "dropdown", key = "progressStyle", name = L["Place of the progress bars"],
 		desc = L["Bars for experience, reputation and honor: a strip with text below the dock, or a thin line at its bottom, which grows into a strip under the mouse."], items = Dock.PROGRESS_STYLES},
@@ -264,7 +269,7 @@ function Dock.info.drawPreview(canvas, settings, getSettings)
 		local bar = canvas:Box(1, 0.04, 0.04, 0.04)
 		bar:SetSize((right - left) * scale, (top - bottom) * scale)
 		bar:SetPoint("BOTTOMLEFT", canvas, "BOTTOMLEFT", left * scale, bottom * scale)
-		if isFirst and settings.progressStyle ~= "off" then
+		if isFirst and settings.shape ~= "arrow" and settings.progressStyle ~= "off" then
 			local line = canvas:Box(2, Dock.GetExperienceColor(settings))
 			line:SetSize((right - left) * 0.6 * scale, settings.progressStyle == "below" and max(1, settings.progressHeight * scale) or 1)
 			line:SetPoint(settings.progressStyle == "below" and "TOPLEFT" or "BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 0)
