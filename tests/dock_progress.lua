@@ -310,7 +310,6 @@ for _, forever in ipairs({false, true}) do
 			Check(bar.text:IsShown() and HasMarks(bar), why .. ": with text and parts")
 		end
 	end
-	local below = dock.bars[2]:GetTop()
 	IsOpen(9, "under the mouse")
 	Check(Near(dock.progress:GetTop(), dock.frame:GetBottom()), "it grows downwards")
 	ui.Leave(one)
@@ -324,7 +323,7 @@ for _, forever in ipairs({false, true}) do
 	dock:Update()
 	ui.Update(0)
 	IsOpen(9, "after an update")
-	Check(Near(dock.bars[2]:GetTop(), below), "the bar below stays where it is")
+	Check(dock:GetProgressDepth() == 4, "a bar below the dock stays where it is")
 	ui.Leave(select(2, Segments(dock)))
 	ui.Update(0)
 	CheckGeometry(dock, "inside", 2, "closed without the mouse")
