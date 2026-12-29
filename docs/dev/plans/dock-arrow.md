@@ -12,6 +12,7 @@ place of the clock, moves like the orb of LUI and can be clicked, and the button
 - In the head is a flame that starts at the tip and spreads upwards, in place of the galaxy of LUI. A rim closes it in, and that rim is the head.
 - The head is subtle: a slim diamond with a pointed top and sides that are bent a little.
 - After seeing it in the game: the fire is slower and built like a galaxy, of small parts that move and make the fire together. The lines in the corners get a better quality.
+- The head is smaller, more of a diamond, and reaches 27 below the bar instead of 67: the largest of three sizes that were shown.
 
 ## As it was built
 
@@ -20,7 +21,7 @@ place of the clock, moves like the orb of LUI and can be clicked, and the button
 - **The head is the button of the clock** with a larger area for the mouse. A click hides everything the switches show, or brings it back. It is dark while nothing is
   shown and lights up under the mouse.
 - **The time** is at the right end of the strip. Where the minimap reaches into the strip, as it does by default, the time is beside the map.
-- **The fire** is made of 134 small textures, sparks and soft wisps, that rise from the tip and wind around the middle of the head. One takes 12 to 24 seconds for its way. The client
+- **The fire** is made of 96 small textures, sparks and soft wisps, that rise from the tip and wind around the middle of the head. One takes 12 to 24 seconds for its way. The client
   moves them with its own animations (`Translation` and `Alpha`), so it is smooth at any speed and no code of LUIm runs. It was a `FlipBook` of 64 pictures first; that one would
   jerk when it is slow, and needed a file of 1 MB. Nothing runs while the dock is hidden.
 - **Experience, reputation and honor** are on the strip above the buttons, at most 11 high, in both styles.
