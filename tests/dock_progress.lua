@@ -66,8 +66,8 @@ end
 -- Whether 19 marks divide a bar into 20 equal parts, over its whole height.
 local function HasMarks(segment)
 	local marks, track = segment.marks, segment.track
-	if not marks:IsVisible() or #marks ~= 19 then return false end
-	for i, mark in ipairs(marks) do
+	if not marks:IsVisible() or #marks.list ~= 19 or marks[1] ~= nil then return false end
+	for i, mark in ipairs(marks.list) do
 		local x = track:GetLeft() + track:GetWidth() * i / 20
 		if math.abs(mark.dark:GetLeft() - x) > 1 or not Near(mark.dark:GetTop(), track:GetTop()) or not Near(mark.dark:GetBottom(), track:GetBottom()) then return false end
 	end
