@@ -1,6 +1,6 @@
 # Plan: the license of LUI, and the unit bars exactly as the owner had them
 
-**Status (2026-12-24): built, not confirmed in the game. The files of LUI wait for the owner**, see the end.
+**Status (2026-12-29): built, not confirmed in the game. Three files of LUI are in the repository since then**, see the end.
 
 ## License
 
@@ -49,8 +49,10 @@ Every file the unit bars of LUI are drawn with, in the version in the Forever cl
 | `Flat` | health and power of the owner's profile | SharedMedia, "all rights reserved". LUIm requires that addon and copies nothing |
 | `fonts/prototype.ttf` | texts | already in LUIm, with its own terms |
 
-LUI passes them on under the GPL, but that only covers what is its own. Who was first with the two files that ElvUI has as well is not known either. So none of them is in the
-repository. Whoever wants to change that needs a word of their authors.
+LUI passes them on under the GPL, but that only covers what is its own. Who was first with the two files that ElvUI has as well is not known either.
+
+**Decided by the owner on 2026-12-29**, knowing this and that somebody could demand their removal: `Gradient.tga`, `Minimalist.tga` and `glow.tga` are in the repository, unchanged,
+in `media/lui/`. The other files of the table are not. `LUIm Gradient`, `LUIm Smooth` and `LUIm Glow` stay to choose from, and could take their place again.
 
 ## As it was built
 
@@ -76,3 +78,10 @@ repository. Whoever wants to change that needs a word of their authors.
 - A cast bar texture that a profile has saved stays: LUIm never wrote one by itself.
 
 To check in the game: the frames beside the old screenshot, a cast with its delay at the end, combo points or runes, a druid in a form, and the light under the mouse.
+
+## The files of LUI (2026-12-29)
+
+- `LUI_Gradient`, `LUI_Minimalist` and `LUI_Glow` are in every list of textures and borders. They are the defaults of the unit frames where `LUIm Gradient`, `LUIm Smooth` and
+  `LUIm Glow` were: cast bar, class resources, second resource, empty part of the cast bar, border. Whoever chose another texture keeps it.
+- The table above is right for player, target, target of target and pet only. The profile of the owner says nothing about the power of party and raid (`LUI_Minimalist` then), the empty part
+  of the health in the raid, or the health of the other units (`LUI_Gradient`). LUIm has `Flat` there. The owner has been told; not changed.

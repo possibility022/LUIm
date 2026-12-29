@@ -32,12 +32,12 @@ local defaults = UnitFrames.info.defaults.profile
 defaults.mirrored, defaults.flat = false, false
 
 defaults.style = {
-	healthTexture = "Flat", powerTexture = "Flat", castbarTexture = "LUIm Gradient",
+	healthTexture = "Flat", powerTexture = "Flat", castbarTexture = "LUI_Gradient",
 	-- What the owner had not changed in LUI: the empty part of a cast bar, the points and runes of a class, and the mana of a druid in a form.
-	castbarEmptyTexture = "LUIm Smooth", pointsTexture = "LUIm Gradient", manaTexture = "LUIm Smooth",
+	castbarEmptyTexture = "LUI_Minimalist", pointsTexture = "LUI_Gradient", manaTexture = "LUI_Minimalist",
 	highlight = true, -- a faint light on the frame under the mouse
 	font = "LUIm Prototype", numberFont = "LUIm Prototype", outline = "",
-	border = "LUIm Glow", borderColor = Color(0, 0, 0), borderSize = 5, padding = 4, background = Color(0, 0, 0),
+	border = "LUI_Glow", borderColor = Color(0, 0, 0), borderSize = 5, padding = 4, background = Color(0, 0, 0),
 	smooth = true, empty = 0.4, emptyAlpha = 1,
 }
 

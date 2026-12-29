@@ -18,6 +18,16 @@ for _, medium in ipairs({{"border", "LUIm Glow", 128, 16}, {"statusbar", "LUIm G
 	Check(#data == 18 + width * height * 4, name .. " is complete")
 	if name == "LUIm Flat" then Check(data:sub(19) == ("\143\143\143\255"):rep(width * height), "it is one even gray") end
 end
+-- The files of LUI are as LUI has them, so only that they are there and are pictures is checked.
+for _, medium in ipairs({{"border", "LUI_Glow", 128, 16}, {"statusbar", "LUI_Gradient", 64, 64}, {"statusbar", "LUI_Minimalist", 256, 32}}) do
+	local kind, name, width, height = unpack(medium)
+	Check(env.LibStub("LibSharedMedia-3.0"):IsValid(kind, name), name .. " can be chosen")
+	local file = io.open((LUIm:GetMedia(kind, name):gsub("^Interface\\AddOns\\LUIm\\", ""):gsub("\\", "/")), "rb")
+	Check(file, name .. " leads to a file")
+	local head = file:read(18)
+	file:close()
+	Check(head:byte(13) + head:byte(14) * 256 == width and head:byte(15) + head:byte(16) * 256 == height, name .. " has its size")
+end
 do -- "Flat" is in the addon SharedMedia, which is not here.
 	Check(LUIm:GetMedia("statusbar", "Flat") == LUIm:GetMedia("statusbar", "LUIm Flat"), "without its texture there is one that looks the same")
 	Check(LUIm:GetMedia("statusbar", "LUIm Flat Lower") == LUIm:GetMedia("statusbar", "LUIm Flat"), "and for one that LUIm had before")
