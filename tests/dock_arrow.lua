@@ -106,7 +106,7 @@ for _, forever in ipairs({false, true}) do
 		end
 	end
 	CheckArrow("arrow")
-	Check(Near(clock:GetWidth(), 104) and Near(frame:GetWidth(), barWidth + 38), "there is room for the head")
+	Check(Near(clock:GetWidth(), 84) and Near(frame:GetWidth(), barWidth + 18), "there is room for the head")
 	Check(not frame.backdrop:IsShown() and not frame.light:IsShown() and not frame.outline[1]:IsShown() and not clock.tint:IsShown(), "no surface behind the buttons")
 	Check(settings.x == 120 and settings.y == -200 and not (dock.overlay and dock.overlay:IsShown()), "the saved place stays, and the arrow cannot be dragged")
 	for i, switch in ipairs(dock.shown) do
@@ -116,9 +116,9 @@ for _, forever in ipairs({false, true}) do
 	Check(not frame.protected and not arrow.protected and not head.protected, "nothing of it is protected")
 
 	-- ##### The head #################################################################################################
-	Check(clock.hitRect[1] == clock.hitRect[2] and clock.hitRect[3] == -17 and 17 + 26 - clock.hitRect[4] == 116, "the mouse finds the whole head")
+	Check(clock.hitRect[1] == clock.hitRect[2] and clock.hitRect[3] == -17 and 17 + 26 - clock.hitRect[4] == 76, "the mouse finds the whole head")
 	-- Half of the width of the head by the height above its tip, as tools/textures.lua draws it.
-	local SIDE = {{0, 0}, {24, 8}, {52, 22}, {70, 33}, {82, 30}, {96, 20}, {108, 8}, {114, 0}}
+	local SIDE = {{0, 0}, {16, 8}, {30, 18}, {41, 27}, {50, 17}, {60, 8}, {70, 0}}
 	local function GetHalf(above)
 		for i = 2, #SIDE do
 			local from, to = SIDE[i - 1], SIDE[i]
@@ -137,7 +137,7 @@ for _, forever in ipairs({false, true}) do
 				orders, time, length = orders + 1, time + animation.duration, length + math.sqrt(animation.x ^ 2 + animation.y ^ 2)
 				Check(animation.order == orders and animation.y > 0, "one piece of the way after the other, upwards")
 				x, y = x + animation.x, y + animation.y
-				Check(math.abs(x) <= GetHalf(y + 114) + 0.5 and y < -4, "no part of the fire leaves the head: " .. i .. " " .. x .. " " .. y)
+				Check(math.abs(x) <= GetHalf(y + 74) + 0.5 and y < -4, "no part of the fire leaves the head: " .. i .. " " .. x .. " " .. y)
 			else
 				fades[#fades + 1] = animation
 			end
@@ -212,7 +212,7 @@ for _, forever in ipairs({false, true}) do
 	dock:SetBarTo(2, "dock")
 	local bar = dock.bars[2]
 	local _, _, _, barTop = Area(bar)
-	Check(bar:IsShown() and barTop <= height - 116, "a bar that follows the dock is below the head")
+	Check(bar:IsShown() and barTop <= height - 76, "a bar that follows the dock is below the head")
 	local _, _, _, top = Area(game.objectives)
 	local _, barBottom = Area(bar)
 	Check(top <= barBottom, "and the objectives of the game below that: " .. top .. " " .. barBottom)
@@ -226,7 +226,7 @@ for _, forever in ipairs({false, true}) do
 	end
 	dock:SetBarTo(2, "below")
 	_, _, _, top = Area(game.objectives)
-	Check(top <= height - 116 and top < objectivesTop, "the objectives of the game are below the head")
+	Check(top <= height - 76 and top < objectivesTop, "the objectives of the game are below the head")
 
 	-- ##### Corners ##################################################################################################
 	local corners = arrow.corners
