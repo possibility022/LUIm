@@ -342,6 +342,96 @@ function UnitFrames:KeepOnScreen(key, castbar)
 	self:Update(key)
 end
 
+-- ####################################################################################################################
+-- ##### Sides for Auras ##############################################################################################
+-- ####################################################################################################################
+
+-- How far auras are from what they stand above or below, and from the left or right edge of the frame.
+local AURA_GAP, AURA_SIDE_GAP = 4, 9
+
+-- How the auras of a side stand. Their own corner is the one they grow away from, so that more lines never come closer to the frame.
+local SIDES = {
+	above = {own = "BOTTOM", other = "TOP", growY = "UP"},
+	below = {own = "TOP", other = "BOTTOM", growY = "DOWN"},
+	left = {growX = "LEFT", growY = "DOWN", point = "TOPRIGHT", relativePoint = "TOPLEFT", x = -AURA_SIDE_GAP},
+	right = {growX = "RIGHT", growY = "DOWN", point = "TOPLEFT", relativePoint = "TOPRIGHT", x = AURA_SIDE_GAP},
+}
+
+-- The frame by itself, in its own scale: where it is on the screen does not matter here.
+local function GetBareFrame(settings) return {left = 0, bottom = 0, right = settings.width, top = UnitFrames.GetHeight(settings)} end
+
+local function GetFirstLine(frame, auras)
+	local count = min(auras.perRow, auras.dim and not auras.mine and auras.count * 2 or auras.count)
+	return PlaceAt(frame, auras.relativePoint, auras, count * (auras.size + auras.spacing) - auras.spacing, auras.size, 1)
+end
+
+--- On which side of its frame the first line of auras is: "above", "below", "left", "right", or nil for any other place.
+---@param settings table @ of the unit
+---@param kind string @ "buffs" or "debuffs"
+---@return string?
+function UnitFrames.GetAuraSide(settings, kind)
+	local auras, frame = settings[kind], GetBareFrame(settings)
+	local line = GetFirstLine(frame, auras)
+	-- First the sides: below a long name beside the frame they are also lower than the frame.
+	if line.right <= frame.left and auras.growX == "LEFT" then return "left" end
+	if line.left >= frame.right and auras.growX == "RIGHT" then return "right" end
+	if line.bottom >= frame.top and auras.growY == "UP" then return "above" end
+	if line.top <= frame.bottom and auras.growY == "DOWN" then return "below" end
+end
+
+-- What auras should not cover: texts, the cast bar at the frame, the class resource and the first line of the other auras.
+local function GetObstacles(frame, settings, kind)
+	local list = {}
+	for _, text in pairs(settings.texts) do
+		-- A text without a longest width has the one of the frame here. How long it really is can be secret.
+		if text.enabled then list[#list + 1] = PlaceAt(frame, text.relativePoint, text, text.width > 0 and text.width or settings.width, text.size, 1) end
+	end
+	local castbar, points = settings.castbar, settings.classpower
+	if castbar and castbar.enabled and not castbar.screen then
+		local bar = PlaceAt(frame, castbar.relativePoint, castbar, castbar.width, castbar.height, 1)
+		if castbar.icon then bar.bottom, bar.top = min(bar.bottom, (bar.bottom + bar.top - castbar.iconSize) / 2), max(bar.top, (bar.bottom + bar.top + castbar.iconSize) / 2) end
+		list[#list + 1] = bar
+	end
+	if points and points.enabled then list[#list + 1] = {left = frame.left, right = frame.right, bottom = frame.top, top = frame.top + max(0, points.y) + points.height} end
+	local other = settings[kind == "buffs" and "debuffs" or "buffs"]
+	if other and other.enabled then list[#list + 1] = GetFirstLine(frame, other) end
+	return list
+end
+
+local function IsOver(a, b) return a.left < b.right and b.left < a.right and a.bottom < b.top and b.bottom < a.top end
+
+--- Put the auras of a unit on a side of its frame, next to it but clear of what is there already. Only the first line of the other auras counts.
+---@param key string
+---@param kind string @ "buffs" or "debuffs"
+---@param side string @ "above", "below", "left" or "right"
+function UnitFrames:SetAuraSide(key, kind, side)
+	local settings, place = self.db.profile.units[key], SIDES[side]
+	local auras, frame, before = settings[kind], GetBareFrame(settings), self.GetAuraSide(settings, kind)
+	if place.growX then
+		auras.point, auras.relativePoint, auras.growX, auras.x, auras.y = place.point, place.relativePoint, place.growX, place.x, 0
+	else
+		-- The direction for a side is not what was chosen for a line above or below.
+		if before == "left" or before == "right" then auras.growX = kind == "buffs" and "RIGHT" or "LEFT" end
+		local edge = auras.growX == "LEFT" and "RIGHT" or "LEFT"
+		auras.point, auras.relativePoint, auras.x = place.own .. edge, place.other .. edge, 0
+		auras.y = side == "above" and AURA_GAP or -AURA_GAP
+	end
+	auras.growY = place.growY
+
+	-- Every step goes past one of them and never back, so there are at most as many steps as obstacles.
+	local obstacles = GetObstacles(frame, settings, kind)
+	for _ = 1, #obstacles do
+		local line, moved = GetFirstLine(frame, auras), false
+		for _, obstacle in ipairs(obstacles) do
+			if not moved and IsOver(line, obstacle) then
+				auras.y, moved = auras.y + (side == "above" and ceil(obstacle.top + AURA_GAP - line.bottom) or floor(obstacle.bottom - AURA_GAP - line.top)), true
+			end
+		end
+		if not moved then break end
+	end
+	self:Update(key)
+end
+
 function UnitFrames.info.getAreas(add, profile)
 	for _, info in ipairs(UnitFrames.units) do
 		if not info.parent and profile.units[info.key].enabled and UnitFrames:IsAvailable(info.key) then

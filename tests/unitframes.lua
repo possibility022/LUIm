@@ -713,7 +713,8 @@ do
 	local function Collect(sections, key)
 		for _, section in ipairs(sections) do
 			for _, row in ipairs(section.rows) do
-				if row.source then rows[#rows + 1] = {spec = row, unit = key, setting = row.keys[1]} end
+				-- The place of auras has no setting of its own, see "Sides for Auras" below.
+				if row.source and row.keys[1] then rows[#rows + 1] = {spec = row, unit = key, setting = row.keys[1]} end
 			end
 		end
 	end
@@ -1124,6 +1125,56 @@ do
 	module:SetOwnStyle("focus", true)
 	Check(not Section("Texts").hidden(), "an own one is shown")
 	module:SetOwnStyle("focus", false)
+	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
+end
+
+-- ##### Sides for Auras ##############################################################################################
+do
+	local game, LUIm, ui, module = Start()
+	local window
+	local function Rows(title)
+		for _, block in ipairs(window.pages.view.blocks) do
+			if block.section.title == title then return block.section.rows end
+		end
+	end
+	local function Place(title)
+		for _, row in ipairs(Rows(title)) do if row.name == "Place" then return row end end
+	end
+	for _, layout in ipairs({"", "compact"}) do
+		if layout ~= "" then LUIm:SetLayout(layout) ui.Update(0) end
+		local units = module.db.profile.units
+		local target = units.target
+		Check(module.GetAuraSide(target, "debuffs") == (layout == "" and "above" or "below"), "the side of the debuffs is known in the layout '" .. layout .. "'")
+		for _, kind in ipairs({"debuffs", "buffs"}) do
+			for _, side in ipairs({"below", "left", "right", "above"}) do
+				module:SetAuraSide("target", kind, side)
+				Check(module.GetAuraSide(target, kind) == side, kind .. " can stand " .. side)
+			end
+		end
+		local buffs, debuffs = target.buffs, target.debuffs
+		Check(debuffs.point == "BOTTOMRIGHT" and debuffs.relativePoint == "TOPRIGHT" and debuffs.growY == "UP" and debuffs.growX == "LEFT", "debuffs above grow away from the frame")
+		Check(buffs.point == "BOTTOMLEFT" and (buffs.y >= debuffs.y + debuffs.size or debuffs.y >= buffs.y + buffs.size), "the first lines of both do not overlap")
+		local name = target.texts.name
+		if layout == "compact" then Check(debuffs.y >= name.y + name.size, "and above the name") end
+		ui.Update(0)
+		local _, anchor, corner, _, y = module.frames.target[1].debuffs:GetPoint(1)
+		Check(anchor == module.frames.target[1] and corner == "TOPRIGHT" and math.abs(y - debuffs.y / (debuffs.size / 26)) < 0.001, "the auras in the game follow")
+		module:SetAuraSide("target", "debuffs", "below")
+		Check(debuffs.y <= -4, "below they are clear of the frame")
+	end
+	LUIm.Options:Toggle()
+	window = LUIm.Options.window
+	window:OpenPage("unit:target", "auras")
+	local row, debuffs = Place("Debuffs"), module.db.profile.units.target.debuffs
+	Check(row and Place("Buffs"), "both kinds have the choice")
+	row.set("above")
+	Check(row.get() == "above" and debuffs.growY == "UP" and #row.items() == 4, "it can be chosen in the settings")
+	debuffs.y = -20
+	Check(row.get() == "own" and #row.items() == 5, "a place by hand is shown as one")
+	row.set("own")
+	Check(debuffs.y == -20, "and choosing it changes nothing")
+	window:OpenPage("unit:raid", "auras")
+	Check(not Place("Debuffs"), "not in the raid, where there is no room")
 	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
 end
 

@@ -453,6 +453,23 @@ local AURAS = {
 	{id = "debuffs", title = L["Debuffs"], look = L["Look of the debuffs"], position = L["Position of the debuffs"]},
 }
 
+local SIDES = {
+	{value = "above", text = L["Above the frame"]}, {value = "below", text = L["Below the frame"]},
+	{value = "left", text = L["Left of the frame"]}, {value = "right", text = L["Right of the frame"]},
+}
+local OWN_SIDE = {value = "own", text = L["Own place"]}
+local SIDES_AND_OWN = {SIDES[1], SIDES[2], SIDES[3], SIDES[4], OWN_SIDE}
+
+-- A quick way to a place. It writes the settings of the section "Position", which can still be changed there, and which sets them back.
+local function CreateSideRow(rows, key, kind)
+	local function GetSide() return UnitFrames.GetAuraSide(UnitFrames.db.profile.units[key], kind) or OWN_SIDE.value end
+	return rows.Dropdown(L["Place"], "point", function() return GetSide() == OWN_SIDE.value and SIDES_AND_OWN or SIDES end, {
+		desc = L["Moves them clear of the texts, the cast bar and the first line of the other auras. The section with the position is for the fine adjustment."],
+		keys = {}, get = GetSide,
+		set = function(side) if side ~= OWN_SIDE.value then UnitFrames:SetAuraSide(key, kind, side) end end,
+	})
+end
+
 -- What is shown, how a single one looks, and where they stand.
 local function AddAuraSections(sections, info, kind)
 	local defaults, rows = GetDefaults(info.key)[kind.id], Rows(info.key, kind.id)
@@ -460,7 +477,10 @@ local function AddAuraSections(sections, info, kind)
 	local function IsOff() return not Find().enabled end
 	local function IsNotDimmed() return Find().mine or not Find().dim end
 
-	local shown = {rows.Enabled(), rows.Toggle(L["Only my own"], "mine")}
+	local shown = {rows.Enabled()}
+	-- Frames of a raid stand so close that there is no room beside one.
+	if info.key ~= "raid" then Append(shown, CreateSideRow(rows, info.key, kind.id)) end
+	Append(shown, rows.Toggle(L["Only my own"], "mine"))
 	if defaults.dim ~= nil then
 		Append(shown, rows.Toggle(L["Dim those of others"], "dim", {
 			desc = L["Your own come first, then the darker ones of others. The number counts for each of them."], disabled = function() return Find().mine end,

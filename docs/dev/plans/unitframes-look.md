@@ -165,6 +165,8 @@ To check in the game:
 - **Cast bar:** the whole time with a normal cast, a channel and a cast that is pushed back; the icon on the right; an interrupted cast with another color, and with 0
   seconds.
 - **Auras:** each order; the size of the number after a `/reload`; "Only what you can take away" with a character that can dispel, on the player and in a group.
+- **Place of the auras** (2026-12-29, `UnitFrames:SetAuraSide`): "Place" for buffs and debuffs of the target, on each side, with one and with several lines. Both on the same side only keep
+  clear of each other's first line: how many auras there are is secret, so more lines can overlap, and "Per row", "Number" or the position have to be changed by hand.
 - **Party and raid:** the order by role and by name, also when somebody joins or leaves in a fight; the mark on the target in and out of a fight, together with the
   aggro border; the own buffs in the raid.
 - **Totems** can still be taken away with the right button after they were moved. The second resource with a druid, the alternative power in a quest that has one.
