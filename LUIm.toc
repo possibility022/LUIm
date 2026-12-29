@@ -85,6 +85,7 @@ modules\bags\groups.lua
 modules\bags\buttons.lua
 modules\bags\window.lua
 modules\bags\favorites.lua
+modules\bags\equipped.lua
 modules\bags\game.lua
 modules\bags\lists.lua
 modules\bags\options.lua

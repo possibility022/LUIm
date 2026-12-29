@@ -56,6 +56,18 @@ local function Client(game, options)
 	env.C_UI = {Reload = function() client.reloads = client.reloads + 1 end}
 	env.CursorHasItem = function() return client.hand ~= nil end
 
+	-- The bags that are worn: bag -> {name, icon, locked}. The numbers on the body are the ones of the game.
+	client.equipped, client.moved = {}, {}
+	local function GetWorn(slot) return client.equipped[slot - 30] end
+	env.GetInventoryItemTexture = function(unit, slot) assert(unit == "player") return GetWorn(slot) and GetWorn(slot).icon end
+	env.IsInventoryItemLocked = function(slot) return GetWorn(slot) ~= nil and GetWorn(slot).locked == true end
+	for _, name in ipairs({"PickupBagFromSlot", "PutItemInBag"}) do
+		env[name] = function(slot)
+			assert(not ui.combat, "a bag was moved in a fight")
+			client.moved[#client.moved + 1] = name .. " " .. slot
+		end
+	end
+
 	local function Get(bag, slot) return client.bags[bag] and client.bags[bag][slot] end
 	env.C_Container = {
 		GetContainerNumSlots = function(bag) return client.bags[bag] and client.bags[bag].size or 0 end,
@@ -77,6 +89,8 @@ local function Client(game, options)
 			if item and item.cooldown == "secret" then return game.SECRET, game.SECRET, game.SECRET end
 			return item and item.cooldown or 0, item and item.cooldown and 30 or 0, 1
 		end,
+		ContainerIDToInventoryID = function(bag) return bag >= 1 and bag <= 5 and 30 + bag or nil end,
+		GetBagName = function(bag) return client.equipped[bag] and client.equipped[bag].name end,
 		SortBags = function() client.sorted = client.sorted + 1 end,
 	}
 	env.C_Item = {
