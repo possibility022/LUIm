@@ -184,7 +184,7 @@ do
 	end
 	for _, name in ipairs({"Default", "Older"}) do
 		local style, units, player = Use(name)
-		Check(style.healthTexture == "Flat" and style.powerTexture == "Flat" and style.castbarTexture == "LUIm Gradient", "the bars get the flat texture: " .. name)
+		Check(style.healthTexture == "Flat" and style.powerTexture == "Flat" and style.castbarTexture == "LUI_Gradient", "the bars get the flat texture: " .. name)
 		for _, key in ipairs({"player", "target"}) do
 			local unit = units[key]
 			Check(unit.health.height == 28 and unit.power.height == 10 and unit.power.y == 0 and unit.foot == 0, "and the line between them: " .. name .. " " .. key)

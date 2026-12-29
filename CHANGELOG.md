@@ -16,6 +16,7 @@
 - LUIm needs the addon SharedMedia, which brings the flat texture.
 - Class resources, the second resource and the empty part of the cast bar have textures of their own to choose, by default those LUI had there. A faint light shows the frame under
   the mouse; it can be turned off.
+- Three textures of LUI itself, `LUI_Gradient`, `LUI_Minimalist` and `LUI_Glow`, can be chosen, and the unit frames use them by default where LUI did.
 - LUIm is under the GNU General Public License v3.0, as LUI is.
 - Debuffs of others can be dimmed. Portraits, totems, PvP icon and time, happiness of pets, aggro border, alternative power, numbers of raid groups, narrow frames in
   large raids, frames that fade outside of fights or are tied to each other.

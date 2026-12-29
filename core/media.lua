@@ -7,7 +7,7 @@ local ipairs = ipairs
 
 local Media = LibStub("LibSharedMedia-3.0")
 
--- The textures are drawn by tools/textures.lua. Other addons can use them too.
+-- These textures are drawn by tools/textures.lua. Other addons can use them too.
 local FOLDER = "Interface\\AddOns\\" .. LUIm.name .. "\\media\\"
 -- Noto Sans has no Asian letters. There the game's own font is used, which GetMedia falls back to.
 Media:Register("font", "LUIm Noto Sans", FOLDER .. "fonts\\NotoSans-SemiCondensedBold.ttf", Media.LOCALE_BIT_western + Media.LOCALE_BIT_ruRU)
@@ -18,6 +18,12 @@ Media:Register("border", "LUIm Neon", FOLDER .. "borders\\neon.tga") -- a glow, 
 Media:Register("statusbar", "LUIm Flat", FOLDER .. "statusbars\\flat.tga")
 Media:Register("statusbar", "LUIm Gradient", FOLDER .. "statusbars\\gradient.tga")
 Media:Register("statusbar", "LUIm Smooth", FOLDER .. "statusbars\\smooth.tga")
+
+-- The files of LUI itself, unchanged, under the names it gives them; README.md says whose they are. Its border is only called "glow" there, which
+-- could be anybody's. Should LUI be on as well, it has registered the others already, and they are the same.
+Media:Register("border", "LUI_Glow", FOLDER .. "lui\\glow.tga")
+Media:Register("statusbar", "LUI_Gradient", FOLDER .. "lui\\gradient.tga")
+Media:Register("statusbar", "LUI_Minimalist", FOLDER .. "lui\\minimalist.tga")
 
 -- "Flat" comes with the addon SharedMedia, which LUIm requires. Should it have another name there one day, "LUIm Flat" looks the same.
 -- The other one was a texture of LUIm that somebody may have chosen.

@@ -288,14 +288,17 @@ Check(player.AdditionalPower.empty.color[2] == 0.2, "the empty part of the mana 
 local function Drawn(bar) return bar.barTexture:match("(%w+)%.tga$") end
 local function File(texture) return texture:GetTexture():match("(%w+)%.tga$") end
 Check(Drawn(player.Health) == "flat" and Drawn(player.Power) == "flat", "flat bars")
-Check(Drawn(player.classPoints[1]) == "gradient" and Drawn(player.AdditionalPower) == "smooth", "the points of a class with a gradient, the second resource smooth")
+for _, texture in ipairs({player.Castbar.barTexture, player.classPoints[1].barTexture, player.AdditionalPower.barTexture, player.backdrop.pieces[1]:GetTexture()}) do
+	Check(texture:find("\\media\\lui\\", 1, true), "the files of LUI itself: " .. texture)
+end
+Check(Drawn(player.classPoints[1]) == "gradient" and Drawn(player.AdditionalPower) == "minimalist", "the points of a class with a gradient, the second resource smooth")
 Check(player.classPoints[1].empty.color[1] == 0.08 and not player.classPoints[1].shade:IsShown(), "points that are not there are nearly black")
-Check(Drawn(player.Castbar) == "gradient" and File(player.Castbar.empty) == "smooth" and File(player.Castbar.latency) == "smooth", "the cast bar with a gradient on a smooth ground")
+Check(Drawn(player.Castbar) == "gradient" and File(player.Castbar.empty) == "minimalist" and File(player.Castbar.latency) == "minimalist", "the cast bar with a gradient on a smooth ground")
 Check(player.Castbar.latency.color[1] == 0.11 and player.Castbar.empty.color[1] == 0.15, "in the colors of LUI")
 module.db.profile.style.pointsTexture = "LUIm Smooth"
 Update()
 Check(Drawn(player.classPoints[1]) == "smooth" and Drawn(player.Health) == "flat", "each can be chosen")
-module.db.profile.style.pointsTexture = "LUIm Gradient"
+module.db.profile.style.pointsTexture = "LUI_Gradient"
 module.db.profile.style.empty = 1
 Update()
 Check(player.Health.shade.color[4] == 0, "the empty part can be as bright as the bar")
@@ -780,7 +783,7 @@ do
 	style.border = "Of an addon that is gone"
 	Apply()
 	Check(File(me.backdrop.pieces[1]) == "glow", "one that is missing is replaced")
-	style.border = "LUIm Glow"
+	style.border = "LUI_Glow"
 
 	-- Points on a narrow frame.
 	all.player.width, all.player.classpower.spacing = 30, 10
