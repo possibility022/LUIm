@@ -1,5 +1,5 @@
 --- The dock in the shape of an arrow, the other choice for `shape`: a strip along the top of the screen, a bar that hangs from it with the buttons, and
---- in the middle a head like a slim diamond with a flame in it, in place of the clock. The time is at the right end of the strip.
+--- in the middle a head like a slim diamond with a fire of small sparks in it, in place of the clock. The time is at the right end of the strip.
 ---
 --- The frame of the dock is only the row with the buttons, as it is with the other shape, so whatever stands on it knows nothing of the arrow. What is
 --- drawn here lies behind it and is not protected. The head is the button of the clock: it only got a larger area for the mouse.
@@ -14,7 +14,7 @@
 local LUIm = select(2, ...)
 local Dock = LUIm:GetModule("Dock") ---@type LUImDock
 
-local CreateFrame, abs, ipairs, max, min, pairs, type = CreateFrame, math.abs, ipairs, math.max, math.min, pairs, type
+local CreateFrame, abs, floor, ipairs, max, min, pairs, sin, sqrt = CreateFrame, math.abs, math.floor, ipairs, math.max, math.min, pairs, math.sin, math.sqrt
 
 local MEDIA = "Interface\\AddOns\\" .. LUIm.name .. "\\media\\dock\\"
 
@@ -24,20 +24,28 @@ local END_START = 6 -- so much of the end is still straight and lies below the b
 local BOTTOM = 48 -- lower edge of the bar beside the head
 local HEAD_WIDTH, HEAD_HEIGHT = 80, 120
 local HEAD_BOTTOM, HEAD_HALF = 116, 34 -- where the tip ends, and half of the width there is something to see
-local FLAME_WIDTH, FLAME_HEIGHT, FLAME_TOP = 72, 112, 2
-local FLAME_ROWS, FLAME_FRAMES, FLAME_TIME = 8, 64, 2.8 -- pictures in a row and all of them; seconds until they begin again
 local CLOCK_EDGE, CLOCK_FONT = 12, 11 -- space beside the time
 local GAP = 6
 
 local FILL = {0.078, 0.102, 0.125} -- where it is brightest
 local HEAD_FILL = {0.027, 0.039, 0.051}
 
--- The lines in the lower corners: parts of a texture that is 128 wide and high.
-local CORNERS = 128
+-- The fire: every part rises from the tip and winds slowly around the middle of the head, like the stars of a galaxy. The sizes are of the
+-- textures, which are mostly glow.
+local TIP = 112 -- where the fire begins
+local STEPS = 6 -- straight pieces of the way of a part
+local WISPS = {count = 24, file = "wisp", least = 18, most = 32, short = 15, long = 24, bright = 0.3, white = 0, lowest = 45, highest = 92, edge = 0.3}
+local SPARKS = {count = 110, file = "spark", least = 3, most = 9, short = 12, long = 22, bright = 1, white = 0.7, lowest = 40, highest = 106, edge = 0.15}
+-- Half of the width of the head, by the height above the tip.
+local INSIDE = {{0, 0}, {8, 2}, {24, 7}, {38, 13}, {52, 21}, {62, 27}, {70, 31}, {76, 30}, {82, 27}, {96, 14}, {108, 2}, {112, 0}}
+
+-- The bands in the lower corners: parts of two textures that are 192 wide and high in these units.
+local CORNERS = 192
 local HOOK_WIDTH, HOOK_HEIGHT, HOOK_TOP = 32, 64, 256 -- the last one: from the bottom of the screen
-local BEND, BEND_LEFT, BEND_TOP = 64, 10, 78
-local STEP_WIDTH, STEP_HEIGHT, STEP_LEFT, STEP_TOP = 96, 32, 392, 39
-local TAIL = 640 -- where the line has faded, at the latest in the middle of the screen
+local BEND, BEND_LEFT, BEND_TOP = 72, 66, 84 -- the second one: in the texture; on the screen it begins at the edge
+local STEP_WIDTH, STEP_HEIGHT, STEP_LEFT, STEP_TOP, STEP_FROM = 96, 45, 392, 45, 96 -- the last one: in the texture
+local TAIL = 640 -- where the band has faded, at the latest in the middle of the screen
+local LINE_X, LINE_Y = 17.25, 30.75 -- edges of the line beside the screen and above its bottom, which are to be sharp
 
 --- The least width of a side of the dock, so that the pieces of the arrow have room; the width of its middle; and how far the row is below the edge.
 Dock.ARROW_SIDE, Dock.ARROW_MIDDLE, Dock.ARROW_TOP = 50, 104, STRIP
@@ -51,6 +59,9 @@ Dock.ARROW_ENDS = 2 * (END_SIZE - END_START)
 local function CreatePart(parent, file, layer, coord)
 	local part = parent:CreateTexture(nil, layer)
 	part:SetTexture(MEDIA .. file .. ".tga")
+	-- The pieces have to meet: without this the client moves each of them to whole pixels by itself, which makes steps in the lines.
+	part:SetSnapToPixelGrid(false)
+	part:SetTexelSnappingBias(0)
 	if coord then part:SetTexCoord(coord[1], coord[2], coord[3], coord[4]) end
 	return part
 end
@@ -103,29 +114,77 @@ local function PlaceSide(arrow, parts, half)
 	end
 end
 
-local function CreateFlame(head)
-	local flame = CreatePart(head, "flame", "ARTWORK")
-	flame:SetBlendMode("ADD")
-	flame:SetSize(FLAME_WIDTH, FLAME_HEIGHT)
-	flame:SetPoint("TOP", head, "TOP", 0, -FLAME_TOP)
-	local group = flame:CreateAnimationGroup()
-	local book = group:CreateAnimation("FlipBook")
-	if not book or type(book.SetFlipBookRows) ~= "function" then -- a client without this gets the first picture
-		flame:SetTexCoord(0, 1 / FLAME_ROWS, 0, 1 / FLAME_ROWS)
-		return flame
+-- ##### Fire #########################################################################################################
+
+local function GetInside(height)
+	for i = 2, #INSIDE do
+		local from, to = INSIDE[i - 1], INSIDE[i]
+		if height <= to[1] then return from[2] + (to[2] - from[2]) * (height - from[1]) / (to[1] - from[1]) end
 	end
-	book:SetDuration(FLAME_TIME)
-	book:SetFlipBookRows(FLAME_FRAMES / FLAME_ROWS)
-	book:SetFlipBookColumns(FLAME_ROWS)
-	book:SetFlipBookFrames(FLAME_FRAMES)
-	-- 0: the size follows from the numbers above.
-	book:SetFlipBookFrameWidth(0)
-	book:SetFlipBookFrameHeight(0)
+	return 0
+end
+
+-- One part of the fire. The client moves it without any code of LUIm; it is dark at both ends of its way, so the jump back is not seen.
+local function CreateEmber(head, kind, random)
+	local size = kind.least + (kind.most - kind.least) * random() ^ 2 -- mostly small ones
+	local ember = CreatePart(head, kind.file, "ARTWORK")
+	ember:SetBlendMode("ADD")
+	ember:SetSize(size, size)
+	ember.bright, ember.white = kind.bright * (0.55 + 0.45 * random()), kind.white * random() ^ 2
+
+	-- Those in the middle rise higher, which gives the fire its shape.
+	local aside, turn, twist = sqrt(random()), random() * 6.28, (0.7 + 0.6 * random()) * 6.28
+	local start = size * 0.5 + 6 * random()
+	local top = kind.lowest + (kind.highest - kind.lowest) * random() ^ 0.7 * (1 - 0.3 * aside)
+	local function GetPlace(step)
+		local height = start + (top - start) * (step / STEPS) ^ 0.8 -- it slows down on its way
+		local room = max(0, GetInside(height) - size * kind.edge)
+		return room * aside * sin(turn + twist * height / TIP), height
+	end
+	local x, y = GetPlace(0)
+	ember:SetPoint("CENTER", head, "TOP", x, y - TIP)
+
+	local group = ember:CreateAnimationGroup()
+	local time = kind.short + (kind.long - kind.short) * random()
+	for step = 1, STEPS do
+		local move = group:CreateAnimation("Translation")
+		local nextX, nextY = GetPlace(step)
+		move:SetOffset(nextX - x, nextY - y)
+		move:SetDuration(time / STEPS)
+		move:SetOrder(step)
+		x, y = nextX, nextY
+		if step == 1 or step == STEPS then
+			local fade = group:CreateAnimation("Alpha")
+			fade:SetFromAlpha(step == 1 and 0 or 1)
+			fade:SetToAlpha(step == 1 and 1 or 0)
+			fade:SetDuration(time / STEPS)
+			fade:SetOrder(step)
+		end
+	end
 	group:SetLooping("REPEAT")
+	ember.group, ember.offset = group, time * random() -- all of them are on their way when the fire is first seen
+	return ember
+end
+
+local function CreateFlame(head)
+	local seed = 11
+	local function Random() -- the same fire for everybody
+		seed = (seed * 16807) % 2147483647
+		return seed / 2147483647
+	end
+	local flame = {}
+	for _, kind in ipairs({WISPS, SPARKS}) do
+		for _ = 1, kind.count do flame[#flame + 1] = CreateEmber(head, kind, Random) end
+	end
+	local function Play()
+		for _, ember in ipairs(flame) do ember.group:Play(false, ember.offset) end
+	end
 	-- Nothing runs while it cannot be seen.
-	head:SetScript("OnShow", function() group:Play() end)
-	head:SetScript("OnHide", function() group:Stop() end)
-	if head:IsVisible() then group:Play() end
+	head:SetScript("OnShow", Play)
+	head:SetScript("OnHide", function()
+		for _, ember in ipairs(flame) do ember.group:Stop() end
+	end)
+	if head:IsVisible() then Play() end
 	return flame
 end
 
@@ -147,20 +206,22 @@ end
 
 -- ##### Corners ######################################################################################################
 
-local function CreateCorner(corners, side)
+-- Two layers, as the arrow has: a dark band, and the line along its inner edge with a faint one along the outer edge.
+local function CreateCorner(corners, side, name, layer)
 	local function Part(left, right, top, bottom)
-		return CreatePart(corners, "corner", "BACKGROUND", Cut(side, left / CORNERS, right / CORNERS, top / CORNERS, bottom / CORNERS))
+		return CreatePart(corners, "corner" .. name, layer, Cut(side, left / CORNERS, right / CORNERS, top / CORNERS, bottom / CORNERS))
 	end
-	local parts = {
-		side = side,
+	local texel = CORNERS / 512
+	local down, right = HOOK_HEIGHT - texel / 2, BEND_LEFT + BEND - texel / 2
+	return {
+		side = side, name = name,
 		hook = Part(0, HOOK_WIDTH, 0, HOOK_HEIGHT),
-		upright = Part(0, HOOK_WIDTH, HOOK_HEIGHT - 0.75, HOOK_HEIGHT - 0.75),
-		bend = Part(CORNERS - BEND, CORNERS, 0, BEND),
-		flat = Part(CORNERS - 0.25, CORNERS - 0.25, 0, BEND),
-		step = Part(0, STEP_WIDTH, BEND, BEND + STEP_HEIGHT),
-		tail = Part(STEP_WIDTH - 0.25, STEP_WIDTH - 0.25, BEND, BEND + STEP_HEIGHT),
+		upright = Part(0, HOOK_WIDTH, down, down),
+		bend = Part(BEND_LEFT, BEND_LEFT + BEND, 0, BEND),
+		flat = Part(right, right, 0, BEND),
+		step = Part(0, STEP_WIDTH, STEP_FROM, STEP_FROM + STEP_HEIGHT),
+		tail = Part(STEP_WIDTH - texel / 2, STEP_WIDTH - texel / 2, STEP_FROM, STEP_FROM + STEP_HEIGHT),
 	}
-	return parts
 end
 
 local function PlaceCorner(corners, parts)
@@ -174,22 +235,25 @@ local function PlaceCorner(corners, parts)
 	end
 	-- On a narrow screen the line is shorter, so that both do not meet.
 	local shift = max(0, TAIL - UIParent:GetWidth() / 2)
-	local step = max(BEND_LEFT + BEND, STEP_LEFT - shift)
+	local step = max(BEND, STEP_LEFT - shift)
 	Place(parts.hook, 0, HOOK_TOP, HOOK_WIDTH, HOOK_HEIGHT)
 	Place(parts.upright, 0, HOOK_TOP - HOOK_HEIGHT, HOOK_WIDTH, HOOK_TOP - HOOK_HEIGHT - BEND_TOP)
-	Place(parts.bend, BEND_LEFT, BEND_TOP, BEND, BEND)
-	Place(parts.flat, BEND_LEFT + BEND, BEND_TOP, step - BEND_LEFT - BEND, BEND)
+	Place(parts.bend, 0, BEND_TOP, BEND, BEND)
+	Place(parts.flat, BEND, BEND_TOP, step - BEND, BEND)
 	Place(parts.step, step, STEP_TOP, STEP_WIDTH, STEP_HEIGHT)
 	Place(parts.tail, step + STEP_WIDTH, STEP_TOP, TAIL - STEP_LEFT - STEP_WIDTH, STEP_HEIGHT)
 end
 
-local function PaintCorner(parts, r, g, b)
+local function PaintCorner(parts, r, g, b, opacity)
 	local side = parts.side
-	for _, name in ipairs({"hook", "upright", "bend"}) do parts[name]:SetVertexColor(r, g, b, 1) end
-	Fade(parts.flat, side, r, g, b, 1, 0.65)
-	Fade(parts.step, side, r, g, b, 0.65, 0.45)
-	Fade(parts.tail, side, r, g, b, 0.45, 0)
+	for _, name in ipairs({"hook", "upright", "bend"}) do parts[name]:SetVertexColor(r, g, b, opacity) end
+	Fade(parts.flat, side, r, g, b, opacity, 0.8 * opacity)
+	Fade(parts.step, side, r, g, b, 0.8 * opacity, 0.6 * opacity)
+	Fade(parts.tail, side, r, g, b, 0.6 * opacity, 0)
 end
+
+-- How far something has to be moved so that it begins with a whole pixel.
+local function GetNudge(value, pixel) return (floor(value / pixel + 0.5) - value / pixel) * pixel end
 
 -- They have the same size with every scale of the dock, and nothing else on the screen lies below them.
 local function UpdateCorners(arrow, shown)
@@ -198,11 +262,20 @@ local function UpdateCorners(arrow, shown)
 		if not shown then return end
 		corners = CreateFrame("Frame", nil, Dock.frame)
 		corners:SetFrameStrata("BACKGROUND")
-		corners:SetAllPoints(UIParent)
-		corners.sides = {CreateCorner(corners, 1), CreateCorner(corners, -1)}
+		corners:SetHeight(HOOK_TOP)
+		corners.sides = {}
+		for _, side in ipairs({1, -1}) do
+			corners.sides[#corners.sides + 1] = CreateCorner(corners, side, "fill", "BACKGROUND")
+			corners.sides[#corners.sides + 1] = CreateCorner(corners, side, "line", "BORDER")
+		end
 		arrow.corners = corners
 	end
 	corners:SetScale(1 / Dock.frame:GetScale())
+	local _, height = GetPhysicalScreenSize()
+	local pixel = 768 / height / UIParent:GetEffectiveScale()
+	local x, y = GetNudge(LINE_X, pixel), GetNudge(LINE_Y, pixel)
+	corners:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x, y)
+	corners:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -x, y)
 	for _, parts in ipairs(corners.sides) do PlaceCorner(corners, parts) end
 	corners:SetShown(shown)
 end
@@ -307,8 +380,12 @@ function Dock:PaintHead()
 	local lit = hovered or on
 	head.line:SetVertexColor(r, g, b, lit and 1 or 0.45)
 	head.glow:SetVertexColor(r, g, b, hovered and 0.55 or on and 0.28 or 0.04)
-	head.flame:SetVertexColor(r, g, b, hovered and 1 or on and 0.95 or 0.35)
-	head.heat:SetVertexColor(1, 1, 1, hovered and 0.75 or on and 0.45 or 0.12)
+	local heat = hovered and 1 or on and 0.9 or 0.3
+	for _, ember in ipairs(head.flame) do
+		local white, bright = ember.white, heat * ember.bright
+		ember:SetVertexColor(r + (1 - r) * white, g + (1 - g) * white, b + (1 - b) * white, bright)
+	end
+	head.heat:SetVertexColor((1 + r) / 2, (1 + g) / 2, (1 + b) / 2, hovered and 0.75 or on and 0.45 or 0.12)
 end
 
 function Dock:PaintArrow()
@@ -325,7 +402,9 @@ function Dock:PaintArrow()
 		Fade(parts.line.strip, side, r, g, b, 0.7, 0.15)
 	end
 	if arrow.corners then
-		for _, parts in ipairs(arrow.corners.sides) do PaintCorner(parts, r, g, b) end
+		for _, parts in ipairs(arrow.corners.sides) do
+			if parts.name == "fill" then PaintCorner(parts, FILL[1], FILL[2], FILL[3], opacity) else PaintCorner(parts, r, g, b, 1) end
+		end
 	end
 	self:PaintHead()
 end
