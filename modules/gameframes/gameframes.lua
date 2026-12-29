@@ -86,6 +86,7 @@ function GameFrames:OnEnable()
 	self:RegisterEvent("PLAYER_REGEN_DISABLED", "UpdateMovers")
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", "UpdateMovers")
 	LUIm.RegisterCallback(self, "ColorsChanged", "OnColorsChanged")
+	LUIm.RegisterCallback(self, "DockChanged", "Update") -- the objectives stand below it
 	self:Update()
 end
 

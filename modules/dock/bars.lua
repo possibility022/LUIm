@@ -554,7 +554,9 @@ local function PlaceCell(cell, x, y, width, separated, space)
 		cell.separator:SetPoint("CENTER", cell, "LEFT", -space / 2, 0)
 		cell.separator:SetSize(unit, height - HEIGHT + SEPARATOR)
 	end
-	cell.separator:SetShown(separated)
+	local onArrow = cell.bar == Dock.frame and Dock:IsArrow()
+	cell.separator:SetShown(separated and not onArrow)
+	Dock.ArrangeHover(cell, onArrow)
 end
 
 --- The entries on the dock have a stretch of it, which is wider than they need when there are no switches.
@@ -786,7 +788,7 @@ local function GetPlaceAtDock(taken)
 	local scale, height = Dock.frame:GetScale(), UIParent:GetHeight()
 	local x, y = Dock:GetPlace()
 	if height + y > height / 2 then
-		local progress = Dock.progress and Dock.progress:IsShown() and Dock:GetProgressDepth() or 0
+		local progress = Dock:IsArrow() and Dock.GetHeadDepth() or Dock.progress and Dock.progress:IsShown() and Dock:GetProgressDepth() or 0
 		return "TOP", x, y - (Dock.frame:GetHeight() + progress) * scale - GAP - taken
 	end
 	return "BOTTOM", x, height + y + GAP + taken
@@ -818,12 +820,16 @@ local function ArrangeLine(frame, map)
 	local length = Measure(frame, false)
 	local x = (screen / scale - length) / 2
 	local dockX, dockY = Dock:GetPlace()
-	if dockY > -LINE * scale then
-		local dockWidth = Dock.frame:GetWidth() * Dock.frame:GetScale()
+	local arrow = Dock:IsArrow()
+	if arrow or dockY > -LINE * scale then
+		local dockWidth = (Dock.frame:GetWidth() + (arrow and Dock.ARROW_ENDS or 0)) * Dock.frame:GetScale()
 		local left = (screen - dockWidth) / 2 + dockX
 		local free = map and map[4] > edge and map[1] < left and map[3] or 0
 		x = left / scale - GAP - length
-		if x * scale < free then x = min((left + dockWidth) / scale + GAP, screen / scale - length) end
+		if x * scale < free then
+			local taken = arrow and Dock:GetArrowClockSpace(Dock.clock.time:GetWidth()) * Dock.frame:GetScale() or 0
+			x = min((left + dockWidth) / scale + GAP, (screen - taken) / scale - length)
+		end
 	end
 	x = floor(max(0, x))
 	frame.middle = (x + length / 2) * scale - screen / 2 -- of what is on it, where it goes when it is moved
@@ -836,6 +842,7 @@ end
 --- Put all bars where they belong, but never off the screen. What is saved stays.
 function Dock:PlaceBars()
 	local atDock, atTop, atMap = 0, 0, {below = 0, above = 0}
+	self.taken = 0 -- by the bars below the dock
 	local map = GetMapArea()
 	for i = 2, #self.bars do
 		local frame, settings = self.bars[i], self.bars[i].settings
@@ -855,6 +862,7 @@ function Dock:PlaceBars()
 			elseif leader then
 				point, x, y = GetPlaceAtDock(atDock)
 				atDock = atDock + height + GAP
+				self.taken = atDock
 			end
 			if IsHeld(frame) then
 				self:ArrangeOutOfCombat()
@@ -940,9 +948,7 @@ local function ArrangeBar(frame, map)
 		ArrangeFree(frame)
 	end
 	Dock.ArrangeSurface(frame)
-	frame.backdrop:SetShown(settings.background)
-	frame.light:SetShown(settings.background)
-	for _, line in ipairs(frame.outline) do line:SetShown(settings.background) end
+	Dock.ShowSurface(frame, settings.background and not (frame.line and Dock:IsArrow())) -- the strip of the arrow is already there
 	frame:Show()
 	UpdateConcealed(frame)
 end
@@ -968,6 +974,7 @@ end
 --- The map has come, gone, moved or changed its size.
 function Dock:OnMinimapChanged()
 	if not self.arranged then return end
+	self:UpdateArrowTime()
 	for i = 2, #self.bars do
 		local settings = self.bars[i].settings
 		if settings and settings.follow and settings.to ~= "dock" and settings.to ~= "off" then return self:ArrangeBars() end
@@ -1030,11 +1037,15 @@ end
 function Dock.info.getAreas(add, settings, getSettings)
 	local frame = Dock.frame
 	if not frame then return end
-	local scale = Dock.FitScale(settings.scale, frame:GetSize())
-	local width, height = frame:GetWidth() * scale, frame:GetHeight() * scale
-	local x, y = KeepOnScreen("TOP", settings.x, settings.y, width, height)
-	local left, top = (UIParent:GetWidth() - width) / 2 + x, UIParent:GetHeight() + y
-	add(Dock.info.title, left, top - height, left + width, top)
+	local scale = Dock.GetFittingScale(settings)
+	if settings.shape == "arrow" then
+		Dock:AddArrowAreas(add, Dock.info.title, scale)
+	else
+		local width, height = frame:GetWidth() * scale, frame:GetHeight() * scale
+		local x, y = KeepOnScreen("TOP", settings.x, settings.y, width, height)
+		local left, top = (UIParent:GetWidth() - width) / 2 + x, UIParent:GetHeight() + y
+		add(Dock.info.title, left, top - height, left + width, top)
+	end
 	-- At the map a bar goes where that will be.
 	local Map = LUIm:GetModule("Minimap")
 	local map, taken = getSettings and GetMapArea() and {Map:GetPlaceOf(getSettings(Map))}, {below = 0, above = 0}

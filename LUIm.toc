@@ -53,6 +53,7 @@ modules\unitframes\preview.lua
 modules\unitframes\movers.lua
 modules\unitframes\options.lua
 modules\dock\dock.lua
+modules\dock\arrow.lua
 modules\dock\features.lua
 modules\dock\menu.lua
 modules\dock\notices.lua

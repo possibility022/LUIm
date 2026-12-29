@@ -10,7 +10,7 @@ Corrections that are open: [chat](plans/chat-fixes.md) (its place is a question 
 Added on 2026-12-23 from the modules of LUI that were missing: the list of quests (written since, see below; scenarios, world quests and the like are open),
 small frames of the game and a menu for groups (written since, see below),
 small extras (written since, see below). New as well: talking to characters (written since, see below), [XLoot in the installer](plans/xloot.md), [addons the installer suggests](plans/installer-addons.md), [the chat in the installer](plans/installer-chat.md) and [the ways through the installer](plans/installer-paths.md) (written, with what to check in the game), [place and time of the buffs](plans/buffs.md) (the font of the time is written; the place is a question for the owner). Not wanted: themes, the side pictures of LUI and panels behind the raid frames.
-Written, not tried in the game: [corrections for the layout "Compact"](plans/compact-layout.md), [friends, guild and clicks on the dock](plans/people-fixes.md), [the buttons of addons](plans/addon-buttons-fixes.md), [one window for all items](plans/one-items-window.md), [one window at the bank in Forever](plans/bank-window.md), [what follows from the owner's decisions](plans/follow-ups.md) about bags, vendor and damage meter, [sharing profiles](plans/profile-sharing.md), [small extras](plans/extras.md), [talking to characters](plans/dialogs.md), [menu for groups](plans/raid-menu.md), [list of quests](plans/quests.md), [small frames of the game](plans/game-frames.md) and with them [the dock over things of the game](plans/dock-battleground.md).
+Written, not tried in the game: [the dock in the shape of an arrow](plans/dock-arrow.md), [corrections for the layout "Compact"](plans/compact-layout.md), [friends, guild and clicks on the dock](plans/people-fixes.md), [the buttons of addons](plans/addon-buttons-fixes.md), [one window for all items](plans/one-items-window.md), [one window at the bank in Forever](plans/bank-window.md), [what follows from the owner's decisions](plans/follow-ups.md) about bags, vendor and damage meter, [sharing profiles](plans/profile-sharing.md), [small extras](plans/extras.md), [talking to characters](plans/dialogs.md), [menu for groups](plans/raid-menu.md), [list of quests](plans/quests.md), [small frames of the game](plans/game-frames.md) and with them [the dock over things of the game](plans/dock-battleground.md).
 Next: [corrections for bags and dock](plans/bags-dock-fixes.md).
 Written, not tried in the game: [three rounds for the settings of every module](plans/settings-rounds.md), all of them.
 
@@ -173,6 +173,10 @@ or while the player watches it, then the watched reputation. The game's bars are
 The owner tried them in Forever and is content; which of the points below were checked is not known.
 Since 2026-12-29, as the owner wanted: the line in the dock grows into a strip with text while the mouse is on it, and a strip is
 divided into 20 parts, as the experience bar of the game. Written, not tried in the game.
+
+The dock can have the shape of an arrow (2026-12-29), chosen by the owner from drawings: a strip along the top of the screen, the buttons on a bar that hangs from it, and a
+head like a slim diamond with a flame in it, in place of the clock. The slim bar stays the default. See [plans/dock-arrow.md](plans/dock-arrow.md), which has how it was built and
+what to check in the game. Checked offline for both clients and in the simulator for Forever only.
 
 Left out: the option to follow the reputation gained last. `FACTION_STANDING_CHANGED` gives a faction and its new standing, not
 whether it went up, and reading chat messages is not wanted. Proposed, for the owner to decide: follow the reputation that changed
