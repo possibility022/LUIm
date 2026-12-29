@@ -47,6 +47,7 @@
   dragged anywhere when it is unlocked in the settings.
 - Notices of the game about its small menu, such as the one about a new talent, point at the icon of the dock.
 - Bars for experience, reputation and honor on the dock: a strip with text below it (the default), a thin line at its bottom, or off.
+  The line grows into a strip under the mouse. A strip is divided into 20 parts, as the experience bar of the game.
   At most two show, split under the clock, with a tooltip for the details. The game's own bars are hidden meanwhile, which can be
   turned off. Experience and honor have colors of their own.
 - Information on the dock: free bag slots and durability, and on a second bar below the minimap, as wide as that, gold, frames and latency, and saved instances. Mail, move speed, memory of the

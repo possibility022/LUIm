@@ -63,6 +63,16 @@ local function Titles(dock)
 	end
 	return table.concat(list, "+")
 end
+-- Whether 19 marks divide a bar into 20 equal parts, over its whole height.
+local function HasMarks(segment)
+	local marks, track = segment.marks, segment.track
+	if not marks:IsVisible() or #marks ~= 19 then return false end
+	for i, mark in ipairs(marks) do
+		local x = track:GetLeft() + track:GetWidth() * i / 20
+		if math.abs(mark.dark:GetLeft() - x) > 1 or not Near(mark.dark:GetTop(), track:GetTop()) or not Near(mark.dark:GetBottom(), track:GetBottom()) then return false end
+	end
+	return marks:GetFrameLevel() > segment.fill:GetFrameLevel() and marks:GetFrameLevel() < segment.text:GetParent():GetFrameLevel()
+end
 local function Value(bar) return bar.value, bar.low, bar.high end
 
 -- The strip and its bars where the style says: `count` bars, the split at the middle.
@@ -87,6 +97,7 @@ local function CheckGeometry(dock, style, count, why)
 		Check(segment.fill.reverseFill == (count == 2 and i == 1), why .. ": the left of two grows to the left")
 		Check(segment.rested.reverseFill == segment.fill.reverseFill, why .. ": and so does its rested part")
 		Check(segment.text:IsShown() == not inside, why .. ": text only below")
+		Check(segment.marks:IsShown() == not inside and (inside or HasMarks(segment)), why .. ": divided into parts only below")
 		if inside then
 			Check(Near(segment:GetTop(), fillTop) and Near(segment:GetHeight(), 7), why .. ": the mouse finds it a bit below the line")
 			Check(segment:GetTop() <= bottom, why .. ": and not above, where the buttons are")
@@ -290,6 +301,58 @@ for _, forever in ipairs({false, true}) do
 	one = Segments(dock)
 	ui.Enter(one)
 	Check(env.GameTooltip.lines[1] == "Experience", "a tooltip inside too")
+	-- Under the mouse the line is as high as a strip.
+	local function IsOpen(height, why)
+		local strip, first, second = dock.progress, Segments(dock)
+		Check(Near(strip:GetHeight(), height + 1), why .. ": open, " .. strip:GetHeight())
+		for _, bar in ipairs({first, second}) do
+			Check(Near(bar:GetHeight(), height) and Near(bar.fill:GetHeight(), height) and Near(bar.track:GetHeight(), height), why .. ": both bars are higher")
+			Check(bar.text:IsShown() and HasMarks(bar), why .. ": with text and parts")
+		end
+	end
+	local below = dock.bars[2]:GetTop()
+	IsOpen(9, "under the mouse")
+	Check(Near(dock.progress:GetTop(), dock.frame:GetBottom()), "it grows downwards")
+	ui.Leave(one)
+	ui.Enter(dock.progress) -- the gap between the two
+	ui.Leave(dock.progress)
+	ui.Enter(select(2, Segments(dock)))
+	ui.Update(0)
+	IsOpen(9, "from one bar to the other")
+	Fire("PLAYER_XP_UPDATE", "player")
+	IsOpen(9, "after an event")
+	dock:Update()
+	ui.Update(0)
+	IsOpen(9, "after an update")
+	Check(Near(dock.bars[2]:GetTop(), below), "the bar below stays where it is")
+	ui.Leave(select(2, Segments(dock)))
+	ui.Update(0)
+	CheckGeometry(dock, "inside", 2, "closed without the mouse")
+	dock.db.profile.progressHeight = 4
+	ui.Enter(one)
+	IsOpen(7, "never lower than what the mouse finds")
+	-- At the bottom of the screen there is no room below.
+	dock.db.profile.progressHeight, dock.db.profile.y = 20, -5000
+	dock:Update()
+	ui.Update(0)
+	IsOpen(20, "at the bottom")
+	Check(Near(dock.progress:GetBottom(), 0), "it stays on the screen: " .. dock.progress:GetBottom())
+	ui.Leave(one)
+	ui.Update(0)
+	Check(Near(dock.progress:GetTop(), dock.frame:GetBottom()), "and goes back below the cells")
+	dock.db.profile.progressHeight, dock.db.profile.y = 9, -6
+	dock:Update()
+	-- In combat too.
+	ui.combat = true
+	ui.Enter(one)
+	IsOpen(9, "in combat")
+	-- Turned off under the mouse, it is closed when it comes back.
+	row.set("off")
+	row.set("inside")
+	ui.combat = false
+	game.EndCombat()
+	ui.Update(0)
+	CheckGeometry(dock, "inside", 2, "back from off")
 	ui.Leave(one)
 	client.faction = nil
 	Fire("UPDATE_FACTION")
@@ -475,7 +538,26 @@ do
 	Check(one.text:IsShown() and one.text:GetText() == "XP 62%", "percent again")
 	rows["Place"].set("inside")
 	rows["Height"].set(20)
-	Check(Near(dock.progress:GetHeight(), 4) and rows["Height"].disabled() and rows["Text"].disabled(), "the line on the dock has its own height")
+	Check(Near(dock.progress:GetHeight(), 4) and not rows["Height"].disabled() and not rows["Text"].disabled(), "the line on the dock has its own height until the mouse is on it")
+
+	ui.Enter(one)
+	Check(Near(one.fill:GetHeight(), 20), "then the one of the settings")
+	rows["Height"].set(24)
+	Check(Near(one.fill:GetHeight(), 24), "which follows them at once")
+	rows["Height"].set(20)
+	ui.Leave(one)
+	ui.Update(0)
+
+	-- The marks follow the width of the dock.
+	rows["Place"].set("below")
+	local width = one:GetWidth()
+	dock.db.profile.switchNames = false
+	dock:Update()
+	Check(one:GetWidth() < width and HasMarks(one) and HasMarks(two), "the parts of a narrower dock")
+	dock.db.profile.switchNames = true
+	dock:Update()
+	Check(Near(one:GetWidth(), width) and HasMarks(one), "and of a wide one")
+	rows["Place"].set("inside")
 
 	-- Another profile, and the module off.
 	LUIm.db:SetProfile("Other")

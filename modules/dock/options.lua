@@ -254,7 +254,7 @@ end
 Dock.info.choices = {
 	{kind = "slider", key = "scale", name = L["Scale"], min = 0.5, max = 2, step = 0.05, percent = true},
 	{kind = "dropdown", key = "progressStyle", name = L["Place of the progress bars"],
-		desc = L["Bars for experience, reputation and honor: a strip with text below the dock, or a thin line at its bottom."], items = Dock.PROGRESS_STYLES},
+		desc = L["Bars for experience, reputation and honor: a strip with text below the dock, or a thin line at its bottom, which grows into a strip under the mouse."], items = Dock.PROGRESS_STYLES},
 }
 local WIDTH, HEIGHT = 830, 26 -- about, for a dock that was not made yet because the module is off
 function Dock.info.drawPreview(canvas, settings, getSettings)
