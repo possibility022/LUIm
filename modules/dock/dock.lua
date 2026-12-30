@@ -52,6 +52,7 @@ local Dock = LUIm:NewModule("Dock", {
 		durabilityPulse = true, durabilityLimit = 30, -- percent
 		peopleByClick = false, peopleNotes = true, peopleRanks = true, peopleOthers = true, peopleRows = 25, guildOrder = "rank",
 		buttonsByClick = false, buttonsHidden = true, buttonsSize = 28, buttonsRows = 2, buttonsOut = {}, -- the last one: buttons of addons that are not in the panel, see buttons.lua
+		buttonsStyle = "icons", buttonsSpace = 5, buttonsPadding = 10, buttonsFontSize = 11,
 		threatMeter = "omen", -- whose window the switch "Threat" shows and hides, see features.lua
 		arrangement = false}}, -- the entries and their bars once the player changed something, see bars.lua
 	sharing = {shape = LUIm.Sharing.OneOf("bar", "arrow"), buttonsOut = LUIm.Sharing.Map(LUIm.Sharing.Word, LUIm.Sharing.Yes), durabilityLimit = LUIm.Sharing.Range(1, 100),
@@ -61,7 +62,9 @@ local Dock = LUIm:NewModule("Dock", {
 		progressHeight = LUIm.Sharing.Range(4, 24), progressText = LUIm.Sharing.OneOf("percent", "numbers", "none"), progressFontSize = LUIm.Sharing.Range(6, 16),
 		valueColor = LUIm.Sharing.OneOf("accent", "white"), performanceShows = LUIm.Sharing.OneOf("both", "frames", "latency"),
 		peopleRows = LUIm.Sharing.Range(5, 40), guildOrder = LUIm.Sharing.OneOf("rank", "name", "level", "zone"),
-		buttonsSize = LUIm.Sharing.Range(16, 48), buttonsRows = LUIm.Sharing.Range(1, 8)}, -- bars.lua adds the arrangement
+		buttonsSize = LUIm.Sharing.Range(16, 48), buttonsRows = LUIm.Sharing.Range(1, 8),
+		buttonsStyle = LUIm.Sharing.OneOf("icons", "list"), buttonsSpace = LUIm.Sharing.Range(0, 30), buttonsPadding = LUIm.Sharing.Range(2, 30),
+		buttonsFontSize = LUIm.Sharing.Range(8, 18)}, -- bars.lua adds the arrangement
 	options = function(self) return self:CreateSections() end,
 	pages = function(self) return self:CreatePages() end,
 })
