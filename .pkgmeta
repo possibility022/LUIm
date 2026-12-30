@@ -14,6 +14,9 @@ externals:
   libs/oUF:
     url: https://github.com/oUF-wow/oUF.git
     tag: 14.3.2
+  libs/LibActionButton-1.0:
+    url: https://github.com/Nevcairiel/LibActionButton-1.0.git
+    commit: 4fd370af977894c9ecf3593f5cc057f851062cc7
 
 required-dependencies:
   - sharedmedia

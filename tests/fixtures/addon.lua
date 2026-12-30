@@ -91,7 +91,7 @@ return function(options)
 	function game.LoadAddon()
 		local private, files = {oUF = oUF}, {}
 		for _, line in ipairs(ReadLines("LUIm.toc")) do
-			if line ~= "" and not line:find("^#") and not line:find("oUF", 1, true) then Expand(line, files) end
+			if line ~= "" and not line:find("^#") and not line:find("oUF", 1, true) and not line:find("LibActionButton", 1, true) then Expand(line, files) end
 		end
 		for _, file in ipairs(files) do
 			local chunk = assert(loadfile(file))

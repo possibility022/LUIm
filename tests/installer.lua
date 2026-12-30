@@ -288,6 +288,9 @@ do
 
 	Way("steps")
 	Check(installer.way == "steps" and window:GetPage() == "start", "a click chooses the other way and stays on the page")
+	-- A module that is off by default has its page once it is wanted.
+	Check(not installer.IsModuleChosen(LUIm:GetModule("ActionBars")), "the action bars are off by default")
+	installer.ChooseModule(LUIm:GetModule("ActionBars"), true)
 	local list = Walk()
 	Check(#list == #installer.pages + #LUIm.modules + 1, "it has all pages, one for every module, and the last one: " .. #list)
 	Check(list[3] == "look" and list[4] == "modules" and list[5] == "module:UnitFrames" and list[#list] == "done", "in their order")

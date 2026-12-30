@@ -28,7 +28,7 @@ These parts are the work of others, with terms of their own:
 | `media/fonts/NotoSans-*` | SIL Open Font License, see `media/fonts/OFL.txt` |
 | `media/fonts/Prototype.ttf` | free for personal use, see `media/fonts/Prototype.txt` |
 | `media/lui/gradient.tga`, `minimalist.tga`, `glow.tga` | from [LUI](https://github.com/FireSiku/LUI) (`media/statusbars/Gradient.tga`, `Minimalist.tga`, `media/borders/glow.tga`), which passes them on under the GPL v3. Who drew them is not known. ElvUI has the last two as well (`NormTex2.tga`, `GlowTex.tga`), under "all rights reserved" |
-| the libraries in `libs/`, which only the package has | each its own, see there |
+| the libraries in `libs/`, which only the package has | each its own, see there; LibActionButton-1.0 by Hendrik Leppkes is under the BSD license |
 
 ## Development
 
