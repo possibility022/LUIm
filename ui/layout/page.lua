@@ -12,9 +12,6 @@ local Call, Resolve = Rows.Call, Rows.Resolve
 local ipairs, max, min, pcall, pi, remove, select, tostring, type, unpack =
 	ipairs, math.max, math.min, pcall, math.pi, table.remove, select, tostring, type, unpack
 
--- A note with less room than this is left out.
-local LEAST_NOTE = 24
-
 ---@class UIPage
 ---@field frame Frame
 ---@field scroll UIScroll
@@ -359,7 +356,9 @@ function Page:Style()
 end
 
 -- The heading of a section: its title, a note after it and a link at the right, which both of them make room for.
--- Its texts stand on the line `bottom`, or in the middle of a line that is `middle` high.
+-- A note that does not fit after the title goes below it, as wide as the section and on as many lines as it needs.
+-- The texts stand on the line `bottom`, or in the middle of a line that is `middle` high.
+-- Returns the height that a note below the title adds.
 function Page:PlaceHeading(index, block, pad, y, inner, bottom, middle)
 	local child = self.scroll.child
 	local theme = UI:Token("Page")
@@ -394,14 +393,27 @@ function Page:PlaceHeading(index, block, pad, y, inner, bottom, middle)
 
 	local note = Part(self.notes, index, function() return UI:CreateText(child, "Muted") end)
 	local left = Pixel:Ceil(child, title:GetStringWidth()) + gap
-	-- A long title leaves a note nothing but its dots.
-	local noteShown = block.note ~= "" and room - left >= LEAST_NOTE
+	local extra = 0
+	note:SetWordWrap(false)
+	note:SetWidth(0)
 	note:SetText(block.note)
-	note:SetShown(noteShown)
-	if noteShown then
+	note:SetShown(block.note ~= "")
+	if block.note ~= "" then
 		note:ClearAllPoints()
-		note:SetWidth(Pixel:Floor(child, min(room - left, inner - left)))
-		note:SetPoint("TOPLEFT", child, "TOPLEFT", pad + left, -(bottom - Pixel:Ceil(child, note:GetStringHeight())))
+		if Pixel:Ceil(child, note:GetStringWidth()) <= min(room, inner) - left then
+			note:SetPoint("TOPLEFT", child, "TOPLEFT", pad + left, -(bottom - Pixel:Ceil(child, note:GetStringHeight())))
+		else
+			-- The link is on the line of the title, so the note may reach under it, but not into it.
+			local space = Pixel:Snap(child, theme.NoteSpace)
+			if button then
+				local reachBelow = (button.frame:GetHeight() - Pixel:Ceil(child, title:GetStringHeight())) / 2
+				space = max(space, Pixel:Ceil(child, reachBelow))
+			end
+			note:SetWordWrap(true)
+			note:SetWidth(max(1, Pixel:Floor(child, inner)))
+			note:SetPoint("TOPLEFT", child, "TOPLEFT", pad, -(bottom + space))
+			extra = space + Pixel:Ceil(child, note:GetStringHeight())
+		end
 	end
 
 	if button then
@@ -412,6 +424,7 @@ function Page:PlaceHeading(index, block, pad, y, inner, bottom, middle)
 			-Pixel:Snap(child, middle - button.frame:GetHeight() / 2))
 		button.frame:Show()
 	end
+	return extra
 end
 
 local function PaintFolder(folder)
@@ -535,13 +548,13 @@ function Page:Arrange(width)
 				titles, folders = titles + 1, folders + 1
 				local height = Pixel:Snap(child, theme.Fold.Height)
 				local offset, room = self:PlaceFolder(folders, block, pad, y, inner, height)
-				self:PlaceHeading(titles, block, pad + offset, y, room, nil, height)
+				height = height + self:PlaceHeading(titles, block, pad + offset, y, room, nil, height)
+				self.folders[folders].frame:SetHeight(height) -- all of it takes the click
 				y = y + height
 				if #visible > 0 then Line(pad, y, inner, thickness) end
 			elseif block.title ~= "" then
 				titles = titles + 1
-				self:PlaceHeading(titles, block, pad, y, inner, y + titleHeight - Pixel:Snap(child, theme.TitleGap))
-				y = y + titleHeight
+				y = y + titleHeight + self:PlaceHeading(titles, block, pad, y, inner, y + titleHeight - Pixel:Snap(child, theme.TitleGap))
 				start = y
 			end
 			local top = y

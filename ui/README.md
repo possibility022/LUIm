@@ -50,7 +50,7 @@ back. If it has sections too they are the first entry, called `overview` or "Gen
 
 **Section:** `{title?, note?, hidden?, fold?, action = {text, onClick, hidden?, confirm?, style?}?, rows}`. With `fold` (a boolean, or a function that is
 asked when the page is described) a click on the heading folds the section; `true` starts it folded. What the player did lasts until the page is described
-anew. The search shows settings of folded sections too. `action` is a link in the heading; `confirm` and `style` (of the OK button) are those of a button in a row.
+anew. The search shows settings of folded sections too. A `note` stands after the title; one that does not fit there goes below it, on as many lines as it needs. `action` is a link in the heading; `confirm` and `style` (of the OK button) are those of a button in a row.
 
 **Row:** two rows share a line when there is room.
 
