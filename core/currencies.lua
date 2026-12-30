@@ -97,11 +97,9 @@ function Currencies.Set(id, shown, inGame)
 end
 
 --- The section of a settings page with the choice.
----@param rows table[]? @ rows that come before the currencies
 ---@return table section
-function Currencies.CreateSection(rows)
-	rows = rows or {}
-	local known = GetKnown()
+function Currencies.CreateSection()
+	local rows, known = {}, GetKnown()
 	for _, info in ipairs(known) do
 		local id = info.currencyID
 		local function InGame()

@@ -289,7 +289,7 @@ for _, forever in ipairs({false, true}) do
 	Check(Text(dock, "currencies") == DASH, "no currency is chosen")
 	client.currencies = {{name = "Badge", quantity = 12}, {name = "Mark", quantity = 3}}
 	ui.Enter(dock.entryCells.currencies)
-	Check(Text(dock, "currencies") == "|T|t 12  |T|t 3" and env.GameTooltip.lines[3] == "Mark | 3", "looked up again under the mouse: " .. Text(dock, "currencies"))
+	Check(Text(dock, "currencies") == "|T:0|t 12  |T:0|t 3" and env.GameTooltip.lines[3] == "Mark | 3", "looked up again under the mouse: " .. Text(dock, "currencies"))
 	ui.Leave(dock.entryCells.currencies)
 
 	dock:MoveEntry("sets", 2)
