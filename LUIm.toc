@@ -14,6 +14,7 @@ libs\CallbackHandler-1.0\CallbackHandler-1.0.xml
 libs\AceDB-3.0\AceDB-3.0.xml
 libs\LibSharedMedia-3.0\lib.xml
 libs\oUF\oUF.xml
+libs\LibActionButton-1.0\LibActionButton-1.0.lua
 
 ### UI Toolkit ###
 ui\ui.xml
@@ -126,6 +127,10 @@ modules\gameframes\options.lua
 modules\raidmenu\raidmenu.lua
 modules\raidmenu\menu.lua
 modules\raidmenu\options.lua
+modules\actionbars\actionbars.lua
+modules\actionbars\look.lua
+modules\actionbars\pet.lua
+modules\actionbars\options.lua
 modules\quests\quests.lua
 modules\quests\data.lua
 modules\quests\game.lua

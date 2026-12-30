@@ -18,7 +18,8 @@ function Get-LibraryEntry([string]$Library) {
     $entry = [regex]::Match($pkgmeta, "(?m)^  libs/$([regex]::Escape($Library)):\n((?:    .*\n)+)").Groups[1].Value
     $url = [regex]::Match($entry, '(?m)^    url: *(\S+)').Groups[1].Value
     $tag = [regex]::Match($entry, '(?m)^    tag: *(\S+)').Groups[1].Value
-    return @{ Url = $url; Tag = $tag }
+    $commit = [regex]::Match($entry, '(?m)^    commit: *(\S+)').Groups[1].Value
+    return @{ Url = $url; Tag = $tag; Commit = $commit }
 }
 
 # The address the packager would use for a library: it moves the old svn:// ones to https, and "latest" is the newest tag.
@@ -36,7 +37,7 @@ function Get-SvnUrl([string]$Library, [string]$Url, [string]$Tag) {
 }
 
 # --- Get everything into a new folder first, so that a failure leaves libs/ as it was ---
-$needsSvn = -not $source -or @($libraries | Where-Object { $_ -ne 'oUF' -and -not (Test-Path -LiteralPath (Join-Path $source $_)) })
+$needsSvn = -not $source -or @($libraries | Where-Object { $_ -ne 'oUF' -and $_ -ne 'LibActionButton-1.0' -and -not (Test-Path -LiteralPath (Join-Path $source $_)) })
 if ($needsSvn -and -not (Get-Command svn -CommandType Application -ErrorAction SilentlyContinue)) {
     throw 'Install Subversion (svn), or set LibsSource in tools/local.psd1.'
 }
@@ -50,8 +51,13 @@ try {
             $from = Join-Path $source $library
             Copy-Item -LiteralPath $from -Destination $staged -Recurse
         } elseif ($entry.Url -like '*.git') {
-            $from = "$($entry.Url) $($entry.Tag)"
-            & git -c advice.detachedHead=false clone --quiet --depth 1 --branch $entry.Tag $entry.Url $staged
+            $from = "$($entry.Url) $($entry.Tag)$($entry.Commit)"
+            if ($entry.Commit) {
+                & git -c advice.detachedHead=false clone --quiet $entry.Url $staged
+                if ($LASTEXITCODE -eq 0) { & git -C $staged -c advice.detachedHead=false checkout --quiet $entry.Commit }
+            } else {
+                & git -c advice.detachedHead=false clone --quiet --depth 1 --branch $entry.Tag $entry.Url $staged
+            }
             if ($LASTEXITCODE -ne 0) { throw "git clone of $from failed" }
             Remove-Item -LiteralPath (Join-Path $staged '.git') -Recurse -Force
         } else {

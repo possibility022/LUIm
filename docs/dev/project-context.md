@@ -5,7 +5,7 @@ Technical rules are in `AGENTS.md`. Update this file when a decision is made or 
 Plans are in `docs/dev/plans/`. Written: [icons](plans/icons.md), [minimap](plans/minimap.md),
 [tooltip](plans/tooltip.md), [information in the dock](plans/dock-info.md), [friends and guild](plans/friends-guild.md),
 [buttons of addons](plans/addon-buttons.md), [chat](plans/chat.md), [damage meter](plans/damage-meter.md),
-[places of the action bars](plans/action-bars.md), [nameplates](plans/nameplates.md), [bags](plans/bags.md) (the guild bank is open). Not started: [threat meter](plans/threat.md).
+[places of the action bars](plans/action-bars.md), [own action bars](plans/own-action-bars.md) (written, not tried in the game), [nameplates](plans/nameplates.md), [bags](plans/bags.md) (the guild bank is open). Not started: [threat meter](plans/threat.md).
 Corrections that are open: [chat](plans/chat-fixes.md) (its place is a question for the owner), [color of the experience bar](plans/dock-xp-color.md) (a choice is written, the default is a question for the owner), [an action the game blocks](plans/blocked-action.md) (set aside). Made, but not confirmed in the game: [dock](plans/dock-fixes.md), [tooltip](plans/tooltip-fixes.md), [the window of the bags](plans/bags-window-fixes.md), [one icon for the bags](plans/dock-bags-icon.md), [the look of the unit frames](plans/unitframes-look.md), [place of the bar with information](plans/dock-info-bar.md), [the glow of things to use and Kui Nameplates in the installer](plans/npc-names-and-glow.md).
 Added on 2026-12-23 from the modules of LUI that were missing: the list of quests (written since, see below; scenarios, world quests and the like are open),
 small frames of the game and a menu for groups (written since, see below),

@@ -69,6 +69,7 @@ return function(options)
 	env.GetGameTime = function() return 12, 0 end
 	env.GetServerTime = function() return 0 end
 	env.GetCVarBool = function() return false end
+	env.GetNumShapeshiftForms = function() return 0 end
 	local loggedIn = false
 	env.IsLoggedIn = function() return loggedIn end
 	env.C_UIFileAsset = setmetatable({}, {__index = function() return function() return true end end})
@@ -91,7 +92,7 @@ return function(options)
 	function game.LoadAddon()
 		local private, files = {oUF = oUF}, {}
 		for _, line in ipairs(ReadLines("LUIm.toc")) do
-			if line ~= "" and not line:find("^#") and not line:find("oUF", 1, true) then Expand(line, files) end
+			if line ~= "" and not line:find("^#") and not line:find("oUF", 1, true) and not line:find("LibActionButton", 1, true) then Expand(line, files) end
 		end
 		for _, file in ipairs(files) do
 			local chunk = assert(loadfile(file))

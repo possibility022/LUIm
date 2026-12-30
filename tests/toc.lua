@@ -58,7 +58,7 @@ for path in pairs(onDisk) do
 end
 Check(count > 20, "the files were found")
 
-for _, library in ipairs({"LibStub", "CallbackHandler%-1%.0", "AceDB%-3%.0", "LibSharedMedia%-3%.0", "oUF"}) do
+for _, library in ipairs({"LibStub", "CallbackHandler%-1%.0", "AceDB%-3%.0", "LibSharedMedia%-3%.0", "oUF", "LibActionButton%-1%.0"}) do
 	Check(ReadFile(".pkgmeta"):find("\n  libs/" .. library .. ":\n"), "the packager fetches " .. library)
 end
 
