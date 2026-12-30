@@ -297,8 +297,9 @@ function Bags:DrawPlace()
 	local main, settings = window.main, self.db.profile
 	local own = self.taken and main.height
 	local same = own and main.wanted == settings.columns and main.step == settings.size + settings.space
-	area.size = {columns = same and main.columns or settings.columns, height = (own and max(own + self:GetEquippedHeight(), HEIGHT) or ALONE) - area.edge, scale = same and main.scale or 1}
+	area.size = {columns = same and main.columns or settings.columns, height = (own and max(own + self:GetEquippedHeight() + (window.ownBelow or 0), HEIGHT) or ALONE) - area.edge, scale = same and main.scale or 1}
 	window:UseArea(area)
+	self:HideCurrencies()
 
 	local contents, time = Storage:GetContents(owner, place)
 	local shown = {}

@@ -33,6 +33,7 @@ core\mapbuttons.lua
 core\modules.lua
 core\layouts.lua
 core\rows.lua
+core\currencies.lua
 core\bridge.lua
 core\slash.lua
 core\startup.lua
@@ -86,6 +87,7 @@ modules\bags\prices.lua
 modules\bags\groups.lua
 modules\bags\buttons.lua
 modules\bags\window.lua
+modules\bags\currencies.lua
 modules\bags\favorites.lua
 modules\bags\equipped.lua
 modules\bags\game.lua

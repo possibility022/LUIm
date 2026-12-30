@@ -231,7 +231,7 @@ local function CreateContentSections()
 	local function IsOff(id)
 		return function() return Dock:IsEntryOff(id) end
 	end
-	return {
+	local sections = {
 		CreateSection(L["Values"], {
 			rows.Dropdown(L["Color"], "valueColor", {{value = "accent", text = L["Accent"]}, {value = "white", text = L["White"]}}, {desc = L["A value that warns of something keeps its color."]}),
 			rows.Dropdown(L["Frames and latency"], "performanceShows",
@@ -240,6 +240,8 @@ local function CreateContentSections()
 		}),
 		Dock:CreateDurabilitySection(), Dock:CreatePeopleSection(), Dock:CreateButtonsSection(),
 	}
+	if LUIm.Currencies.IsAvailable() then sections[#sections + 1] = LUIm.Currencies.CreateSection() end
+	return sections
 end
 
 --- The pages below the one of the dock.

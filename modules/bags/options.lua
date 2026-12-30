@@ -103,6 +103,7 @@ end
 function Bags:CreateSections()
 	local items = self.CreateItemSection(self)
 	items.rows[#items.rows + 1] = Bags.CreateRows(self).Toggle(L["Value in the tooltip"], "tooltip", {desc = L["What an item of the bags or the bank is worth, and where that is known from."]})
+	items.rows[#items.rows + 1] = Bags.CreateRows(self).Toggle(L["Currencies"], "currencies", {desc = L["A line with them below the items, while the own bags are shown."]})
 	local order = self.CreateOrderSection(self, L["Only how the items are shown. They stay in their places in the bags."])
 	order.rows[#order.rows + 1] = {kind = "text", text = function()
 		if self:HasAuctionPrices() then return L["The prices of the auction house come from the addon Auctionator. What is soulbound or has no price there counts with the price of a vendor."] end
@@ -113,6 +114,7 @@ function Bags:CreateSections()
 		self.CreateWindowSection(self, L["Rows get longer, and then the window smaller, when it would not fit on the screen."]),
 		items,
 		order,
+		LUIm.Currencies.IsAvailable() and LUIm.Currencies.CreateSection() or {hidden = true, rows = {}},
 		CreateSearchSection(self),
 		self.CreatePositionSection(self),
 	}

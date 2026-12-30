@@ -16,7 +16,7 @@ local Dock = LUIm:GetModule("Dock") ---@type LUImDock
 local floor, format, InCombatLockdown, ipairs, issecretvalue, max, min, select, sort, tostring, type =
 	math.floor, string.format, InCombatLockdown, ipairs, issecretvalue, math.max, math.min, select, table.sort, tostring, type
 
-local Number = LUIm.WriteNumber
+local Number, tconcat = LUIm.WriteNumber, table.concat
 
 -- Something the client may keep secret, or nil.
 local function Readable(value)
@@ -403,32 +403,33 @@ Dock:AddEntry({
 -- ##### Currencies ###################################################################################################
 -- ####################################################################################################################
 
--- Those the player chose in the window of the game to be shown on the backpack.
-local function GetWatched(index)
-	local info = _G.C_CurrencyInfo.GetBackpackCurrencyInfo(index)
-	if info and Readable(info.name) and Readable(info.quantity) then return info end
+-- Those of core/currencies.lua. One stands beside the icon of the entry; more than one have icons of their own.
+local function WriteCurrencies(list)
+	if #list < 2 then return list[1] and Number(list[1].quantity) end
+	local parts = {}
+	for i, currency in ipairs(list) do parts[i] = format("|T%s:0|t %s", currency.icon or "", Number(currency.quantity)) end
+	return tconcat(parts, "  ")
 end
 
 Dock:AddEntry({
 	id = "currencies", title = L["Currencies"], icon = "currencies", place = "off", sample = "0",
-	desc = L["The first of the currencies you show on the backpack. All of them are in the tooltip."],
-	available = function() return _G.C_CurrencyInfo ~= nil and type(_G.C_CurrencyInfo.GetBackpackCurrencyInfo) == "function" end,
+	desc = L["The currencies you show on the backpack of the game, and those you add in the tab \"Contents\"."],
+	available = LUIm.Currencies.IsAvailable,
 	events = {"CURRENCY_DISPLAY_UPDATE", "PLAYER_ENTERING_WORLD"},
-	value = function()
-		local first = GetWatched(1)
-		return first and Number(first.quantity)
-	end,
+	value = function() return WriteCurrencies(LUIm.Currencies.GetShown()) end,
 	tooltip = function(self)
 		AddTitle(self)
-		local i, info = 1, GetWatched(1)
-		if not info then return AddNote(L["None is chosen. In the currency window of the game you can choose which ones are shown on the backpack."]) end
-		while info do
-			AddRow(info.name, Number(info.quantity))
-			i = i + 1
-			info = GetWatched(i)
+		local list = LUIm.Currencies.GetShown()
+		if #list == 0 then return AddNote(L["None is chosen. Choose them in the settings of the dock, on the page \"Information\"."]) end
+		for _, currency in ipairs(list) do
+			AddRow(currency.icon and format("|T%s:0|t %s", currency.icon, currency.name) or currency.name, Number(currency.quantity))
 		end
 	end,
 })
+
+LUIm.RegisterCallback("LUImDockCurrencies", "CurrenciesChanged", function()
+	if Dock.enabled then Dock:RefreshEntry(Dock.entriesById.currencies) end
+end)
 
 -- ####################################################################################################################
 -- ##### Talents and Loot #############################################################################################
