@@ -1,4 +1,5 @@
---- The buttons of other addons, which usually stand around the minimap, in a panel of the dock: a few rows of icons in the look of LUIm.
+--- The buttons of other addons, which usually stand around the minimap, in a panel of the dock: a few rows of icons in the look of LUIm, or a list
+--- of the icons with the names of the addons.
 ---
 --- A button of the library LibDBIcon gets a stand-in: an icon of LUIm that passes clicks and tooltip on to its addon, while the original is in a
 --- hidden frame. A button that an addon made by itself moves into the panel and is dressed like the others. In both cases the addon goes on showing
@@ -24,7 +25,8 @@ local Dock = LUIm:GetModule("Dock") ---@type LUImDock
 local C_Timer, CreateFrame, InCombatLockdown = C_Timer, CreateFrame, InCombatLockdown
 local ceil, floor, ipairs, max, min, pairs, sort, type, unpack = math.ceil, math.floor, ipairs, math.max, math.min, pairs, table.sort, type, unpack
 
-local SPACE, PADDING = 5, 10 -- space between the icons as between auras; padding around all of them
+local NAME_GAP = 8 -- between an icon and its name in the list
+local NAME_WIDTH = 240 -- the longest name; a longer one is cut off
 local EMPTY_WIDTH = 260 -- of the text in place of the icons
 local MARGIN = 8 -- to the ends of the screen
 local ABOVE = 3 -- levels of a button that was moved above the icon it stands on
@@ -40,9 +42,19 @@ local ROUND_NAMES = {"minimap%-trackingborder", "ui%-minimap%-background"}
 ---@field button Button? @ the one of the addon
 ---@field own boolean? @ the addon made it by itself. All others have a stand-in
 ---@field launcher table? @ of LibDataBroker, for an addon without a button
----@field slot Button? @ the icon it has in the panel
+---@field slot LUImAddonSlot? @ the place it has in the panel
 ---@field kept table? @ how it was, while the panel has it
 ---@field refused boolean? @ its addon took it back
+
+---@class LUImAddonSlot : Button
+---@field item LUImAddonButton
+---@field entered LUImAddonButton? @ the one that was told that the mouse is on it
+---@field box Frame @ where the icon is: all of the slot among icons, its left end in the list
+---@field icon Texture
+---@field edge Texture
+---@field fill Texture
+---@field name FontString @ seen in the list only
+---@field hover Texture @ behind a row of the list
 
 local items = {} ---@type table<Button|table, LUImAddonButton> @ by the button or the launcher
 local slots = {} -- the icons in the panel, reused
@@ -284,7 +296,10 @@ end
 -- ##### Panel ########################################################################################################
 -- ####################################################################################################################
 
+local function IsList() return Dock.db.profile.buttonsStyle == "list" end
+
 local function SetLit(slot, lit)
+	slot.hover:SetShown(lit and IsList())
 	slot.edge:SetShown(lit)
 	if lit then slot.edge:SetVertexColor(LUIm:GetAccent()) end
 end
@@ -303,10 +318,17 @@ local function ShowTooltip(slot, write)
 	GameTooltip:Show()
 end
 
+-- A button that an addon made by itself answers the mouse itself. Its name in the list passes on to it what happens there.
+local function Pass(button, script, ...)
+	local handler = button:GetScript(script)
+	if handler then LUIm.Call(handler, button, ...) end
+end
+
 local function Enter(slot)
 	SetLit(slot, true)
 	local item = slot.item
 	slot.entered = item
+	if item.own then return Pass(item.button, "OnEnter") end
 	local object = GetObject(item)
 	if object.OnTooltipShow then
 		ShowTooltip(slot, object.OnTooltipShow)
@@ -323,8 +345,10 @@ local function EndEnter(slot)
 	slot.entered = nil
 	SetLit(slot, false)
 	if GameTooltip:IsOwned(slot) then GameTooltip:Hide() end
-	local object = item and not item.own and GetObject(item)
-	if object and object.OnLeave then LUIm.Call(object.OnLeave, slot) end
+	if not item then return end
+	if item.own then return Pass(item.button, "OnLeave") end
+	local object = GetObject(item)
+	if object.OnLeave then LUIm.Call(object.OnLeave, slot) end
 end
 
 local function Leave(slot)
@@ -334,22 +358,37 @@ end
 
 local function Click(slot, ...)
 	local item = slot.item
-	local object = GetObject(item)
-	-- Some addons open their menu at the original. It cannot be seen, but the menu is in the right place then.
-	if item.kept then Tie(item, slot) end
-	if object.OnClick then LUIm.Call(object.OnClick, slot, ...) end
+	if item.own then
+		-- Some addons listen to the mouse button and not to the click.
+		Pass(item.button, item.button:GetScript("OnClick") and "OnClick" or "OnMouseUp", ...)
+	else
+		local object = GetObject(item)
+		-- Some addons open their menu at the original. It cannot be seen, but the menu is in the right place then.
+		if item.kept then Tie(item, slot.box) end
+		if object.OnClick then LUIm.Call(object.OnClick, slot, ...) end
+	end
 	UpdateSoon() -- the picture may be another one now
 end
 
 local function CreateSlot(index)
 	local slot = CreateFrame("Button", nil, panel)
-	slot.icon = LUIm:CreateIcon(slot)
-	slot.edge = LUIm:CreateIconEdge(slot)
+	slot.hover = slot:CreateTexture(nil, "BACKGROUND", nil, 1)
+	slot.hover:SetAllPoints(slot)
+	slot.hover:SetColorTexture(1, 1, 1, 0.1)
+	slot.hover:Hide()
+	slot.box = CreateFrame("Frame", nil, slot)
+	slot.box:SetPoint("LEFT", slot, "LEFT", 0, 0)
+	slot.icon = LUIm:CreateIcon(slot.box)
+	slot.edge = LUIm:CreateIconEdge(slot.box)
 	slot.edge:Hide()
 	-- Many of these pictures are not square, and the edge would shine through beside them.
-	slot.fill = slot:CreateTexture(nil, "BORDER", nil, 2)
+	slot.fill = slot.box:CreateTexture(nil, "BORDER", nil, 2)
 	slot.fill:SetAllPoints(slot.icon)
 	slot.fill:SetColorTexture(0, 0, 0)
+	slot.name = Dock.CreateText(slot)
+	slot.name:SetPoint("LEFT", slot.box, "RIGHT", NAME_GAP, 0)
+	slot.name:SetJustifyH("LEFT")
+	slot.name:SetWordWrap(false)
 	slot:RegisterForClicks("AnyUp")
 	slot:SetScript("OnEnter", Enter)
 	slot:SetScript("OnLeave", Leave)
@@ -395,12 +434,12 @@ local function PlaceButton(item, slot)
 	HookButton(item)
 	SetHome(item, home)
 	button:SetFrameStrata(panel:GetFrameStrata())
-	button:SetFrameLevel(slot:GetFrameLevel() + ABOVE)
+	button:SetFrameLevel(slot.box:GetFrameLevel() + ABOVE)
 	if not IsLocked(button) then
 		FitSize(button) -- the settings may be others by now
 		if item.kept.picture then FitPicture(button, item.kept) end
 	end
-	Tie(item, slot)
+	Tie(item, slot.box)
 end
 
 local function FillSlot(slot, item)
@@ -409,10 +448,12 @@ local function FillSlot(slot, item)
 	slot.item, item.slot = item, slot
 	SetLit(slot, slot:IsMouseOver())
 	slot.icon:SetShown(not item.own)
-	slot:EnableMouse(not item.own)
+	-- In the list the name of a button of its own is clicked here.
+	local answers = not item.own or IsList()
+	slot:EnableMouse(answers)
 	if item.own then PlaceButton(item, slot) else PaintIcon(slot, item) end
 	slot:Show()
-	if moved and not item.own and slot:IsMouseOver() then Enter(slot) end
+	if moved and answers and slot:IsMouseOver() then Enter(slot) end
 end
 
 local function GetPanel()
@@ -423,7 +464,6 @@ local function GetPanel()
 	panel.empty:SetTextColor(0.6, 0.6, 0.6)
 	panel.empty:SetJustifyH("LEFT")
 	panel.empty:SetWordWrap(true)
-	panel.empty:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING, -PADDING)
 	panel.empty:SetWidth(EMPTY_WIDTH)
 	home = CreateFrame("Frame", nil, panel)
 	home:SetAllPoints(panel)
@@ -443,11 +483,39 @@ local function GetEmptyText()
 	return L["No addon has a button for the minimap or for panels like this one. Some addons turn theirs off by themselves: look in their settings."]
 end
 
--- The rows are filled one after the other. There are only more than the settings say when they would be wider than the screen.
+local function PlaceSlot(i, item, x, y, width, height)
+	local settings = Dock.db.profile
+	local slot = slots[i] or CreateSlot(i)
+	slot:ClearAllPoints()
+	slot:SetPoint("TOPLEFT", panel, "TOPLEFT", x, -y)
+	slot:SetSize(width, height)
+	slot.box:SetSize(height, height)
+	slot.name:SetShown(IsList())
+	if IsList() then slot.name:SetWidth(width - height - NAME_GAP) end
+	LUIm.SetFont(slot.name, settings.buttonsFontSize)
+	LUIm.Call(FillSlot, slot, item)
+end
+
+-- How wide the longest name of the list is.
+local function MeasureNames(shown)
+	local widest = 0
+	for i, item in ipairs(shown) do
+		local name = (slots[i] or CreateSlot(i)).name
+		LUIm.SetFont(name, Dock.db.profile.buttonsFontSize)
+		name:SetWidth(0)
+		name:SetText(item.title)
+		widest = max(widest, name:GetStringWidth())
+	end
+	return min(NAME_WIDTH, ceil(widest) + 1)
+end
+
+-- The icons are filled one row after the other. There are only more rows than the settings say when they would be wider than the screen. The list is
+-- filled from the top to the bottom, and goes on beside that when it would be higher than the screen.
 local function Draw()
 	Dock.UpdateButtons()
 	local settings = Dock.db.profile
 	local shown, out, size = {}, settings.buttonsOut, settings.buttonsSize
+	local space, padding = settings.buttonsSpace, settings.buttonsPadding
 	for _, item in pairs(items) do
 		item.slot = nil
 		if item.launcher then
@@ -460,16 +528,25 @@ local function Draw()
 	end
 	sort(shown, IsBefore)
 
-	local room = UIParent:GetWidth() / panel:GetScale() - 2 * (MARGIN + PADDING)
-	local columns = max(1, min(ceil(#shown / settings.buttonsRows), floor((room + SPACE) / (size + SPACE))))
-	local rows = ceil(#shown / columns)
+	local width, columns, rows = size
+	if IsList() then
+		width = size + NAME_GAP + MeasureNames(shown)
+		local fit = max(1, floor((panel:GetRoom() - 2 * padding + space) / (size + space)))
+		columns = max(1, ceil(#shown / fit))
+		rows = ceil(#shown / columns)
+	else
+		local room = UIParent:GetWidth() / panel:GetScale() - 2 * (MARGIN + padding)
+		columns = max(1, min(ceil(#shown / settings.buttonsRows), floor((room + space) / (size + space))))
+		rows = ceil(#shown / columns)
+	end
 	for i, item in ipairs(shown) do
-		local slot = slots[i] or CreateSlot(i)
-		local column, row = (i - 1) % columns, floor((i - 1) / columns)
-		slot:ClearAllPoints()
-		slot:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING + column * (size + SPACE), -PADDING - row * (size + SPACE))
-		slot:SetSize(size, size)
-		LUIm.Call(FillSlot, slot, item)
+		local column, row
+		if IsList() then
+			column, row = floor((i - 1) / rows), (i - 1) % rows
+		else
+			column, row = (i - 1) % columns, floor((i - 1) / columns)
+		end
+		PlaceSlot(i, item, padding + column * (width + space), padding + row * (size + space), width, size)
 	end
 	for i = #shown + 1, #slots do
 		if slots[i].entered then EndEnter(slots[i]) end
@@ -478,10 +555,12 @@ local function Draw()
 
 	panel.empty:SetShown(#shown == 0)
 	if #shown == 0 then
+		panel.empty:ClearAllPoints()
+		panel.empty:SetPoint("TOPLEFT", panel, "TOPLEFT", padding, -padding)
 		panel.empty:SetText(GetEmptyText())
-		panel:SetSize(EMPTY_WIDTH + 2 * PADDING, floor(panel.empty:GetStringHeight() + 1.5) + 2 * PADDING)
+		panel:SetSize(EMPTY_WIDTH + 2 * padding, floor(panel.empty:GetStringHeight() + 1.5) + 2 * padding)
 	else
-		panel:SetSize(columns * (size + SPACE) - SPACE + 2 * PADDING, rows * (size + SPACE) - SPACE + 2 * PADDING)
+		panel:SetSize(columns * (width + space) - space + 2 * padding, rows * (size + space) - space + 2 * padding)
 	end
 end
 
@@ -559,6 +638,8 @@ end
 
 function Dock:CreateButtonsSection()
 	local rows = self:CreateRows(UpdateSoon)
+	-- A row with a lock of its own has to know of the one of the section too.
+	local function IsNot(style) return function() return self:IsEntryOff(entry.id) or self.db.profile.buttonsStyle ~= style end end
 	return self:CreateContentSection(L["Buttons of addons"], {entry.id}, {
 		{kind = "toggle", name = L["Enabled"], desc = L["The buttons around the minimap move into a panel that opens at the dock. Turned off, they go back."], disabled = function() return false end,
 			get = function() return not self:IsEntryOff(entry.id) end, set = function(on) self:MoveEntry(entry.id, on and 1 or "off") end},
@@ -575,8 +656,12 @@ function Dock:CreateButtonsSection()
 		}),
 		rows.Toggle(L["Also buttons that are hidden at the minimap"], "buttonsHidden",
 			{desc = L["Those you have hidden there in the settings of their addon, and those of addons that only have one for panels like this. At the minimap they stay hidden."]}),
+		rows.Dropdown(L["View"], "buttonsStyle", {{value = "icons", text = L["Icons"]}, {value = "list", text = L["List with names"]}}),
 		rows.Slider(L["Size"], "buttonsSize", 16, 48, {desc = L["Of the icons in the panel."]}),
-		rows.Slider(L["Rows"], "buttonsRows", 1, 8, {desc = L["There are more when the panel would be wider than the screen."]}),
+		rows.Slider(L["Spacing"], "buttonsSpace", 0, 30, {desc = L["Between the icons, and between the rows of the list."]}),
+		rows.Slider(L["Padding"], "buttonsPadding", 2, 30, {desc = L["Around all of it, to the edge of the panel."]}),
+		rows.Slider(L["Rows"], "buttonsRows", 1, 8, {desc = L["There are more when the panel would be wider than the screen."], disabled = IsNot("icons")}),
+		rows.FontSize("buttonsFontSize", 8, 18, {desc = L["Of the names in the list."], disabled = IsNot("list")}),
 		rows.Toggle(L["Open by a click"], "buttonsByClick", {desc = L["Otherwise the panel opens under the mouse."]}),
 	}, function() return not entry.available() end)
 end

@@ -562,6 +562,82 @@ for _, scale in ipairs({0.5, 1, 2}) do
 end
 Check(#game.ui.errors == 0, "no errors: " .. tostring(game.ui.errors[1]))
 
+-- The list at its largest: more than the screen is high goes on in more columns.
+for _, scale in ipairs({0.5, 1, 2}) do
+	for _, size in ipairs({16, 48}) do
+		for _, y in ipairs({0, -1000}) do
+			local settings = dock.db.profile
+			settings.scale, settings.buttonsSize, settings.y, settings.buttonsStyle = scale, size, y, "list"
+			settings.buttonsSpace, settings.buttonsPadding, settings.buttonsFontSize = 30, 30, 18
+			dock:SetBar(2, "size", 2)
+			dock:MoveEntry("buttons", y == 0 and 2 or 1)
+			game.ui.Update(0)
+			game.ui.Leave(dock.entryCells.buttons)
+			game.ui.Update(1)
+			game.ui.Enter(dock.entryCells.buttons)
+			local why = ("list at scale %.1f, icons %d, y %d"):format(scale, size, y)
+			Check(#Slots(game) == 90, why .. ": all of them")
+			CheckOnScreen(game, why)
+		end
+	end
+end
+Check(#game.ui.errors == 0, "no errors: " .. tostring(game.ui.errors[1]))
+
+-- ##### List with Names ##############################################################################################
+for _, forever in ipairs({false, true}) do
+	local game, dock, client = Start({forever = forever, prepare = function(client)
+		client.Library()
+		client.Add("Spoken")
+		client.Add("Atlas")
+		client.own = client.Own("KuiMinimapButton")
+	end})
+	local ui, env = game.ui, game.env
+	local rows = {}
+	for _, row in ipairs(dock:CreateButtonsSection().rows) do rows[row.name] = row end
+	local cell = dock.entryCells.buttons
+	Check(rows["View"].get() == "icons" and rows["Font size"].disabled() and not rows["Rows"].disabled(), "icons by default")
+	rows["View"].set("list")
+	Check(rows["Rows"].disabled() and not rows["Font size"].disabled(), "rows are for the icons, the font for the list")
+	ui.Update(0)
+	ui.Enter(cell)
+	local panel, slots = env.LUImDockButtons, Slots(game)
+	Check(Names(game) == "Atlas,Kui,Spoken", "the same addons: " .. Names(game))
+	Check(Near(slots[1]:GetLeft(), slots[2]:GetLeft()) and Near(slots[1]:GetLeft(), slots[3]:GetLeft()) and slots[2]:GetTop() < slots[1]:GetBottom(), "one below the other")
+	for _, slot in ipairs(slots) do
+		Check(slot.name:IsVisible() and slot.name:GetText() == slot.item.title and slot.name:GetLeft() > slot.box:GetRight()
+			and slot.name:GetRight() <= slot:GetRight() + 0.01 and Near(slot.box:GetWidth(), 28), "the name beside the icon")
+	end
+	CheckOnScreen(game, "list")
+
+	-- The distances.
+	rows["Spacing"].set(12)
+	rows["Padding"].set(20)
+	ui.Update(0)
+	slots = Slots(game)
+	Check(Near(slots[1]:GetBottom() - slots[2]:GetTop(), 12) and Near(slots[1]:GetLeft() - panel:GetLeft(), 20) and Near(panel:GetTop() - slots[1]:GetTop(), 20)
+		and Near(slots[3]:GetBottom() - panel:GetBottom(), 20), "spacing and padding as set")
+
+	-- The name is as good as the icon, also for a button that its addon made itself.
+	local own = client.own
+	Check(own:IsVisible() and Near(own:GetLeft() * own:GetScale(), slots[2]:GetLeft()), "the button of the addon at the start of its row")
+	ui.Enter(slots[2])
+	Check(own.entered and slots[2].hover:IsShown(), "its addon hears of the mouse on the name")
+	ui.Run(slots[2], "OnClick", "RightButton")
+	Check(client.clicks[1][1] == "KuiMinimapButton" and client.clicks[1][2] == own and client.clicks[1][3] == "RightButton", "and of a click on it")
+	ui.Leave(slots[2])
+	Check(not slots[2].hover:IsShown(), "no light without the mouse")
+	ui.Run(slots[3], "OnClick", "LeftButton")
+	Check(client.clicks[2][1] == "Spoken", "a stand-in is clicked")
+
+	-- Back to the icons.
+	rows["View"].set("icons")
+	ui.Update(0)
+	slots = Slots(game)
+	Check(not slots[1].name:IsShown() and Near(slots[1]:GetWidth(), 28) and Near(slots[1]:GetTop(), slots[2]:GetTop())
+		and Near(slots[2]:GetLeft() - slots[1]:GetRight(), 12), "icons again, with the spacing")
+	Check(#ui.errors == 0, ui.errors[1])
+end
+
 -- An error in an addon stays there.
 game, dock, client = Start({prepare = function(client)
 	client.Library()
