@@ -131,3 +131,4 @@
 - So are those of the damage meter, the bags, the bank and the vendor. While the vendor has the window of the game, its page only shows what still counts.
 - The same for extras, small frames of the game, the menu for groups, quests, conversations and the general pages. Accent, font and each group of colors can be set back by themselves, and
   conversations and the menu for groups are shown with "Show Preview" at the lower edge of the settings window.
+- Several currencies on the dock, and a line with them in the window of the bags: those of the backpack of the game and any others you choose.
