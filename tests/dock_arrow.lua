@@ -72,7 +72,7 @@ for _, forever in ipairs({false, true}) do
 	local function CheckArrow(why)
 		local scale = frame:GetScale()
 		local left, bottom, right, top = Area(frame)
-		Check(Near((left + right) / 2, screen / 2) and Near(top, height - 17 * scale), why .. ": the row is in the middle, right below the strip")
+		Check(Near((left + right) / 2, screen / 2) and Near(top, height - 5 * scale), why .. ": the row is in the middle, right below the upper edge")
 		Check(Near(frame:GetHeight(), 26) and bottom > 0, why .. ": as high as with the other shape")
 		left, _, right, top = Area(arrow)
 		Check(Near(left, 0) and Near(right, screen) and Near(top, height), why .. ": the strip is as wide as the screen")
@@ -106,7 +106,7 @@ for _, forever in ipairs({false, true}) do
 		end
 	end
 	CheckArrow("arrow")
-	Check(Near(clock:GetWidth(), 84) and Near(frame:GetWidth(), barWidth + 18), "there is room for the head")
+	Check(Near(clock:GetWidth(), 76) and Near(frame:GetWidth(), barWidth + 10), "there is room for the head")
 	Check(not frame.backdrop:IsShown() and not frame.light:IsShown() and not frame.outline[1]:IsShown() and not clock.tint:IsShown(), "no surface behind the buttons")
 	Check(settings.x == 120 and settings.y == -200 and not (dock.overlay and dock.overlay:IsShown()), "the saved place stays, and the arrow cannot be dragged")
 	for i, switch in ipairs(dock.shown) do
@@ -116,9 +116,9 @@ for _, forever in ipairs({false, true}) do
 	Check(not frame.protected and not arrow.protected and not head.protected, "nothing of it is protected")
 
 	-- ##### The head #################################################################################################
-	Check(clock.hitRect[1] == clock.hitRect[2] and clock.hitRect[3] == -17 and 17 + 26 - clock.hitRect[4] == 76, "the mouse finds the whole head")
+	Check(clock.hitRect[1] == clock.hitRect[2] and clock.hitRect[3] == -5 and 5 + 26 - clock.hitRect[4] == 64, "the mouse finds the whole head")
 	-- Half of the width of the head by the height above its tip, as tools/textures.lua draws it.
-	local SIDE = {{0, 0}, {16, 8}, {30, 18}, {41, 27}, {50, 17}, {60, 8}, {70, 0}}
+	local SIDE = {{0, 0}, {12, 7}, {23, 16}, {32, 23}, {40, 15}, {50, 7}, {58, 0}}
 	local function GetHalf(above)
 		for i = 2, #SIDE do
 			local from, to = SIDE[i - 1], SIDE[i]
@@ -137,7 +137,7 @@ for _, forever in ipairs({false, true}) do
 				orders, time, length = orders + 1, time + animation.duration, length + math.sqrt(animation.x ^ 2 + animation.y ^ 2)
 				Check(animation.order == orders and animation.y > 0, "one piece of the way after the other, upwards")
 				x, y = x + animation.x, y + animation.y
-				Check(math.abs(x) <= GetHalf(y + 74) + 0.5 and y < -4, "no part of the fire leaves the head: " .. i .. " " .. x .. " " .. y)
+				Check(math.abs(x) <= GetHalf(y + 62) + 0.5 and y < -4, "no part of the fire leaves the head: " .. i .. " " .. x .. " " .. y)
 			else
 				fades[#fades + 1] = animation
 			end
@@ -191,28 +191,58 @@ for _, forever in ipairs({false, true}) do
 
 	-- ##### Around it ################################################################################################
 	local progress = dock.progress
-	local _, stripBottom, _, stripTop = Area(progress)
-	local _, _, _, rowTop = Area(frame)
-	Check(progress:IsShown() and stripBottom >= rowTop and stripTop <= height, "the experience is on the strip, above the buttons")
+	local first = progress.segments[1]
+	local stripLeft, stripBottom, stripRight, stripTop
+	local function CheckLine(why)
+		stripLeft, stripBottom, stripRight, stripTop = Area(progress)
+		local _, _, _, rowTop = Area(frame)
+		Check(progress:IsShown() and Near(stripTop, height) and Near(stripLeft, 0) and Near(stripRight, screen), why .. ": the experience is in the edge of the screen, as wide as it")
+		Check(stripBottom >= rowTop and height - rowTop < 6 and not first.text:IsShown(), why .. ": it is a thin line, and the buttons are right below it")
+		local _, mouseBottom = Area(first)
+		Check(mouseBottom < stripBottom and mouseBottom >= rowTop - 0.01, why .. ": the mouse finds it above the buttons")
+	end
+	CheckLine("below the dock")
 	Check(progress:GetFrameLevel() < head:GetFrameLevel(), "and behind the head")
-	local text = progress.segments[1].text
-	Check(text:GetRight() < clock:GetLeft() + 52, "its text beside the head")
-	settings.progressHeight = 24
-	dock:UpdateProgress()
-	_, stripBottom = Area(progress)
-	Check(stripBottom >= rowTop - 0.01, "however high it is wanted")
+	for _, wanted in ipairs({4, 9, 24}) do
+		settings.progressHeight = wanted
+		dock:UpdateProgress()
+		CheckLine("closed " .. wanted)
+		ui.Enter(first)
+		local _, openBottom = Area(first)
+		Check(height - openBottom >= 7 and height - openBottom <= 11 and first.text:IsShown(), "under the mouse it grows and has a text, but does not reach the icons: " .. wanted)
+		Check(env.GameTooltip:IsOwned(head), "the numbers are in the tooltip, below the head")
+		Check(first.text:GetRight() < clock:GetLeft() + 38 and first.text:GetLeft() > clock:GetLeft() - 200, "the text is beside the head")
+		ui.Leave(first)
+		ui.Update(0)
+		CheckLine("closed again " .. wanted)
+		Check(not env.GameTooltip:IsShown(), "without the tooltip")
+		ui.Enter(clock)
+		dock:RefreshProgress()
+		Check(env.GameTooltip:IsOwned(head) and env.GameTooltip:IsShown(), "new experience leaves the tooltip of the head alone")
+		ui.Leave(clock)
+	end
 	settings.progressHeight = 9
 	settings.progressStyle = "inside"
 	dock:UpdateProgress()
-	_, stripBottom, _, stripTop = Area(progress)
-	Check(stripBottom >= rowTop and stripTop <= height, "the thin line is there too")
+	CheckLine("in the dock")
+	settings.progressStyle = "off"
+	dock:UpdateProgress()
+	Check(not progress:IsShown(), "it can be turned off")
 	settings.progressStyle = "below"
 	dock:UpdateProgress()
+	local experience = env.GetMaxLevelForPlayerExpansion
+	local rowBefore = select(4, Area(frame))
+	env.GetMaxLevelForPlayerExpansion = function() return 10 end
+	dock:RefreshProgress()
+	Check(not progress:IsShown() and Near(select(4, Area(frame)), rowBefore), "at the highest level there is none, and nothing moves")
+	env.GetMaxLevelForPlayerExpansion = experience
+	dock:RefreshProgress()
+	CheckLine("after that")
 
 	dock:SetBarTo(2, "dock")
 	local bar = dock.bars[2]
 	local _, _, _, barTop = Area(bar)
-	Check(bar:IsShown() and barTop <= height - 76, "a bar that follows the dock is below the head")
+	Check(bar:IsShown() and barTop <= height - 64, "a bar that follows the dock is below the head")
 	local _, _, _, top = Area(game.objectives)
 	local _, barBottom = Area(bar)
 	Check(top <= barBottom, "and the objectives of the game below that: " .. top .. " " .. barBottom)
@@ -226,7 +256,7 @@ for _, forever in ipairs({false, true}) do
 	end
 	dock:SetBarTo(2, "below")
 	_, _, _, top = Area(game.objectives)
-	Check(top <= height - 76 and top < objectivesTop, "the objectives of the game are below the head")
+	Check(top <= height - 64 and top < objectivesTop, "the objectives of the game are below the head")
 
 	-- ##### Corners ##################################################################################################
 	local corners = arrow.corners
