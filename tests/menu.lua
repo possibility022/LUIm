@@ -67,7 +67,7 @@ for _, forever in ipairs({false, true}) do
 	for _, button in pairs(dock.menuButtons) do Check(not button:IsShown(), "no button left on the dock") end
 	local cells = menu:GetCells()
 	Check(#cells == onDock and menu.frame:IsVisible(), "the bar has them")
-	Check(Near(menu.frame:GetLeft(), 6) and Near(menu.frame:GetTop(), height - 24), "at the top left")
+	Check(Near(menu.frame:GetLeft(), 6) and Near(menu.frame:GetTop(), height - 44), "at the top left")
 	Check(Near(menu.frame:GetWidth(), 24 * #cells) and Near(menu.frame:GetHeight(), 26), "in a row")
 	CheckButtons(menu, "a row")
 	Check(not env.MicroMenuContainer:IsShown(), "the menu of the game stays hidden")

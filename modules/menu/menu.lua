@@ -25,9 +25,9 @@ local DIRECTIONS = {{value = "auto", text = L["Automatic"]}, {value = "row", tex
 ---@class LUImMenu : LUImModule
 local Menu = LUIm:NewModule("Menu", {
 	title = L["Menu"], desc = L["The buttons of the game's menu, on the dock or on a bar of their own."],
-	-- At the top left, below the strip of the arrow; the map and the player's buffs are at the top right.
+	-- At the top left, below the handle of the group menu; the map and the player's buffs are at the top right.
 	defaults = {profile = {detached = false, hideGameMenu = true, direction = "auto", scale = 1, opacity = OPACITY,
-		point = "TOPLEFT", x = 6, y = -24, unlocked = false}},
+		point = "TOPLEFT", x = 6, y = -44, unlocked = false}},
 	sharing = {direction = LUIm.Sharing.OneOf("auto", "row", "column")},
 	options = function(self) return self:CreateSections() end,
 })

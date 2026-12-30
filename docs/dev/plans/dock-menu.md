@@ -5,7 +5,7 @@ in a corner or upright at an edge, so that the dock has fewer icons. It is a mod
 
 ## Built (2026-12-30), not tried in the game
 
-- Module "Menu" (`modules/menu/`), by default on the dock as before. "A bar of its own" takes the buttons off; the bar starts at the top left, is dragged while
+- Module "Menu" (`modules/menu/`), by default on the dock as before. "A bar of its own" takes the buttons off; the bar starts at the top left below the handle of the group menu, is dragged while
   unlocked, snaps to the edges, and is a row or a column (by default a column at the left and right edge). Scale and background of its own.
 - While the menu is not on the dock, the switches go to its side of the clock and the dock is narrower. Without entries on the dock the switches are split.
 - A bar of its own works while the dock is off. A menu that is "on the dock" is gone with the dock, and the menu of the game is back.
