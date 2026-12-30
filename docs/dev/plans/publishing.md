@@ -1,7 +1,7 @@
 # Plan: publish LUIm for the addon managers
 
-**Status (2026-12-23): the preparation for CurseForge is built, nothing is published.** No account, project, tag, release or secret
-exists. The research is at the end; support for other platforms is reported there and not built.
+**Status (2026-12-30): every merge to `main` is released on GitHub. Nothing is on CurseForge**: no account, project or token exists.
+The research is at the end; support for other platforms is reported there and not built.
 
 **Wanted:**
 
@@ -12,9 +12,11 @@ exists. The research is at the end; support for other platforms is reported ther
 
 ## What was built
 
-- `.github/workflows/build.yml`: every push runs `tools/libs.ps1` and `tests/run.ps1` (tests and luacheck) on Ubuntu. A tag
-  also runs the BigWigs packager after them. The workflow may only read the repository; both actions are pinned to a commit
-  (`actions/checkout` 7.0.1, `BigWigsMods/packager` 2.7.0).
+- `.github/workflows/build.yml`: every push runs `tools/libs.ps1` and `tests/run.ps1` (tests and luacheck) on Ubuntu. After
+  them a push to `main` gets the next patch version as a tag (the first one `v0.1.0`; for another minor or major one push that
+  tag by hand) and starts the workflow again on the tag, where the BigWigs packager makes the release of GitHub with the zip and
+  `release.json`, and uploads to CurseForge once it can (2026-12-30). Only those two jobs may write; both actions are pinned to
+  a commit (`actions/checkout` 7.0.1, `BigWigsMods/packager` 2.7.0).
 - `.pkgmeta`: the changelog is uploaded as Markdown. The rest was there already.
 - `LUIm.toc`: `## Version: @project-version@`, which the packager replaces with the tag, and `## Category: UI Overhaul`. A working
   tree, so also an install with `tools/deploy.ps1`, shows the version "dev" (`LUIm.GetVersion()` in `core/init.lua`).
@@ -36,12 +38,12 @@ A failed build for that reason only needs to be run again.
 4. Make an API token on the page for them at authors.curseforge.com
    ([Upload API](https://support.curseforge.com/support/solutions/articles/9000197321-curseforge-upload-api)) and save it on GitHub
    as the secret `CF_API_TOKEN` (Settings, Secrets and variables, Actions).
-5. Write the version and date into `CHANGELOG.md`, then push a tag. A tag with "alpha" or "beta" in it makes a file of that kind,
-   every other one a release.
+5. Merge into `main`, or re-run the last release. Every release then goes to CurseForge too; `CHANGELOG.md` is its changelog, so
+   keep it up to date. A tag pushed by hand with "alpha" or "beta" in it makes a file of that kind.
 
-A tag before steps 3 and 4 builds, uploads nothing and says so in a warning of the run.
+Before steps 3 and 4 nothing goes to CurseForge, and the run says so in a warning.
 
-## Open, for the owner, before the first release
+## Open, for the owner
 
 - **License: answered (2026-12-24).** GPL v3, as LUI: `LICENSE` is in the repository and in the package, and `## X-License` in the TOC. On the project
   page of CurseForge the owner chooses the same one.
@@ -52,7 +54,7 @@ A tag before steps 3 and 4 builds, uploads nothing and says so in a warning of t
   is a work of its own beside LUIm, but somebody who passes the whole package on may not have the rights to it.
 - **The author's name** on the platforms and in `## Author`.
 - **An icon** for the list of addons (`## IconTexture`) and a logo for the project pages.
-- **Versions:** tags as `v0.1.0` or `0.1.0`? The first one as a beta?
+- **Versions:** `v0.1.0` and then patch by patch, as full releases, was chosen by the agent (2026-12-30); say if they should be betas.
 - **Other platforms**, see below.
 - **Project pages:** description and pictures. No picture with names or chat of real players.
 
@@ -76,9 +78,9 @@ Read from the pages and the source code named; nothing was tried with an account
   provider returns an empty list of them
   ([wago-addon-provider.ts](https://github.com/WowUp/WowUp/blob/master/wowup-electron/app/services/addon-providers/wago-addon-provider.ts)).
   Forever: [releases](https://github.com/WowUp/WowUp/releases) 2.24.0 and 2.24.1.
-- **GitHub releases:** WowUp picks the zip for Forever by the `release.json` that the packager attaches
+- **GitHub releases** (built 2026-12-30): WowUp picks the zip for Forever by the `release.json` that the packager attaches
   ([github-addon-provider.ts](https://github.com/WowUp/WowUp/blob/master/wowup-electron/app/services/addon-providers/github-addon-provider.ts)).
-  It needs `GITHUB_OAUTH` for the packager and `contents: write` in the workflow. Cheap to add, and no account. The player has to
+  It needs `GITHUB_OAUTH` for the packager and `contents: write` in the workflow. No account. The player has to
   enter the address of the repository, and SharedMedia does not come with it.
 - **Wago:** the packager uploads there with an id and a token
   ([docs](https://docs.wago.io/bigwigs-packager)); its [game data](https://addons.wago.io/api/data/game) has Forever 1.60.1.

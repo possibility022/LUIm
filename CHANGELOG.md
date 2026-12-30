@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1
 
 - Installer with two layouts to choose from, LUI and Compact. It opens at the first login and with `/luim install`.
 - Settings window, opened with `/luim`.
