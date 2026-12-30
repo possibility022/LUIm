@@ -1,10 +1,13 @@
-# Tests and luacheck on every push. On a tag the packager also builds the zip and uploads it to CurseForge, which needs
-# two things that the owner sets later: the secret CF_API_TOKEN, and "## X-Curse-Project-ID:" in LUIm.toc. Without one of
-# them the packager skips the upload and still succeeds. See docs/dev/plans/publishing.md.
+# Tests and luacheck on every push. Every push to main (so every merge) is then given the next version as a tag, and the
+# packager makes a release of GitHub from the tag, with the zip for both clients and the release.json that WowUp reads. It
+# also uploads to CurseForge, once the owner has set two things: the secret CF_API_TOKEN, and "## X-Curse-Project-ID:" in
+# LUIm.toc. Without one of them that upload is skipped and the run still succeeds. See docs/dev/plans/publishing.md.
 name: Build
 
 on:
   push:
+  # The job "tag" starts the release with this: a tag made with the token of a run starts nothing by itself.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -27,24 +30,67 @@ jobs:
         shell: pwsh
         run: ./tests/run.ps1
 
+  # A new patch version for every push to main. A minor or major one: push the tag, say v0.2.0, by hand, and the next
+  # merges count on from there.
+  tag:
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
+    concurrency:
+      group: release-tag
+    steps:
+      # All tags, to find the last version.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Tag the next version and start its release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The run of an older push that ends late must not give older code a newer version.
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" != "$GITHUB_SHA" ]; then
+            echo "main has moved on, its own run makes the release."
+            exit 0
+          fi
+          versions() { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1; }
+          # A run that is repeated keeps the version its commit already has.
+          tag=$(git tag --points-at HEAD | versions || true)
+          if [ -z "$tag" ]; then
+            last=$(git tag --list | versions || true)
+            if [ -z "$last" ]; then
+              tag=v0.1.0
+            else
+              tag="${last%.*}.$((${last##*.} + 1))"
+            fi
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          fi
+          gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref "$tag"
+
   release:
     if: startsWith(github.ref, 'refs/tags/')
     needs: test
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
       # The whole history: the packager reads the version from the tags.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Say when nothing can be uploaded
+      - name: Say when nothing goes to CurseForge
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
         run: |
           if [ -z "$CF_API_TOKEN" ] || ! grep -q '^## X-Curse-Project-ID:' LUIm.toc; then
-            echo "::warning::Nothing is uploaded: the secret CF_API_TOKEN or the project id in LUIm.toc is missing."
+            echo "::warning::Nothing is uploaded to CurseForge: the secret CF_API_TOKEN or the project id in LUIm.toc is missing."
           fi
       - name: Package and upload
         uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          GITHUB_OAUTH: ${{ github.token }}
