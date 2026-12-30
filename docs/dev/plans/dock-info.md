@@ -171,6 +171,16 @@ Looked at and left:
 
 To check in the game: the dock at 200%, and a click on an icon of its menu then; the bar at the minimap with a map of 120 and "Scale" of 200%; a list on a bar with "Only under the mouse".
 
+## Several currencies (2026-12-30)
+
+The game lets only as many currencies be shown on its backpack as fit on it (`BackpackTokenFrame:GetMaxTokensWatched`, at least one), and LUIm hides that backpack. So LUIm has a choice
+of its own in `core/currencies.lua`: what the game shows, plus what is ticked in the settings, minus what is unticked there. The dock shows all of them, each with its icon when there are
+several, and the window of the bags has them in a line above the search. A currency below a folded heading of the game's currency window is not offered: unfolding it would change the
+game's list. **Not tried in the game.**
+
+To check in the game, both clients: the choice in "Information", tab "Contents", and on the page "Bags"; the line in the bags, its tooltips, many currencies, another character's bags and
+back; the dock with a row and a column; a change of "Show on Backpack" in the game.
+
 ## Review of 2026-12-25
 
 Each correction has a check in `tests/dock_info.lua` or `tests/dock_people.lua` that fails with the old code. **Not tried in the game.**

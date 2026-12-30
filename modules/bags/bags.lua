@@ -1,6 +1,6 @@
 --- The bags: everything the player carries in one window, sorted into groups. This file has the settings, the events and opening and closing.
 --- items.lua reads what is in a place, prices.lua what it is worth, groups.lua sorts, buttons.lua has the buttons, window.lua the window,
---- favorites.lua has the items the player has marked, equipped.lua the bags that are worn, game.lua follows the bags of the game, lists.lua and options.lua are for the settings.
+--- currencies.lua has the line of currencies, favorites.lua has the items the player has marked, equipped.lua the bags that are worn, game.lua follows the bags of the game, lists.lua and options.lua are for the settings.
 ---
 --- The same window also shows what is only remembered about the bank and the other characters, see places.lua, and searches all of it, see elsewhere.lua.
 ---
@@ -40,7 +40,7 @@ local Bags = LUIm:NewModule("Bags", {
 		order = "usual", priceOf = "stack", tooltip = true,
 		groups = {favorite = true, new = true, quest = true, equipment = true, use = true, crafting = true},
 		groupOrder = {"new", "quest", "equipment", "use", "crafting", "rest", "keys", "junk", "free"},
-		junk = true, free = "one", folded = {}, favorites = {}, -- id of the item -> true
+		junk = true, free = "one", currencies = true, folded = {}, favorites = {}, -- id of the item -> true
 		-- The search beyond what is shown: what it looks through, whether it counts "items" or "places", and whether the list unfolds by "click" or "auto".
 		searchElsewhere = true, searchOthers = true, searchBanks = true, searchCount = "items", searchUnfold = "click",
 		point = "BOTTOMRIGHT", x = -20, y = 90, locked = false,
@@ -133,6 +133,7 @@ function Bags:Refresh(anew)
 	local free, total = ReadAll()
 	local sections = self.Arrange(self.items, self.db.profile)
 	self:UnfoldLit(sections)
+	self:DrawCurrencies(not anew and window:IsHeld())
 	if anew or not window:IsHeld() then window:Draw(sections) else window:Keep(sections) end
 	self:LightUp(sections)
 	window:SetStatus(L["%d of %d free"]:format(free, total))
@@ -193,6 +194,7 @@ local EVENTS = {
 		if slot then self:UpdateLock(bag, slot) else self:PaintEquipped() end -- without it the place is one on the body, as those for bags are
 	end,
 	PLAYER_MONEY = Bags.UpdateMoney,
+	CURRENCY_DISPLAY_UPDATE = Queue,
 }
 
 -- These also while the bags of the game are not LUIm's, and everything in the window is remembered.

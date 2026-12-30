@@ -113,6 +113,9 @@ function Bags:CreateSections()
 		self.CreateWindowSection(self, L["Rows get longer, and then the window smaller, when it would not fit on the screen."]),
 		items,
 		order,
+		LUIm.Currencies.IsAvailable() and LUIm.Currencies.CreateSection({
+			Bags.CreateRows(self).Toggle(L["Show in the bags"], "currencies", {desc = L["A line below the items, while the own bags are shown."]}),
+		}) or {hidden = true, rows = {}},
 		CreateSearchSection(self),
 		self.CreatePositionSection(self),
 	}

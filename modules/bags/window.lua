@@ -51,6 +51,10 @@ local BAR, EDGE = 16, 3 -- of a window that scrolls: the bar at the right, and t
 ---@field area LUImItemArea @ the shown one
 ---@field areas LUImItemArea[]
 ---@field strip number @ how much room there is between the title and the items
+---@field below number @ and between the items and the search
+---@field foot number @ from the bottom of the window to the top of the line with the search
+---@field currencies Frame[]? @ see currencies.lua
+---@field ownBelow number? @ `below` while the own bags were shown last
 ---@field scale number @ smaller than 1 when the window would not fit on the screen otherwise
 ---@field info table @ see Bags.CreateWindow
 ---@field sections LUImItemSection[]
@@ -257,7 +261,7 @@ function Window:Draw(sections, own)
 	-- What does not fit on the screen gets longer rows, or can be scrolled in an area that is made for that. When longer rows do not help either, the
 	-- whole window gets smaller.
 	local size, edge = self.area.size, self.edge
-	local around = 2 * PAD + TITLE + FOOT + self.strip + edge
+	local around = 2 * PAD + TITLE + FOOT + self.strip + self.below + edge
 	local scale = size and size.scale or 1
 	local columns, room, height
 	local function Fit()
@@ -405,7 +409,7 @@ end
 local function PlaceArea(window, area)
 	area.view:ClearAllPoints()
 	area.view:SetPoint("TOPLEFT", window.frame, "TOPLEFT", PAD - area.edge, -PAD - TITLE - window.strip + area.edge)
-	area.view:SetPoint("BOTTOMRIGHT", window.frame, "BOTTOMRIGHT", (area.scroll and area.bar == 0) and 0 or -PAD, PAD + FOOT)
+	area.view:SetPoint("BOTTOMRIGHT", window.frame, "BOTTOMRIGHT", (area.scroll and area.bar == 0) and 0 or -PAD, PAD + FOOT + window.below)
 end
 
 --- Make an area for items. It is hidden until `UseArea`.
@@ -450,6 +454,14 @@ end
 function Window:SetStrip(height)
 	if self.strip == height then return end
 	self.strip = height
+	for _, area in ipairs(self.areas) do PlaceArea(self, area) end
+end
+
+--- Make room between the items and the search. It counts from the next `Draw` on.
+---@param height number
+function Window:SetBelow(height)
+	if self.below == height then return end
+	self.below = height
 	for _, area in ipairs(self.areas) do PlaceArea(self, area) end
 end
 
@@ -518,7 +530,7 @@ end
 ---@return LUImItemWindow
 function Bags.CreateWindow(info)
 	local frame = CreateFrame("Frame", info.name, UIParent)
-	local window = setmetatable({frame = frame, info = info, tools = {}, areas = {}, lines = {}, strip = 0, scale = 1, search = ""}, Window)
+	local window = setmetatable({frame = frame, info = info, tools = {}, areas = {}, lines = {}, strip = 0, below = 0, foot = PAD + FOOT, scale = 1, search = ""}, Window)
 	frame:Hide()
 	frame:SetFrameStrata("MEDIUM") -- as the bags of the game
 	frame:SetToplevel(true)
