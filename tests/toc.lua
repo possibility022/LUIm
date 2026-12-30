@@ -69,9 +69,9 @@ Check(ReadFile(".pkgmeta"):find("\nrequired%-dependencies:\n  %- " .. required:l
 local pkgmeta = ReadFile(".pkgmeta")
 Check(pkgmeta:find("\nmanual%-changelog:\n  filename: CHANGELOG%.md\n  markup%-type: markdown\n"), "the changelog is uploaded as Markdown")
 
--- The workflow of GitHub: least rights, actions at a commit, and nothing is uploaded without a tag.
+-- The workflow of GitHub: least rights, actions at a commit, every push to main gets a tag, and only a tag is released.
 local workflow = assert(ReadFile(".github/workflows/build.yml"), "there is a workflow")
-Check(workflow:find("\npermissions:\n  contents: read\n") and not workflow:find(": write"), "the workflow may only read")
+Check(workflow:find("\npermissions:\n  contents: read\n"), "the workflow may only read")
 local actions = 0
 for action in workflow:gmatch("uses: ([^\n]+)") do
 	local commit = action:match("^[%w%-]+/[%w%-]+@(%x+) # v[%d%.]+$")
@@ -79,9 +79,15 @@ for action in workflow:gmatch("uses: ([^\n]+)") do
 	actions = actions + 1
 end
 Check(actions >= 2, "the actions were found")
+local test = workflow:match("\n  test:\n(.-)\n  tag:\n")
+Check(test and not test:find(": write"), "the tests may only read")
+local tag = workflow:match("\n  tag:\n(.-)\n  release:\n")
+Check(tag and tag:find("\n?    if: github%.ref == 'refs/heads/main'\n") and tag:find("\n    needs: test\n"), "a version for every push to main, after the tests")
+Check(tag:find('gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref "$tag"', 1, true) and workflow:find("\n  workflow_dispatch:\n"), "and its release is started")
 local release = workflow:match("\n  release:\n(.*)$")
 Check(release and release:find("\n?    if: startsWith%(github%.ref, 'refs/tags/'%)\n") and release:find("\n    needs: test\n"), "a release only for a tag, after the tests")
 Check(release:find("BigWigsMods/packager@", 1, true) and select(2, workflow:gsub("BigWigsMods/packager@", "")) == 1, "only the release runs the packager")
 Check(release:find("CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}", 1, true), "the token is a secret of the repository")
+Check(release:find("GITHUB_OAUTH: ${{ github.token }}", 1, true) and release:find("\n      contents: write\n"), "a release of GitHub with the zip, for WowUp")
 
 print("TOC checks passed: " .. passed)
