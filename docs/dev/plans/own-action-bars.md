@@ -1,6 +1,6 @@
 # Plan: action bars of LUIm
 
-**Status (2026-12-30): written, not tried in the game and not in the simulator.** `modules/actionbars/`, off by default.
+**Status (2026-12-30): written, not tried in the game.** The Forever simulator shows the bars without Lua errors; Retail was not simulated. `modules/actionbars/`, off by default.
 
 ## Goal
 

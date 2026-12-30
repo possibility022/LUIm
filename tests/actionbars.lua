@@ -66,6 +66,7 @@ local function Start(options)
 		local button = env.CreateFrame("CheckButton", name, header)
 		button.header, button.states = header, {}
 		button.icon, button.HotKey = button:CreateTexture(), button:CreateFontString()
+		button.Count, button.Name = button:CreateFontString(), button:CreateFontString()
 		button.cooldown = env.CreateFrame("Cooldown", nil, button)
 		button.SetState = function(self, state, kind, action) self.states[state] = kind .. " " .. action end
 		button.UpdateConfig = function(self, config) self.config = config end
@@ -107,6 +108,8 @@ for _, forever in ipairs({false, true}) do
 	-- The look of the skin of Masque.
 	local button = game.buttons.LUImActionButton1
 	Check(button:GetWidth() == 45 and button:GetNormalTexture():GetTexture():find("iconframeaction", 1, true) and button.MasqueSkinned, "drawn like the icons of LUIm")
+
+	Check(select(2, button.HotKey:GetFont()) == 13 and button.config.text == nil, "the fonts are set by LUIm, which has a fallback")
 
 	-- Stances come and go.
 	Check(#Bars.bars.stance.buttons == 3, "a button for each stance")

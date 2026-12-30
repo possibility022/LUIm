@@ -266,8 +266,6 @@ end
 
 local function GetConfig(id, i)
 	local settings = Bars.db.profile
-	local font = LUIm:GetMedia("font", LUIm.GetFontName())
-	local function Text(size) return {font = {font = font, size = size, flags = "OUTLINE"}} end
 	return {
 		tooltip = settings.tooltips and "enabled" or "disabled",
 		showGrid = settings.showEmpty,
@@ -275,8 +273,14 @@ local function GetConfig(id, i)
 		keyBoundTarget = GAME_KEYS[id] and GAME_KEYS[id] .. i or false,
 		keyBoundClickButton = "Keybind",
 		actionButtonUI = true,
-		text = {hotkey = Text(13), count = Text(15), macro = Text(10)},
 	}
+end
+
+-- The library would set a font by itself, and stop at a file that does not load. So it keeps the font of the game, and this follows.
+local function SetFonts(button)
+	LUIm.SetFont(button.HotKey, 13, "OUTLINE")
+	LUIm.SetFont(button.Count, 15, "OUTLINE")
+	LUIm.SetFont(button.Name, 10, "OUTLINE")
 end
 
 local function ArrangeActionBar(library, id)
@@ -295,6 +299,7 @@ local function ArrangeActionBar(library, id)
 		button:SetAttribute("buttonlock", locked)
 		button:SetShown(i <= header.count)
 		button:UpdateConfig(GetConfig(id, i))
+		SetFonts(button)
 		Bars.Look.Apply(button, BUTTON)
 	end
 	if id == 1 then
