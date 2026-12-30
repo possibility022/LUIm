@@ -107,7 +107,7 @@ bar, its entries, the bars for experience, the lists of people and the panel wit
 | Frames and latency | now one of the two alone | latency of the connection at home, which the tooltip has | built; home: next round, if wanted |
 | Durability | pulse and limit | | |
 | Friends and guild | mouse or click, notes, ranks, other games; now the order of the guild and how many rows a list has | "3 / 120" on the dock, the column with the place, size of the text | built; the rest: next round |
-| Buttons of addons | mouse or click, which addons; now the size of the icons and the number of rows | space between them | built; the space is that of all icons |
+| Buttons of addons | mouse or click, which addons, the size of the icons and the number of rows; since 2026-12-30 icons or a list with names, spacing, padding, size of the names | own entries, such as a command of an addon without a button | built. Own entries: the game has no function to run a command, so the owner decides |
 | Bars for experience, reputation, honor | strip, line or off, hide the game's; now each of the three, height, percent, numbers or no text, size of the text, color of experience | texture, a strip above the dock | built; the texture: next round |
 
 How it works:
@@ -122,6 +122,7 @@ To check in the game:
 - Turning the switches "Chat" and "Group" off while the chat and the frames are hidden: both come back.
 - The clock with the time of the realm and of the computer, when those differ.
 - The panel with the buttons of addons at the smallest and largest size, with buttons that addons made themselves.
+- The list with names: tooltip, left and right click on a name, also for a button that its addon made by itself, and a menu that opens at a button.
 
 ## Settings, round 2 (2026-12-24)
 

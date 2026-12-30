@@ -173,7 +173,10 @@ end
 
 -- The entries with information.
 WriteIcon("friends", {Arc(9, 8, 3.6, 3.6, 0, 360), Arc(9, 20, 6.5, 6.5, 180, 360), Arc(15.5, 8, 3.6, 3.6, -80, 80), Arc(15, 20, 7, 6.5, 285, 360)})
-WriteIcon("addons", {Dot(5, 8, 2.4), Dot(12, 8, 2.4), Dot(19, 8, 2.4), Dot(5, 16, 2.4), Dot(12, 16, 2.4), Dot(19, 16, 2.4)})
+-- A piece of a puzzle: a knob at the top and one at the right, a notch at the left.
+WriteIcon("addons", {{3.5, 7.5, 7.8, 7.5, round = true}, Arc(10, 5.5, 2.7, 2.7, 133, 407), {12.2, 7.5, 16.5, 7.5, 16.5, 11.8, round = true},
+	Arc(18.5, 14, 2.7, 2.7, 223, 497), {16.5, 16.2, 16.5, 20.5, 3.5, 20.5, 3.5, 16.2, round = true}, Arc(5.5, 14, 2.7, 2.7, 137, -137),
+	{3.5, 11.8, 3.5, 7.5, round = true}})
 WriteIcon("durability", {{12, 3, 19.5, 5.5, 19.5, 12, 17, 17, 12, 21, 7, 17, 4.5, 12, 4.5, 5.5, 12, 3, round = true}})
 WriteIcon("gold", {Arc(12, 12, 8.5, 8.5, 0, 360), {12, 8, 12, 16, half = 1.3}})
 WriteIcon("performance", {{2, 13, 7, 13, 10, 5, 14, 19, 17, 13, 22, 13, round = true}})
