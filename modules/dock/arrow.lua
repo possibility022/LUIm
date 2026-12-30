@@ -18,12 +18,13 @@ local CreateFrame, abs, floor, ipairs, max, min, pairs, sin, sqrt = CreateFrame,
 
 local MEDIA = "Interface\\AddOns\\" .. LUIm.name .. "\\media\\dock\\"
 
-local STRIP = 17 -- height of the strip; the buttons begin below it
+local STRIP = 17 -- height of the strip beside the bar
+local ROW = 5 -- where the buttons begin; above them is only the thin line of the experience
 local TIP_SIZE, END_SIZE = 96, 64 -- of the two textures the lower edge is made of
 local END_START = 6 -- so much of the end is still straight and lies below the buttons
-local BOTTOM = 48 -- lower edge of the bar beside the head
-local HEAD_WIDTH, HEAD_HEIGHT = 64, 80
-local HEAD_BOTTOM, HEAD_HALF = 76, 28 -- where the tip ends, and half of the width there is something to see
+local BOTTOM = 36 -- lower edge of the bar beside the head
+local HEAD_WIDTH, HEAD_HEIGHT = 56, 68
+local HEAD_BOTTOM, HEAD_HALF = 64, 24 -- where the tip ends, and half of the width there is something to see
 local CLOCK_EDGE, CLOCK_FONT = 12, 11 -- space beside the time
 local GAP = 6
 
@@ -32,12 +33,12 @@ local HEAD_FILL = {0.027, 0.039, 0.051}
 
 -- The fire: every part rises from the tip and winds slowly around the middle of the head, like the stars of a galaxy. The sizes are of the
 -- textures, which are mostly glow.
-local TIP = 72 -- where the fire begins
+local TIP = 60 -- where the fire begins
 local STEPS = 6 -- straight pieces of the way of a part
-local WISPS = {count = 16, file = "wisp", least = 14, most = 26, short = 15, long = 24, bright = 0.45, white = 0, lowest = 28, highest = 56, edge = 0.3}
-local SPARKS = {count = 80, file = "spark", least = 2.5, most = 7.5, short = 12, long = 22, bright = 1, white = 0.7, lowest = 26, highest = 66, edge = 0.15}
+local WISPS = {count = 14, file = "wisp", least = 12, most = 22, short = 15, long = 24, bright = 0.45, white = 0, lowest = 22, highest = 46, edge = 0.3}
+local SPARKS = {count = 64, file = "spark", least = 2.4, most = 6.5, short = 12, long = 22, bright = 1, white = 0.7, lowest = 20, highest = 54, edge = 0.15}
 -- Half of the width of the head, by the height above the tip.
-local INSIDE = {{0, 0}, {6, 2}, {16, 9}, {28, 18}, {37, 25}, {41, 25}, {50, 16}, {60, 7}, {68, 0}}
+local INSIDE = {{0, 0}, {6, 3}, {14, 10}, {22, 16}, {28, 20.5}, {32, 20.5}, {40, 13}, {48, 6}, {55, 0}}
 
 -- The bands in the lower corners: parts of two textures that are 192 wide and high in these units.
 local CORNERS = 192
@@ -48,7 +49,7 @@ local TAIL = 640 -- where the band has faded, at the latest in the middle of the
 local LINE_X, LINE_Y = 17.25, 30.75 -- edges of the line beside the screen and above its bottom, which are to be sharp
 
 --- The least width of a side of the dock, so that the pieces of the arrow have room; the width of its middle; and how far the row is below the edge.
-Dock.ARROW_SIDE, Dock.ARROW_MIDDLE, Dock.ARROW_TOP = 60, 84, STRIP
+Dock.ARROW_SIDE, Dock.ARROW_MIDDLE, Dock.ARROW_TOP = 64, 76, ROW
 --- How much wider than its row the arrow is, both sides together.
 Dock.ARROW_ENDS = 2 * (END_SIZE - END_START)
 
@@ -192,7 +193,7 @@ local function CreateHead(clock)
 	local head = CreateFrame("Frame", nil, clock)
 	head:SetFrameLevel(Dock.frame:GetFrameLevel() + 10) -- above the progress bars, which go through behind it
 	head:SetSize(HEAD_WIDTH, HEAD_HEIGHT)
-	head:SetPoint("TOP", clock, "TOP", 0, STRIP)
+	head:SetPoint("TOP", clock, "TOP", 0, ROW)
 	head.fill = CreatePart(head, "headfill", "BACKGROUND")
 	head.fill:SetVertexColor(HEAD_FILL[1], HEAD_FILL[2], HEAD_FILL[3], 1)
 	head.glow = CreatePart(head, "headglow", "BORDER")
@@ -316,7 +317,7 @@ function Dock:ArrangeArrow()
 	self.head:SetShown(on)
 	-- The head reaches beyond the row; at its sides nothing is to be seen.
 	local aside = on and (self.ARROW_MIDDLE - 2 * HEAD_HALF) / 2 or 0
-	clock:SetHitRectInsets(aside, aside, on and -STRIP or 0, on and clock:GetHeight() + STRIP - HEAD_BOTTOM or 0)
+	clock:SetHitRectInsets(aside, aside, on and -ROW or 0, on and clock:GetHeight() + ROW - HEAD_BOTTOM or 0)
 	if on then
 		for _, parts in ipairs(arrow.sides) do PlaceSide(arrow, parts, self.frame:GetWidth() / 2) end
 		PlaceTime(arrow)
@@ -342,7 +343,7 @@ function Dock:GetArrowClockSpace(width) return self.arrow.clockEdge + width + GA
 
 --- How far the head reaches below the row of buttons.
 ---@return number
-function Dock.GetHeadDepth() return HEAD_BOTTOM - STRIP - Dock.frame:GetHeight() end
+function Dock.GetHeadDepth() return HEAD_BOTTOM - ROW - Dock.frame:GetHeight() end
 
 --- Where something on the screen has to begin to be below the head of the arrow and the bars that follow it. Everything is in units of UIParent, `x` from the middle.
 ---@param x number @ its own middle

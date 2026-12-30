@@ -48,7 +48,8 @@
   party and raid frames. A click on the clock hides all three or brings them back. It takes the place of the game's own menu and can be
   dragged anywhere when it is unlocked in the settings.
 - The dock can be an arrow instead (page "Dock", "Shape"): a strip along the top of the screen with the buttons on a bar below it, a slim diamond with a slow fire of small sparks in place of the clock, and
-  bands in the lower corners of the screen, which can be turned off.
+  bands in the lower corners of the screen, which can be turned off. The experience is a thin line in the upper edge of the screen there, which
+  grows under the mouse.
 - Notices of the game about its small menu, such as the one about a new talent, point at the icon of the dock.
 - Bars for experience, reputation and honor on the dock: a strip with text below it (the default), a thin line at its bottom, or off.
   The line grows into a strip under the mouse. A strip is divided into 20 parts, as the experience bar of the game.

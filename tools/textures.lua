@@ -296,12 +296,12 @@ do
 		WritePiece(name .. "line", pixels, units, function(x, y) return 1, Neon(Distance(edge, x, y), pixels / units) end)
 	end
 	-- From the middle outwards: the bar runs into the tip, and at its end it rises to the strip along the screen.
-	WriteEdge("tip", 256, 96, Trace({-0.01, 63, 24, 50, 36, 47, 58, 47, 90, 47, 100, 47, 110, 47}, 60))
-	WriteEdge("end", 128, 64, Trace({-10, 47, -4, 47, 0, 47, 6, 47, 34, 47, 38, 17, 58, 17, 62, 17, 68, 17, 80, 17}, 60))
+	WriteEdge("tip", 256, 96, Trace({-0.01, 45, 20, 37, 30, 35, 52, 35, 90, 35, 100, 35, 110, 35}, 60))
+	WriteEdge("end", 128, 64, Trace({-10, 35, -4, 35, 0, 35, 6, 35, 28, 35, 32, 17, 58, 17, 62, 17, 68, 17, 80, 17}, 60))
 
-	-- The head, a diamond with a pointed top and sides that are bent a little. The file is 64 wide and 80 high.
-	local WIDTH, HEIGHT = 64, 80
-	local side = Trace({0, 4, 8, 14, 17, 24, 27, 33, 18, 44, 8, 58, 0, 74}, 80)
+	-- The head, a diamond with a pointed top and sides that are bent a little. The file is 56 wide and 68 high.
+	local WIDTH, HEIGHT = 56, 68
+	local side = Trace({0, 4, 7, 12, 15, 22, 23, 30, 16, 39, 7, 50, 0, 62}, 80)
 	local function WriteHead(name, pixels, shade)
 		Write("media/dock/" .. name .. ".tga", pixels, pixels, function(column, row)
 			local x, y = math.abs((column + 0.5) / pixels - 0.5) * WIDTH, (row + 0.5) / pixels * HEIGHT
@@ -326,12 +326,12 @@ do
 	WriteGlow("wisp", 64, function(distance) return math.exp(-(distance / 0.5) ^ 2) end)
 
 	-- The white heat at the tip, in the measures of the head.
-	local inside = Trace({0, 4, 8, 14, 17, 24, 27, 33, 18, 44, 8, 58, 0, 72}, 80)
+	local inside = Trace({0, 4, 7, 12, 15, 22, 23, 30, 16, 39, 7, 50, 0, 60}, 80)
 	Write("media/dock/headheat.tga", 64, 128, function(column, row)
 		local x, y = ((column + 0.5) / 64 - 0.5) * WIDTH, (row + 0.5) / 128 * HEIGHT
 		local wide = Along(inside, 2, y)
 		if not wide then return 0, 1 end
-		return max(0, 1 - sqrt((x / 11) ^ 2 + ((y - 70) / 20) ^ 2)) ^ 1.5 * Smooth(1.02, 0.7, math.abs(x) / max(wide, 0.8)), 1
+		return max(0, 1 - sqrt((x / 10) ^ 2 + ((y - 58) / 17) ^ 2)) ^ 1.5 * Smooth(1.02, 0.7, math.abs(x) / max(wide, 0.8)), 1
 	end)
 
 	-- The bands in the lower corners of the screen, 192 wide and high, in three parts: the hook they begin with, the bend in the corner and the step
