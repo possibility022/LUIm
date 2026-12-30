@@ -562,14 +562,15 @@ end
 --- The entries on the dock have a stretch of it, which is wider than they need when there are no switches.
 ---@param start number
 ---@param length number
-function Dock:ArrangeDockEntries(start, length)
+---@param behind boolean @ whether something stands left of them on the same side of the clock
+function Dock:ArrangeDockEntries(start, length, behind)
 	local cells = self.frame.cells
 	local spare = max(0, length)
 	for _, cell in ipairs(cells) do spare = spare - cell.need end
 	local x = start
 	for i, cell in ipairs(cells) do
 		local width = cell.need + floor(spare * i / #cells + 0.5) - floor(spare * (i - 1) / #cells + 0.5)
-		PlaceCell(cell, x, 0, width, x > start or #self.shown > 0, 0)
+		PlaceCell(cell, x, 0, width, x > start or behind, 0)
 		x = x + width
 	end
 end
@@ -990,6 +991,7 @@ local function Tie(from, size, screen, low, high)
 	if center > screen * 2 / 3 then return high, from + size - screen end
 	return "", center - screen / 2
 end
+Dock.Tie = Tie -- for the menu on a bar of its own
 
 --- Put a bar with its middle there, snapping to the edges of the screen, and remember it.
 ---@param index number

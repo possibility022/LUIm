@@ -273,15 +273,16 @@ for _, forever in ipairs({false, true}) do
 
 	-- ##### The menu of the game #####################################################################################
 	local container = env.MicroMenuContainer
+	local menuModule = LUIm:GetModule("Menu")
 	Check(not container:IsShown(), "the menu of the game is hidden")
 	Check(env.CharacterMicroButton:IsShown() and env.MicroMenu:IsShown(), "only as a whole")
-	dock.db.profile.hideGameMenu = false
-	dock:Update()
+	menuModule.db.profile.hideGameMenu = false
+	menuModule:Apply()
 	ui.Update(0)
 	Check(container:IsShown(), "the setting brings it back")
 	StartCombat(game)
-	dock.db.profile.hideGameMenu = true
-	dock:Update()
+	menuModule.db.profile.hideGameMenu = true
+	menuModule:Apply()
 	ui.Update(0)
 	Check(container:IsShown(), "not in combat")
 	EndCombat(game)

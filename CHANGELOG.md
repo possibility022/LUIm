@@ -67,6 +67,8 @@
   there are, how high they are and what they say, experience in its own color or the accent, the order and length of the guild list, and size and rows of the buttons of addons.
 - Buttons of addons in the dock: a panel, under the mouse or by a click, takes the buttons that addons put at the minimap. Which addons are in it can be
   chosen; the others stay at the map. Buttons that are hidden at the map are in it too, and addons that only have one for panels like this; a setting leaves them out.
+  The icons can also be a list with the names of the addons; their spacing, the padding of the panel and the size of the names are settings. Its entry in
+  the dock is a piece of a puzzle.
 - Minimap: a square map with neon corners in the accent color. The name of the zone and the coordinates appear under the mouse, a right click opens the
   tracking menu, mail and other signs of the game are on the map. Size and place can be changed, and it can be dragged when it is unlocked.
 - More settings for the minimap: the name of the zone all the time and in the color of the area, how exact the coordinates are, and the size of the signs.
@@ -131,3 +133,4 @@
 - So are those of the damage meter, the bags, the bank and the vendor. While the vendor has the window of the game, its page only shows what still counts.
 - The same for extras, small frames of the game, the menu for groups, quests, conversations and the general pages. Accent, font and each group of colors can be set back by themselves, and
   conversations and the menu for groups are shown with "Show Preview" at the lower edge of the settings window.
+- The buttons of the game's menu are a module of their own: on the dock, or on a bar of their own that can be dragged anywhere, as a row or as a column at an edge of the screen.

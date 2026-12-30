@@ -1,7 +1,7 @@
---- The menu of the dock: the buttons of the game's micro menu and the settings of LUIm. The bags are only in it while the entry "Free bag slots", which
---- opens them too, is on no bar, see info.lua.
+--- What is in the menu: the buttons of the game's micro menu and the settings of LUIm. The bags are only in it while the entry "Free bag slots" of the dock,
+--- which opens them too, is on no bar, see modules/dock/info.lua. And hiding the menu of the game.
 ---
---- The windows belong to the game and are only opened by its own buttons, which the protected buttons of the dock click with
+--- The windows belong to the game and are only opened by its own buttons, which the protected buttons of LUIm click with
 --- `clickbutton`. Opened by a function call from here they would be tainted, and parts of them blocked. That is why the button of
 --- the game's menu is missing: it reacts only while the mouse is really above it, see MainMenuMicroButtonMixin:OnClick.
 
@@ -12,6 +12,7 @@
 ---@class LUIm
 local LUIm = select(2, ...)
 local L = LUIm.L
+local Menu = LUIm:GetModule("Menu") ---@type LUImMenu
 local Dock = LUIm:GetModule("Dock") ---@type LUImDock
 
 local format, pairs, sort, type = string.format, pairs, table.sort, type
@@ -53,7 +54,7 @@ local function ShowGameTooltip(entry)
 	if reason then GameTooltip:AddLine(reason, 1, 0.13, 0.13, true) end
 end
 
----@class LUImDockMenuEntry
+---@class LUImMenuEntry
 ---@field id string
 ---@field icon string
 ---@field tooltip function @ (self) writes into the GameTooltip
@@ -76,23 +77,15 @@ local settings = {id = "settings", icon = "settings",
 	onClick = function() LUIm.Options:Toggle() end,
 }
 
---- The button of the game that opens and closes the bags, whichever addon shows them. Nothing if there is none, or the rules of the game forbid it.
----@return Button?
-function Dock.GetBagButton()
-	local rules = _G.Enum.GameRule
-	if rules and rules.BagsUIDisabled and _G.C_GameRules.IsGameRuleActive(rules.BagsUIDisabled) then return end
-	return _G.MainMenuBarBackpackButton
-end
-
 -- Whether "Free bag slots" is on a bar that is there: it shows more and does the same.
-local function HasBagEntry() return not Dock:IsEntryOff("bags") and Dock:IsEntryAvailable(Dock.entriesById.bags) end
+local function HasBagEntry() return Dock.enabled and not Dock:IsEntryOff("bags") and Dock:IsEntryAvailable(Dock.entriesById.bags) end
 
 local function ByIndex(a, b) return a.native.layoutIndex < b.native.layoutIndex end
 
---- What the menu has now. The game numbers the buttons it put into its own menu and leaves out what its rules forbid, so both the
+--- What the menu has now, wherever it is. The game numbers the buttons it put into its own menu and leaves out what its rules forbid, so both the
 --- choice and the order are taken from there. It is only read.
----@return LUImDockMenuEntry[]
-function Dock:GetMenu()
+---@return LUImMenuEntry[]
+function Menu:GetButtons()
 	local menu = {}
 	for name, entry in pairs(entries) do
 		local native = _G[name]
@@ -102,7 +95,7 @@ function Dock:GetMenu()
 		end
 	end
 	sort(menu, ByIndex)
-	bags.native = self.GetBagButton()
+	bags.native = Dock.GetBagButton()
 	if bags.native and not HasBagEntry() then menu[#menu + 1] = bags end
 	menu[#menu + 1] = settings
 	return menu
@@ -119,7 +112,7 @@ local hidden = false
 local function Apply()
 	local container = _G.MicroMenuContainer
 	if not container then return end
-	if Dock.enabled and Dock.db.profile.hideGameMenu then
+	if Menu:IsShownSomewhere() and Menu.db.profile.hideGameMenu then
 		if container:IsShown() then
 			hidden = true
 			container:Hide()
@@ -134,7 +127,7 @@ end
 local waiting = false
 
 --- Hide the menu of the game or bring it back, as the settings say.
-function Dock:UpdateGameMenu()
+function Menu:UpdateGameMenu()
 	if waiting then return end
 	waiting = true
 	-- Not during a login: hiding makes the game arrange its menu. The first time it has to do that by itself, untainted.
