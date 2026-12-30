@@ -69,6 +69,7 @@ return function(options)
 	env.GetGameTime = function() return 12, 0 end
 	env.GetServerTime = function() return 0 end
 	env.GetCVarBool = function() return false end
+	env.GetNumShapeshiftForms = function() return 0 end
 	local loggedIn = false
 	env.IsLoggedIn = function() return loggedIn end
 	env.C_UIFileAsset = setmetatable({}, {__index = function() return function() return true end end})

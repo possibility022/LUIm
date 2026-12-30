@@ -13,8 +13,11 @@ local function Start(options)
 	env.CreateFrame = function(kind, name, parent, template)
 		local frame = Create(kind, name, parent, template)
 		local attributes, textures = {}, {}
-		frame.SetAttribute = function(_, key, value) attributes[key] = value end
-		frame.GetAttribute = function(_, key) return attributes[key] end
+		-- The secure frames of the stand-in for oUF keep their attributes themselves.
+		if not frame.SetAttribute then
+			frame.SetAttribute = function(_, key, value) attributes[key] = value end
+			frame.GetAttribute = function(_, key) return attributes[key] end
+		end
 		frame.SetChecked = function(self, checked) self.checked = checked end
 		local function Part(key)
 			return function(self)

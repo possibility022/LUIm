@@ -125,6 +125,10 @@ modules\gameframes\options.lua
 modules\raidmenu\raidmenu.lua
 modules\raidmenu\menu.lua
 modules\raidmenu\options.lua
+modules\actionbars\actionbars.lua
+modules\actionbars\look.lua
+modules\actionbars\pet.lua
+modules\actionbars\options.lua
 modules\quests\quests.lua
 modules\quests\data.lua
 modules\quests\game.lua

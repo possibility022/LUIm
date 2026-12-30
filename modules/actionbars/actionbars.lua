@@ -34,7 +34,7 @@ local GAME_KEYS = {
 
 -- point: of the bar and of the screen. x, y: from there. perRow: buttons beside each other.
 local function Bar(point, x, y, perRow, more)
-	local bar = {enabled = true, point = point, x = x, y = y, buttons = PER_BAR, perRow = perRow, scale = 1, fade = false}
+	local bar = {enabled = true, point = point, x = x, y = y, buttons = PER_BAR, perRow = perRow, scale = 1, mouseOnly = false}
 	for key, value in pairs(more or {}) do bar[key] = value end
 	return bar
 end
@@ -131,10 +131,10 @@ end
 -- ####################################################################################################################
 
 local function IsShownByFade(header)
-	return not Bars.db.profile.bars[header.key].fade or not Bars.db.profile.locked or Bars.dragging or header:IsMouseOver()
+	return not Bars.db.profile.bars[header.key].mouseOnly or not Bars.db.profile.locked or Bars.dragging or header:IsMouseOver()
 end
 
---- A bar with "fade" is only seen under the mouse. Its opacity is no protected matter, so this works in fights.
+--- A bar with "mouseOnly" is only seen under the mouse. Its opacity is no protected matter, so this works in fights.
 function Bars.Fade(header) header:SetAlpha(IsShownByFade(header) and 1 or 0) end
 
 local function OnLeaveButton(button)

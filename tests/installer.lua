@@ -235,7 +235,7 @@ game.ui.Click(Cards(installer)[2].frame)
 installer:SetWay("steps")
 installer.window:OpenPage("modules")
 local rows = installer.window.pages.view.blocks[1].entries
-Check(#rows == 17, "every module can be chosen")
+Check(#rows == 18, "every module can be chosen")
 rows[1].row.spec.set(false)
 Check(unitframes.enabled, "which also waits")
 Press(game, "Right", "Install")
@@ -348,7 +348,7 @@ do
 	Check(window:GetPage() == "module:DamageMeter", "also on the way back")
 	ui.Click(Cards(installer)[2].frame)
 	local text = Summary()
-	Check(text:find("Layout=Compact", 1, true) and text:find("Turned off: Bags.", 1, true) and text:find("With your choices: Unit Frames, Minimap.", 1, true), "the last page says what happens: " .. text)
+	Check(text:find("Layout=Compact", 1, true) and text:find("Turned off: Bags, Action Bars.", 1, true) and text:find("With your choices: Unit Frames, Minimap.", 1, true), "the last page says what happens: " .. text)
 	Check(not text:find("are replaced", 1, true), "there is nothing to lose the first time")
 
 	-- The dock: its bars go where the map will be, and there is a picture of one that was not made yet.
@@ -408,7 +408,7 @@ do
 	installer:Show()
 	Check(window:GetPage() == "start", "it begins at the beginning again")
 	Way("quick")
-	Check(Summary():find("Turned off: Bags.", 1, true) and Summary():find("are replaced", 1, true), "it says what stays off, and what is lost")
+	Check(Summary():find("Turned off: Bags, Action Bars.", 1, true) and Summary():find("are replaced", 1, true), "it says what stays off, and what is lost")
 	installer:Install()
 	Check(not bags.enabled and LUIm.db.profile.modules.Bags == false and map.db.profile.size == 250, "a module that was off stays off, the rest are the defaults")
 	Check(LUIm.GetFontName() == "LUIm Noto Sans" and not LUIm.db.profile.accent.custom, "the color and the font are the usual ones again")

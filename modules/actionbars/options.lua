@@ -28,7 +28,7 @@ local function CreateBarSection(key)
 		rows.Slider(L["Buttons"], "buttons", 1, most),
 		rows.Slider(L["Buttons in a row"], "perRow", 1, most, {desc = L["1 makes a column."]}),
 		rows.Scale("scale"),
-		rows.Toggle(L["Only under the mouse"], "fade", {desc = L["The bar is not seen until the mouse is on it, or something is dragged."]}),
+		rows.Toggle(L["Only under the mouse"], "mouseOnly", {desc = L["The bar is not seen until the mouse is on it, or something is dragged."]}),
 		rows.Dropdown(L["Corner"], "point", LUIm.POINTS, {desc = L["The corner or side of the screen the bar is measured from."]}),
 		line, x, y,
 	}), {fold = function() return true end, note = function() if not Bars.db.profile.bars[key].enabled then return L["off"] end end})
@@ -41,7 +41,7 @@ function Bars:CreateSections()
 			{kind = "text", text = function() return Bars.GetProblem() or L["Spells, items and macros stay where they are: these are the bars of the game, drawn by LUIm. Keys are those of the game, and those you set in Bartender4."] end},
 			{kind = "text", text = L["Unlocked, every bar can be dragged, outside of combat. Turned off, the bars of the game come back after /reload."]},
 		}},
-		LUIm.CreateSection(L["All Bars"], {
+		LUIm.CreateSection(L["All bars"], {
 			rows.Toggle(L["Lock position"], "locked"),
 			rows.Slider(L["Space between the buttons"], "spacing", 0, 20),
 			rows.Toggle(L["Empty buttons"], "showEmpty", {desc = L["Show places that have nothing on them."]}),
