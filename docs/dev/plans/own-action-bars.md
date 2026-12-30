@@ -15,7 +15,7 @@ LUIm gives them. Bars for experience and reputation are not part of it: the dock
 - The first bar pages with stances, forms, stealth, vehicles and the page keys, as the bar of the game does.
 - Keys of the game, and keys bound to the same button in Bartender4 (`CLICK BT4Button…`), which are read from the game's bindings.
 - The look is drawn from the files of the Masque skin "LUIm", without Masque. Space 5 between buttons.
-- The bars of the game are hung into a hidden frame. Nothing is written to them. Turned off, `/reload` brings them back.
+- The bars of the game are hung into a hidden frame, with them its bar of bags (`BagsBar`). Nothing is written to them. Turned off, `/reload` brings them back.
 - With Bartender4 or Dominos on, LUIm makes no bars and says so.
 
 ## Left out
