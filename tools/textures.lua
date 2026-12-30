@@ -218,6 +218,9 @@ Write("media/statusbars/smooth.tga", 256, 32, function(x, y)
 	return 0.663 + down * Lerp(-0.105, 0.11, along), 1
 end)
 
+-- Nothing at all: a link in a text made of it can be clicked where nothing is seen, see modules/dock/people.lua.
+Write("media/blank.tga", 8, 8, function() return 1, 0 end)
+
 -- One even gray, as dark as the "Flat" of SharedMedia.
 Write("media/statusbars/flat.tga", 16, 16, function() return 0.56, 1 end)
 

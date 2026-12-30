@@ -223,13 +223,23 @@ do
 	local r = game.LUIm:GetColor("MAGE")
 	Check(panel.rows[2].texts[1].textColor[1] == r, "the class of a friend of the realm")
 
+	-- The whole row is the link: a see-through texture as wide and high as the row, and the columns are plain.
+	for i, start in ipairs({"|HBNplayer:Kim:11|h", "|Hplayer:Rolf|h"}) do
+		local row = panel.rows[i]
+		local path, height, width = row.link:GetText():match("^" .. start:gsub("|", "%%|") .. "|T(.-):(%d+):(%d+)|t|h$")
+		Check(path and path:find("LUIm\\media\\blank.tga", 1, true), "a link of nothing to be seen: " .. row.link:GetText())
+		Check(Near(tonumber(height), row:GetHeight()) and Close(tonumber(width), row:GetWidth()), "as large as the row: " .. width .. " " .. row:GetWidth())
+		for _, text in ipairs(row.texts) do Check(not (text:GetText() or ""):find("|H"), "no link in the columns") end
+	end
+	Check(panel.rows[3].link:GetText() == "", "none for a header")
+	Check(io.open("media/blank.tga", "rb"), "the texture is there")
+
 	-- A click on a link belongs to Blizzard's code: the row only has to be made from its template, and must not touch its answer.
 	local row = panel.rows[1]
 	Check(row.template == LINKS and not row:GetScript("OnHyperlinkClick"), "nothing of ours on the link")
-	Check(row.texts[1]:GetText():find("^|HBNplayer:Kim:11|h") and panel.rows[2].texts[3]:GetText() == "|Hplayer:Rolf|hDuskwood|h", "links to the players")
 	Check(row.hyperlinks == true, "links react")
 	ui.Click(row)
-	Check(#client.invited == 0, "a click beside the texts does nothing")
+	Check(#client.invited == 0, "a click that is not on the link does nothing of ours")
 	client.alt = true
 	ui.Fire("MODIFIER_STATE_CHANGED", "LALT", 1)
 	Check(row.hyperlinks == false, "with Alt the row reacts")
@@ -391,7 +401,7 @@ do
 	CheckOnScreen(game, "empty")
 	ui.Leave(dock.entryCells.friends)
 	ui.Enter(dock.entryCells.guild)
-	Check(not panel.rows[1].template and not panel.rows[1].texts[1]:GetText():find("|H") and panel.hint:GetText():find("^Alt"), "no links, no promise")
+	Check(not panel.rows[1].template and panel.rows[1].link:GetText() == "" and panel.hint:GetText():find("^Alt"), "no links, no promise")
 	Check(not panel.message:IsShown() and not panel.empty:IsShown(), "no message")
 	client.alt = true
 	ui.Click(panel.rows[1])

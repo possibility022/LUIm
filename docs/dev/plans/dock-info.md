@@ -182,3 +182,11 @@ Each correction has a check in `tests/dock_info.lua` or `tests/dock_people.lua` 
 | Friends or guild on such a bar | every event about the guild or the friends lists drew the whole dock again | nothing happens |
 
 To check in the game: turn the bar with "Free bag slots" off and on again; the button for the bags goes to the menu and back.
+
+## The whole row of friends and guild can be clicked (2026-12-30)
+
+A click on a row opens a whisper wherever it lands, not only on a text. The click is still answered by Blizzard's code alone: a row is made from the template for links in a text, and its one link is a
+see-through texture (`media/blank.tga`) as wide and high as the row, over the columns. Alt-click invites as before. **Not tried in the game.**
+
+To check in the game, on both clients: a click on the empty space of a row, between the columns and at its ends opens a whisper, for a friend on Battle.net, a friend of the realm and a member of the
+guild; the right button opens the menu of the player there; Shift-click as on a name in the chat; Alt-click invites; no error that an action was blocked afterwards.
