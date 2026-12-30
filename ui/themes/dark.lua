@@ -117,7 +117,7 @@ UI:RegisterTheme("Dark", {
 	-- Pages of settings: rows on cards under small headings.
 	Page = {
 		Pad = 32, Top = 14, Bottom = 28,
-		SectionGap = 22, TitleHeight = 26, TitleGap = 9, NoteGap = 10,
+		SectionGap = 22, TitleHeight = 26, TitleGap = 9, NoteGap = 10, NoteSpace = 3,
 		RowHeight = 44, RowPad = 14, RowSpace = 9, ButtonGap = 8,
 		-- Sections that can be folded: the line with the heading, and the space between two of them.
 		Fold = {Height = 36, Gap = 8, ChevronSize = 11, ChevronGap = 9, Chevron = "TextMuted", ChevronHover = "Text"},

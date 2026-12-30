@@ -177,9 +177,18 @@ page:SetSections({
 })
 for i = 1, 3 do
 	local edge = page.actions[i].label:GetLeft()
-	Check(page.titles[i]:GetRight() < edge and (not page.notes[i]:IsShown() or page.notes[i]:GetRight() < edge), "a heading stays clear of its link")
+	local note, link = page.notes[i], page.actions[i].frame
+	Check(page.titles[i]:GetRight() < edge and (note:GetRight() < edge or note:GetTop() <= link:GetBottom()), "a heading stays clear of its link")
 end
-Check(not page.notes[1]:IsShown() and page.notes[2]:IsShown() and page.notes[3]:GetText() == "note", "a note needs some room")
+-- A note is never cut off: one that does not fit after its title goes below it, on as many lines as it needs.
+for i = 1, 3 do
+	local note = page.notes[i]
+	Check(note:IsShown() and not note:IsTruncated(), "a note is shown whole")
+	Check(note:GetBottom() >= RowOf(({a, b, c})[i]).frame:GetTop(), "and stays above the rows")
+end
+Check(page.notes[1]:GetTop() <= page.titles[1]:GetBottom() and page.notes[2]:GetTop() <= page.titles[2]:GetBottom(), "below a title that leaves it no room")
+Check(Near(page.notes[2]:GetLeft(), page.titles[2]:GetLeft()) and page.notes[2]:GetStringHeight() > page.notes[3]:GetStringHeight(), "a long one wraps")
+Check(page.notes[3]:GetLeft() > page.titles[3]:GetRight(), "a short one stays after its title")
 Check(Near(page.actions[1].label:GetRight(), page.actions[3].label:GetRight()), "the links stay in line")
 
 -- ##### Folding ######################################################################################################
@@ -194,6 +203,13 @@ do
 	Check(#page.folders == 3 and page.titles[3]:IsShown() and page.notes[3]:GetText() == "off", "with its note")
 	Check(page.folders[1].frame:GetTop() - page.folders[2].frame:GetTop() > page.folders[2].frame:GetTop() - page.folders[3].frame:GetTop(), "and takes less room")
 	Check(page.actions[1].frame:GetFrameLevel() > page.folders[2].frame:GetFrameLevel(), "the link in the heading gets its own clicks")
+	closed.note = string.rep("long note ", 30)
+	page:Refresh()
+	local folder, note = page.folders[2].frame, page.notes[3]
+	Check(not note:IsTruncated() and note:GetBottom() >= folder:GetBottom() and folder:GetBottom() >= page.folders[3].frame:GetTop(),
+		"a long note of a folded section makes its heading taller")
+	closed.note = "off"
+	page:Refresh()
 	ui.Click(page.folders[2].frame)
 	Check(RowOf(second).frame:IsShown() and done == 0, "a click on the heading opens it")
 	Check(RowOf(second).frame:GetTop() <= page.folders[2].frame:GetBottom() and page.folders[3].frame:GetTop() < RowOf(second).frame:GetBottom(), "in its place")
