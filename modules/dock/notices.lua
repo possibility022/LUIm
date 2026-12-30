@@ -42,18 +42,21 @@ local function IsMovedByLUI()
 	return other ~= nil and other ~= false and type(other.IsEnabled) == "function" and other:IsEnabled() == true
 end
 
+-- Whether there is anything of LUIm a notice could go to.
+local function IsActive() return Dock.enabled or LUIm:GetModule("Menu"):IsShownSomewhere() end
+
 local function FindMenuCell(native)
-	for _, cell in ipairs(Dock.menu) do
+	for _, cell in ipairs(LUIm:GetModule("Menu"):GetCells()) do
 		if native and cell.entry.native == native and cell:IsVisible() then return cell end
 	end
 end
 
 -- What on the dock stands for a button of the game that cannot be seen. While the button in the menu can be, as in a vehicle, the notice is left to the game.
 local function FindCell(region)
-	if not Dock.enabled or not region then return end
+	if not IsActive() or not region then return end
 	local name = region:GetName()
 	local cell = FindMenuCell(region) or FindMenuCell(name and _G[SAME[name]])
-	local bags = region == _G.MainMenuBarBackpackButton and Dock.entryCells.bags
+	local bags = region == _G.MainMenuBarBackpackButton and Dock.enabled and Dock.entryCells.bags
 	if bags and bags:IsVisible() then cell = bags end
 	if not cell or (cell == bags and region or cell.entry.native):IsVisible() or IsMovedByLUI() then return end
 	return cell
@@ -173,16 +176,16 @@ local function UpdatePointers()
 	local tutorials = _G.TutorialPointerFrame
 	if type(tutorials) ~= "table" or type(tutorials.Show) ~= "function" or type(tutorials.InUseFrames) ~= "table" then return end
 	if not watchingPointers then
-		if not Dock.enabled then return end
+		if not IsActive() then return end
 		watchingPointers = true
 		hooksecurefunc(tutorials, "Show", UpdatePointers)
 	end
-	if Dock.enabled then
+	if IsActive() then
 		for _, pointer in pairs(tutorials.InUseFrames) do WatchPointer(pointer) end
 	end
 	-- What the game has put away since, or everything without the dock.
 	for pointer in pairs(pointed) do
-		if not Dock.enabled or not pointer.currentTarget then GiveBackPointer(pointer) end
+		if not IsActive() or not pointer.currentTarget then GiveBackPointer(pointer) end
 	end
 end
 
@@ -210,11 +213,11 @@ local function UpdateTips()
 	local tips = _G.HelpTip
 	if type(tips) ~= "table" or type(tips.Show) ~= "function" or not tips.framePool or type(tips.framePool.EnumerateActive) ~= "function" then return end
 	if not watching then
-		if not Dock.enabled then return end
+		if not IsActive() then return end
 		watching = true
 		hooksecurefunc(tips, "Show", UpdateTips)
 	end
-	if Dock.enabled then
+	if IsActive() then
 		for tip in tips.framePool:EnumerateActive() do Watch(tip) end
 	else
 		for tip in pairs(before) do GiveBack(tip) end

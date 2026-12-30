@@ -40,7 +40,7 @@ local SWITCH_OFF = {0.576, 0.627, 0.675}
 ---@class LUImDock : LUImModule
 local Dock = LUIm:NewModule("Dock", {
 	title = L["Dock"], desc = L["A slim bar with the menu of the game, a clock, and switches for the chat, the damage meter and the group frames."],
-	defaults = {profile = {scale = 1, x = 0, y = -6, unlocked = false, hideGameMenu = true,
+	defaults = {profile = {scale = 1, x = 0, y = -6, unlocked = false, 
 		shape = "bar", corners = true, -- the last one: the lines in the lower corners of the screen, with the arrow only
 		opacity = OPACITY, -- of all bars that have a background
 		switchNames = true, switchesOff = {}, -- the last one: ids of the switches that are not wanted
@@ -127,8 +127,8 @@ local function CreateSurface(bar)
 end
 
 -- How dark the surface is, as the settings say. Without one its edge would stand there like an empty frame, so that goes with it.
-local function PaintSurface(bar)
-	local opacity = Dock.db.profile.opacity
+local function PaintSurface(bar, opacity)
+	opacity = opacity or Dock.db.profile.opacity
 	local share = min(1, opacity / OPACITY)
 	bar.backdrop:SetFillColor(0.051, 0.067, 0.086, opacity)
 	bar.backdrop:SetBorderColor(0, 0, 0, 0.6 * share)
@@ -162,7 +162,15 @@ end
 
 -- For progress.lua and bars.lua, which draw their bars the same way.
 Dock.CreateSurface, Dock.ArrangeSurface, Dock.CreateText = CreateSurface, ArrangeSurface, CreateText
-Dock.CreateIcon, Dock.SetIcon, Dock.ShowSurface = CreateIcon, SetIcon, ShowSurface
+Dock.CreateIcon, Dock.SetIcon, Dock.ShowSurface, Dock.PaintSurface = CreateIcon, SetIcon, ShowSurface, PaintSurface
+
+--- The button of the game that opens and closes the bags, whichever addon shows them. Nothing if there is none, or the rules of the game forbid it.
+---@return Button?
+function Dock.GetBagButton()
+	local rules = _G.Enum.GameRule
+	if rules and rules.BagsUIDisabled and _G.C_GameRules.IsGameRuleActive(rules.BagsUIDisabled) then return end
+	return _G.MainMenuBarBackpackButton
+end
 
 --- Where a tooltip has room beside something on a bar.
 ---@param bar Frame @ with `column` for one that stands upright
@@ -210,6 +218,7 @@ local function CreateCell(tooltip)
 	return cell
 end
 Dock.CreateCell = CreateCell
+Dock.MENU_ICON = MENU_ICON
 
 --- What shows that the mouse is on a cell: a light on all of it, or on the arrow, which has no cells to be seen, a short line below it.
 ---@param cell Button
@@ -271,12 +280,14 @@ function Dock.CreateNativeButton(holder, cell, native)
 end
 
 --- What cannot be used right now is darker, as in the menu of the game.
+function Dock.PaintMenuCell(cell)
+	local usable = not cell.entry.native or cell.entry.native:IsEnabled()
+	local color = not usable and MENU_OFF or cell.hover:IsShown() and WHITE or MENU_COLOR
+	cell.icon:SetVertexColor(color[1], color[2], color[3])
+end
+
 function Dock:PaintMenu()
-	for _, cell in ipairs(self.menu) do
-		local usable = not cell.entry.native or cell.entry.native:IsEnabled()
-		local color = not usable and MENU_OFF or cell.hover:IsShown() and WHITE or MENU_COLOR
-		cell.icon:SetVertexColor(color[1], color[2], color[3])
-	end
+	for _, cell in ipairs(self.menu) do self.PaintMenuCell(cell) end
 end
 
 -- ##### Switches #####################################################################################################
@@ -493,7 +504,7 @@ local function Collect(cells, list, create)
 end
 
 -- Everything that can be seen. Both sides are equally wide, so that the clock is in the middle. The entries have the width they need, at the
--- right end; the switches share the rest.
+-- right end; the switches share the rest. While the menu is not on the dock, the switches take its side, so that no half of the bar is empty.
 local function ArrangeBar(self)
 	local available, settings = {}, self.db.profile
 	local before = self.shape
@@ -506,25 +517,37 @@ local function ArrangeBar(self)
 			available[#available + 1] = feature
 		end
 	end
-	self.menu = Collect(self.menuCells, self:GetMenu(), CreateMenuCell)
+	local Menu = LUIm:GetModule("Menu")
+	self.menu = Collect(self.menuCells, Menu:IsOnDock() and Menu:GetButtons() or {}, CreateMenuCell)
 	self.shown = Collect(self.switches, available, CreateSwitch)
 	local entries = self:CollectEntries()
 
-	local side = max(#self.menu * MENU_WIDTH, #self.shown * (settings.switchNames and SWITCH_WIDTH or BARE_WIDTH) + entries)
+	-- The switches on each side of the clock.
+	local onLeft = 0
+	if #self.menu == 0 then onLeft = entries > 0 and #self.shown or math.ceil(#self.shown / 2) end
+	local onRight = #self.shown - onLeft
+	local switchWidth = settings.switchNames and SWITCH_WIDTH or BARE_WIDTH
+	local side = max(#self.menu * MENU_WIDTH, onLeft * switchWidth, onRight * switchWidth + entries)
 	if arrow then side = max(side, self.ARROW_SIDE) end
 	local middle = arrow and self.ARROW_MIDDLE or CLOCK_WIDTH
-	local switches = #self.shown > 0 and side - entries or 0
+	local rightSwitches = onRight > 0 and side - entries or 0
 	self.frame:SetSize(2 * side + middle, HEIGHT)
 	self:Place()
 	ArrangeSurface(self.frame)
 	ShowSurface(self.frame, not arrow)
+	local left, right = {}, {}
+	for i, switch in ipairs(self.shown) do
+		local half = i <= onLeft and left or right
+		half[#half + 1] = switch
+	end
 	Spread(self.menu, 0, side)
+	Spread(left, 0, side)
 	Spread({self.clock}, side, middle)
 	self.clock.tint:SetShown(not arrow)
 	self:ArrangeArrow()
-	Spread(self.shown, side + middle, switches)
-	for i, switch in ipairs(self.shown) do ArrangeSwitch(switch, i == 1) end
-	self:ArrangeDockEntries(side + middle + switches, side - switches)
+	Spread(right, side + middle, rightSwitches)
+	for i, switch in ipairs(self.shown) do ArrangeSwitch(switch, i == 1 or i == onLeft + 1) end
+	self:ArrangeDockEntries(side + middle + rightSwitches, side - rightSwitches, onRight > 0)
 	if before ~= self.shape then self:UpdateClock() end
 	self:FollowShape() -- the progress bars
 	self:ArrangeBars()
@@ -585,7 +608,6 @@ function Dock:Update()
 	self:UpdateOverlay()
 	self:UpdateClock()
 	self:Paint()
-	self:UpdateGameMenu()
 	self:UpdateProgress()
 end
 
@@ -681,7 +703,7 @@ function Dock:OnDisable()
 	self.frame:Hide()
 	self:SetBarsShown(false)
 	ArrangeOutOfCombat(self)
-	self:UpdateGameMenu()
+	self:UpdateNotices()
 	self:UpdateProgress()
 	LUIm.callbacks:Fire("DockChanged")
 end
@@ -730,8 +752,7 @@ function Dock:CreateSections()
 			rows.Toggle(L["Lines in the lower corners"], "corners", {desc = L["Bands in both lower corners of the screen, which belong to the arrow."], disabled = IsBar}),
 			rows.Scale("scale"), rows.Background("opacity", {desc = L["For the dock and for the other bars that have one."]}),
 		}),
-		LUIm.CreateSection(L["Menu, clock and switches"], {
-			rows.Toggle(L["Hide the game's menu"], "hideGameMenu", {desc = L["The dock has the same buttons. Only the game's menu itself is left out: press Escape for it."]}),
+		LUIm.CreateSection(L["Clock and switches"], {
 			rows.Dropdown(L["Format of the time"], "clockFormat", {{value = "game", text = L["As in the game"]}, {value = "24", text = L["24 hours"]}, {value = "12", text = L["12 hours"]}}),
 			rows.Dropdown(L["Which time"], "clockSource",
 				{{value = "game", text = L["As in the game"]}, {value = "local", text = L["Of the computer"]}, {value = "realm", text = L["Of the realm"]}}),

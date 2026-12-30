@@ -131,3 +131,4 @@
 - So are those of the damage meter, the bags, the bank and the vendor. While the vendor has the window of the game, its page only shows what still counts.
 - The same for extras, small frames of the game, the menu for groups, quests, conversations and the general pages. Accent, font and each group of colors can be set back by themselves, and
   conversations and the menu for groups are shown with "Show Preview" at the lower edge of the settings window.
+- The buttons of the game's menu are a module of their own: on the dock, or on a bar of their own that can be dragged anywhere, as a row or as a column at an edge of the screen.
