@@ -6,6 +6,12 @@ LUIm is written from scratch and takes the look of LUI as its starting point. It
 shared colors, the settings window, the unit frames, a square minimap, tooltips and the dock, a slim bar with the menu of the game, a clock,
 switches for parts of the interface, bars for experience, reputation and honor, and information such as gold and durability.
 
+## Install
+
+Every change on the main branch becomes a [release](https://github.com/possibility022/LUIm/releases) with one zip for both clients.
+In [WowUp](https://wowup.io) choose "Install from URL" and give the address of this repository; or unpack the zip into
+`Interface/AddOns` of the game. SharedMedia does not come with it either way, install it too. LUIm is not on CurseForge yet.
+
 ## Use
 
 LUIm needs the addon [SharedMedia](https://www.curseforge.com/wow/addons/sharedmedia). Without it the game does not load LUIm.

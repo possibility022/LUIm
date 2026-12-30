@@ -70,7 +70,8 @@ The order is a proposal and can change. Agree on the scope with the owner before
 ## Status
 
 Publishing (stage 22, 2026-12-23): the preparation for CurseForge, see [plans/publishing.md](plans/publishing.md). GitHub runs the tests on
-every push and the packager on a tag; the TOC gets its version from the packager ("dev" in a working tree). Nothing is published: the
+every push. The owner decided on 2026-12-30 that every merge to `main` is published: it gets the next patch version as a tag and a release of
+GitHub with the zip and `release.json`; the TOC gets its version from the packager ("dev" in a working tree). Nothing is on CurseForge: the
 font Prototype, the accounts, the project id and the token are the owner's. To check in the game: the version at the top of the
 settings window and the category in the list of addons.
 
