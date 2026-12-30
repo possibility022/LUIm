@@ -4,8 +4,9 @@
 --- The data comes with the events of the game; the server is asked once when an entry is shown first and once when its list opens. Any value can
 --- be secret: what cannot be read is left out. Names of Battle.net friends are only shown and never saved.
 ---
---- A click that opens the chat for a whisper must not run through code of an addon, which would taint the chat. So the texts of a row are links
---- to the player, in a frame made from Blizzard's own template for links in a text: the click is answered by Blizzard's code alone.
+--- A click that opens the chat for a whisper must not run through code of an addon, which would taint the chat. So a row has a link to the
+--- player, in a frame made from Blizzard's own template for links in a text: the click is answered by Blizzard's code alone. What can be clicked
+--- of a link is what is drawn of it, so it is a see-through texture as wide as the row, over the columns.
 ---
 --- Names of Battle.net friends are texts the client protects and only fills in when it draws them. Their length says nothing about their width.
 
@@ -30,6 +31,7 @@ local LEAST_ROWS = 5 -- if there are so many people; where they have no room the
 local STEP = 3 -- rows for one step of the wheel
 local MARK = 2 -- width of the mark that shows how far the list is scrolled
 local MESSAGE_LINES = 4
+local BLANK = "Interface\\AddOns\\" .. LUIm.name .. "\\media\\blank.tga" -- see-through, what the link of a row is made of
 local LEAST_WIDTH = 300 -- of what is in the panel, whatever was measured
 
 local WHITE, TEXT, MUTED = {1, 1, 1}, {0.8, 0.8, 0.8}, {0.6, 0.6, 0.6}
@@ -291,6 +293,9 @@ local function CreateRow(index)
 	row.hover:SetColorTexture(1, 1, 1, 0.1)
 	row.hover:Hide()
 	row.texts = {}
+	row.link = Dock.CreateText(row) -- without a width, so that it is never cut off
+	SetFont(row.link, FONT)
+	row.link:SetPoint("LEFT", row, "LEFT", 0, 0)
 	for i in ipairs(COLUMNS) do
 		row.texts[i] = Dock.CreateText(row)
 		row.texts[i]:SetJustifyH("LEFT")
@@ -331,12 +336,12 @@ local function FillRow(row, person)
 	row.header:SetText(person.header or "")
 	row.header:SetTextColor(LUIm:GetAccent())
 	local link = hasLinks and person.link
+	row.link:SetText(link and format("%s|T%s:%d:%d|t|h", link, BLANK, ROW, panel.rowWidth) or "")
 	for i, column in ipairs(COLUMNS) do
 		local text, width = row.texts[i], panel.widths[i]
 		text:SetShown(width > 0 and not person.header)
 		if width > 0 and not person.header then
-			local value = GetText(person, column.key)
-			text:SetText(link and value ~= "" and link .. value .. "|h" or value)
+			text:SetText(GetText(person, column.key))
 			PaintText(text, person, column)
 		end
 	end
@@ -400,7 +405,7 @@ local function GetPanel()
 	panel.empty = CreateLine(FONT, MUTED)
 	panel.empty:SetText(L["Nobody is online."])
 	panel.hint = CreateLine(HINT_FONT, MUTED)
-	panel.hint:SetText(hasLinks and L["Click a name to whisper, Alt-click to invite"] or L["Alt-click a name to invite"])
+	panel.hint:SetText(hasLinks and L["Click to whisper, Alt-click to invite"] or L["Alt-click to invite"])
 	panel.hint:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", PADDING, PADDING - 2)
 	panel.measure = CreateLine(FONT, WHITE)
 	panel.measure:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, 0)
@@ -483,6 +488,7 @@ local function ArrangeContent()
 	local width = FitColumns(floor(max(LEAST_WIDTH, panel.hint:GetUnboundedStringWidth(),
 		panel.title:GetUnboundedStringWidth() + SPACE + panel.count:GetUnboundedStringWidth()) + 0.5))
 
+	panel.rowWidth = width -- of a row
 	panel.top = PADDING + TITLE
 	panel.message:SetShown(content.message ~= nil)
 	if content.message then
