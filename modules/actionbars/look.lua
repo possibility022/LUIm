@@ -37,9 +37,10 @@ function Look.Apply(button, size)
 	if button.SlotBackground then button.SlotBackground:Hide() end
 	if button.SlotArt then button.SlotArt:Hide() end
 
+	-- The game has the icon on the layer BACKGROUND too: without the sublevel below it, this would lie over the icon and darken it.
 	local back = button.luimBack
 	if not back then
-		back = button:CreateTexture(nil, "BACKGROUND")
+		back = button:CreateTexture(nil, "BACKGROUND", nil, -1)
 		button.luimBack = back
 	end
 	Spread(back, button, INSIDE)

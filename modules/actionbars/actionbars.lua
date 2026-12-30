@@ -353,6 +353,8 @@ function Bars:UpdateKeys() LUIm:RunOutOfCombat(BindAll) end
 local GAME_BARS = {
 	"MainActionBar", "MainMenuBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight", "MultiBarLeft", "MultiBar5", "MultiBar6", "MultiBar7",
 	"StanceBar", "PetActionBar", "PossessActionBar",
+	-- The bags of the game at the bar. Bartender4 puts them away too; LUIm has them on the dock.
+	"BagsBar",
 }
 local hider
 

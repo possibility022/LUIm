@@ -57,7 +57,7 @@ local function Start(options)
 	env.GetPetActionsUsable = function() return true end
 	env.CooldownFrame_Set = function() end
 	env.C_AddOns.IsAddOnLoaded = function(name) return name == options.other end
-	for _, name in ipairs({"MainActionBar", "MultiBarBottomLeft", "StanceBar", "PetActionBar"}) do env.CreateFrame("Frame", name, env.UIParent) end
+	for _, name in ipairs({"MainActionBar", "MultiBarBottomLeft", "StanceBar", "PetActionBar", "BagsBar"}) do env.CreateFrame("Frame", name, env.UIParent) end
 
 	game.LoadAddon()
 	local library = env.LibStub:NewLibrary("LibActionButton-1.0", 1)
@@ -65,7 +65,8 @@ local function Start(options)
 	function library:CreateButton(_, name, header)
 		local button = env.CreateFrame("CheckButton", name, header)
 		button.header, button.states = header, {}
-		button.icon, button.HotKey = button:CreateTexture(), button:CreateFontString()
+		-- On the layer the template of the game has it.
+		button.icon, button.HotKey = button:CreateTexture(nil, "BACKGROUND"), button:CreateFontString()
 		button.Count, button.Name = button:CreateFontString(), button:CreateFontString()
 		button.cooldown = env.CreateFrame("Cooldown", nil, button)
 		button.SetState = function(self, state, kind, action) self.states[state] = kind .. " " .. action end
@@ -92,6 +93,7 @@ for _, forever in ipairs({false, true}) do
 	Check(first:GetWidth() == 595 and first:GetHeight() == 45 and first:GetBottom() == 5 and sixth:GetBottom() == 55, "three rows with a space of 5")
 	Check(math.abs(first:GetLeft() + first:GetWidth() / 2 - env.UIParent:GetWidth() / 2) < 0.01, "in the middle")
 	Check(env.MainActionBar:GetParent() ~= env.UIParent and not env.MainActionBar:IsVisible() and not env.StanceBar:IsVisible(), "the bars of the game are away")
+	Check(not env.BagsBar:IsVisible(), "and its bar of bags")
 
 	game.bindings = {ACTIONBUTTON1 = "1", ["CLICK BT4Button2:Keybind"] = "SHIFT-F", MULTIACTIONBAR1BUTTON3 = "CTRL-3", ["CLICK BT4StanceButton1:LeftButton"] = "F1"}
 	ui.Fire("UPDATE_BINDINGS")
@@ -108,6 +110,9 @@ for _, forever in ipairs({false, true}) do
 	-- The look of the skin of Masque.
 	local button = game.buttons.LUImActionButton1
 	Check(button:GetWidth() == 45 and button:GetNormalTexture():GetTexture():find("iconframeaction", 1, true) and button.MasqueSkinned, "drawn like the icons of LUIm")
+	local backLayer, backSub = button.luimBack:GetDrawLayer()
+	local iconLayer, iconSub = button.icon:GetDrawLayer()
+	Check(backLayer == "BACKGROUND" and iconLayer == "BACKGROUND" and backSub < iconSub, "the dark back lies below the icon, not over it")
 
 	Check(select(2, button.HotKey:GetFont()) == 13 and button.config.text == nil, "the fonts are set by LUIm, which has a fallback")
 
