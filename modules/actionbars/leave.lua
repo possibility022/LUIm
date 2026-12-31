@@ -46,7 +46,7 @@ local function OnEnter(self)
 end
 
 local function Create()
-	button = CreateFrame("Button", "LUImLeaveVehicleButton", UIParent)
+	button = CreateFrame("Button", "LUImLeaveVehicleButton", Bars.GetHolder())
 	button:SetSize(SIZE, SIZE)
 	button:SetFrameStrata("MEDIUM")
 	button:SetNormalTexture(TEXTURE .. "Up")

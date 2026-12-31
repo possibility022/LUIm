@@ -129,6 +129,7 @@ modules\raidmenu\menu.lua
 modules\raidmenu\options.lua
 modules\actionbars\actionbars.lua
 modules\actionbars\look.lua
+modules\actionbars\glow.lua
 modules\actionbars\pet.lua
 modules\actionbars\leave.lua
 modules\actionbars\options.lua
