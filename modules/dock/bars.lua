@@ -843,7 +843,7 @@ end
 
 --- Put all bars where they belong, but never off the screen. What is saved stays.
 function Dock:PlaceBars()
-	local atDock, atTop, atMap = 0, 0, {below = 0, above = 0}
+	local atDock, atTop, atMap = 0, self:GetArrowDrop() * self.frame:GetScale(), {below = 0, above = 0}
 	self.taken = 0 -- by the bars below the dock
 	local map = GetMapArea()
 	for i = 2, #self.bars do

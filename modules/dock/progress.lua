@@ -463,7 +463,10 @@ function Dock:RefreshProgress()
 	end
 	local shown = strip:IsShown()
 	strip:SetShown(count > 0)
-	if strip:IsShown() ~= shown then self:PlaceBars() end
+	if strip:IsShown() ~= shown then
+		self:UpdateArrowTime()
+		self:PlaceBars()
+	end
 end
 
 --- The height the bars take below the dock, shown or not: the dock is kept that far above the bottom of the screen.
@@ -502,7 +505,10 @@ function Dock:UpdateProgress()
 			strip:UnregisterAllEvents()
 			strip:Hide()
 		end
-		if self.enabled then self:PlaceBars() end
+		if self.enabled then
+			self:UpdateArrowTime()
+			self:PlaceBars()
+		end
 		return
 	end
 	if not strip then
@@ -513,6 +519,7 @@ function Dock:UpdateProgress()
 	Register(strip)
 	self:ArrangeProgress()
 	self:RefreshProgress()
+	self:UpdateArrowTime()
 	self:PlaceBars() -- the one that follows the dock is below the strip
 end
 

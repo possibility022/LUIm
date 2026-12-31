@@ -189,6 +189,32 @@ for _, forever in ipairs({false, true}) do
 	Map.GetArea = getArea
 	Check(select(2, clock.time:GetFont()) == 11, "in small letters")
 
+	-- The line of the experience, with its edge, once covered the upper part of the digits.
+	local function GetMiddle(region)
+		local _, bottom, _, top = Area(region)
+		return height - (bottom + top) / 2
+	end
+	local function CheckTime(why)
+		local _, lineBottom = Area(dock.progress)
+		Check(GetMiddle(clock.time) - 11 / 2 >= height - lineBottom + 1, why .. ": the time is below the line of the experience")
+		Check(GetMiddle(clock.time) + 11 / 2 <= 17 + 0.01, why .. ": and above the lower edge of the strip")
+	end
+	CheckTime("closed")
+	local canGain = env.GetMaxLevelForPlayerExpansion
+	env.GetMaxLevelForPlayerExpansion = function() return 10 end
+	dock:RefreshProgress()
+	Check(Near(GetMiddle(clock.time), 17 / 2), "without the line the time is in the middle of the strip")
+	env.GetMaxLevelForPlayerExpansion = canGain
+	dock:RefreshProgress()
+	CheckTime("back again")
+	settings.progressStyle = "off"
+	dock:UpdateProgress()
+	Check(Near(GetMiddle(clock.time), 17 / 2), "also when it is turned off")
+	settings.progressStyle = "below"
+	dock:UpdateProgress()
+	CheckTime("turned on")
+	Check(clock.time:GetParent() == head and head:GetFrameLevel() > dock.progress.segments[1].marks:GetFrameLevel(), "an open line is behind the time")
+
 	-- ##### Around it ################################################################################################
 	local progress = dock.progress
 	local first = progress.segments[1]
@@ -250,6 +276,8 @@ for _, forever in ipairs({false, true}) do
 	Check(not bar.backdrop:IsShown(), "a line at the top is the strip itself")
 	local rowLeft, _, rowRight = Area(frame)
 	for _, cell in ipairs(bar.cells) do
+		local _, _, _, cellTop = Area(cell)
+		Check(height - cellTop >= 3 - 0.01, "its entries leave the line of the experience free")
 		local from, _, to = Area(cell)
 		Check(to <= rowLeft or from >= rowRight, "its entries are beside the bar")
 		Check(to <= rowLeft or to <= clock.time:GetLeft(), "and beside the time")
@@ -308,6 +336,7 @@ for _, forever in ipairs({false, true}) do
 	Check(not dock:IsArrow() and not arrow:IsShown() and not head:IsShown() and not group.playing, "until the end of it; the flame is out")
 	Check(frame.backdrop:IsShown() and clock.tint:IsShown() and Near(frame:GetWidth(), barWidth) and Near(clock:GetWidth(), 66), "it is a bar again")
 	Check(Near((clock.time:GetLeft() + clock.time:GetRight()) / 2, clock:GetLeft() + 33) and select(2, clock.time:GetFont()) > 11, "with its clock")
+	Check(clock.time:GetParent() == clock, "which has its time back")
 	Check(clock.hitRect[3] == 0 and clock.hitRect[4] == 0, "that is as large as it looks")
 	_, _, _, stripTop = Area(progress)
 	local _, rowBottom = Area(frame)

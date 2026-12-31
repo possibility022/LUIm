@@ -26,6 +26,7 @@ local BOTTOM = 36 -- lower edge of the bar beside the head
 local HEAD_WIDTH, HEAD_HEIGHT = 56, 68
 local HEAD_BOTTOM, HEAD_HALF = 64, 24 -- where the tip ends, and half of the width there is something to see
 local CLOCK_EDGE, CLOCK_FONT = 12, 11 -- space beside the time
+local DROP = 3 -- so much lower is what is written on the strip while the line of the experience is above it
 local GAP = 6
 
 local FILL = {0.078, 0.102, 0.125} -- where it is brightest
@@ -289,6 +290,13 @@ end
 ---@return boolean
 function Dock:IsArrow() return self.shape == "arrow" end
 
+--- How much lower what is written on the strip has to be, in units of the dock, so that the line of the experience does not cover it.
+---@return number
+function Dock:GetArrowDrop()
+	local progress = self.progress
+	return self:IsArrow() and progress and progress:IsShown() and DROP or 0
+end
+
 -- The time stands at the right end of the strip, or beside the map where that is in the way.
 local function PlaceTime(arrow)
 	local clock, scale = Dock.clock, Dock.frame:GetScale()
@@ -297,7 +305,7 @@ local function PlaceTime(arrow)
 	if left and top > UIParent:GetHeight() - STRIP * scale and right > screen - 80 * scale and left > screen / 2 then x = (screen - left) / scale end
 	arrow.clockEdge = x + CLOCK_EDGE
 	clock.time:ClearAllPoints()
-	clock.time:SetPoint("RIGHT", arrow, "TOPRIGHT", -arrow.clockEdge, -STRIP / 2)
+	clock.time:SetPoint("RIGHT", arrow, "TOPRIGHT", -arrow.clockEdge, -STRIP / 2 - Dock:GetArrowDrop())
 end
 
 --- Draw the arrow around the row of buttons, or take it away. The row has its size and its scale.
@@ -315,6 +323,7 @@ function Dock:ArrangeArrow()
 	if not arrow then return end
 	arrow:SetShown(on)
 	self.head:SetShown(on)
+	clock.time:SetParent(on and self.head or clock) -- above the line of the experience, which reaches over the time while it is open
 	-- The head reaches beyond the row; at its sides nothing is to be seen.
 	local aside = on and (self.ARROW_MIDDLE - 2 * HEAD_HALF) / 2 or 0
 	clock:SetHitRectInsets(aside, aside, on and -ROW or 0, on and clock:GetHeight() + ROW - HEAD_BOTTOM or 0)
@@ -328,7 +337,7 @@ function Dock:ArrangeArrow()
 	UpdateCorners(arrow, on and self.db.profile.corners)
 end
 
---- The map has moved: the time may have to give way.
+--- The map has moved, or the line of the experience has come or gone: the time may have to give way.
 function Dock:UpdateArrowTime()
 	if self:IsArrow() and self.arrow then PlaceTime(self.arrow) end
 end
