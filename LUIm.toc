@@ -130,6 +130,7 @@ modules\raidmenu\options.lua
 modules\actionbars\actionbars.lua
 modules\actionbars\look.lua
 modules\actionbars\pet.lua
+modules\actionbars\leave.lua
 modules\actionbars\options.lua
 modules\quests\quests.lua
 modules\quests\data.lua

@@ -27,6 +27,10 @@ local function Start(options)
 		end
 		frame.GetNormalTexture, frame.GetPushedTexture = Part("normal"), Part("pushed")
 		frame.GetHighlightTexture, frame.GetCheckedTexture = Part("highlight"), Part("checked")
+		for _, key in ipairs({"Normal", "Pushed", "Highlight"}) do
+			frame["Set" .. key .. "Texture"] = frame["Set" .. key .. "Texture"] or function(self, file) self["Get" .. key .. "Texture"](self):SetTexture(file) end
+		end
+		frame.LockHighlight, frame.UnlockHighlight = frame.LockHighlight or function() end, frame.UnlockHighlight or function() end
 		if template == "PetActionButtonTemplate" or template == "StanceButtonTemplate" then
 			frame.icon, frame.HotKey, frame.cooldown = frame:CreateTexture(), frame:CreateFontString(), Create("Cooldown", nil, frame)
 			frame.HotKey:SetFont("font", 10)
@@ -56,6 +60,10 @@ local function Start(options)
 	env.GetPetActionCooldown = function() return 0, 0, 1 end
 	env.GetPetActionsUsable = function() return true end
 	env.CooldownFrame_Set = function() end
+	env.CanExitVehicle = function() return game.canExit == true end
+	env.UnitOnTaxi = function() return game.taxi == true end
+	env.TaxiRequestEarlyLanding = function() game.landing = (game.landing or 0) + 1 end
+	env.VehicleExit = function() game.left = (game.left or 0) + 1 end
 	env.C_AddOns.IsAddOnLoaded = function(name) return name == options.other end
 	for _, name in ipairs({"MainActionBar", "MultiBarBottomLeft", "StanceBar", "PetActionBar", "BagsBar"}) do env.CreateFrame("Frame", name, env.UIParent) end
 
@@ -121,6 +129,25 @@ for _, forever in ipairs({false, true}) do
 	game.forms = 5
 	ui.Fire("UPDATE_SHAPESHIFT_FORMS")
 	Check(Bars.bars.stance.count == 5, "another number of stances")
+
+	-- On a flight path: the button of the game went away with the main bar.
+	local leave = env.LUImLeaveVehicleButton
+	Check(leave and not leave:IsShown(), "no button while there is nothing to leave")
+	game.canExit, game.taxi, ui.combat = true, true, true
+	ui.Fire("UPDATE_BONUS_ACTIONBAR")
+	Check(leave:IsShown(), "it comes, also in a fight")
+	leave:GetScript("OnClick")(leave)
+	Check(game.landing == 1 and not leave:IsEnabled() and not game.left, "a click asks to land early, once")
+	game.canExit, game.taxi = false, false
+	ui.Fire("VEHICLE_UPDATE")
+	Check(not leave:IsShown(), "and it goes with the flight")
+	game.canExit = true
+	ui.Fire("UNIT_ENTERED_VEHICLE", "player")
+	Check(leave:IsShown() and leave:IsEnabled(), "it is fresh in a vehicle")
+	leave:GetScript("OnClick")(leave)
+	Check(game.left == 1, "which a click leaves")
+	game.canExit, ui.combat = false, false
+	ui.Fire("UNIT_EXITED_VEHICLE", "player")
 
 	-- In a fight nothing protected is touched.
 	ui.combat = true
