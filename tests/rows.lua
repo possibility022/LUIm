@@ -124,7 +124,9 @@ local WITHOUT_RESET = {
 }
 local HAS_BUTTONS = {Dock = true, DamageMeter = true, Storage = true, Bags = true, Bank = true, Vendor = true, Extras = true} -- for something else than a place
 for name, without in pairs({
-	Dock = {arrangement = true}, -- the tab "Places" changes it with the entries and bars
+	-- The tab "Places" changes the arrangement with the entries and bars. The buttons of addons are saved with the dock and set on the page of the menu.
+	Dock = {arrangement = true, buttonsCollect = true, buttonsByClick = true, buttonsHidden = true, buttonsSize = true, buttonsRows = true, buttonsOut = true,
+		buttonsStyle = true, buttonsSpace = true, buttonsPadding = true, buttonsFontSize = true},
 	Minimap = {point = true}, Tooltip = {point = true}, Chat = {}, -- a drag may change it, and the row "Horizontal" brings it back
 	DamageMeter = {}, Storage = {},
 	Dialogs = {point = true}, GameFrames = {}, RaidMenu = {point = true}, Quests = {point = true}, Extras = {},

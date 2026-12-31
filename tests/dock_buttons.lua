@@ -146,6 +146,13 @@ local function AtEdge(button, map)
 	return #button.points == 1 and point[2] == map and Near(math.sqrt(point[4] ^ 2 + point[5] ^ 2), map:GetWidth() / 2 + 5)
 end
 
+-- The button of the menu that opens the panel, on the dock or on the bar of the menu.
+local function Cell(game)
+	for _, cell in ipairs(game.LUIm:GetModule("Menu"):GetCells()) do
+		if cell.entry.id == "addons" then return cell end
+	end
+end
+
 local function Slots(game)
 	local list = {}
 	for _, frame in ipairs(game.env.LUImDockButtons.children) do
@@ -192,10 +199,10 @@ for _, forever in ipairs({false, true}) do
 		for _, button in ipairs({client.own, client.pin}) do before[button] = State(button, game.env.Minimap) end
 	end, modules = {Minimap = false}})
 	local ui, env, map = game.ui, game.env, game.env.Minimap
-	local cell = dock.entryCells.buttons
+	local cell = Cell(game)
 	dock.db.profile.buttonsHidden = false -- there is a part of its own for the others below
 	local spoken, hidden = client.icons:GetMinimapButton("Spoken"), client.icons:GetMinimapButton("Hidden")
-	Check(cell:IsVisible() and not cell.label and Near(cell:GetRight(), dock.frame:GetRight()), "an icon at the right end of the dock")
+	Check(cell:IsVisible() and cell:GetRight() < dock.clock:GetLeft() + 0.001 and not dock.entriesById.buttons, "a button of the menu, and no entry of the dock")
 	Check(not env.LUImDockButtons, "no panel in advance")
 	Check(not spoken:IsVisible() and spoken:IsShown() and not client.own:IsVisible() and client.own:IsShown(), "the buttons left the map, and their addons still show them")
 	Check(client.pin:IsVisible() and State(client.pin, map) == before[client.pin] and client.nameless:IsVisible() and client.guarded:IsVisible()
@@ -335,7 +342,7 @@ for _, forever in ipairs({false, true}) do
 	rows["Enabled"].set(false)
 	Check(not panel:IsVisible() and not cell:IsVisible() and spoken:IsVisible() and own:IsVisible() and AtEdge(own, map), "without the panel all are at the map")
 	Check(which.disabled() and #which.items() == 8 and section.fold() and section.note():find("off", 1, true), "the list is still known")
-	Check(not rows["Enabled"].disabled(), "it can be turned on again")
+	Check(not rows["Enabled"].disabled, "it can be turned on again")
 	rows["Enabled"].set(true)
 	ui.Update(0)
 	Check(cell:IsVisible() and not spoken:IsVisible() and #ui.errors == 0, "and back: " .. tostring(ui.errors[1]))
@@ -368,8 +375,8 @@ for first = 0, 3 do
 		if name == "place" then
 			own.Place() -- by its addon, wherever it is
 			if first % 2 == 0 and dockOn then
-				ui.Enter(dock.entryCells.buttons)
-				ui.Leave(dock.entryCells.buttons)
+				ui.Enter(Cell(game))
+				ui.Leave(Cell(game))
 				ui.Update(0.4)
 			end
 		elseif name == "dock" then dockOn = not dockOn dock:SetEnabled(dockOn) else mapOn = not mapOn minimap:SetEnabled(mapOn) end
@@ -404,7 +411,7 @@ for _, forever in ipairs({false, true}) do
 		client.bug:Hide()
 	end})
 	local ui, env, map = game.ui, game.env, game.env.Minimap
-	local cell = dock.entryCells.buttons
+	local cell = Cell(game)
 	ui.Enter(cell)
 	local panel = env.LUImDockButtons
 	local ALL = "Both,BothButton,Kui,OpenMap,Prat,Spoken,Twice"
@@ -502,7 +509,7 @@ do
 		game.env.LibStub.libs["LibDBIcon-1.0"] = nil
 		client.Launcher("Prat")
 	end})
-	game.ui.Enter(dock.entryCells.buttons)
+	game.ui.Enter(Cell(game))
 	Check(Names(game) == "Prat", "without LibDBIcon")
 	client.Launcher("Late")
 	game.ui.Update(0)
@@ -513,7 +520,7 @@ end
 -- ##### Special Cases ################################################################################################
 -- Without the library, and without any button.
 local game, dock, client = Start()
-game.ui.Enter(dock.entryCells.buttons)
+game.ui.Enter(Cell(game))
 Check(game.env.LUImDockButtons.empty:IsVisible() and #Slots(game) == 0, "it says that there are none")
 CheckOnScreen(game, "empty")
 -- An addon brings the library later.
@@ -536,11 +543,16 @@ end})
 dock.db.profile.scale = 1.5
 dock.db.profile.y = -1000
 dock:Update()
-game.ui.Enter(dock.entryCells.buttons)
+game.ui.Enter(Cell(game))
 Check(#Slots(game) == 90 and game.env.LUImDockButtons:GetBottom() * 1.5 > dock.frame:GetTop() * 1.5, "above the dock")
 CheckOnScreen(game, "many")
 
--- The largest icons at the largest scale.
+-- The largest icons at the largest scale, from the dock and from a bar of the menu of its own, as a row and as a column.
+local function Place(y)
+	local menu = game.LUIm:GetModule("Menu")
+	menu.db.profile.detached, menu.db.profile.direction = y ~= 0, y ~= 0 and "column" or "auto"
+	menu:Apply()
+end
 for _, scale in ipairs({0.5, 1, 2}) do
 	for _, size in ipairs({16, 48}) do
 		for _, rows in ipairs({1, 8}) do
@@ -548,11 +560,11 @@ for _, scale in ipairs({0.5, 1, 2}) do
 				local settings = dock.db.profile
 				settings.scale, settings.buttonsSize, settings.buttonsRows, settings.y = scale, size, rows, y
 				dock:SetBar(2, "size", 2)
-				dock:MoveEntry("buttons", y == 0 and 2 or 1)
+				Place(y)
 				game.ui.Update(0)
-				game.ui.Leave(dock.entryCells.buttons)
+				game.ui.Leave(Cell(game))
 				game.ui.Update(1)
-				game.ui.Enter(dock.entryCells.buttons)
+				game.ui.Enter(Cell(game))
 				local why = ("scale %.1f, icons %d, rows %d, y %d"):format(scale, size, rows, y)
 				Check(#Slots(game) == 90, why .. ": all of them")
 				CheckOnScreen(game, why)
@@ -570,11 +582,11 @@ for _, scale in ipairs({0.5, 1, 2}) do
 			settings.scale, settings.buttonsSize, settings.y, settings.buttonsStyle = scale, size, y, "list"
 			settings.buttonsSpace, settings.buttonsPadding, settings.buttonsFontSize = 30, 30, 18
 			dock:SetBar(2, "size", 2)
-			dock:MoveEntry("buttons", y == 0 and 2 or 1)
+			Place(y)
 			game.ui.Update(0)
-			game.ui.Leave(dock.entryCells.buttons)
+			game.ui.Leave(Cell(game))
 			game.ui.Update(1)
-			game.ui.Enter(dock.entryCells.buttons)
+			game.ui.Enter(Cell(game))
 			local why = ("list at scale %.1f, icons %d, y %d"):format(scale, size, y)
 			Check(#Slots(game) == 90, why .. ": all of them")
 			CheckOnScreen(game, why)
@@ -594,7 +606,7 @@ for _, forever in ipairs({false, true}) do
 	local ui, env = game.ui, game.env
 	local rows = {}
 	for _, row in ipairs(dock:CreateButtonsSection().rows) do rows[row.name] = row end
-	local cell = dock.entryCells.buttons
+	local cell = Cell(game)
 	Check(rows["View"].get() == "icons" and rows["Font size"].disabled() and not rows["Rows"].disabled(), "icons by default")
 	rows["View"].set("list")
 	Check(rows["Rows"].disabled() and not rows["Font size"].disabled(), "rows are for the icons, the font for the list")
@@ -638,13 +650,65 @@ for _, forever in ipairs({false, true}) do
 	Check(#ui.errors == 0, ui.errors[1])
 end
 
+-- ##### A Menu of its Own ##############################################################################################
+do
+	local game, dock, client = Start({prepare = function(client)
+		client.Library()
+		client.Add("Spoken")
+	end})
+	local ui, menu = game.ui, game.LUIm:GetModule("Menu")
+	local spoken = client.icons:GetMinimapButton("Spoken")
+	ui.Enter(Cell(game))
+	Check(game.env.LUImDockButtons:IsVisible(), "open at the dock")
+	menu.db.profile.detached = true
+	menu:Apply()
+	ui.Update(0)
+	Check(not game.env.LUImDockButtons:IsVisible(), "it does not stay at a button that moved away")
+	dock:SetEnabled(false)
+	ui.Update(0)
+	Check(not spoken:IsVisible(), "a menu of its own keeps them without the dock")
+	ui.Enter(Cell(game))
+	local panel = game.env.LUImDockButtons
+	Check(panel:IsVisible() and Names(game) == "Spoken" and panel:GetTop() < Cell(game):GetBottom(), "and opens its panel below itself")
+	ui.Leave(Cell(game))
+	ui.Update(0.4)
+	Check(not panel:IsVisible(), "which closes")
+	menu.db.profile.buttonsByClick = nil
+	dock.db.profile.buttonsByClick = true
+	ui.Enter(Cell(game))
+	Check(not panel:IsVisible() and game.env.GameTooltip:IsOwned(Cell(game)), "by a click: a tooltip first")
+	ui.Click(Cell(game))
+	Check(panel:IsVisible(), "and the panel")
+	menu:SetEnabled(false)
+	ui.Update(0)
+	Check(not panel:IsVisible() and spoken:IsVisible(), "without the menu they are at the map")
+	Check(#ui.errors == 0, ui.errors[1])
+end
+
+-- A saved arrangement of the time when it was an entry of the dock.
+for _, off in ipairs({false, true}) do
+	local arrangement = {bars = {{entries = {}}, {entries = {"buttons"}, follow = true, to = "below"}}, off = {}}
+	if off then arrangement = {bars = {{entries = {}}}, off = {buttons = true}} end
+	local game, dock, client = Start({modules = {}, prepare = function(client, game)
+		client.Library()
+		client.Add("Spoken")
+		game.env.LUImDB.namespaces = {Dock = {profiles = {Default = {arrangement = arrangement}}}}
+	end})
+	local saved = dock.db.profile.arrangement
+	for _, bar in ipairs(saved.bars) do
+		for _, id in ipairs(bar.entries) do Check(id ~= "buttons", "no entry any more") end
+	end
+	Check(not saved.off.buttons and dock.db.profile.buttonsCollect == not off and (Cell(game) ~= nil) == not off, "what was off stays off")
+	Check(client.icons:GetMinimapButton("Spoken"):IsVisible() == off and #game.ui.errors == 0, "and its buttons are where they were")
+end
+
 -- An error in an addon stays there.
 game, dock, client = Start({prepare = function(client)
 	client.Library()
 	client.Add("Broken", nil, {OnClick = function() error("broken click") end, OnTooltipShow = function() error("broken tip") end})
 	client.Add("Good")
 end})
-game.ui.Enter(dock.entryCells.buttons)
+game.ui.Enter(Cell(game))
 slots = Slots(game)
 game.ui.Enter(slots[1])
 game.ui.Run(slots[1], "OnClick", "LeftButton")
@@ -662,7 +726,7 @@ for _, name in ipairs({"SetParent", "SetPoint", "ClearAllPoints", "SetFrameLevel
 		return original(...)
 	end
 end
-game.ui.Enter(dock.entryCells.buttons)
+game.ui.Enter(Cell(game))
 Check(#Slots(game) == 0 and #game.ui.errors == 0, "it is not touched in a fight: " .. tostring(game.ui.errors[1]))
 dock:SetEnabled(false)
 Check(client.own.parent ~= game.env.Minimap, "it waits")
@@ -689,7 +753,7 @@ do
 	local ui, env = game.ui, game.env
 	local rows = {}
 	for _, row in ipairs(dock:CreateButtonsSection().rows) do rows[row.name] = row end
-	local cell = dock.entryCells.buttons
+	local cell = Cell(game)
 	local function Open()
 		ui.Update(0)
 		ui.Leave(cell)
@@ -722,7 +786,7 @@ do
 	rows["Rows"].set(3)
 	dock:SetEnabled(true)
 	ui.Update(0)
-	cell = dock.entryCells.buttons
+	cell = Cell(game)
 	CheckPanel(40, 2, 3, "and on again")
 	Check(#ui.errors == 0, "no errors: " .. tostring(ui.errors[1]))
 end

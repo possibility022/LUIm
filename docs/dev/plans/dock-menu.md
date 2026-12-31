@@ -12,7 +12,12 @@ in a corner or upright at an edge, so that the dock has fewer icons. It is a mod
 - "Hide the game's menu" moved from the dock to this module; a saved choice is taken over.
 - Not part of "Arrange with the mouse" of the dock: it has its own lock.
 
+- The buttons of other addons are part of the menu (2026-12-30): a button before the settings opens their panel, on the dock and on the bar of its own. It is no entry of the dock
+  any more; a saved arrangement is cleaned, and "off" there is taken over as "Enabled" off. Their settings are on the page of the menu, still saved with the dock.
+
 ## To check in the game, both clients
+
+- The panel of the buttons of addons from the dock and from a bar of its own, as a row and as a column; a fight; a button that an addon made by itself.
 
 - Every button of the bar of its own opens its window, in a fight too, without "action blocked".
 - Dragging to corners and edges; the column at the left and right edge; after `/reload` it is where it was.

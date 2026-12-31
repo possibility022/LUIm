@@ -14,11 +14,11 @@ local L = LUIm.L
 local Dock = LUIm:GetModule("Dock") ---@type LUImDock
 
 local CreateFrame, ipairs, max, pairs, floor = CreateFrame, ipairs, math.max, pairs, math.floor
-local InCombatLockdown = InCombatLockdown
+local InCombatLockdown, tremove = InCombatLockdown, table.remove
 
 local CELL, HEIGHT = 24, 26 -- of one button in a row; in a column they are turned around
 local OPACITY = 0.92
-local EXPECTED = 11 -- buttons, for the picture of the installer while there is no bar
+local EXPECTED = 12 -- buttons, for the picture of the installer while there is no bar
 
 local DIRECTIONS = {{value = "auto", text = L["Automatic"]}, {value = "row", text = L["Row"]}, {value = "column", text = L["Column"]}}
 
@@ -84,6 +84,7 @@ local function Enter(cell)
 	if not Menu.enabled then return end -- a button may outlive the bar until the end of a fight
 	cell.hover:Show()
 	Dock.PaintMenuCell(cell)
+	if cell.entry.panel then return cell.entry.panel:enter(cell) end
 	GameTooltip:SetOwner(cell, Dock.GetTooltipAnchor(Menu.frame))
 	cell.entry:tooltip()
 	GameTooltip:Show()
@@ -93,6 +94,7 @@ local function Leave(cell)
 	cell.hover:Hide()
 	Dock.PaintMenuCell(cell)
 	if GameTooltip:IsOwned(cell) then GameTooltip:Hide() end
+	if cell.entry.panel then cell.entry.panel:leave(cell) end
 end
 
 local function CreateCell(entry)
@@ -110,6 +112,7 @@ local function CreateCell(entry)
 		cell:RegisterForClicks("AnyUp")
 		cell:SetScript("OnClick", entry.onClick)
 	end
+	if entry.panel then Dock.SetUpPanelCell(cell, entry.panel, Menu.frame) end
 	return cell
 end
 
@@ -246,6 +249,21 @@ local function TakeOverFromDock(self)
 	local old = Dock.db.profile
 	if old.hideGameMenu == false then self.db.profile.hideGameMenu = false end
 	old.hideGameMenu = nil
+	-- The buttons of addons were an entry of the dock before they were in the menu.
+	local arrangement = old.arrangement
+	if not arrangement then return end
+	if arrangement.off and arrangement.off.buttons then
+		old.buttonsCollect, arrangement.off.buttons = false, nil
+	end
+	for i = #(arrangement.bars or {}), 1, -1 do
+		local entries = arrangement.bars[i].entries or {}
+		for j = #entries, 1, -1 do
+			if entries[j] == "buttons" then
+				tremove(entries, j)
+				if i > 1 and #entries == 0 then tremove(arrangement.bars, i) end
+			end
+		end
+	end
 end
 
 --- Bring the bar of its own and the menu of the game up to date. The dock takes care of what is on it.
@@ -261,11 +279,13 @@ function Menu:Update()
 	ArrangeOutOfCombat(self)
 	self:UpdateOverlay()
 	self:UpdateGameMenu()
+	Dock.UpdateAddonButtons()
 end
 
 -- A setting was changed: the dock may have to take the buttons or give them away.
 function Menu:Apply()
 	if not self.enabled then return end
+	Dock.addonButtons:used() -- a panel that is open would stay at a button that moves away
 	if Dock.enabled then Dock:Update() end
 	self:Update()
 end
@@ -288,6 +308,7 @@ function Menu:OnDisable()
 	if self.frame then self.frame:Hide() end
 	ArrangeOutOfCombat(self)
 	self:UpdateGameMenu()
+	Dock.UpdateAddonButtons()
 end
 
 function Menu:OnProfileChanged() self:Update() end
@@ -310,6 +331,7 @@ function Menu:CreateSections()
 		rows.CreatePositionSection({unlock = "unlocked", isOff = IsOnDock,
 			note = function() return IsOnDock() and L["on the dock"] or nil end,
 			desc = L["Unlocked, the bar can be dragged anywhere with the mouse, outside of combat. Its buttons do not react then."]}),
+		Dock:CreateButtonsSection(),
 	}
 end
 
