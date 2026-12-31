@@ -31,6 +31,8 @@ local function Start(options)
 			frame["Set" .. key .. "Texture"] = frame["Set" .. key .. "Texture"] or function(self, file) self["Get" .. key .. "Texture"](self):SetTexture(file) end
 		end
 		frame.LockHighlight, frame.UnlockHighlight = frame.LockHighlight or function() end, frame.UnlockHighlight or function() end
+		frame.SetFrameRef = function(self, key, ref) self.refs = self.refs or {}; self.refs[key] = ref end
+		frame.GetFrameRef = function(self, key) return self.refs[key] end
 		if template == "PetActionButtonTemplate" or template == "StanceButtonTemplate" then
 			frame.icon, frame.HotKey, frame.cooldown = frame:CreateTexture(), frame:CreateFontString(), Create("Cooldown", nil, frame)
 			frame.HotKey:SetFont("font", 10)
@@ -66,6 +68,8 @@ local function Start(options)
 	env.VehicleExit = function() game.left = (game.left or 0) + 1 end
 	env.C_AddOns.IsAddOnLoaded = function(name) return name == options.other end
 	for _, name in ipairs({"MainActionBar", "MultiBarBottomLeft", "StanceBar", "PetActionBar", "BagsBar"}) do env.CreateFrame("Frame", name, env.UIParent) end
+	env.CreateFrame("Frame", "OverrideActionBar", env.UIParent):Hide()
+	env.C_SpellActivationOverlay = {IsSpellOverlayed = function(spell) return spell == game.proc end}
 
 	game.LoadAddon()
 	local library = env.LibStub:NewLibrary("LibActionButton-1.0", 1)
@@ -77,10 +81,16 @@ local function Start(options)
 		button.icon, button.HotKey = button:CreateTexture(nil, "BACKGROUND"), button:CreateFontString()
 		button.Count, button.Name = button:CreateFontString(), button:CreateFontString()
 		button.cooldown = env.CreateFrame("Cooldown", nil, button)
+		button.GetSpellId = function(self) return self.spell end
 		button.SetState = function(self, state, kind, action) self.states[state] = kind .. " " .. action end
 		button.UpdateConfig = function(self, config) self.config = config end
 		game.buttons[name] = button
 		return button
+	end
+	library.RegisterCallback = function(_, event, func) game.callbacks = {[event] = func} end
+	library.GetSpellFlyoutFrame = function()
+		game.flyout = game.flyout or env.CreateFrame("Frame", "LABFlyoutHandlerFrame", env.UIParent)
+		return game.flyout
 	end
 	game.Login()
 	ui.Update(1)
@@ -129,6 +139,43 @@ for _, forever in ipairs({false, true}) do
 	game.forms = 5
 	ui.Fire("UPDATE_SHAPESHIFT_FORMS")
 	Check(Bars.bars.stance.count == 5, "another number of stances")
+
+	-- Procs.
+	local proc = game.buttons.LUImActionButton3
+	proc.spell, game.proc = 100, 100
+	ui.Fire("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", 100)
+	Check(proc.luimGlow and proc.luimGlow:IsShown() and proc.luimPulse:IsPlaying() and not button.luimGlow, "a proc lights up its button only")
+	game.proc = nil
+	ui.Fire("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", 100)
+	Check(not proc.luimGlow:IsShown() and not proc.luimPulse:IsPlaying(), "and goes out")
+	game.proc = 100
+	game.callbacks.OnButtonUpdate("OnButtonUpdate", proc)
+	Check(proc.luimGlow:IsShown(), "a button that changes is asked about again")
+	game.proc = nil
+	game.callbacks.OnButtonUpdate("OnButtonUpdate", proc)
+
+	-- A flyout of a bar that is only seen under the mouse.
+	local flyout = game.flyout
+	Bars.db.profile.bars.bar1.mouseOnly = true
+	flyout:Hide()
+	Bars.Fade(first)
+	Check(first:GetAlpha() == 0, "the bar is away")
+	flyout:SetParent(button)
+	flyout:Show()
+	Check(first:GetAlpha() == 1 and Bars.bars.bar6:GetAlpha() == 1, "it stays while its flyout is open")
+	flyout:Hide()
+	Check(first:GetAlpha() == 0, "and goes when that closes")
+	Bars.db.profile.bars.bar1.mouseOnly = false
+	Bars.Fade(first)
+
+	-- The bar of the game for vehicles.
+	local watcher, holder = env.LUImActionBarWatcher, env.LUImActionBarHolder
+	Check(watcher:GetParent() == env.OverrideActionBar and first:GetParent() == holder and sixth:GetParent() == holder, "the bars hang on one frame")
+	local function Run(snippet) assert(loadstring("local self = ... " .. watcher:GetAttribute(snippet)))(watcher) end
+	Run("_onshow")
+	Check(not first:IsVisible() and not sixth:IsVisible() and not Bars.bars.stance:IsVisible(), "gone while the game shows its bar")
+	Run("_onhide")
+	Check(first:IsVisible() and sixth:IsVisible(), "and back after it")
 
 	-- On a flight path: the button of the game went away with the main bar.
 	local leave = env.LUImLeaveVehicleButton

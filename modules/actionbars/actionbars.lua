@@ -1,5 +1,5 @@
 --- LUIm's own action bars: settings, the bars with their buttons, paging, keys, and the bars of the game, which are put away while these are on.
---- look.lua draws the buttons, pet.lua has the bars of the pet and of stances, leave.lua the button to land early or to leave a vehicle, options.lua the pages.
+--- look.lua draws the buttons, glow.lua lights up procs, pet.lua has the bars of the pet and of stances, leave.lua the button to land early or to leave a vehicle, options.lua the pages.
 ---
 --- The buttons are those of LibActionButton-1.0, the library Bartender4 uses too: it copes with secret cooldowns and with everything else a button shows.
 --- Everything here is protected, so it is only changed outside of fights: see Bars:Update().
@@ -130,8 +130,17 @@ end
 -- ##### A Bar ########################################################################################################
 -- ####################################################################################################################
 
+-- A flyout of spells belongs to its button, but lies outside of the bar.
+local function HasFlyoutOpen(header)
+	local library = LibStub("LibActionButton-1.0", true)
+	local flyout = library and library:GetSpellFlyoutFrame()
+	local owner = flyout and flyout:IsShown() and flyout:GetParent()
+	return owner ~= nil and owner ~= false and owner.header == header
+end
+
 local function IsShownByFade(header)
 	return not Bars.db.profile.bars[header.key].mouseOnly or not Bars.db.profile.locked or Bars.dragging or header:IsMouseOver()
+		or HasFlyoutOpen(header)
 end
 
 --- A bar with "mouseOnly" is only seen under the mouse. Its opacity is no protected matter, so this works in fights.
@@ -152,13 +161,45 @@ function Bars.Watch(button, header)
 	button:HookScript("OnLeave", OnLeaveButton)
 end
 
+local holder
+
+--- The frame all bars are in. While the game shows its bar for vehicles, which has a look of its own, LUIm's are away: a frame on that bar, which the
+--- game shows and hides with it, does the same the other way round to this one, also in fights. A vehicle without such a look uses the first bar.
+function Bars.GetHolder()
+	if holder then return holder end
+	holder = CreateFrame("Frame", "LUImActionBarHolder", UIParent, "SecureHandlerBaseTemplate")
+	holder:SetAllPoints(UIParent)
+	local game = _G.OverrideActionBar
+	if game then
+		local watcher = CreateFrame("Frame", "LUImActionBarWatcher", game, "SecureHandlerShowHideTemplate")
+		watcher:SetFrameRef("holder", holder)
+		watcher:SetAttribute("_onshow", [[ self:GetFrameRef("holder"):Hide() ]])
+		watcher:SetAttribute("_onhide", [[ self:GetFrameRef("holder"):Show() ]])
+		holder:SetShown(not game:IsShown())
+	end
+	return holder
+end
+
+-- The flyout is made with the first button, and tells nobody else that it closed.
+local hooked
+local function WatchFlyout(library)
+	local flyout = not hooked and library:GetSpellFlyoutFrame()
+	if not flyout then return end
+	hooked = true
+	local function Fade()
+		for _, header in pairs(Bars.bars) do Bars.Fade(header) end
+	end
+	flyout:HookScript("OnShow", Fade)
+	flyout:HookScript("OnHide", Fade)
+end
+
 --- The frame of a bar, which the buttons belong to.
 ---@class LUImActionBar : Frame
 ---@field key string
 ---@field count number @ buttons in use
 ---@field buttons table[]
 function Bars.CreateHeader(key, name)
-	local header = CreateFrame("Frame", "LUImActionBar" .. name, UIParent, "SecureHandlerStateTemplate")
+	local header = CreateFrame("Frame", "LUImActionBar" .. name, Bars.GetHolder(), "SecureHandlerStateTemplate")
 	header:SetFrameStrata("MEDIUM")
 	header:Hide()
 	header.key, header.count, header.buttons = key, 0, {}
@@ -398,6 +439,10 @@ function Bars.GetProblem()
 	if not LibStub("LibActionButton-1.0", true) then return L["The library for action buttons is missing."] end
 end
 
+local function OnButtonUpdate(_, button)
+	if button.header and button.header.key and button.header.key:find("^bar") then Bars.UpdateGlow(button) end
+end
+
 local waiting, told = false, false
 
 -- Runs outside of combat only, where the module may be off again by now.
@@ -423,6 +468,9 @@ local function Arrange()
 	local library = LibStub("LibActionButton-1.0")
 	HideGameBars()
 	for _, id in ipairs(IDS) do ArrangeActionBar(library, id) end
+	WatchFlyout(library)
+	library.RegisterCallback(self, "OnButtonUpdate", OnButtonUpdate)
+	self:UpdateGlows()
 	LUIm.Call(self.ArrangeSmallBars)
 	LUIm.Call(self.ArrangeLeave, self)
 	BindAll()
@@ -467,6 +515,8 @@ function Bars:OnEnable()
 	for _, name in ipairs({"ColorsChanged", "IconsChanged"}) do LUIm.RegisterCallback(self, name, "Update") end
 	self:EnableSmallBars()
 	self:EnableLeave()
+	self:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", "UpdateGlows")
+	self:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", "UpdateGlows")
 	self:Update()
 end
 
