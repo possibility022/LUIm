@@ -91,6 +91,9 @@ Add("namecolor", "UNIT_NAME_UPDATE UNIT_DISPLAYPOWER", function(unit)
 	return GetMarkup(UnitFrames.GetUnitColor(unit))
 end)
 
+-- In Forever the game gives a name and a surname apart, so there is no text to cut, which could not be done with a secret.
+Add("firstname", "UNIT_NAME_UPDATE", function(unit, realUnit) return (UnitName(realUnit or unit)) end)
+
 Add("class", "UNIT_NAME_UPDATE", function(unit) return (UnitClass(unit)) end)
 Add("race", "UNIT_NAME_UPDATE", function(unit)
 	if UnitIsPlayer(unit) then return (UnitRace(unit)) end
@@ -194,6 +197,8 @@ function UnitFrames:GetTagString(id, settings)
 	end
 	local color = id == "name" and settings.color == "class" and "[luim:namecolor]" or COLOR_TAGS[settings.color] or ""
 	local kind = settings.classification == "long" and "[ $>luim:longkind]" or settings.classification == "short" and "[luim:shortkind]" or ""
+	-- In Retail a name has no surname, so a profile shared with it changes nothing there.
+	if settings.firstName and LUIm.IsForever then tag = tag:gsub("%[name%]", "[luim:firstname]") end
 	return (tag:gsub("{(%a+)}", {
 		color = color, ["end"] = color ~= "" and "|r" or "", level = (settings.levelColor and "[luim:level]" or "[level]") .. kind,
 	}))

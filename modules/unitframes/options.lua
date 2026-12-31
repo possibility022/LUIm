@@ -337,6 +337,7 @@ local function CreateTextSection(info, id, title)
 	local rows = Rows(info.key, "texts", id)
 	local list = {rows.Enabled()}
 	if formats and #formats > 1 then Append(list, rows.Dropdown(L["Shows"], "format", formats)) end
+	if own.firstName ~= nil and LUIm.IsForever then Append(list, rows.Toggle(L["First name only"], "firstName", {desc = L["Leaves out the surname."]})) end
 	if own.whenFull ~= nil then Append(list, rows.Toggle(L["Also when full"], "whenFull")) end
 	if own.whenEmpty ~= nil then Append(list, rows.Toggle(L["Also when empty"], "whenEmpty")) end
 	if own.classification then

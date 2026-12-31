@@ -135,3 +135,4 @@
   conversations and the menu for groups are shown with "Show Preview" at the lower edge of the settings window.
 - Several currencies on the dock, and a line with them in the window of the bags: those of the backpack of the game and any others you choose.
 - The buttons of the game's menu are a module of their own: on the dock, or on a bar of their own that can be dragged anywhere, as a row or as a column at an edge of the screen.
+- In Forever, the name on a unit frame can be the first name only, without the surname. It is turned on for each unit, at the text of the name.
