@@ -1,5 +1,5 @@
 --- LUIm's own action bars: settings, the bars with their buttons, paging, keys, and the bars of the game, which are put away while these are on.
---- look.lua draws the buttons, pet.lua has the bars of the pet and of stances, options.lua the pages.
+--- look.lua draws the buttons, pet.lua has the bars of the pet and of stances, leave.lua the button to land early or to leave a vehicle, options.lua the pages.
 ---
 --- The buttons are those of LibActionButton-1.0, the library Bartender4 uses too: it copes with secret cooldowns and with everything else a button shows.
 --- Everything here is protected, so it is only changed outside of fights: see Bars:Update().
@@ -62,10 +62,10 @@ local Bars = LUIm:NewModule("ActionBars", {
 	enabled = false,
 	defaults = {profile = {
 		locked = true, spacing = 5, showEmpty = false, hotkeys = true, macroNames = true, tooltips = true,
-		bars = DEFAULTS,
+		bars = DEFAULTS, leave = {point = "BOTTOM", x = 320, y = 80}, -- beside the rows, above the bar of stances
 	}},
 	sharing = {spacing = Range(0, 20), buttons = Range(1, 12), perRow = Range(1, 12)},
-	layouts = {compact = {bars = {
+	layouts = {compact = {leave = {x = 245, y = 60}, bars = {
 		bar1 = Compact("BOTTOM", 0, 5, 12), bar6 = Compact("BOTTOM", 0, 43, 12), bar5 = Compact("BOTTOM", 0, 81, 4),
 		bar13 = Compact("BOTTOMRIGHT", -100, 310, 1, 0.95), bar3 = Compact("BOTTOMRIGHT", -52, 310, 1, 0.95),
 		bar4 = Compact("BOTTOMRIGHT", -5, 310, 1, 0.95),
@@ -411,6 +411,7 @@ local function Arrange()
 			ClearOverrideBindings(header)
 			header:Hide()
 		end
+		self:UpdateLeave()
 		return
 	end
 	local problem = self.GetProblem()
@@ -423,6 +424,7 @@ local function Arrange()
 	HideGameBars()
 	for _, id in ipairs(IDS) do ArrangeActionBar(library, id) end
 	LUIm.Call(self.ArrangeSmallBars)
+	LUIm.Call(self.ArrangeLeave, self)
 	BindAll()
 end
 
@@ -464,6 +466,7 @@ function Bars:OnEnable()
 	self:RegisterEvent("PET_BATTLE_CLOSE", "OnPetBattle")
 	for _, name in ipairs({"ColorsChanged", "IconsChanged"}) do LUIm.RegisterCallback(self, name, "Update") end
 	self:EnableSmallBars()
+	self:EnableLeave()
 	self:Update()
 end
 
