@@ -51,7 +51,7 @@ local Dock = LUIm:NewModule("Dock", {
 		valueColor = "accent", goldWhole = false, performanceShows = "both",
 		durabilityPulse = true, durabilityLimit = 30, -- percent
 		peopleByClick = false, peopleNotes = true, peopleRanks = true, peopleOthers = true, peopleRows = 25, guildOrder = "rank",
-		buttonsByClick = false, buttonsHidden = true, buttonsSize = 28, buttonsRows = 2, buttonsOut = {}, -- the last one: buttons of addons that are not in the panel, see buttons.lua
+		buttonsCollect = true, buttonsByClick = false, buttonsHidden = true, buttonsSize = 28, buttonsRows = 2, buttonsOut = {}, -- the last one: buttons of addons that are not in the panel, see buttons.lua
 		buttonsStyle = "icons", buttonsSpace = 5, buttonsPadding = 10, buttonsFontSize = 11,
 		threatMeter = "omen", -- whose window the switch "Threat" shows and hides, see features.lua
 		arrangement = false}}, -- the entries and their bars once the player changed something, see bars.lua
@@ -197,6 +197,7 @@ local function Enter(cell)
 	cell.hover:Show()
 	cell.hovered = true
 	if cell.entry then Dock:PaintMenu() elseif cell == Dock.clock then Dock:PaintHead() end
+	if cell.entry and cell.entry.panel then return cell.entry.panel:enter(cell) end
 	GameTooltip:SetOwner(GetTooltipOwner(cell), Dock.GetTooltipAnchor(Dock.frame))
 	cell:tooltip()
 	GameTooltip:Show()
@@ -207,6 +208,7 @@ local function Leave(cell)
 	cell.hovered = false
 	if cell.entry then Dock:PaintMenu() elseif cell == Dock.clock then Dock:PaintHead() end
 	if GameTooltip:IsOwned(GetTooltipOwner(cell)) then GameTooltip:Hide() end
+	if cell.entry and cell.entry.panel then cell.entry.panel:leave(cell) end
 end
 
 local function CreateCell(tooltip)
@@ -262,6 +264,7 @@ local function CreateMenuCell(entry)
 		cell:RegisterForClicks("AnyUp")
 		cell:SetScript("OnClick", entry.onClick)
 	end
+	if entry.panel then Dock.SetUpPanelCell(cell, entry.panel, Dock.frame) end
 	return cell
 end
 

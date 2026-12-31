@@ -204,12 +204,28 @@ local function Used(entry)
 	Stop(entry)
 end
 
---- Add an entry that opens a panel, under the mouse or by a click. Its `enter`, `leave`, `click` and `stop` are given here. With `native` a click
---- goes to that button of the game; when the panel opens by a click, only the right one does.
+--- Give an entry that opens a panel, under the mouse or by a click, its `enter`, `leave`, `click` and `stop`.
 ---@param entry LUImDockPanelEntry
-function Dock:AddPanelEntry(entry)
+function Dock.SetUpPanelEntry(entry)
 	entry.enter, entry.leave, entry.click, entry.stop = Enter, Leave, Click, Stop
 	entry.split, entry.used = entry.byClick, Used
+end
+
+--- A button that is no entry of a bar, such as one of the menu, opens the panel of an entry. Its scripts for the mouse call `enter` and `leave`.
+---@param cell Button
+---@param entry LUImDockPanelEntry
+---@param bar Frame @ it is on
+function Dock.SetUpPanelCell(cell, entry, bar)
+	cell.info, cell.bar = entry, bar
+	cell:RegisterForClicks("AnyUp")
+	cell:SetScript("OnClick", function() entry:click(cell) end)
+end
+
+--- Add an entry of a bar that opens a panel. With `native` a click goes to that button of the game; when the panel opens by a click, only the right
+--- one does.
+---@param entry LUImDockPanelEntry
+function Dock:AddPanelEntry(entry)
+	Dock.SetUpPanelEntry(entry)
 	self:AddEntry(entry)
 end
 

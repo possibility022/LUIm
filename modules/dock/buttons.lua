@@ -1,4 +1,4 @@
---- The buttons of other addons, which usually stand around the minimap, in a panel of the dock: a few rows of icons in the look of LUIm, or a list
+--- The buttons of other addons, which usually stand around the minimap, in a panel that opens from the menu (modules/menu/): a few rows of icons in the look of LUIm, or a list
 --- of the icons with the names of the addons.
 ---
 --- A button of the library LibDBIcon gets a stand-in: an icon of LUIm that passes clicks and tooltip on to its addon, while the original is in a
@@ -479,8 +479,8 @@ local function GetEmptyText()
 			if Dock.db.profile.buttonsOut[item.key] then out = true elseif not IsUsed(item) then hidden = true end
 		end
 	end
-	if hidden then return L["Your addons have buttons, but they are hidden at the minimap. \"Also buttons that are hidden at the minimap\" in the settings of the dock brings them here."] end
-	if out then return L["All buttons are taken out of the panel. Choose some at \"Addons in the panel\" in the settings of the dock."] end
+	if hidden then return L["Your addons have buttons, but they are hidden at the minimap. \"Also buttons that are hidden at the minimap\" in the settings of the menu brings them here."] end
+	if out then return L["All buttons are taken out of the panel. Choose some at \"Addons in the panel\" in the settings of the menu."] end
 	return L["No addon has a button for the minimap or for panels like this one. Some addons turn theirs off by themselves: look in their settings."]
 end
 
@@ -592,17 +592,9 @@ local function StopListening()
 end
 
 entry = {
-	id = "buttons", title = L["Buttons of addons"], icon = "addons", place = "dock",
-	desc = L["Opens a panel with the buttons that addons put at the minimap, also with those that are hidden there."],
-	available = function() return _G.Minimap ~= nil end,
-	events = {"PLAYER_ENTERING_WORLD", "ADDON_LOADED"},
+	id = "buttons", title = L["Buttons of addons"],
 	getPanel = GetPanel, draw = Draw,
 	byClick = function() return Dock.db.profile.buttonsByClick end,
-	onEvent = function(_, event)
-		Listen()
-		UpdateSoon()
-		if event == "PLAYER_ENTERING_WORLD" then C_Timer.After(LATE, UpdateSoon) end
-	end,
 	start = function()
 		for _, item in pairs(items) do item.refused = nil end
 		LUIm.RegisterCallback(LISTENER, "ProfileChanged", UpdateSoon)
@@ -611,7 +603,16 @@ entry = {
 		UpdateSoon()
 	end,
 }
-Dock:AddPanelEntry(entry)
+Dock.SetUpPanelEntry(entry)
+Dock.addonButtons = entry -- the menu has it, see modules/menu/buttons.lua
+
+local events -- a frame that hears of what brings new buttons
+
+local function OnEvent(_, event)
+	Listen()
+	UpdateSoon()
+	if event == "PLAYER_ENTERING_WORLD" then C_Timer.After(LATE, UpdateSoon) end
+end
 
 local Close = entry.stop
 entry.stop = function(self)
@@ -620,6 +621,25 @@ entry.stop = function(self)
 	LUIm.UnregisterCallback(LISTENER, "IconsChanged")
 	StopListening()
 	Dock.UpdateButtons()
+end
+
+--- Take the buttons while the menu can be seen and is to have them, and give them back otherwise. The menu calls this.
+function Dock.UpdateAddonButtons()
+	local wanted = _G.Minimap ~= nil and Dock.db.profile.buttonsCollect and LUIm:GetModule("Menu"):IsShownSomewhere() or false
+	if wanted == (entry.running or false) then return end
+	entry.running = wanted
+	if wanted then
+		if not events then
+			events = CreateFrame("Frame")
+			events:SetScript("OnEvent", OnEvent)
+		end
+		events:RegisterEvent("PLAYER_ENTERING_WORLD")
+		events:RegisterEvent("ADDON_LOADED")
+		LUIm.Call(entry.start, entry)
+	else
+		events:UnregisterAllEvents()
+		LUIm.Call(entry.stop, entry)
+	end
 end
 
 -- ####################################################################################################################
@@ -637,13 +657,19 @@ local function GetChoices()
 	return choices
 end
 
+--- The section of the settings. It is on the page of the menu, while what it saves is with the dock, as before the panel moved there.
 function Dock:CreateButtonsSection()
-	local rows = self:CreateRows(UpdateSoon)
+	local function Apply()
+		-- The menu gets or loses its button. Not for any other setting: a panel that is open would close.
+		if self.db.profile.buttonsCollect ~= (entry.running or false) then LUIm:GetModule("Menu"):Apply() end
+		UpdateSoon()
+	end
+	local rows = self:CreateRows(Apply)
+	local function IsOff() return not self.db.profile.buttonsCollect end
 	-- A row with a lock of its own has to know of the one of the section too.
-	local function IsNot(style) return function() return self:IsEntryOff(entry.id) or self.db.profile.buttonsStyle ~= style end end
-	return self:CreateContentSection(L["Buttons of addons"], {entry.id}, {
-		{kind = "toggle", name = L["Enabled"], desc = L["The buttons around the minimap move into a panel that opens at the dock. Turned off, they go back."], disabled = function() return false end,
-			get = function() return not self:IsEntryOff(entry.id) end, set = function(on) self:MoveEntry(entry.id, on and 1 or "off") end},
+	local function IsNot(style) return function() return IsOff() or self.db.profile.buttonsStyle ~= style end end
+	local list = {
+		rows.Toggle(L["Enabled"], "buttonsCollect", {desc = L["The buttons around the minimap move into a panel that opens at the menu. Turned off, they go back."]}),
 		rows.Dropdown(L["Addons in the panel"], "buttonsOut", GetChoices, {
 			desc = L["The buttons of the others stay as they are at the minimap."], wide = true, multi = true,
 			get = function(key) return not self.db.profile.buttonsOut[key] end,
@@ -664,5 +690,9 @@ function Dock:CreateButtonsSection()
 		rows.Slider(L["Rows"], "buttonsRows", 1, 8, {desc = L["There are more when the panel would be wider than the screen."], disabled = IsNot("icons")}),
 		rows.FontSize("buttonsFontSize", 8, 18, {desc = L["Of the names in the list."], disabled = IsNot("list")}),
 		rows.Toggle(L["Open by a click"], "buttonsByClick", {desc = L["Otherwise the panel opens under the mouse."]}),
-	}, function() return not entry.available() end)
+	}
+	for i = 2, #list do list[i].disabled = list[i].disabled or IsOff end
+	return LUIm.CreateSection(L["Buttons of addons"], list, {
+		fold = IsOff, note = function() return IsOff() and L["off"] or nil end, hidden = function() return _G.Minimap == nil end,
+	})
 end

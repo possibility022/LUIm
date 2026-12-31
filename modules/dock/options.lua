@@ -238,7 +238,7 @@ local function CreateContentSections()
 				{{value = "both", text = L["Both"]}, {value = "frames", text = L["Only the frames"]}, {value = "latency", text = L["Only the latency"]}}, {disabled = IsOff("performance")}),
 			rows.Toggle(L["Gold with silver and copper"], "goldWhole", {desc = L["Otherwise only the gold, as long as there is some. The tooltip always has all of it."], disabled = IsOff("gold")}),
 		}),
-		Dock:CreateDurabilitySection(), Dock:CreatePeopleSection(), Dock:CreateButtonsSection(),
+		Dock:CreateDurabilitySection(), Dock:CreatePeopleSection(),
 	}
 	if LUIm.Currencies.IsAvailable() then sections[#sections + 1] = LUIm.Currencies.CreateSection() end
 	return sections

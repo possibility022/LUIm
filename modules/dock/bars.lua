@@ -382,6 +382,7 @@ end
 
 -- A bar that is only there under the mouse is as good as gone otherwise, but it still has to notice the mouse.
 local function UpdateConcealed(frame)
+	if not frame.cells then return end -- the menu on a bar of its own, where a panel hangs too
 	local settings = frame.settings
 	local concealed = settings ~= nil and settings.hover and Dock.enabled and not Dock.arranging and not frame:IsMouseOver() and not Dock.HasOpenPanel(frame)
 	for _, cell in ipairs(frame.cells) do
@@ -717,7 +718,7 @@ end
 ---@param entry LUImDockEntry
 ---@return boolean
 function Dock:IsClickable(entry)
-	local cell = self.entryCells[entry.id]
+	local cell = self.entryCells and self.entryCells[entry.id] -- the dock may never have been made
 	return cell ~= nil and cell.button ~= nil and cell.button:IsVisible()
 end
 

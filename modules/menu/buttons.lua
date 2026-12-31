@@ -1,4 +1,4 @@
---- What is in the menu: the buttons of the game's micro menu and the settings of LUIm. The bags are only in it while the entry "Free bag slots" of the dock,
+--- What is in the menu: the buttons of the game's micro menu, the buttons of other addons (modules/dock/buttons.lua) and the settings of LUIm. The bags are only in it while the entry "Free bag slots" of the dock,
 --- which opens them too, is on no bar, see modules/dock/info.lua. And hiding the menu of the game.
 ---
 --- The windows belong to the game and are only opened by its own buttons, which the protected buttons of LUIm click with
@@ -60,6 +60,7 @@ end
 ---@field tooltip function @ (self) writes into the GameTooltip
 ---@field native Button? @ the button of the game that is clicked
 ---@field onClick function? @ for what is not a window of the game
+---@field panel LUImDockPanelEntry? @ for what opens a panel
 local entries = {}
 for name, icon in pairs(ICONS) do
 	entries[name] = {id = name, icon = icon, tooltip = ShowGameTooltip}
@@ -76,6 +77,9 @@ local settings = {id = "settings", icon = "settings",
 	end,
 	onClick = function() LUIm.Options:Toggle() end,
 }
+
+-- The panel does the rest.
+local addons = {id = "addons", icon = "addons", panel = Dock.addonButtons}
 
 -- Whether "Free bag slots" is on a bar that is there: it shows more and does the same.
 local function HasBagEntry() return Dock.enabled and not Dock:IsEntryOff("bags") and Dock:IsEntryAvailable(Dock.entriesById.bags) end
@@ -97,6 +101,7 @@ function Menu:GetButtons()
 	sort(menu, ByIndex)
 	bags.native = Dock.GetBagButton()
 	if bags.native and not HasBagEntry() then menu[#menu + 1] = bags end
+	if _G.Minimap and Dock.db.profile.buttonsCollect then menu[#menu + 1] = addons end
 	menu[#menu + 1] = settings
 	return menu
 end
