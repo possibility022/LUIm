@@ -70,7 +70,7 @@ local BASE = {
 	heals = {enabled = false, own = Color(0, 0.5, 0, 0.25), others = Color(0, 1, 0, 0.25)},
 	shields = {enabled = false, custom = Color(0, 1, 0, 0.5)},
 	texts = {
-		name = Merge(TEXT, {enabled = true, format = "name", width = 120, classification = "none", levelColor = true}),
+		name = Merge(TEXT, {enabled = true, format = "name", width = 120, classification = "none", levelColor = true, firstName = false}),
 		health = Merge(TEXT, {format = "current", whenFull = true, point = "TOPRIGHT", relativePoint = "BOTTOMRIGHT", x = -2, y = -2}),
 		percent = Merge(TEXT, {format = "status", whenFull = false}),
 		missing = Merge(TEXT, {format = "short", whenFull = false}),

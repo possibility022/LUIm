@@ -163,6 +163,41 @@ Check(Tags["luim:namecolor"]("enemy") == Hex("WARRIOR"), "unless it is a secret"
 Check(Tags["luim:namecolor"]("player") == Hex("MAGE"), "the name of a player has the one of the class")
 Check(Tags["luim:unitcolor"]("player") == "|cff1e93e2", "players the one of their class: " .. Tags["luim:unitcolor"]("player"))
 Check(Tags["luim:level"]("enemy"):find("62|r"), "the level has the color of the difficulty")
+-- Only the first name, without the surname of Forever.
+do
+	local settings = {format = "levelname", color = "class", firstName = true}
+	Check(module:GetTagString("name", settings) == "[level] [luim:namecolor][name]", "Retail has no surnames to leave out")
+	local other = Start({forever = true})
+	local theirs = other.LUIm:GetModule("UnitFrames")
+	local tag = theirs:GetTagString("name", settings)
+	Check(tag == "[level] [luim:namecolor][luim:firstname]", "the first name only in Forever: " .. tag)
+	Check(theirs:GetTagString("name", theirs.db.profile.units.raid.texts.name):find("[name]", 1, true), "which is off by default")
+	other.env.UnitName = function(unit)
+		if unit == "vehicle" then return "Driver", "Surname" end
+		return other.SECRET, "Surname"
+	end
+	local first = other.LUIm.oUF.Tags.Methods["luim:firstname"]
+	Check(select("#", first("raid1")) == 1 and first("raid1") == other.SECRET, "a secret name is handed on as it is")
+	Check(first("pet", "vehicle") == "Driver", "in a vehicle it is the name of who sits in it")
+	-- The switch is on the page in Forever only.
+	local function HasSwitch(owner)
+		for _, page in ipairs(owner:CreateUnitPages()[1].pages) do
+			for _, tab in ipairs(page.tabs) do
+				for _, section in ipairs(tab.sections()) do
+					for _, row in ipairs(section.rows) do
+						for _, key in ipairs(row.keys or {}) do if key == "firstName" then return true end end
+					end
+				end
+			end
+		end
+		return false
+	end
+	Check(HasSwitch(theirs) and not HasSwitch(module), "Forever has a switch for the first name, Retail none")
+	theirs.db.profile.units.raid.texts.name.firstName = true
+	theirs:Update("raid")
+	other.ui.Update(0)
+	Check(#other.ui.errors == 0, "no errors: " .. tostring(other.ui.errors[1]))
+end
 game.units.enemy.level = -1
 Check(Tags["luim:level"]("enemy"):find("??", 1, true), "a level that is too high is not known")
 game.units.enemy.dead = true
@@ -1029,7 +1064,8 @@ units.player.power.enabled = true
 
 -- Every setting of a unit has a row, and no two rows change the same one.
 do
-	local WITHOUT = {foot = true, screen = true, own = true, anchor = true, format = true, color = true, scale = true}
+	local WITHOUT = {foot = true, screen = true, own = true, anchor = true, format = true, color = true, scale = true,
+		firstName = true} -- a row in Forever only, see Texts
 	local seen = {}
 	local function Look(sections)
 		for _, section in ipairs(sections()) do
